@@ -1160,6 +1160,9 @@ h1,.todaybox .tbh b{color:var(--ink)}
 
 <script>
 {
+/* App name shown in the browser tab and header. Change it here (and in <title> above) to rename your copy. */
+const APP_NAME="ToDo";
+document.querySelector(".htop h1").textContent=APP_NAME;
 const CATS=["Uni","Tutoring","Privat"];
 const VIEWS=[["open","Open"],["week","This week"],["done","Done"],["all","All"]];
 const WD=["Sun","Mon","Tue","Wed","Thu","Fri","Sat"];const MON=["Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec"];
@@ -1263,7 +1266,7 @@ function renderTop(){
  const open=[...items.values()].filter(i=>!i.done&&!isPart(i));
  const over=open.filter(i=>i.due&&days(i.due)<0).length;
  const wk=open.filter(i=>i.due&&days(i.due)<=7),E=estSum(wk);
- document.title=(over?"("+over+") ":"")+"ToDo";
+ document.title=(over?"("+over+") ":"")+APP_NAME;
  const M=[[open.length,open.length===1?"open task":"open tasks","All open tasks, every category (parts count with their task)"],[wk.length,isPhone()?"due this week":"due within 7 days","Open tasks with a deadline in the next 7 days, overdue included"]];
  if(E.m)M.push([effTxt(E.m),"estimated","Sum of the estimates of the tasks due within 7 days"]);
  if(E.u)M.push([E.u,"without estimate","Tasks due within 7 days that have no estimate yet"]);

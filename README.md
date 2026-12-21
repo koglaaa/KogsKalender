@@ -1,4 +1,6 @@
-# ToDo – task and calendar planner
+# KogsKalender – task and calendar planner
+
+**New here? Follow the step-by-step [setup guide (SETUP.md)](SETUP.md).**
 
 A planning app for tasks with deadlines, estimates, parts and time blocks, next to your Google Calendar week.
 
@@ -15,12 +17,16 @@ Opening `index.html` directly in a browser shows the interface only; nothing is 
 - A claude.ai account (a paid plan is recommended for the AI features).
 - The Google Calendar connector switched on: claude.ai → Settings → Connectors → Google Calendar.
 
-## Setup (about 5 minutes)
+## Setup (about 10 minutes)
+
+Short version (details in [SETUP.md](SETUP.md)):
 
 1. Start a new chat on claude.ai.
-2. Attach `index.html` (and `icon-512.png`).
-3. Paste the prompt from `SETUP-PROMPT.md` and send it.
+2. Attach `index.html` and `icon-512.png`.
+3. Paste the prompt from `SETUP-PROMPT.md`. Its first line sets your app's name ("ToDo" by default, change it to anything you like), then send it.
 4. Open the link Claude gives you. Allow the Google Calendar and AI access the page asks for.
+
+The repository is called KogsKalender; your own copy is called whatever you chose in step 3.
 
 ## Categories and calendars
 
