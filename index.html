@@ -1942,12 +1942,13 @@ $("hrPer").addEventListener("change",tlHoursPaint);
 $("hrCourse").addEventListener("input",tlHoursPaint);
 $("hrX").addEventListener("click",()=>$("hrsdlg").close());
 $("hrPrint").addEventListener("click",()=>{try{window.print()}catch(x){toast("Printing is not available here")}});
-$("hrCsv").addEventListener("click",()=>{
- const r=tlRange($("hrPer").value,Date.now()),cf=$("hrCourse").value.trim().toLowerCase();
+$("hrCsv").addEventListener("click",async()=>{
+ const per=$("hrPer").value,r=tlRange(per,Date.now()),cf=$("hrCourse").value.trim().toLowerCase();
  let list=tlInRange([...tlMap.values()],r);if(cf)list=list.filter(e=>(e.course||"").toLowerCase().includes(cf));
- const blob=new Blob([tlCsv(list)],{type:"text/csv;charset=utf-8"}),a=document.createElement("a");
- a.href=URL.createObjectURL(blob);a.download="hours-"+$("hrPer").value+"-"+ymd(new Date())+".csv";
- document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);
+ const dl=await (window.claude?.use?.("downloads")??null);
+ if(!dl)return toast("Export is not available in this view");
+ try{await dl.save({filename:"hours-"+per+"-"+ymd(new Date())+".csv",data:tlCsv(list)});toast("CSV saved")}
+ catch(x){toast(x&&x.code==="declined"?"Export cancelled":"Export is not available in this view")}
 });
 $("hrRev").addEventListener("click",async e=>{
  const lb=e.target.closest("[data-rlog]"),nb=e.target.closest("[data-rno]");
