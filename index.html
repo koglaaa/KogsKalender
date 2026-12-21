@@ -1137,7 +1137,7 @@ body.tlOn{padding-bottom:72px}
 .tlWrap{display:grid;grid-template-columns:76px minmax(0,1fr)}
 .tlLbls{border-right:1px solid var(--line);background:var(--card)}
 .tlLbls div{display:flex;align-items:center;padding:0 12px;font-size:12px;font-weight:600;color:var(--mute);border-bottom:1px solid var(--line);box-sizing:border-box}
-.tlLbls div:first-child,.tlLbls div:nth-child(4){border-bottom-color:transparent}
+.tlLbls div:first-child,.tlLbls div:nth-child(3){border-bottom-color:transparent}
 .tlScroll{overflow-x:auto;overflow-y:hidden}
 .tlIn{position:relative;width:calc(100% * 24 / 15);min-width:1100px;background-image:repeating-linear-gradient(to right,var(--line) 0 1px,transparent 1px calc(100% / 24))}
 .tlIn.full{width:100%;min-width:900px}
@@ -1174,6 +1174,24 @@ body.tlOn{padding-bottom:72px}
 .tlEnt tr:hover td{background:var(--card)}.tlEnt .num{text-align:right;font-variant-numeric:tabular-nums}
 .tlEt span.dot{margin-right:8px;vertical-align:1px}.tlEnt td.tlEt{max-width:420px;overflow:hidden;text-overflow:ellipsis}
 .tlEmpty{padding:28px 14px;text-align:center;color:var(--mute);line-height:2.2}
+.tlEnt tr.tlGrp td{background:var(--card);border-top:1px solid var(--line);cursor:default;font-size:13.5px}.tlEnt tr.tlGrp td .dot{margin-right:8px;vertical-align:1px}.tlEnt tr.tlGrp small{color:var(--mute);margin-left:6px}
+.tlEnt tr.tlGrp:hover td{background:var(--card)}
+.tlEnt tr.tlTot td{font-weight:600;border-top:2px solid var(--ink);background:var(--bg)}
+.tlVs .chip{min-height:32px!important;font-size:14px!important;padding:0 14px!important}
+.arGrid{display:grid;grid-template-columns:300px minmax(0,1fr);gap:14px;align-items:start}
+.arList{display:grid;gap:1px;align-content:start;padding:8px}
+.arI{display:flex;align-items:center;gap:6px;width:100%;text-align:left;border:1px solid transparent;background:none;border-radius:8px;padding:6px 8px;font:inherit;color:var(--ink);cursor:pointer}
+.arN.d1>.arI{padding-left:22px}.arN.d2>.arI{padding-left:38px}.arN.d3>.arI{padding-left:54px}
+.arL{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.arTw{width:16px;flex:none;color:var(--mute);transition:transform .15s;display:inline-block;text-align:center}.arTw.open{transform:rotate(90deg)}.arTw.leaf{transform:none}
+.arN.d0>.arI .arL{font-weight:700}.arN.d3>.arI .arL{font-weight:500}
+.arSum th button{font:inherit;font-weight:600;color:var(--acc)}
+.arI:hover{background:var(--card)}.arI.on{background:color-mix(in srgb,var(--acc) 9%,var(--bg));border-color:color-mix(in srgb,var(--acc) 35%,var(--line))}
+.arI .arL{font-size:13.5px;font-weight:600}.arI small{font-size:12px;color:var(--mute);font-variant-numeric:tabular-nums}
+.arK{grid-template-columns:repeat(5,minmax(0,1fr))!important;margin:4px 0 14px}
+.arRep .tlEnt td{cursor:default}
+.arGone{font-size:14px;margin:18px 0 6px}.arGoneT td{color:var(--mute);text-decoration:line-through}.arGoneT td:last-child{text-decoration:none}
+@media print{body.printArch *{visibility:hidden}body.printArch .arRep,body.printArch .arRep *{visibility:visible}body.printArch .arRep{position:absolute;left:0;top:0;width:100%;height:auto!important;border:0}body.printArch .arRep .pnb{overflow:visible}body.printArch #tlChip{display:none}}
 
 @media (max-width:1400px){.kpis{grid-template-columns:repeat(4,minmax(0,1fr))}.kpi:nth-child(5){border-left:0}.kpi:nth-child(n+5){border-top:1px solid var(--line)}.tlGrid{grid-template-columns:minmax(0,1fr) 320px}}
 #tlChip.long{border-color:#b42318}#tlChip.long #tlChipE{color:#b42318}
@@ -1383,7 +1401,13 @@ try{const s=JSON.parse(localStorage.getItem("todo-ui")||"null");if(s){st={...st,
 let items=new Map(),db=null,col=null,loaded=false,editId=null,fCat="Uni",toastT=null,undoFn=null,logActFn=null,tlMap=new Map(),tlTimer=null,tlDismissed=new Set(),hrCache=[],tlDayD=null,tlSel=null,tlDayPlans={},tlNoOffer=false,tlRevCache=[];
 /*TL-CORE-START*/
 const TL_ACTS=["Preparation","Session","Correction","Admin","Study"];
-const tlMinutes=e=>e&&e.endMs>e.startMs?Math.max(0,Math.round((e.endMs-e.startMs)/6e4)-tlPauseMin(e)):0;
+/* work chunks: a pause counts only from 60 s, a session only from 60 s of net work */
+const TL_MIN_MS=6e4;
+const tlPz=e=>((e&&e.pauses)||[]).filter(p=>p&&p.to-p.from>=TL_MIN_MS);
+function tlPauseMs(e){let t=0;for(const p of tlPz(e)){const a=Math.max(p.from,e.startMs),b=Math.min(p.to,e.endMs);if(b>a)t+=b-a}return t}
+const tlNet=e=>e&&e.endMs>e.startMs?Math.max(0,e.endMs-e.startMs-tlPauseMs(e)):0;
+const tlKeep=e=>tlNet(e)>=TL_MIN_MS;
+const tlMinutes=e=>Math.round(tlNet(e)/6e4);
 const tlOverlap=(a,b)=>a.startMs<b.endMs&&b.startMs<a.endMs;
 const tlConflicts=(list,cand,exceptId)=>list.filter(e=>e.id!==exceptId&&tlOverlap(e,cand));
 const tlSum=list=>list.reduce((m,e)=>m+tlMinutes(e),0);
@@ -1397,6 +1421,7 @@ function tlBuild(date,start,minutes){
 function tlValidate(cand,now){
  if(!cand)return "Enter a valid date, start time and duration";
  if(!(cand.endMs>cand.startMs))return "The end must be after the start";
+ if(cand.endMs-cand.startMs<TL_MIN_MS)return "Sessions under 1 minute are not logged";
  if(cand.endMs-cand.startMs>24*36e5)return "Longer than 24 hours is not allowed";
  if(cand.startMs>now+3e5)return "The start is in the future; plan it instead";
  return null;
@@ -1419,6 +1444,27 @@ function tlCsv(list){
   return [tlDmy(tlDay(e.startMs)),p2(s.getHours())+":"+p2(s.getMinutes()),p2(f.getHours())+":"+p2(f.getMinutes()),tlDecimal(mins),String(mins),e.course,e.activity,e.title,e.note,e.source].map(tlCell).join(";");});
  return "\uFEFF"+head.join(";")+"\r\n"+rows.map(r=>r+"\r\n").join("");
 }
+function tlWeekKey(ms){const d=new Date(ms),t=new Date(d.getFullYear(),d.getMonth(),d.getDate());t.setDate(t.getDate()+3-(t.getDay()+6)%7);const y=t.getFullYear(),w1=new Date(y,0,4);return y+"-W"+String(1+Math.round(((t-w1)/864e5-3+(w1.getDay()+6)%7)/7)).padStart(2,"0")}
+function tlMonthKey(ms){const d=new Date(ms);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")}
+/* merge the archived copy with the live entries: live wins, entries that vanished stay with a removed date (nothing is lost) */
+function tlArchMerge(prev,live,now){const L=new Set(live.map(e=>e.id)),out=live.map(e=>({...e}));for(const p of prev||[])if(!L.has(p.id))out.push(p.removed?p:{...p,removed:now});return out.sort((a,b)=>a.startMs-b.startMs||String(a.id).localeCompare(String(b.id)))}
+function tlTaskGroups(list,info){
+ const g=new Map();
+ for(const e of [...list].filter(tlKeep).sort((a,b)=>a.startMs-b.startMs)){const k=info(e),key=k.task||"General work";if(!g.has(key))g.set(key,{task:key,sessions:[]});g.get(key).sessions.push({...e,part:k.part||""})}
+ return [...g.values()].map(x=>({...x,net:x.sessions.reduce((m,e)=>m+tlMinutes(e),0),pause:x.sessions.reduce((m,e)=>m+tlPauseMin(e),0)}));
+}
+function tlCsvTasks(list,info){
+ const p2=n=>String(n).padStart(2,"0"),t=ms=>{const d=new Date(ms);return p2(d.getHours())+":"+p2(d.getMinutes())};
+ const head=["Task","Part / course","Session","Date","Start","End","Pause (min)","Net (h:mm)","Net (hours)","Activity","Note","Source"];
+ const out=[head],groups=tlTaskGroups(list,info);let all=0,n=0;
+ for(const g of groups){
+  g.sessions.forEach((e,i)=>out.push([g.task,e.part,String(i+1),tlDmy(tlDay(e.startMs)),t(e.startMs),t(e.endMs),String(tlPauseMin(e)),tlFmt(tlMinutes(e)),tlDecimal(tlMinutes(e)),e.activity||"",e.note||"",e.source||""]));
+  out.push([g.task,"Total ("+g.sessions.length+(g.sessions.length===1?" session)":" sessions)"),"","","","",String(g.pause),tlFmt(g.net),tlDecimal(g.net),"","",""]);
+  out.push([]);all+=g.net;n+=g.sessions.length;
+ }
+ out.push(["All tasks","Total ("+n+(n===1?" session)":" sessions)"),"","","","","",tlFmt(all),tlDecimal(all),"","",""]);
+ return "\uFEFF"+out.map(r=>r.map(tlCell).join(";")).join("\r\n")+"\r\n";
+}
 function tlLateMin(list){
  let t=0;
  for(const e of list){const s=new Date(e.startMs);
@@ -1430,8 +1476,8 @@ function tlLateMin(list){
 const tlWeekendMin=list=>tlSum(list.filter(e=>{const w=new Date(e.startMs).getDay();return w===0||w===6}));
 const tlUnlogged=(cands,list,dismissed)=>cands.filter(c=>!dismissed.has(c.key)&&!list.some(e=>e.taskId===c.id&&tlOverlap(e,c)));
 const TL_WEEKEND_LIMIT=180, TL_LONG_RUN=180;
-function tlPauseMin(e){let t=0;for(const p of (e&&e.pauses)||[]){const a=Math.max(p.from,e.startMs),b=Math.min(p.to,e.endMs);if(b>a)t+=b-a}return Math.round(t/6e4)}
-function tlSegments(e){const out=[];let cur=e.startMs;for(const p of [...(e.pauses||[])].sort((a,b)=>a.from-b.from)){const a=Math.max(p.from,e.startMs),b=Math.min(p.to,e.endMs);if(b<=a)continue;if(a>cur)out.push({s:cur,e:a});cur=Math.max(cur,b)}if(e.endMs>cur)out.push({s:cur,e:e.endMs});return out}
+function tlPauseMin(e){return Math.round(tlPauseMs(e)/6e4)}
+function tlSegments(e){const out=[];let cur=e.startMs;for(const p of [...tlPz(e)].sort((a,b)=>a.from-b.from)){const a=Math.max(p.from,e.startMs),b=Math.min(p.to,e.endMs);if(b<=a)continue;if(a>cur)out.push({s:cur,e:a});cur=Math.max(cur,b)}if(e.endMs>cur)out.push({s:cur,e:e.endMs});return out}
 function tlRipple(seq,fixed,cursor,dayEnd){
  const fx=[...fixed].sort((a,b)=>a.s-b.s),out=[];let cur=cursor;
  for(const it of seq){const dur=it.e-it.s;let t=Math.max(cur,it.minStart||0),moved=true;
@@ -2050,7 +2096,7 @@ function openLog(taskId,entryId,pre){
  let date=ymd(now),start=hm(new Date(Math.floor((now.getTime()-60*6e4)/9e5)*9e5)),mins=60,course="",act=TL_ACTS[0],note="";
  if(e){const sd=new Date(e.startMs);date=ymd(sd);start=hm(sd);mins=tlMinutes(e);course=e.course||"";act=e.activity||"";note=e.note||""}
  else if(pre){if(pre.minutes)mins=pre.minutes;if(pre.start){date=pre.start.slice(0,10);start=pre.start.slice(11,16)}if(pre.course)course=pre.course;if(pre.activity)act=pre.activity}
- if(!e&&!pre?.activity){const last=logTask?tlFor(logTask)[0]:null;if(last?.activity)act=last.activity;if(!course&&last?.course&&!pre?.start)course=last.course}
+ if(!e&&!pre?.activity){const last=logTask?tlFor(logTask)[0]:null,it0=items.get(logTask),p0=it0?.parent?items.get(it0.parent):null;act=tlActFor((p0?.title||"")+" "+(it0?.title||""));if(last?.activity&&last.activity!==TL_ACTS[0])act=last.activity;if(!course&&last?.course&&!pre?.start)course=last.course}
  $("lDate").value=date;$("lStart").value=start;$("lDur").value=tlFmt(mins);$("lCourse").value=course;$("lNote").value=note;lTimesFrom("dur");
  $("lAct").innerHTML=TL_ACTS.map(a=>'<option'+(a===act?" selected":"")+">"+a+"</option>").join("");
  $("lDel").style.display=e?"":"none";$("lMore").style.display=e?"none":"";$("lWarn").hidden=true;
@@ -2098,7 +2144,7 @@ $("tLog").addEventListener("click",()=>{const f=logActFn;logActFn=null;$("toast"
 $("fLog").addEventListener("click",()=>{const id=editId;$("dlg").close();openLog(id,null,{})});
 /* ---- S3: running timer (doc "_timer"), chip, forgotten-timer flag ---- */
 const tlHms=m=>{m=Math.max(0,Math.floor(m/1e3));const h=Math.floor(m/3600),mi=Math.floor(m%3600/60),se=m%60;return h+":"+pad(mi)+":"+pad(se)};
-function tlNetMs(t,at){let ms=(t.pausedAt||at)-t.startMs;for(const p of t.pauses||[])ms-=Math.max(0,Math.min(p.to,t.pausedAt||at)-Math.max(p.from,t.startMs));return Math.max(0,ms)}
+function tlNetMs(t,at){let ms=(t.pausedAt||at)-t.startMs;for(const p of tlPz(t))ms-=Math.max(0,Math.min(p.to,t.pausedAt||at)-Math.max(p.from,t.startMs));return Math.max(0,ms)}
 function tlPaintChip(){
  const c=$("tlChip");if(!c)return;
  if(!tlTimer){if(!c.hidden){c.hidden=true;tlPopClose();tlMenuClose()}document.body.classList.remove("tlOn");return}
@@ -2172,22 +2218,23 @@ async function tlStart(taskId,blockKey,quiet){
  if(!col)return toast("No connection to storage.");
  if(tlTimer)await tlStop(true);
  const it=items.get(taskId)||{};
- try{await col.doc("_timer").set({taskId,blockKey:blockKey||"",title:it.title||"",course:"",activity:TL_ACTS[0],startMs:Date.now(),pauses:[],pausedAt:null});
+ try{const par=it.parent?items.get(it.parent):null;await col.doc("_timer").set({taskId,blockKey:blockKey||"",title:it.title||"",course:"",activity:tlActFor((par?.title||"")+" "+(it.title||"")),startMs:Date.now(),pauses:[],pausedAt:null});
   let ps=null;if(blockKey){const d=new Date();d.setHours(0,0,0,0);const b=tlPlanItems(d).find(x=>x.key===blockKey);if(b&&Date.now()-b.s>=TL_LATE_MIN*6e4&&Date.now()-b.s<=4*36e5)ps=b.s}
   if(quiet){}else if(ps)toast("Timer started · planned start was "+hm(new Date(ps)),null,10000,{label:"Started at "+hm(new Date(ps)),fn:async()=>{if(tlTimer)await col.doc("_timer").update({startMs:ps});}});
   else toast("Timer started: "+(it.title||"")+" · forgot to press Start? Click the time in the timer bar",null,6000);
  }catch(x){toast("Could not start the timer: "+(x.message||x))}
 }
 async function tlPause(){const t=tlTimer;if(!t||t.pausedAt||!col)return;try{await col.doc("_timer").update({pausedAt:Date.now()})}catch(x){toast("Could not pause: "+(x.message||x))}}
-async function tlResume(){const t=tlTimer;if(!t||!t.pausedAt||!col)return;try{await col.doc("_timer").update({pauses:[...(t.pauses||[]),{from:t.pausedAt,to:Date.now()}],pausedAt:null})}catch(x){toast("Could not resume: "+(x.message||x))}}
+async function tlResume(){const t=tlTimer;if(!t||!t.pausedAt||!col)return;const now=Date.now(),short=now-t.pausedAt<TL_MIN_MS;try{await col.doc("_timer").update({pauses:short?(t.pauses||[]):[...(t.pauses||[]),{from:t.pausedAt,to:now}],pausedAt:null})}catch(x){toast("Could not resume: "+(x.message||x))}}
 let tlStopping=false;
 async function tlStop(silent,mode){
  const t=tlTimer;if(!t||!col||tlStopping)return null;
- const endMs=t.pausedAt||Date.now();let res=null;tlStopping=true;
+ const now=Date.now(),endMs=t.pausedAt&&now-t.pausedAt>=TL_MIN_MS?t.pausedAt:now;let res=null;tlStopping=true;
  try{
   await col.doc("_timer").delete();tlTimer=null;tlPaintChip();
-  const data={startMs:t.startMs,endMs,pauses:(t.pauses||[]).filter(p=>p.to>p.from),taskId:t.taskId,title:t.title||"",course:t.course||"",activity:t.activity||TL_ACTS[0],note:"",source:"timer",blockKey:t.blockKey||"",created:Date.now(),edited:Date.now()};
-  if(tlMinutes(data)>=1){const nid=col.doc().id;await col.doc("_tl_"+nid).set(data);res={nid,data}}
+  const data={startMs:t.startMs,endMs,pauses:(t.pauses||[]).filter(p=>p.to-p.from>=TL_MIN_MS),taskId:t.taskId,title:t.title||"",course:t.course||"",activity:t.activity||TL_ACTS[0],note:"",source:"timer",blockKey:t.blockKey||"",created:Date.now(),edited:Date.now()};
+  if(tlKeep(data)){const nid=col.doc().id;await col.doc("_tl_"+nid).set(data);res={nid,data}}
+  else if(!silent)toast("Under 1 minute of work · nothing logged",null,5000);
   if(mode==="end"){
    const it=items.get(t.taskId);
    if(it&&!it.done){tlNoOffer=true;try{await toggle(t.taskId)}finally{tlNoOffer=false}}
@@ -2293,6 +2340,40 @@ async function tlReviewSet(key,on){
  const next=on?[...tlDismissed,key]:[...tlDismissed].filter(k=>k!==key);
  await col.doc("_review").set({dismissed:next});
 }
+function tlActFor(t){t=String(t||"").toLowerCase();return /korrekt|correct|grading|noten/.test(t)?"Correction":/session|einheit|tutorium|unterricht/.test(t)?"Session":/admin|mail|organis/.test(t)?"Admin":/lesen|reading|study|lernen/.test(t)?"Study":TL_ACTS[0]}
+function tlInfo(e){
+ const it=items.get(e.taskId),par=it&&it.parent?items.get(it.parent):null;
+ if(par){const pt=par.title||"",ct=it.title||"";let part=ct.startsWith(pt)?ct.slice(pt.length).replace(/^[\s–\-:›|]+/,""):ct;return {task:pt,part:part||ct}}
+ if(it)return {task:it.title||"",part:e.course||""};
+ const tt=(e.title||"").split(" › ");return tt.length>1?{task:tt[0],part:tt.slice(1).join(" › ")}:{task:e.title||"General work",part:e.course||""};
+}
+/* archive: entries are stored once, in one doc per ISO week (_ar_w_YYYY-Www, readable on its own).
+   Month, quarter and year are built from the weeks, shown as folders Year › Quarter › Month › Week. */
+let tlArch=new Map(),tlArchT=0,tlView="day",tlArchSel=null,tlArchOpen=new Set();
+function tlArchSoon(){clearTimeout(tlArchT);tlArchT=setTimeout(()=>tlArchSync().catch(e=>console.error(e)),3000)}
+function tlArchRec(e){const k=tlInfo(e);return {id:e.id,startMs:e.startMs,endMs:e.endMs,pauses:tlPz(e).map(p=>({from:p.from,to:p.to})),taskId:e.taskId||"",task:k.task||"General work",part:k.part||"",activity:e.activity||"",note:e.note||"",source:e.source||"",net:tlMinutes(e)}}
+function tlChunkRange(kind,key){if(kind==="m"){const [y,m]=key.split("-").map(Number);return {from:new Date(y,m-1,1).getTime(),to:new Date(y,m,1).getTime()}}
+ const [y,w]=key.split("-W").map(Number),j4=new Date(y,0,4),mon=new Date(y,0,4-((j4.getDay()+6)%7)+(w-1)*7);return {from:mon.getTime(),to:addDays(mon,7).getTime()}}
+async function tlArchSync(){
+ if(!col||!loaded)return;const now=Date.now(),live=new Map();
+ for(const e of tlMap.values()){if(!tlKeep(e))continue;const id="_ar_w_"+tlWeekKey(e.startMs);if(!live.has(id))live.set(id,[]);live.get(id).push(tlArchRec(e))}
+ for(const id of new Set([...live.keys(),...[...tlArch.keys()].filter(k=>k.startsWith("_ar_w_"))])){
+  const old=tlArch.get(id)||{},kind=id.slice(4,5),key=id.slice(6),merged=tlArchMerge(old.entries||[],live.get(id)||[],now);
+  if(JSON.stringify(merged)===JSON.stringify(old.entries||[]))continue;
+  const ok=merged.filter(e=>!e.removed),rg=tlChunkRange(kind,key);
+  await col.doc(id).set({kind:"week",key,from:rg.from,to:rg.to,updated:now,net:ok.reduce((m,e)=>m+(e.net||0),0),sessions:ok.length,entries:merged});
+ }
+}
+const QN=["Q1 · Jan–Mar","Q2 · Apr–Jun","Q3 · Jul–Sep","Q4 · Oct–Dec"],MONL=["January","February","March","April","May","June","July","August","September","October","November","December"];
+function tlSelRange(sel){const [k,v]=sel.split(":");
+ if(k==="w")return tlChunkRange("w",v);
+ if(k==="m")return tlChunkRange("m",v);
+ if(k==="q"){const [y,q]=v.split("-Q").map(Number);return {from:new Date(y,(q-1)*3,1).getTime(),to:new Date(y,q*3,1).getTime()}}
+ const y=+v;return {from:new Date(y,0,1).getTime(),to:new Date(y+1,0,1).getTime()}}
+function tlSelLabel(sel){const [k,v]=sel.split(":"),rg=tlSelRange(sel),a=new Date(rg.from),b=addDays(new Date(rg.to),-1);
+ if(k==="w")return "Week "+(+v.split("-W")[1])+" · "+a.getDate()+"."+(a.getMonth()+1)+".–"+b.getDate()+"."+(b.getMonth()+1)+"."+b.getFullYear();
+ if(k==="m")return MONL[a.getMonth()]+" "+a.getFullYear();if(k==="q")return QN[+v.split("-Q")[1]-1].split(" · ")[0]+" "+a.getFullYear()+" · "+QN[+v.split("-Q")[1]-1].split(" · ")[1];return "Year "+v}
+function tlArchAll(){const out=[];for(const [id,x] of tlArch)if(id.startsWith("_ar_w_"))for(const e of x.entries||[])out.push(e);return out}
 function hrsOpen(){$("hrsdlg").showModal();tlHoursPaint()}
 $("setM").addEventListener("click",e=>{const b=e.target.closest('[data-set="tlrep"]');if(!b)return;e.stopPropagation();e.preventDefault();$("setM").open=false;hrsOpen()},true);
 $("hrPer").addEventListener("change",tlHoursPaint);
@@ -2304,7 +2385,7 @@ $("hrCsv").addEventListener("click",async()=>{
  let list=tlInRange([...tlMap.values()],r);if(cf)list=list.filter(e=>(e.course||"").toLowerCase().includes(cf));
  const dl=await (window.claude?.use?.("downloads")??null);
  if(!dl)return toast("Export is not available in this view");
- try{await dl.save({filename:"hours-"+per+"-"+ymd(new Date())+".csv",data:tlCsv(list)});toast("CSV saved")}
+ try{await dl.save({filename:"hours-"+per+"-"+ymd(new Date())+".csv",data:tlCsvTasks(list,tlInfo)});toast("CSV saved")}
  catch(x){toast(x&&x.code==="declined"?"Export cancelled":"Export is not available in this view")}
 });
 $("hrRev").addEventListener("click",async e=>{
@@ -2328,7 +2409,7 @@ function renderTime(){
  const d0=day.getTime(),d1=addDays(day,1).getTime(),now=Date.now(),isToday=ymd(day)===ymd(new Date());
  const keep=el.querySelector(".tlScroll")?.scrollLeft,keepSide=el.querySelector(".tlSide")?.scrollTop;
  const plan=tlPlanItems(day),tasks=plan.filter(x=>x.kind==="task");
- const ents=[...tlMap.values()].filter(e=>e.startMs<d1&&e.endMs>d0).sort((a,b)=>a.startMs-b.startMs);
+ const ents=[...tlMap.values()].filter(e=>e.startMs<d1&&e.endMs>d0&&tlKeep(e)).sort((a,b)=>a.startMs-b.startMs);
  const run=tlTimer&&tlTimer.startMs<d1&&(tlTimer.pausedAt||now)>d0?{id:"_run",taskId:tlTimer.taskId,title:tlTimer.title,startMs:tlTimer.startMs,endMs:tlTimer.pausedAt||now,pauses:tlTimer.pauses||[],running:true}:null;
  const acts=run?[...ents,run]:ents;
  const pct=ms=>((Math.min(Math.max(ms,d0),d1)-d0)/864e5*100).toFixed(3)+"%";
@@ -2337,7 +2418,7 @@ function renderTime(){
  const st_=new Map(tasks.map(b=>{const es=byBlk.get(b.key)||[];const first=es.length?Math.min(...es.map(e=>e.startMs)):null,last=es.length?Math.max(...es.map(e=>e.endMs)):null;
   return [b.key,{es,first,last,delay:first==null?null:Math.round((first-b.s)/6e4),act:tlSum(es),missed:first==null&&b.e<now&&!b.done}]}));
  const lanes=list=>{const rows=[];return {items:list.map(x=>{let r=0;while(rows[r]!=null&&rows[r]>x.s)r++;rows[r]=x.e;return {...x,row:r}}),n:Math.max(1,rows.length)}};
- const evL=lanes(plan.filter(x=>x.kind==="event")),tkL=lanes(tasks),multi=plan.filter(x=>x.kind==="multi");
+ const evL=lanes(plan.filter(x=>x.kind!=="multi")),multi=plan.filter(x=>x.kind==="multi");
  const late=tasks.filter(b=>{const z=st_.get(b.key);return z.delay!=null&&z.delay>=TL_LATE_MIN});
  const bMin=b=>Math.round((b.e-b.s)/6e4);
  const planned=tasks.reduce((m,b)=>m+bMin(b),0),actual=tlSum(acts);
@@ -2351,9 +2432,8 @@ function renderTime(){
  const H=40,TOP=4;
  const axis=[...Array(25).keys()].map(h=>`<span class="tlH" style="left:${(h/24*100).toFixed(3)}%">${pad(h)}:00</span>`).join("");
  const bar=(x,cls,extra)=>`<div class="tlB ${cls}" data-tlsel="${esc(x.key)}" style="left:${pct(x.s)};width:${wid(x.s,x.e)};top:${x.row*H+TOP}px;--c:var(${tlCatVar(x.cat)})" title="${tip(x)}">${extra||""}<span>${esc(x.title)}</span><small>${hm(new Date(x.s))}–${hm(new Date(x.e))}</small></div>`;
- const evHtml=evL.items.map(x=>bar(x,`tlP event${x.muted?" muted":""}${tlSel===x.key?" sel":""}`)).join("")
+ const evHtml=evL.items.map(x=>{if(x.kind==="task"){const z=st_.get(x.key);return bar(x,`tlP task${x.done?" done":""}${x.moved?" moved":""}${z?.missed?" missed":""}${tlSel===x.key?" sel":""}`,x.done?"<b>✓</b>":"")}return bar(x,`tlP event${x.muted?" muted":""}${tlSel===x.key?" sel":""}`)}).join("")
   +multi.map(x=>`<div class="tlMulti" style="left:${pct(x.s)};width:${wid(x.s,x.e)};top:${evL.n*H+TOP+2}px;--c:var(${tlCatVar(x.cat)})" title="${tip(x)}"></div>`).join("");
- const tkHtml=tkL.items.map(x=>{const z=st_.get(x.key);return bar(x,`tlP task${x.done?" done":""}${x.moved?" moved":""}${z?.missed?" missed":""}${tlSel===x.key?" sel":""}`,x.done?"<b>✓</b>":"")}).join("");
  const actHtml=acts.map(e=>{const c=tlCatVar(items.get(e.taskId)?.cat||(e.taskId?"":"x"));const segs=tlSegments(e);
   const pzs=(e.pauses||[]).filter(p=>Math.min(p.to,e.endMs)>Math.max(p.from,e.startMs)).map(p=>`<div class="tlPz" style="left:${pct(Math.max(p.from,e.startMs))};width:${wid(Math.max(p.from,e.startMs),Math.min(p.to,e.endMs))}" title="Pause ${tlFmt(Math.round((Math.min(p.to,e.endMs)-Math.max(p.from,e.startMs))/6e4))}"></div>`).join("");
   return segs.map(sg=>`<div class="tlB tlA${e.running?" run":""}" data-tledit="${esc(e.id)}" style="left:${pct(sg.s)};width:${wid(sg.s,sg.e)};--c:var(${c})" title="${esc(e.title||"")} · ${hm(new Date(sg.s))}–${hm(new Date(sg.e))}${e.running?" (running)":" · click to edit"}"><span>${esc(e.title||"")}</span><small>${hm(new Date(sg.s))}–${hm(new Date(sg.e))}</small></div>`).join("")+pzs}).join("")
@@ -2364,7 +2444,7 @@ function renderTime(){
   if(z.last!=null&&z.last-b.e>=TL_LATE_MIN*6e4)h+=`<span class="tlM over" style="left:${pct(b.e)};width:${wid(b.e,z.last)}" title="Ran over the planned end">+${Math.round((z.last-b.e)/6e4)}′ over</span>`;
   return h}).join("");
  const nowL=isToday?`<div class="tlNow" style="left:${pct(now)}"><span>${hm(new Date(now))}</span></div>`:"";
- const hEv=evL.n*H+TOP*2+(multi.length?8:0),hTk=tkL.n*H+TOP*2,hMk=32,hAc=H+TOP*2;
+ const hEv=evL.n*H+TOP*2+(multi.length?8:0),hMk=32,hAc=H+TOP*2;
  const fmtD=v=>(v<0?"−":"+")+tlFmt(Math.abs(v));
  const kpi=(l,v,sub,cls,ttl)=>`<div class="kpi${cls?" "+cls:""}"${ttl?` title="${esc(ttl)}"`:""}><span>${l}</span><b>${v}</b>${sub?`<small>${sub}</small>`:""}</div>`;
  const lateAvg=late.length?Math.round(late.reduce((m,b)=>m+st_.get(b.key).delay,0)/late.length):0;
@@ -2395,21 +2475,24 @@ function renderTime(){
  const wTot=tlSum(wk)||1,wkEnd=tlWeekendMin(wk),wLate=tlLateMin(wk);
  const cCard=`<section class="pn"><div class="pnh">This week<small>${tlFmt(tlSum(wk))} worked</small><span class="pnr"><button type="button" class="tb" data-tlgo="report">Report</button></span></div><div class="pnb">${Object.keys(byC).length?Object.entries(byC).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div class="tlRow"><span>${esc(k)}</span><b class="tnum">${tlFmt(v)}</b></div><div class="tlBar"><i style="width:${(v/wTot*100).toFixed(1)}%;--c:var(${tlCatVar(k)})"></i></div>`).join(""):'<div class="muted">Nothing logged this week.</div>'}
   <div class="tlNums tlLim"><span>Weekend (max 3:00)</span><b class="${wkEnd>TL_WEEKEND_LIMIT?"over":""}">${tlFmt(wkEnd)}</b><span>After 20:00</span><b class="${wLate?"over":""}">${tlFmt(wLate)}</b></div></div></section>`;
- const entRows=ents.map(e=>{const s=new Date(e.startMs),f=new Date(e.endMs);return `<tr data-tledit="${esc(e.id)}" tabindex="0"><td class="tnum">${hm(s)}–${hm(f)}</td><td class="tlEt"><span class="dot" style="background:var(${tlCatVar(items.get(e.taskId)?.cat)})"></span>${esc(e.title||"")}</td><td>${esc(e.course||"")}</td><td>${esc(e.activity||"")}</td><td class="muted">${e.source==="timer"?"Timer":e.source==="plan"?"As planned":"Added"}</td><td class="num muted">${tlPauseMin(e)?tlFmt(tlPauseMin(e)):""}</td><td class="num"><b>${tlFmt(tlMinutes(e))}</b></td></tr>`}).join("");
- const leg=`<span class="tlLeg"><i class="lg ev"></i>Calendar <i class="lg tk"></i>Planned task <i class="lg mv"></i>Moved <i class="lg ac"></i>Worked <i class="lg lt"></i>Late</span>`;
- el.innerHTML=`<div class="tlTop"><div class="segc"><button type="button" class="chip" data-tlday="-1" aria-label="Previous day">‹</button><button type="button" class="chip" data-tlday="0">Today</button><button type="button" class="chip" data-tlday="1" aria-label="Next day">›</button></div><h2>${esc(dshort(day))} ${day.getFullYear()}${isToday?' <small>today</small>':""}</h2>
-  <span class="pnr"><button type="button" class="tb" data-tlgo="report">Week report · CSV</button><button type="button" class="tb pri" data-tlgo="log">+ Add time</button></span></div>
+ const srcTxt=x=>x==="timer"?"Timer":x==="plan"?"As planned":"Added";
+ const entRows=tlTaskGroups(ents,tlInfo).map(g=>{const cat=items.get(g.sessions[0].taskId)?.cat||items.get(items.get(g.sessions[0].taskId)?.parent)?.cat;
+  return `<tr class="tlGrp"><td colspan="5"><span class="dot" style="background:var(${tlCatVar(cat)})"></span><b>${esc(g.task)}</b> <small>${g.sessions.length} session${g.sessions.length===1?"":"s"}</small></td><td class="num muted">${g.pause?tlFmt(g.pause):""}</td><td class="num"><b>${tlFmt(g.net)}</b></td></tr>`
+  +g.sessions.map((e,i)=>`<tr data-tledit="${esc(e.id)}" tabindex="0"><td class="tnum">${i+1}. ${hm(new Date(e.startMs))}–${hm(new Date(e.endMs))}</td><td>${esc(e.part||"")}</td><td>${esc(e.activity||"")}</td><td class="muted">${srcTxt(e.source)}</td><td class="muted">${esc(e.note||"")}</td><td class="num muted">${tlPauseMin(e)?tlFmt(tlPauseMin(e)):""}</td><td class="num">${tlFmt(tlMinutes(e))}</td></tr>`).join("")}).join("");
+ const leg=`<span class="tlLeg"><i class="lg ev"></i>Calendar event <i class="lg tk"></i>Task block <i class="lg mv"></i>Moved <i class="lg ac"></i>Worked <i class="lg lt"></i>Late</span>`;
+ if(tlView==="archive"){renderArchiveView(el);return}
+ el.innerHTML=`<div class="tlTop">${tlViewSeg()}<div class="segc"><button type="button" class="chip" data-tlday="-1" aria-label="Previous day">‹</button><button type="button" class="chip" data-tlday="0">Today</button><button type="button" class="chip" data-tlday="1" aria-label="Next day">›</button></div><h2>${esc(dshort(day))} ${day.getFullYear()}${isToday?' <small>today</small>':""}</h2>
+  <span class="pnr"><button type="button" class="tb" data-tlgo="report">Week report</button><button type="button" class="tb pri" data-tlgo="log">+ Add time</button></span></div>
  ${kpis}
  <div class="tlGrid"><div class="tlMain">
   <section class="pn"><div class="pnh">Day timeline${leg}<span class="pnr"><button type="button" class="tb${tlFull?" on":""}" data-tlgo="full" aria-pressed="${tlFull}">${tlFull?"Whole day":"07–22"}</button></span></div>
-  <div class="tlWrap"><div class="tlLbls"><div style="height:26px"></div><div style="height:${hEv}px">Calendar</div><div style="height:${hTk}px">Plan</div><div style="height:${hMk}px"></div><div style="height:${hAc}px">Worked</div></div>
+  <div class="tlWrap"><div class="tlLbls"><div style="height:26px"></div><div style="height:${hEv}px">Plan</div><div style="height:${hMk}px"></div><div style="height:${hAc}px">Worked</div></div>
   <div class="tlScroll"><div class="tlIn${tlFull?" full":""}"><div class="tlAxis">${axis}</div>
    <div class="tlLane ev" style="height:${hEv}px">${evHtml}</div>
-   <div class="tlLane tk" style="height:${hTk}px">${tkHtml}</div>
    <div class="tlMk" style="height:${hMk}px">${mk}</div>
    <div class="tlLane ac" style="height:${hAc}px" data-tladd="1">${actHtml}<div class="tlDrag" hidden></div></div>${nowL}</div></div></div>
   <div class="tlHint">Click a block for details · click an orange bar to edit it · <b>click or drag in the Worked row to add time you forgot</b></div></section>
-  <section class="pn tlEntP"><div class="pnh">Logged entries<small>${ents.length} · ${tlFmt(tlSum(ents))}</small><span class="pnr"><button type="button" class="tb" data-tlgo="log">+ Add time</button></span></div><div class="pnb flush">${ents.length?`<table class="tlEnt"><thead><tr><th>Time</th><th>Task</th><th>Course / part</th><th>Activity</th><th>Source</th><th class="num">Pause</th><th class="num">Net</th></tr></thead><tbody>${entRows}</tbody></table>`:`<div class="tlEmpty">Nothing logged on this day.<br><button type="button" class="tb pri" data-tlgo="log">+ Add time</button> or drag in the Worked row above.</div>`}</div></section></div>
+  <section class="pn tlEntP"><div class="pnh">Work log<small>by task · ${ents.length} session${ents.length===1?"":"s"} · ${tlFmt(tlSum(ents))}</small><span class="pnr"><button type="button" class="tb" data-tlgo="log">+ Add time</button></span></div><div class="pnb flush">${ents.length?`<table class="tlEnt"><thead><tr><th>Session</th><th>Part / course</th><th>Activity</th><th>Source</th><th>Note</th><th class="num">Pause</th><th class="num">Net</th></tr></thead><tbody>${entRows}</tbody></table>`:`<div class="tlEmpty">Nothing logged on this day.<br><button type="button" class="tb pri" data-tlgo="log">+ Add time</button> or drag in the Worked row above.</div>`}</div></section></div>
   <aside class="tlSide" data-fit="max">${selCard}${nowCard}${revCard}${dlCard}${cCard}</aside></div>`;
  fitPanes(el);
  const sd=el.querySelector(".tlSide");if(sd&&keepSide)sd.scrollTop=keepSide;
@@ -2420,6 +2503,46 @@ function fitPanes(root){requestAnimationFrame(()=>{for(const e of root.querySele
  const r=e.getBoundingClientRect(),k=e.offsetHeight&&r.height?e.offsetHeight/r.height:1,h=Math.max(260,(innerHeight-r.top-14)*k)+"px";if(e.dataset.fit==="max")e.style.maxHeight=h;else e.style.height=h}})}
 addEventListener("resize",()=>{const t=document.querySelector("#time:not([hidden]),#list.desk");if(t)fitPanes(t.closest("#time")||t)});
 let tlFull=false;try{tlFull=localStorage.getItem("todo-tlfull")==="1"}catch(e){}
+function tlViewSeg(){return `<div class="dkgrp tlVs"><button type="button" class="chip" data-tlgo="view" data-v="day" aria-pressed="${tlView==="day"}">Day</button><button type="button" class="chip" data-tlgo="view" data-v="archive" aria-pressed="${tlView==="archive"}">Archive</button></div>`}
+function renderArchiveView(el){
+ const all=tlArchAll(),now=Date.now();
+ if(!tlArchSel)tlArchSel="w:"+tlWeekKey(now);
+ // folder tree from the stored weeks (+ the current week)
+ const wk=new Set([...tlArch.keys()].filter(k=>k.startsWith("_ar_w_")).map(k=>k.slice(6)));wk.add(tlWeekKey(now));
+ const tree=new Map();
+ for(const w of wk){const rg=tlChunkRange("w",w);for(let d=rg.from;d<rg.to;d+=864e5){const x=new Date(d),y=x.getFullYear(),m=x.getMonth(),q=Math.floor(m/3)+1;
+  if(!tree.has(y))tree.set(y,new Map());const Q=tree.get(y);if(!Q.has(q))Q.set(q,new Map());const M=Q.get(q);if(!M.has(m))M.set(m,new Set());M.get(m).add(w)}}
+ const sumIn=sel=>{const rg=tlSelRange(sel);return all.filter(e=>!e.removed&&e.startMs>=rg.from&&e.startMs<rg.to).reduce((m,e)=>m+(e.net||0),0)};
+ const sk=tlSelRange(tlArchSel),[k0,v0]=tlArchSel.split(":"),d0=new Date(sk.from);
+ const autoOpen=["y:"+d0.getFullYear(),"q:"+d0.getFullYear()+"-Q"+(Math.floor(d0.getMonth()/3)+1),"m:"+tlMonthKey(sk.from)];const RK={y:0,q:1,m:2,w:3};for(const o of autoOpen)if(RK[o.split(":")[0]]<=RK[k0])tlArchOpen.add(o);
+ const node=(sel,label,depth,kids)=>{const open=tlArchOpen.has(sel),n=sumIn(sel);return `<div class="arN d${depth}"><button type="button" class="arI${sel===tlArchSel?" on":""}" data-tlgo="asel" data-v="${esc(sel)}">${kids!=null?`<span class="arTw${open?" open":""}" data-tlgo="atog" data-v="${esc(sel)}" aria-label="${open?"Close":"Open"} folder">▸</span>`:`<span class="arTw leaf">·</span>`}<span class="arL">${esc(label)}</span><small>${n?tlFmt(n):"–"}</small></button>${kids!=null&&open?kids():""}</div>`};
+ const treeHtml=[...tree.keys()].sort((a,b)=>b-a).map(y=>node("y:"+y,String(y),0,()=>[...tree.get(y).keys()].sort((a,b)=>b-a).map(q=>node("q:"+y+"-Q"+q,QN[q-1],1,()=>[...tree.get(y).get(q).keys()].sort((a,b)=>b-a).map(m=>node("m:"+y+"-"+String(m+1).padStart(2,"0"),MONL[m],2,()=>[...tree.get(y).get(q).get(m)].sort().reverse().map(w=>{const rg=tlChunkRange("w",w),a=new Date(rg.from),b=addDays(new Date(rg.to),-1);return node("w:"+w,"Week "+(+w.split("-W")[1])+" · "+a.getDate()+"."+(a.getMonth()+1)+".–"+b.getDate()+"."+(b.getMonth()+1)+".",3,null)}).join(""))).join(""))).join(""))).join("");
+ // report for the selected folder
+ const inSel=all.filter(e=>e.startMs>=sk.from&&e.startMs<sk.to),ok=inSel.filter(e=>!e.removed),gone=inSel.filter(e=>e.removed);
+ const net=ok.reduce((m,e)=>m+(e.net||0),0),groups=tlTaskGroups(ok,e=>({task:e.task,part:e.part}));
+ const wkEnd=tlWeekendMin(ok),late=tlLateMin(ok),days=new Set(ok.map(e=>tlDay(e.startMs))).size;
+ const kpi=(l,v,sub,cls)=>`<div class="kpi${cls?" "+cls:""}"><span>${l}</span><b>${v}</b>${sub?`<small>${sub}</small>`:""}</div>`;
+ const big=k0==="y"||k0==="q";
+ let body;
+ if(!ok.length)body=`<div class="tlEmpty">Nothing logged in this period.</div>`;
+ else if(big){ // summary: tasks × sub-periods
+  const subs=[];if(k0==="y")for(let m=0;m<12;m++)subs.push(["m:"+v0+"-"+String(m+1).padStart(2,"0"),MON[m]]);else{const [y,q]=v0.split("-Q").map(Number);for(let m=(q-1)*3;m<q*3;m++)subs.push(["m:"+y+"-"+String(m+1).padStart(2,"0"),MONL[m]])}
+  const used=subs.filter(([s])=>{const r=tlSelRange(s);return ok.some(e=>e.startMs>=r.from&&e.startMs<r.to)});
+  const cell=(g,s)=>{const r=tlSelRange(s);const n=g.sessions.filter(e=>e.startMs>=r.from&&e.startMs<r.to).reduce((m,e)=>m+(e.net||0),0);return n?tlFmt(n):""};
+  body=`<table class="tlEnt arSum"><thead><tr><th>Task</th><th class="num">Sessions</th>${used.map(([s,l])=>`<th class="num"><button type="button" class="linkb" data-tlgo="asel" data-v="${s}">${l}</button></th>`).join("")}<th class="num">Total</th><th class="num">Hours</th></tr></thead><tbody>${groups.map(g=>`<tr><td><b>${esc(g.task)}</b></td><td class="num">${g.sessions.length}</td>${used.map(([s])=>`<td class="num">${cell(g,s)}</td>`).join("")}<td class="num"><b>${tlFmt(g.net)}</b></td><td class="num muted">${tlDecimal(g.net)}</td></tr>`).join("")}
+   <tr class="tlTot"><td>Total</td><td class="num">${ok.length}</td>${used.map(([s])=>`<td class="num">${tlFmt(sumIn(s))}</td>`).join("")}<td class="num"><b>${tlFmt(net)}</b></td><td class="num">${tlDecimal(net)}</td></tr></tbody></table>`}
+ else{const rows=groups.map(g=>`<tr class="tlGrp"><td colspan="5"><b>${esc(g.task)}</b> <small>${g.sessions.length} session${g.sessions.length===1?"":"s"}</small></td><td class="num muted">${g.pause?tlFmt(g.pause):""}</td><td class="num"><b>${tlFmt(g.net)}</b></td><td class="num muted">${tlDecimal(g.net)}</td></tr>`
+  +g.sessions.map((e,i)=>`<tr><td class="tnum">${i+1}. ${esc(dshort(new Date(e.startMs)))}</td><td class="tnum">${hm(new Date(e.startMs))}–${hm(new Date(e.endMs))}</td><td>${esc(e.part||"")}</td><td>${esc(e.activity||"")}</td><td class="muted">${esc(e.note||"")}</td><td class="num muted">${tlPauseMin(e)?tlFmt(tlPauseMin(e)):""}</td><td class="num">${tlFmt(tlMinutes(e))}</td><td></td></tr>`).join("")).join("");
+  body=`<table class="tlEnt"><thead><tr><th>Session</th><th>Time</th><th>Part / course</th><th>Activity</th><th>Note</th><th class="num">Pause</th><th class="num">Net</th><th class="num">Hours</th></tr></thead><tbody>${rows}<tr class="tlTot"><td colspan="6">Total</td><td class="num"><b>${tlFmt(net)}</b></td><td class="num">${tlDecimal(net)}</td></tr></tbody></table>`}
+ const wDoc=k0==="w"?tlArch.get("_ar_w_"+v0):null;
+ el.innerHTML=`<div class="tlTop">${tlViewSeg()}<h2>Archive</h2><span class="muted">Every session is stored once per week in your Claude account; months, quarters and years add up the weeks. Deleted entries stay and can be restored.</span></div>
+ <div class="arGrid"><section class="pn" data-fit><div class="pnh">Folders<small>net hours</small></div><div class="pnb arList">${treeHtml}</div></section>
+ <section class="pn arRep" data-fit><div class="pnh">${esc(tlSelLabel(tlArchSel))}${wDoc?.updated?`<small>saved ${esc(dshort(new Date(wDoc.updated)))} ${hm(new Date(wDoc.updated))}</small>`:""}<span class="pnr noprint"><button type="button" class="tb" data-tlgo="aprint">Print</button><button type="button" class="tb pri" data-tlgo="acsv"${ok.length?"":" disabled"}>CSV</button></span></div>
+  <div class="pnb"><div class="kpis arK">${kpi("Total",tlFmt(net),tlDecimal(net)+" h")}${kpi("Sessions",String(ok.length),days?days+" day"+(days===1?"":"s"):"")}${kpi("Tasks",String(groups.length))}${kpi("Weekend",tlFmt(wkEnd),k0==="w"?"max 3:00":"",k0==="w"&&wkEnd>TL_WEEKEND_LIMIT?"bad":"")}${kpi("After 20:00",tlFmt(late),"",late?"bad":"")}</div>
+  ${body}
+  ${gone.length?`<h4 class="arGone">Deleted entries · kept in the archive</h4><table class="tlEnt arGoneT"><tbody>${gone.map(e=>`<tr><td>${esc(dshort(new Date(e.startMs)))} ${hm(new Date(e.startMs))}–${hm(new Date(e.endMs))}</td><td>${esc(e.task)}${e.part?" › "+esc(e.part):""}</td><td class="num">${tlFmt(e.net||0)}</td><td class="muted">deleted ${esc(dshort(new Date(e.removed)))}</td><td class="num noprint"><button type="button" class="tb" data-tlgo="arestore" data-k="${esc(e.id)}">Restore</button></td></tr>`).join("")}</tbody></table>`:""}</div></section></div>`;
+ fitPanes(el);
+}
 function tlPlannedFor(it){let m=0;const add=x=>{if(x.plan?.start&&x.plan?.end)m+=Math.max(0,(parseDT(x.plan.end)-parseDT(x.plan.start))/6e4)};add(it);for(const k of (typeof kidDocs==="function"?kidDocs(it):[]))add(k);return Math.round(m)}
 let tlDragSt=null;
 $("time").addEventListener("pointerdown",e=>{
@@ -2450,7 +2573,15 @@ $("time").addEventListener("click",async e=>{
    if(a==="end")return tlStop(true,"end");
    if(a==="interrupt")return tlStop(true,"interrupt");
    if(a==="stop")return tlStop(false);
-   if(a==="report")return hrsOpen();
+   if(a==="report"){tlView="archive";tlArchSel="w:"+tlWeekKey(tlDayD?+tlDayD:Date.now());tlArchSync().finally(renderTime);return}
+   if(a==="view"){tlView=go.dataset.v;if(tlView==="archive")tlArchSync().finally(renderTime);else renderTime();return}
+   if(a==="atog"){e.stopPropagation();const v=go.dataset.v;if(tlArchOpen.has(v))tlArchOpen.delete(v);else tlArchOpen.add(v);renderTime();return}
+   if(a==="asel"){tlArchSel=go.dataset.v;tlArchOpen.add(go.dataset.v);renderTime();return}
+   if(a==="acsv"){const rg=tlSelRange(tlArchSel),list=tlArchAll().filter(x=>!x.removed&&x.startMs>=rg.from&&x.startMs<rg.to);const dl=await (window.claude?.use?.("downloads")??null);if(!dl)return toast("Export is not available in this view");
+    try{await dl.save({filename:"work-log-"+tlArchSel.replace(":","-")+".csv",data:tlCsvTasks(list,x=>({task:x.task,part:x.part}))});toast("CSV saved")}catch(x){toast(x&&x.code==="declined"?"Export cancelled":"Export is not available in this view")}return}
+   if(a==="aprint"){document.body.classList.add("printArch");try{window.print()}catch(x){toast("Printing is not available here")}setTimeout(()=>document.body.classList.remove("printArch"),500);return}
+   if(a==="arestore"){const r=tlArchAll().find(x=>x.id===k&&x.removed);if(!r)return;const it=items.get(r.taskId);
+    await col.doc("_tl_"+r.id).set({startMs:r.startMs,endMs:r.endMs,pauses:r.pauses||[],taskId:r.taskId,title:it?.title||r.task,course:r.part||"",activity:r.activity,note:r.note,source:r.source,created:Date.now(),edited:Date.now()});toast("Entry restored");return}
    if(a==="log")return openLog(null,null,{});
    if(a==="logfor")return openLog(t,null,{});
    if(a==="logplan"){const day=new Date(tlDayD||today());day.setHours(0,0,0,0);const b=tlPlanItems(day).find(x=>x.key===k);if(!b)return;
@@ -3935,9 +4066,9 @@ const timer=setTimeout(()=>{$("status").textContent=loaded?"Slow connection, dat
  if(!db){clearTimeout(timer);$("status").textContent="Storage not available. Please open while signed in to Claude.";return}
  col=db.collection("todos");
  col.onSnapshot(snap=>{
-  const m=new Map(),tm=new Map();let tt=null,rv=[],dp={};
-  for(const d of snap.docs){const x=d.data();if(d.id.startsWith("_tl_")){if(x&&typeof x.startMs==="number")tm.set(d.id.slice(4),{...x,id:d.id.slice(4)});continue}if(d.id==="_timer"){tt=x&&typeof x.startMs==="number"?{...x}:null;continue}if(d.id.startsWith("_dp_")){dp[d.id.slice(4)]=x||{};continue}if(d.id==="_review"){rv=Array.isArray(x?.dismissed)?x.dismissed:[];continue}if(d.id==="_settings"){if(x?.hours)setWH(x.hours);continue}if(d.id==="_templates"){if(Array.isArray(x?.list))dkTpl=x.list;continue}if(x&&typeof x.title==="string")m.set(d.id,{...x,id:d.id})}
-  items=m;tlMap=tm;tlTimer=tt;tlDismissed=new Set(rv);tlDayPlans=dp;tlPaintChip();loaded=true;if(calIds)setTimeout(reconcile,50);
+  const m=new Map(),tm=new Map(),ar=new Map();let tt=null,rv=[],dp={};
+  for(const d of snap.docs){const x=d.data();if(d.id.startsWith("_tl_")){if(x&&typeof x.startMs==="number")tm.set(d.id.slice(4),{...x,id:d.id.slice(4)});continue}if(d.id==="_timer"){tt=x&&typeof x.startMs==="number"?{...x}:null;continue}if(d.id.startsWith("_ar_")){ar.set(d.id,x||{});continue}if(d.id.startsWith("_dp_")){dp[d.id.slice(4)]=x||{};continue}if(d.id==="_review"){rv=Array.isArray(x?.dismissed)?x.dismissed:[];continue}if(d.id==="_settings"){if(x?.hours)setWH(x.hours);continue}if(d.id==="_templates"){if(Array.isArray(x?.list))dkTpl=x.list;continue}if(x&&typeof x.title==="string")m.set(d.id,{...x,id:d.id})}
+  items=m;tlMap=tm;tlTimer=tt;tlDismissed=new Set(rv);tlDayPlans=dp;tlArch=ar;tlPaintChip();loaded=true;if(!snap.metadata.fromCache)tlArchSoon();if(calIds)setTimeout(reconcile,50);
   if(!snap.metadata.fromCache){clearTimeout(timer);$("status").textContent="Saved in your Claude account, the same on all devices.";$("status").classList.add("ok")}
   render();
  },err=>{clearTimeout(timer);loaded=true;$("status").textContent="Lost connection to storage. Reload the page.";render()});

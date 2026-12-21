@@ -1,4 +1,18 @@
-## Unreleased: experimental (Time and Tasks revamp)
+## Unreleased: experimental (work chunks and archive)
+
+### Added
+- **Archive** (Time tab → Archive): folders Year › Quarter › Month › Week with net hours. Every session is stored once, in one document per ISO week (`_ar_w_YYYY-Www`, readable on its own); months, quarters and years add up the weeks, so totals always match. Week and month show the task-first session list; quarter and year show tasks × months. CSV and Print for every folder.
+- **Nothing is lost:** an entry deleted from the log stays in its week's archive, marked deleted, with **Restore**.
+- **Task-first CSV:** task → its sessions (numbered, part/course, date, start, end, pause, net h:mm, net hours) → task total → total of all tasks. Semicolons, decimal comma, opens directly in Excel.
+- Default activity follows the task (Korrektur/correction → Correction, session/Einheit → Session, …).
+
+### Changed
+- **Work chunks:** sessions under 1 minute of net work are not logged (timer and manual). Pauses count only from 60 seconds; shorter pauses are treated as work.
+- **Work log** on the Day view is grouped by task, with sessions numbered under each task and a task total.
+- **Plan row:** calendar events and task blocks share one Plan row in the timeline.
+- "Week report" opens the Archive at the current week.
+
+## Earlier: experimental (Time and Tasks revamp)
 
 ### Changed
 - **One panel system for Time and Tasks:** same panel headers (sentence case, divider line), same buttons, same spacing. Both tabs fill the window; long lists scroll inside their panel.

@@ -3,7 +3,7 @@ const fs = require('fs');
 const path = require('path');
 const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
 const core = html.match(/\/\*TL-CORE-START\*\/([\s\S]*?)\/\*TL-CORE-END\*\//)[1];
-const T = new Function(core + ';return {tlMinutes,tlOverlap,tlConflicts,tlSum,tlFmt,tlBuild,tlValidate,tlCell,tlDecimal,tlDmy,tlDay,tlRange,tlInRange,tlCsv,tlLateMin,tlWeekendMin,tlUnlogged,tlPauseMin,tlSegments,tlRipple,tlGaps,tlOverlapMin,tlAssign}')();
+const T = new Function(core + ';return {tlMinutes,tlOverlap,tlConflicts,tlSum,tlFmt,tlBuild,tlValidate,tlCell,tlDecimal,tlDmy,tlDay,tlRange,tlInRange,tlCsv,tlLateMin,tlWeekendMin,tlUnlogged,tlPauseMin,tlSegments,tlRipple,tlGaps,tlOverlapMin,tlAssign,tlNet,tlKeep,tlTaskGroups,tlCsvTasks,tlWeekKey,tlMonthKey,tlArchMerge}')();
 let fail = 0;
 const ok = (c, m) => { if (!c) { fail++; console.log('FAIL', m); } else console.log('ok', m); };
 const at = (d, h, m) => new Date(2026, 11, d, h, m).getTime();
@@ -65,6 +65,33 @@ ok(T.tlOverlapMin([{ s: at(21, 9, 0), e: at(21, 10, 0) }], [a]) === 40, 'on-plan
 const blocks = [{ key: 'k1', taskId: 't', s: at(21, 9, 0), e: at(21, 10, 0) }, { key: 'k2', taskId: 't', s: at(21, 15, 0), e: at(21, 16, 0) }];
 const asg = T.tlAssign(blocks, [{ taskId: 't', startMs: at(21, 9, 10), endMs: at(21, 9, 50) }, { taskId: 't', startMs: at(21, 15, 20), endMs: at(21, 15, 40) }]);
 ok(asg.get('k1').length === 1 && asg.get('k2').length === 1, 'entries assigned to nearest block of same task');
+
+// Work chunks: sessions under 60 s dropped, pauses only from 60 s
+const sec = s => s * 1000;
+const s1 = { id: 's1', startMs: at(21, 9, 0), endMs: at(21, 9, 0) + sec(59) };
+ok(!T.tlKeep(s1), 'session of 59 s is not kept');
+ok(T.tlKeep({ startMs: at(21, 9, 0), endMs: at(21, 9, 1) }), 'session of 60 s is kept');
+const sp = { startMs: at(21, 9, 0), endMs: at(21, 10, 0), pauses: [{ from: at(21, 9, 10), to: at(21, 9, 10) + sec(40) }, { from: at(21, 9, 30), to: at(21, 9, 35) }] };
+ok(T.tlPauseMin(sp) === 5, 'pause of 40 s ignored, pause of 5 min counted');
+ok(T.tlMinutes(sp) === 55, 'net 55 min');
+const tiny = { startMs: at(21, 9, 0), endMs: at(21, 9, 1) + sec(30), pauses: [{ from: at(21, 9, 0) + sec(10), to: at(21, 9, 0) + sec(50) }] };
+ok(T.tlKeep(tiny), 'short pause does not reduce a 90 s session below 60 s');
+// Task-first CSV: sessions under their task, task total = sum of sessions
+const info = e => ({ task: e.task, part: e.part });
+const L = [
+  { id: 'x1', task: 'Task A', part: 'Part 2', startMs: at(21, 9, 30), endMs: at(21, 11, 0), activity: 'Correction' },
+  { id: 'x2', task: 'Task A', part: 'Part 3', startMs: at(21, 11, 30), endMs: at(21, 13, 31), activity: 'Correction' },
+  { id: 'x3', task: 'Task A', part: 'Grades', startMs: at(21, 13, 31), endMs: at(21, 13, 31) + sec(26) },
+  { id: 'x4', task: 'Task B', part: '', startMs: at(21, 14, 0), endMs: at(21, 14, 45) }];
+const G = T.tlTaskGroups(L, info);
+ok(G.length === 2 && G[0].sessions.length === 2 && G[0].net === 211, 'task A: 2 sessions, 26 s session dropped, 3:31 total');
+const csvT = T.tlCsvTasks(L, info);
+ok(csvT.includes('Task A;Total (2 sessions);;;;;0;3:31;3,52') && csvT.includes('All tasks;Total (3 sessions);;;;;;4:16;4,27'), 'CSV has task and overall totals');
+// Archive keys and merge
+ok(T.tlWeekKey(at(21, 12, 0)) === '2026-W52' && T.tlWeekKey(new Date(2027, 0, 1).getTime()) === '2026-W53' && T.tlMonthKey(at(21, 12, 0)) === '2026-12', 'ISO week and month keys');
+const m1 = T.tlArchMerge([{ id: 'a', startMs: 1 }, { id: 'b', startMs: 2 }], [{ id: 'a', startMs: 1 }], 99);
+ok(m1.length === 2 && m1.find(e => e.id === 'b').removed === 99 && !m1.find(e => e.id === 'a').removed, 'archive keeps deleted entries with a removed date');
+ok(T.tlArchMerge(m1, [{ id: 'a', startMs: 1 }], 120).find(e => e.id === 'b').removed === 99, 'removed date stays stable');
 
 console.log(fail ? 'FAILURES ' + fail : 'ALL PASS');
 process.exit(fail ? 1 : 0);
