@@ -1,6 +1,7 @@
 ## Unreleased: experimental (Save logs, delay split)
 
 ### Changed
+- **Delay and early-start markers easier to see** (Time tab): taller, bolder markers with labels always shown: "+45′ late", "+75′ carried" (grey hatched), "+30′ own", small delays under 5 min in amber, and new green "−11′ early" markers when a block started before its planned time. The Late starts KPI also counts early starts.
 - **Start · Duration · End reworked** (all forms): all three start empty (new entries); nothing you typed or that comes from saved data is ever overwritten. As soon as two are filled, the third is suggested in italic; clear one and the suggestion disappears. If all three are yours and don't add up, the row turns red and saving is blocked until you clear the wrong one. Duration lists start with "–".
 
 ### Added

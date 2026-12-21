@@ -20,7 +20,7 @@
 --line:light-dark(#d4d8de,#353b47);--card:light-dark(#f8fafc,#161a21);
 --acc:light-dark(#2b4acb,#8ea2ff);--accink:light-dark(#fff,#0f1115);--band:#2b4acb;--bandink:#ffffff;
 --uni:light-dark(#4f46e5,#a5b4fc);--tut:light-dark(#c2600a,#f5a65b);--pri:light-dark(#0e7490,#5fc4d6);
---red:light-dark(#c81e1e,#ff8a8a);--warn:light-dark(#a15c00,#f3c065)}
+--red:light-dark(#c81e1e,#ff8a8a);--warn:light-dark(#a15c00,#f3c065);--ok:light-dark(#15803d,#6ee7a0)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 html{scrollbar-gutter:stable}
@@ -1139,7 +1139,7 @@ body.tlOn{padding-bottom:72px}
 .tlLeg{display:flex;align-items:center;gap:5px 12px;flex-wrap:wrap;font-size:12px;font-weight:500;color:var(--mute);margin-left:14px}
 .lg{display:inline-block;width:14px;height:10px;border-radius:3px;margin-right:-6px;vertical-align:-1px}
 .lg.ev{background:var(--card);border:1px solid var(--line)}.lg.tk{background:color-mix(in srgb,var(--acc) 16%,var(--bg));border:1px solid var(--acc)}
-.lg.mv{border:1.5px dashed var(--acc)}.lg.ac{background:var(--acc)}.lg.lt{height:3px;background:var(--red);border-radius:2px}.lg.ih{background:repeating-linear-gradient(-45deg,transparent 0 3px,var(--mute) 3px 4px);border:1px solid var(--line)}
+.lg.mv{border:1.5px dashed var(--acc)}.lg.ac{background:var(--acc)}.lg.lt{height:3px;background:var(--red);border-radius:2px}.lg.ea{height:3px;background:var(--ok);border-radius:2px}.lg.ih{background:repeating-linear-gradient(-45deg,transparent 0 3px,var(--mute) 3px 4px);border:1px solid var(--line)}
 .tlWrap{display:grid;grid-template-columns:76px minmax(0,1fr)}
 .tlLbls{border-right:1px solid var(--line);background:var(--card)}
 .tlLbls div{display:flex;align-items:center;padding:0 12px;font-size:12px;font-weight:600;color:var(--mute);border-bottom:1px solid var(--line);box-sizing:border-box}
@@ -1163,11 +1163,14 @@ body.tlOn{padding-bottom:72px}
 .tlA.run{background-image:repeating-linear-gradient(45deg,transparent 0 6px,rgba(255,255,255,.25) 6px 12px)}
 .tlA:hover,.tlP:hover{filter:brightness(.96);z-index:3}
 .tlMk{position:relative}
-.tlM{position:absolute;top:4px;height:14px;font-size:11px;line-height:14px;white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:600;padding-left:3px;box-sizing:border-box}
-.tlM.inh{color:var(--mute);font-weight:500;border-left:2px solid var(--mute);background:repeating-linear-gradient(-45deg,transparent 0 3px,color-mix(in srgb,var(--mute) 20%,transparent) 3px 5px)}
-.tlM.late{color:var(--red);border-left:2px solid var(--red);background:color-mix(in srgb,var(--red) 10%,transparent)}
+.tlM{position:absolute;top:3px;height:19px;font-size:12px;line-height:19px;white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:700;padding:0 5px;box-sizing:border-box;min-width:4px}
+.tlM.inh{color:var(--ink,inherit);font-weight:600;border-left:3px solid var(--mute);background:repeating-linear-gradient(-45deg,color-mix(in srgb,var(--mute) 10%,transparent) 0 3px,color-mix(in srgb,var(--mute) 32%,transparent) 3px 5px)}
+.tlM.late{color:var(--red);border-left:3px solid var(--red);background:color-mix(in srgb,var(--red) 16%,transparent)}
+.tlM.minor{color:var(--warn);border-left:3px solid var(--warn);background:color-mix(in srgb,var(--warn) 14%,transparent)}
+.tlM.early{color:var(--ok);border-right:3px solid var(--ok);background:color-mix(in srgb,var(--ok) 15%,transparent);text-align:right}
+.tlM.early>b{position:absolute;right:4px;top:0;font-weight:700}
 .tlM.miss{color:var(--mute);border-top:1px dotted var(--mute);font-weight:500}
-.tlM.over{top:17px;color:var(--red);border-right:2px solid var(--red);background:repeating-linear-gradient(-45deg,transparent 0 3px,color-mix(in srgb,var(--red) 18%,transparent) 3px 5px);text-align:right;padding:0 3px 0 0}
+.tlM.over{top:25px;font-weight:600;color:var(--red);border-right:2px solid var(--red);background:repeating-linear-gradient(-45deg,transparent 0 3px,color-mix(in srgb,var(--red) 18%,transparent) 3px 5px);text-align:right;padding:0 3px 0 0}
 .tlG{position:absolute;top:4px;height:34px;border-radius:6px;font-size:11px;color:var(--mute);display:flex;align-items:center;justify-content:center;background:repeating-linear-gradient(-45deg,transparent 0 4px,color-mix(in srgb,var(--mute) 12%,transparent) 4px 5px);pointer-events:none}
 .tlPz{position:absolute;top:4px;height:34px;background:repeating-linear-gradient(90deg,var(--bg) 0 3px,transparent 3px 6px);opacity:.75;pointer-events:none;z-index:1}
 .tlNow{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:#d92d20;z-index:5;pointer-events:none}
@@ -2513,6 +2516,7 @@ function renderTime(){
  const dsp=tlDelaySplit(tasks.map(b=>({key:b.key,s:b.s,first:st_.get(b.key).first,last:st_.get(b.key).last})));
  for(const b of tasks){const z=st_.get(b.key),d=dsp.get(b.key);z.inh=d?d.inh:0;z.own=d?d.own:null;z.from=d?d.from:null}
  const late=tasks.filter(b=>{const z=st_.get(b.key);return z.own!=null&&z.own>=TL_LATE_MIN});
+ const earlyN=tasks.filter(b=>{const z=st_.get(b.key);return z.delay!=null&&z.delay<=-1}).length;
  const inhTot=tasks.reduce((m,b)=>m+(st_.get(b.key).inh||0),0);
  const bMin=b=>Math.round((b.e-b.s)/6e4);
  const planned=tasks.reduce((m,b)=>m+bMin(b),0),actual=tlSum(acts);
@@ -2533,21 +2537,22 @@ function renderTime(){
   return segs.map(sg=>`<div class="tlB tlA${e.running?" run":""}" data-tledit="${esc(e.id)}" style="left:${pct(sg.s)};width:${wid(sg.s,sg.e)};--c:var(${c})" title="${esc(e.title||"")} · ${hm(new Date(sg.s))}–${hm(new Date(sg.e))}${e.running?" (running)":" · click to edit"}"><span>${esc(e.title||"")}</span><small>${hm(new Date(sg.s))}–${hm(new Date(sg.e))}</small></div>`).join("")+pzs}).join("")
   +gaps.map(g=>`<div class="tlG" style="left:${pct(g.from)};width:${wid(g.from,g.to)}" title="No time logged ${hm(new Date(g.from))}–${hm(new Date(g.to))} · click or drag here to add time">${g.min>=20?tlFmt(g.min):""}</div>`).join("");
  const mk=tasks.map(b=>{const z=st_.get(b.key);let h="";
-  if(z.delay!=null&&z.delay>=TL_LATE_MIN){const pv=z.from?tasks.find(x=>x.key===z.from):null,mid=b.s+z.inh*6e4;
-   if(z.inh)h+=`<span class="tlM inh" style="left:${pct(b.s)};width:${wid(b.s,mid)}" title="${z.inh} min carried over from ${esc(pv?.title||"the previous block")}">${z.inh>=15?"+"+z.inh+"′ carried":""}</span>`;
-   if(z.own>=1)h+=`<span class="tlM ${z.own>=TL_LATE_MIN?"late":"early"}" style="left:${pct(mid)};width:${wid(mid,z.first)}" title="Own delay ${z.own} min">+${z.own}′</span>`}
+  if(z.delay!=null&&z.delay>=1){const pv=z.from?tasks.find(x=>x.key===z.from):null,mid=b.s+z.inh*6e4;
+   if(z.inh)h+=`<span class="tlM inh" style="left:${pct(b.s)};width:${wid(b.s,mid)}" title="Started ${z.delay} min after plan: ${z.inh} min carried over because ${esc(pv?.title||"the previous block")} ran late${z.own>0?", "+z.own+" min own delay":", no own delay"}">+${z.inh}′ carried</span>`;
+   if(z.own>=1)h+=`<span class="tlM ${z.own>=TL_LATE_MIN?"late":"minor"}" style="left:${pct(mid)};width:${wid(mid,z.first)}" title="Own delay ${z.own} min${z.own<TL_LATE_MIN?" (under "+TL_LATE_MIN+" min, counts as on time)":""}">+${z.own}′ ${z.inh?"own":"late"}</span>`}
+  else if(z.delay!=null&&z.delay<=-1)h+=`<span class="tlM early" style="left:${pct(z.first)};width:${wid(z.first,b.s)}" title="Started ${-z.delay} min before the planned start"><b>−${-z.delay}′ early</b></span>`;
   else if(z.missed)h+=`<span class="tlM miss" style="left:${pct(b.s)};width:${wid(b.s,b.e)}">not logged</span>`;
   if(z.last!=null){const extra=z.act-bMin(b);if(extra>=TL_LATE_MIN){const st0=Math.max(z.first,z.last-extra*6e4);h+=`<span class="tlM over" style="left:${pct(st0)};width:${wid(st0,z.last)}" title="Worked ${extra} min longer than planned">+${extra}′ longer</span>`}}
   return h}).join("");
  const nowL=isToday?`<div class="tlNow" style="left:${pct(now)}"><span>${hm(new Date(now))}</span></div>`:"";
- const hEv=evL.n*H+TOP*2+(multi.length?8:0),hMk=32,hAc=H+TOP*2;
+ const hEv=evL.n*H+TOP*2+(multi.length?8:0),hMk=48,hAc=H+TOP*2;
  const fmtD=v=>(v<0?"−":"+")+tlFmt(Math.abs(v));
  const kpi=(l,v,sub,cls,ttl)=>`<div class="kpi${cls?" "+cls:""}"${ttl?` title="${esc(ttl)}"`:""}><span>${l}</span><b>${v}</b>${sub?`<small>${sub}</small>`:""}</div>`;
  const lateAvg=late.length?Math.round(late.reduce((m,b)=>m+st_.get(b.key).own,0)/late.length):0;
  const kpis=`<div class="kpis">${kpi(isToday?"Planned so far":"Planned",tlFmt(isToday?plannedSoFar:planned),isToday?"of "+tlFmt(planned)+" today":"")}
   ${kpi("Worked",tlFmt(actual),(isToday||d1<=now)&&plannedSoFar?fmtD(actual-plannedSoFar)+" vs plan":"",(isToday||d1<=now)&&plannedSoFar&&actual<plannedSoFar-15?"warn":"")}
   ${kpi("On plan",plannedSoFar?Math.round(onPlan/plannedSoFar*100)+" %":"–","worked inside planned blocks","","Share of the planned time so far that you actually worked during the block")}
-  ${kpi("Late starts",String(late.length),(late.length?"⌀ +"+lateAvg+" min own":"own delay from 5 min")+(inhTot?" · "+inhTot+" min carried":""),late.length?"bad":"","Only your own delay counts. Delay carried over from a block that ran late is shown separately.")}
+  ${kpi("Late starts",String(late.length),(late.length?"⌀ +"+lateAvg+" min own":"own delay from 5 min")+(inhTot?" · "+inhTot+" min carried":"")+(earlyN?" · "+earlyN+" early":""),late.length?"bad":"","Only your own delay counts. Delay carried over from a block that ran late is shown separately.")}
   ${kpi("Pauses",tlFmt(pz))}
   ${kpi("Not logged",String(missed.length),missed.length?"past blocks":"",missed.length?"warn":"")}
   ${kpi("After 20:00",tlFmt(late20),"",late20?"bad":"")}</div>`;
@@ -2575,7 +2580,7 @@ function renderTime(){
  const entRows=tlTaskGroups(ents,tlInfo).map(g=>{const cat=items.get(g.sessions[0].taskId)?.cat||items.get(items.get(g.sessions[0].taskId)?.parent)?.cat;
   return `<tr class="tlGrp"><td colspan="5"><span class="dot" style="background:var(${tlCatVar(cat)})"></span><b>${esc(g.task)}</b> <small>${g.sessions.length} session${g.sessions.length===1?"":"s"}</small></td><td class="num muted">${g.pause?tlFmt(g.pause):""}</td><td class="num"><b>${tlFmt(g.net)}</b></td></tr>`
   +g.sessions.map((e,i)=>`<tr data-tledit="${esc(e.id)}" tabindex="0"><td class="tnum">${i+1}. ${hm(new Date(e.startMs))}–${hm(new Date(e.endMs))}</td><td>${esc(e.part||"")}</td><td>${esc(e.activity||"")}</td><td class="muted">${srcTxt(e.source)}</td><td class="muted">${esc(e.note||"")}</td><td class="num muted">${tlPauseMin(e)?tlFmt(tlPauseMin(e)):""}</td><td class="num">${tlFmt(tlMinutes(e))}</td></tr>`).join("")}).join("");
- const leg=`<span class="tlLeg"><i class="lg ev"></i>Calendar event <i class="lg tk"></i>Task block <i class="lg mv"></i>Moved <i class="lg ac"></i>Worked <i class="lg lt"></i>Own delay <i class="lg ih"></i>Carried over</span>`;
+ const leg=`<span class="tlLeg"><i class="lg ev"></i>Calendar event <i class="lg tk"></i>Task block <i class="lg mv"></i>Moved <i class="lg ac"></i>Worked <i class="lg lt"></i>Late (own) <i class="lg ih"></i>Carried over <i class="lg ea"></i>Early</span>`;
  if(tlView==="archive"){renderArchiveView(el);return}
  el.innerHTML=`<div class="tlTop">${tlViewSeg()}<div class="segc"><button type="button" class="chip" data-tlday="-1" aria-label="Previous day">‹</button><button type="button" class="chip" data-tlday="0">Today</button><button type="button" class="chip" data-tlday="1" aria-label="Next day">›</button></div><h2>${esc(dshort(day))} ${day.getFullYear()}${isToday?' <small>today</small>':""}</h2>
   <span class="pnr"><button type="button" class="tb" data-tlgo="report">Week report</button><button type="button" class="tb" data-tlgo="save" title="Check, clean up and save the weekly, monthly, quarterly and yearly files">Save logs</button><button type="button" class="tb pri" data-tlgo="log">+ Add time</button></span></div>
