@@ -1,4 +1,14 @@
-## Unreleased: experimental (Time tab)
+## Unreleased: experimental (timer bar)
+
+### Changed
+- **Timer bar on every tab** (Overview, Tasks, Time): task name, live time (h:mm:ss), start time, Pause/Resume, Stop. The ▾ next to Stop opens: End block · task done, Something came up, Discard timer. Click the task name to open the Time tab. Escape closes menus; arrow keys move in the menu.
+- The Time tab's "Working on" card no longer repeats the buttons; it points to the timer bar.
+
+### Added
+- **Change the start time** of a running timer (for when Start was pressed late): click "since 13:08 ✎" in the timer bar or the Working on card. Type a time (13:05, 13.05, 1305) or pick Planned start, −5′, −15′, −30′ or "After last entry". Shows the new running time, warns on overlap with a logged entry, refuses times in the future or before a pause. Undo in the toast.
+- Starting a block 5+ minutes after its planned start offers **"Started at <planned start>"** in the toast.
+
+## Earlier: experimental (Time tab)
 
 ### Added
 - **Time tab** (web only, next to Overview and Tasks). Replaces the "Time log and hours" entry in the ⚙ menu; the week report (CSV, print) opens from the tab.
