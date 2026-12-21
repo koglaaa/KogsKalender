@@ -2552,7 +2552,8 @@ async function tlDiskSetup(){
  if(await fs.exists(base+"/.git")){let gi="";try{gi=await fs.readFile(base+"/.gitignore","utf8")}catch(x){}
   if(!/^\/?Hours archive\/?$/m.test(gi))await fs.writeFile(base+"/.gitignore",(gi&&!gi.endsWith("\n")?gi+"\n":gi)+"# private work-hour files, never commit\nHours archive/\n","utf8")}
  await tlDiskYear();
- await fs.writeFile(tlDisk.root+"/README.txt",TL_DISK_README,"utf8");
+ /* only CSVs in the archive (Lukas): no README; an old one goes to the Recycle Bin */
+ if(await fs.exists(tlDisk.root+"/README.txt"))await tlDisk.dk.shell.trashItem(tlDisk.root+"/README.txt").catch(()=>{});
  tlDisk.state="ready";try{localStorage.setItem("todo-arch-disk","1")}catch(x){}
  return tlDiskWrite(null,true);
 }
