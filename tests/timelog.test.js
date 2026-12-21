@@ -3,7 +3,7 @@ const fs = require('fs');
 const path = require('path');
 const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
 const core = html.match(/\/\*TL-CORE-START\*\/([\s\S]*?)\/\*TL-CORE-END\*\//)[1];
-const T = new Function(core + ';return {tlMinutes,tlOverlap,tlConflicts,tlSum,tlFmt,tlBuild,tlValidate,tlCell,tlDecimal,tlDmy,tlDay,tlRange,tlInRange,tlCsv,tlLateMin,tlWeekendMin,tlUnlogged,tlPauseMin,tlSegments,tlRipple,tlGaps,tlOverlapMin,tlAssign,tlNet,tlKeep,tlTaskGroups,tlCsvTasks,tlWeekKey,tlMonthKey,tlArchMerge,tlClean,tlLvlKey,tlDelaySplit}')();
+const T = new Function(core + ';return {tlMinutes,tlOverlap,tlConflicts,tlSum,tlFmt,tlBuild,tlValidate,tlCell,tlDecimal,tlDmy,tlDay,tlRange,tlInRange,tlCsv,tlLateMin,tlWeekendMin,tlUnlogged,tlPauseMin,tlSegments,tlRipple,tlGaps,tlOverlapMin,tlAssign,tlNet,tlKeep,tlTaskGroups,tlCsvTasks,tlWeekKey,tlMonthKey,tlArchMerge,tlClean,tlLvlKey,tlDelaySplit,tlBlockRecs,tlBlockMerge,tlCsvBlocks}')();
 let fail = 0;
 const ok = (c, m) => { if (!c) { fail++; console.log('FAIL', m); } else console.log('ok', m); };
 const at = (d, h, m) => new Date(2026, 11, d, h, m).getTime();
@@ -117,6 +117,31 @@ ok(D.get('b1').own === 75 && D.get('b1').inh === 0, 'first block: 75 min own del
 ok(D.get('b2').delay === 75 && D.get('b2').inh === 75 && D.get('b2').own === 0 && D.get('b2').from === 'b1', 'second block: 75 carried, 0 own');
 ok(D.get('b3').inh === 0 && D.get('b3').own === 20, 'buffer absorbs: previous ended 11:00 before 11:30, 20 min own');
 ok(D.get('b4').inh === 30 && D.get('b4').own === 15, 'partly carried: 30 carried + 15 own');
+
+// plan vs actual records (raw archive data)
+const PB = [
+  { key: 'p2', taskId: 'x2', title: 'Part 2', cat: 'Tutoring', s: at(21, 8, 45), e: at(21, 9, 45), os: at(21, 8, 45), oe: at(21, 9, 45) },
+  { key: 'p3', taskId: 'x3', title: 'Part 3', cat: 'Tutoring', s: at(21, 9, 45), e: at(21, 12, 0), os: at(21, 9, 45), oe: at(21, 12, 0) },
+  { key: 'p4', taskId: 'x4', title: 'Open tasks', cat: 'Uni', s: at(21, 15, 15), e: at(21, 16, 45) },
+  { key: 'p5', taskId: 'x5', title: 'Never done', cat: 'Uni', s: at(21, 10, 0), e: at(21, 10, 30) },
+];
+const PS = [
+  { id: 's2', taskId: 'x2', startMs: at(21, 9, 30), endMs: at(21, 11, 0) },
+  { id: 's3', taskId: 'x3', startMs: at(21, 11, 30), endMs: at(21, 13, 31) },
+  { id: 's4', taskId: 'x4', startMs: at(21, 15, 4), endMs: at(21, 15, 50) },
+];
+const R = new Map(T.tlBlockRecs(PB, PS, at(21, 16, 0)).map(r => [r.key, r]));
+ok(R.get('p2').delayMin === 45 && R.get('p2').ownMin === 45 && R.get('p2').lateOwn && R.get('p2').durDeltaMin === 30, 'block 1: +45 own late, worked 30 min longer');
+ok(R.get('p3').delayMin === 105 && R.get('p3').carriedMin === 75 && R.get('p3').ownMin === 30 && R.get('p3').carriedFrom === 'p2', 'block 2: 105 = 75 carried + 30 own');
+ok(R.get('p4').early && R.get('p4').delayMin === -11 && R.get('p4').status === 'worked', 'block 3: 11 min early');
+ok(R.get('p5').status === 'missed' && R.get('p5').firstStart === null, 'block 4: missed, no actual');
+ok(R.get('p2').sessions.join() === 's2' && R.get('p2').plannedMin === 60 && R.get('p2').workedMin === 90, 'sessions linked, planned 60, worked 90');
+const frozen = T.tlBlockMerge([{ ...R.get('p2'), planStart: at(21, 8, 0), planEnd: at(21, 9, 0), plannedMin: 60 }], [R.get('p2')], '2026-12-22');
+ok(frozen[0].planStart === at(21, 8, 0) && frozen[0].workedMin === 90, 'past day: plan frozen, actual recomputed');
+const gone = T.tlBlockMerge([R.get('p5')], [], '2026-12-22');
+ok(gone.length === 1 && gone[0].key === 'p5', 'block that left the plan later is kept');
+const pcsv = T.tlCsvBlocks([...R.values()]);
+ok(/Start delay \(min\);Carried over \(min\)/.test(pcsv) && /;105;75;;30;yes;/.test(pcsv), 'plan CSV has delay split columns');
 
 console.log(fail ? 'FAILURES ' + fail : 'ALL PASS');
 process.exit(fail ? 1 : 0);
