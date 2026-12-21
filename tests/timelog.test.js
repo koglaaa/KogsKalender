@@ -3,7 +3,7 @@ const fs = require('fs');
 const path = require('path');
 const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
 const core = html.match(/\/\*TL-CORE-START\*\/([\s\S]*?)\/\*TL-CORE-END\*\//)[1];
-const T = new Function(core + ';return {tlMinutes,tlOverlap,tlConflicts,tlSum,tlFmt,tlBuild,tlValidate,tlCell,tlDecimal,tlDmy,tlDay,tlRange,tlInRange,tlCsv,tlLateMin,tlWeekendMin,tlUnlogged}')();
+const T = new Function(core + ';return {tlMinutes,tlOverlap,tlConflicts,tlSum,tlFmt,tlBuild,tlValidate,tlCell,tlDecimal,tlDmy,tlDay,tlRange,tlInRange,tlCsv,tlLateMin,tlWeekendMin,tlUnlogged,tlPauseMin,tlSegments,tlRipple,tlGaps,tlOverlapMin,tlAssign}')();
 let fail = 0;
 const ok = (c, m) => { if (!c) { fail++; console.log('FAIL', m); } else console.log('ok', m); };
 const at = (d, h, m) => new Date(2026, 11, d, h, m).getTime();
@@ -45,6 +45,26 @@ ok(T.tlWeekendMin([{ startMs: at(19, 10, 0), endMs: at(19, 12, 0) }, a]) === 120
 const cands = [{ id: 't1', key: 't1|x', startMs: a.startMs, endMs: a.endMs }, { id: 't2', key: 't2|y', startMs: b.startMs, endMs: b.endMs }];
 ok(T.tlUnlogged(cands, [{ taskId: 't1', startMs: a.startMs, endMs: a.endMs }], new Set()).map(x => x.id).join() === 't2', 'logged block not offered');
 ok(T.tlUnlogged(cands, [], new Set(['t2|y'])).map(x => x.id).join() === 't1', 'dismissed not offered');
+
+// Time tab: pauses, segments, ripple (planner-only shift), gaps, on-plan, block assignment
+const withPause = { startMs: at(21, 9, 0), endMs: at(21, 11, 0), pauses: [{ from: at(21, 10, 0), to: at(21, 10, 15) }] };
+ok(T.tlPauseMin(withPause) === 15, 'pause 15 min');
+ok(T.tlMinutes(withPause) === 105, 'net = gross minus pause (105)');
+ok(T.tlSegments(withPause).length === 2, 'two work segments around the pause');
+const fixed = [{ s: at(21, 13, 0), e: at(21, 14, 0) }];
+const rest = { key: 'rest', s: 0, e: 60 * 6e4 };
+const later = { key: 'b', s: at(21, 12, 0), e: at(21, 13, 0), minStart: at(21, 12, 0) };
+const placed = T.tlRipple([rest, later], fixed, at(21, 11, 30), at(21, 22, 0));
+ok(placed[0].s === at(21, 11, 30) && placed[0].e === at(21, 12, 30), 'rest placed at cursor 11:30-12:30');
+ok(placed[1].s === at(21, 14, 0), 'next block pushed past fixed event to 14:00');
+ok(!placed[1].overflow, 'fits before 22:00');
+const late2 = T.tlRipple([{ key: 'z', s: 0, e: 120 * 6e4 }], [], at(21, 21, 0), at(21, 22, 0));
+ok(late2[0].overflow, 'overflow flagged after 22:00');
+ok(T.tlGaps([a, b], 5, 180).length === 1 && T.tlGaps([a, b], 5, 180)[0].min === 15, 'gap of 15 min between entries');
+ok(T.tlOverlapMin([{ s: at(21, 9, 0), e: at(21, 10, 0) }], [a]) === 40, 'on-plan overlap 40 min');
+const blocks = [{ key: 'k1', taskId: 't', s: at(21, 9, 0), e: at(21, 10, 0) }, { key: 'k2', taskId: 't', s: at(21, 15, 0), e: at(21, 16, 0) }];
+const asg = T.tlAssign(blocks, [{ taskId: 't', startMs: at(21, 9, 10), endMs: at(21, 9, 50) }, { taskId: 't', startMs: at(21, 15, 20), endMs: at(21, 15, 40) }]);
+ok(asg.get('k1').length === 1 && asg.get('k2').length === 1, 'entries assigned to nearest block of same task');
 
 console.log(fail ? 'FAILURES ' + fail : 'ALL PASS');
 process.exit(fail ? 1 : 0);

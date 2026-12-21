@@ -1,3 +1,19 @@
+## Unreleased: experimental (Time tab)
+
+### Added
+- **Time tab** (web only, next to Overview and Tasks). Replaces the "Time log and hours" entry in the ⚙ menu; the week report (CSV, print) opens from the tab.
+- **Day timeline**, left to right: 07–22 visible, scroll for 0–24. Plan lane shows every task block and every calendar event; actual lane shows logged and timed work, with pauses as dotted gaps. Red line = now.
+- **Markers:** start delay (late from 5 minutes, in red), overrun past the planned end, "not logged" for past blocks without time, and gaps between entries.
+- **Now card:** Pause / Resume, **End block · done** (logs the time and finishes the task like the Done button), **Something came up** (logs what you did; the rest of the block moves to the next free time today and later blocks are pushed back), Stop.
+- **Planner-only shifts:** moved blocks are stored per day (`_dp_<date>` docs) and shown dashed. Google Calendar is never changed by them. Undo restores the day.
+- **Side panels:** today's numbers (planned, actual, on plan %, late starts, not logged, pauses, after 20:00), review list, deadlines in the next 7 days (planned vs estimate), this week per course, weekend/evening limits.
+- Click a plan block for details (planned, actual, start delay, duration difference, Start, Log as planned). Click an actual bar or an entry to edit it.
+- Timer entries store pauses; net time = gross minus pauses.
+
+### Tests
+- `node tests/timelog.test.js`: 34 checks (pauses, segments, ripple shift, gaps, on-plan overlap, block matching).
+- Rendered in headless Chrome with sample data: start, pause, resume, "something came up" and "end block" work; no script errors.
+
 # Changelog
 
 ## Unreleased: experimental/work-hours
