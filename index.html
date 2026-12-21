@@ -2454,7 +2454,8 @@ function tlDiskRel(lv,key){
 }
 const TL_DISK_README=`KogsKalender hours archive
 ==========================
-Folders: Year / Quarter / Month. Each month folder holds one CSV per ISO week
+Folders: Year / Quarter / Month, created for the whole running year (checked again on
+every "Save logs"). Each month folder holds one CSV per ISO week
 (written automatically) and the month CSV. Quarter and year CSVs sit in their folder.
 Month, quarter and year files are copies made by "Save logs" in the Time tab.
 CSV layout: task first, one row per work session, task total = sum of its sessions.
@@ -2476,6 +2477,12 @@ async function tlDiskWrite(files,all){
  }catch(x){tlDisk.err=String(x.message||x);console.error(x)}
  return n;
 }
+/* folders for the whole running year: Year / Year-Qn / Year-MM Month (created again on every Save logs) */
+async function tlDiskYear(){
+ const fs=tlDisk.dk.fs,y=new Date().getFullYear();let n=0;
+ for(let m=0;m<12;m++){const rel=tlDiskRel("m",y+"-"+pad(m+1)),dir=tlDisk.root+"/"+rel.slice(0,-1).join("/");if(!await fs.exists(dir)){await fs.mkdir(dir,{recursive:true});n++}}
+ return n;
+}
 async function tlDiskSetup(){
  const fs=tlDisk.dk.fs,now=new Date();
  let os="";try{os=await tlDisk.dk.os.platform()}catch(x){}
@@ -2484,7 +2491,7 @@ async function tlDiskSetup(){
  const base=tlDisk.root.replace(/\/Hours archive$/,"");
  if(await fs.exists(base+"/.git")){let gi="";try{gi=await fs.readFile(base+"/.gitignore","utf8")}catch(x){}
   if(!/^\/?Hours archive\/?$/m.test(gi))await fs.writeFile(base+"/.gitignore",(gi&&!gi.endsWith("\n")?gi+"\n":gi)+"# private work-hour files, never commit\nHours archive/\n","utf8")}
- for(const lv of ["w","m"]){const rel=tlDiskRel(lv,tlLvlKey(lv,+now));await fs.mkdir(tlDisk.root+"/"+rel.slice(0,-1).join("/"),{recursive:true})}
+ await tlDiskYear();
  await fs.writeFile(tlDisk.root+"/README.txt",TL_DISK_README,"utf8");
  tlDisk.state="ready";try{localStorage.setItem("todo-arch-disk","1")}catch(x){}
  return tlDiskWrite(null,true);
@@ -2523,7 +2530,8 @@ async function tlSaveLogs(){
   for(const [id,e] of r.upd){const {id:_,...d}=e;d.edited=t0;await col.doc("_tl_"+id).set(d)}
   const purge=new Set(r.merged.map(m=>m[1]).concat(r.short.map(e=>e.id)));
   const files=await tlArchWrite(r.keep,["w","m","q","y"],purge);
-  const nd=await tlDiskWrite(files);if(tlDisk.state==="ready")toast(nd?"Also saved on this PC · "+nd+" file"+(nd===1?"":"s"):"Files on this PC are up to date");
+  let ny=0;if(tlDisk.state==="ready")try{ny=await tlDiskYear()}catch(x){tlDisk.err=String(x.message||x)}
+  const nd=await tlDiskWrite(files);if(ny)toast(ny+" missing month folder"+(ny===1?"":"s")+" created");if(tlDisk.state==="ready")toast(nd?"Also saved on this PC · "+nd+" file"+(nd===1?"":"s"):"Files on this PC are up to date");
   tlSaveUndo=r.del.size||r.upd.size?async()=>{for(const id of new Set([...r.del,...r.upd.keys()])){const o=before.get(id);if(!o)continue;const {id:_,...d}=o;await col.doc("_tl_"+id).set(d)}await tlArchWrite([...before.values()],["w","m","q","y"]);toast("Clean-up undone · files saved again")}:null;
   tlSaveShow(r,files,before);
  }catch(x){toast("Saving the logs failed: "+(x.message||x))}
