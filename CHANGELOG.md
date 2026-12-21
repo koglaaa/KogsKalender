@@ -7,6 +7,7 @@
 - Default activity follows the task (Korrektur/correction → Correction, session/Einheit → Session, …).
 
 ### Changed
+- **Timer bar keeps its width:** pausing, resuming or a long run no longer change its size (state shows by colour and tooltip; every part has a fixed width).
 - **Work chunks:** sessions under 1 minute of net work are not logged (timer and manual). Pauses count only from 60 seconds; shorter pauses are treated as work.
 - **Work log** on the Day view is grouped by task, with sessions numbered under each task and a task total.
 - **Plan row:** calendar events and task blocks share one Plan row in the timeline.

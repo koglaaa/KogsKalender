@@ -1057,9 +1057,13 @@ h1,.todaybox .tbh b{color:var(--ink)}
 @keyframes tcP{50%{opacity:.35}}
 @media (prefers-reduced-motion:reduce){#tlChip .tcDot{animation:none}}
 #tlChip button{font:inherit;color:inherit;cursor:pointer;min-height:34px;border-radius:9px}
-#tlChipT{background:none;border:0;font-weight:600;max-width:260px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 4px;text-align:left}
+#tlChipT{background:none;border:0;font-weight:600;width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:0 4px;text-align:left}
 #tlChipT:hover{text-decoration:underline}
-#tlChipE{font-weight:700;font-size:15px;min-width:62px;padding:0 4px}
+#tlChipE{font-weight:700;font-size:15px;width:76px;flex:none;padding:0 4px;text-align:right}
+#tlChip.paused #tlChipE{color:var(--mute)}
+#tlChipSince{width:108px;flex:none}
+#tlChipP{width:104px;flex:none}
+#tlChipF{width:124px;flex:none}
 #tlChipSince{background:none;border:1px dashed var(--line);padding:0 8px;color:var(--mute);white-space:nowrap}
 #tlChipSince:hover,#tlChipSince[aria-expanded=true]{border-style:solid;border-color:var(--acc);color:var(--acc)}
 #tlChip .tcB{border:1px solid var(--line);background:none;padding:0 10px;white-space:nowrap}
@@ -2151,7 +2155,7 @@ function tlPaintChip(){
  const now=Date.now(),ms=tlNetMs(tlTimer,now),long=!tlTimer.pausedAt&&(now-tlTimer.startMs)/6e4>=TL_LONG_RUN;
  c.hidden=false;document.body.classList.add("tlOn");c.classList.toggle("long",long);c.classList.toggle("paused",!!tlTimer.pausedAt);
  const ti=tlTimer.title||"Timer";if($("tlChipT").textContent!==ti)$("tlChipT").textContent=ti;
- $("tlChipE").textContent=tlHms(ms)+(tlTimer.pausedAt?" · paused":long?" · still running?":"");
+ $("tlChipE").textContent=tlHms(ms);$("tlChipE").title=tlTimer.pausedAt?"Paused":long?"Running for more than 3 hours. Still working?":"Net working time";
  $("tlChipSince").textContent="since "+hm(new Date(tlTimer.startMs))+" ✎";
  const pb=$("tlChipP"),pl=tlTimer.pausedAt?"▶ Resume":"❚❚ Pause";if(pb.textContent!==pl){pb.textContent=pl;pb.setAttribute("aria-label",tlTimer.pausedAt?"Resume timer":"Pause timer")}
  $("tlMenu").querySelector('[data-tm="end"]').hidden=!tlTimer.taskId;
