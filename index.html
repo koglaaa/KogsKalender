@@ -1117,6 +1117,21 @@ body.tlOn{padding-bottom:72px}
 .tlGrid{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:14px;align-items:start}
 .tlMain{display:grid;gap:14px;min-width:0}
 .tlSide{display:grid;gap:14px;align-content:start;overflow:auto;min-height:0;padding-right:2px}
+/* desktop: the Time view fills the window down to the timer bar; the work log grows and scrolls inside,
+   the side column stretches its last panel and scrolls on its own when it is taller */
+@media (min-width:1001px){
+ .tlGrid[style*="height"]{align-items:stretch;min-height:0}
+ .tlGrid[style*="height"] .tlMain{display:flex;flex-direction:column;min-height:0}
+ .tlGrid[style*="height"] .tlMain>.pn{flex:none}
+ .tlGrid[style*="height"] .tlEntP{flex:1 1 0!important;min-height:160px}
+ .tlGrid[style*="height"] .tlEntP .pnb{overflow:auto}
+ .tlGrid[style*="height"] .tlSide{display:flex;flex-direction:column;height:100%}
+ .tlGrid[style*="height"] .tlSide>.pn{flex:none}
+ .tlGrid[style*="height"] .tlSide>.pn:last-child{flex:1 0 auto}
+ body:has(#time:not([hidden]) [data-fit]) main .wrap,body:has(#list.desk:not([hidden]) [data-fit]) main .wrap{padding-bottom:0}
+ body.tlOn:has(#time:not([hidden]) [data-fit]),body.tlOn:has(#list.desk:not([hidden]) [data-fit]){padding-bottom:0}
+ body.tlOn .tlEntP .pnb::after,body.tlOn .dktbl::after,body.tlOn .arRep .pnb::after,body.tlOn .arList::after{content:"";display:block;height:64px}
+}
 .tlSide .pn{overflow:visible}.tlSide .pnb{overflow:visible}
 .tlLink{background:none;border:0;padding:0;font:inherit;color:var(--acc);cursor:pointer;text-decoration:underline dotted}
 .tlNowT{font-weight:600;font-size:15px;margin-bottom:2px}
@@ -2733,7 +2748,7 @@ function renderTime(){
  el.innerHTML=`<div class="tlTop">${tlViewSeg()}<div class="segc"><button type="button" class="chip" data-tlday="-1" aria-label="Previous day">‹</button><button type="button" class="chip" data-tlday="0">Today</button><button type="button" class="chip" data-tlday="1" aria-label="Next day">›</button></div><h2>${esc(dshort(day))} ${day.getFullYear()}${isToday?' <small>today</small>':""}</h2>
   <span class="pnr"><button type="button" class="tb" data-tlgo="report">Week report</button><button type="button" class="tb" data-tlgo="save" title="Check, clean up and save the weekly, monthly, quarterly and yearly files">Save logs</button><button type="button" class="tb pri" data-tlgo="log">+ Add time</button></span></div>${tlDisk.state==="ready"?"":tlDiskBar()}
  ${kpis}
- <div class="tlGrid"><div class="tlMain">
+ <div class="tlGrid" data-fit><div class="tlMain">
   <section class="pn"><div class="pnh">Day timeline${leg}<span class="pnr"><button type="button" class="tb${tlFull?" on":""}" data-tlgo="full" aria-pressed="${tlFull}">${tlFull?"Whole day":"07–22"}</button></span></div>
   <div class="tlWrap"><div class="tlLbls"><div style="height:26px"></div><div style="height:${hEv}px">Plan</div><div style="height:${hMk}px"></div><div style="height:${hAc}px">Worked</div></div>
   <div class="tlScroll"><div class="tlIn${tlFull?" full":""}"><div class="tlAxis">${axis}</div>
@@ -2742,14 +2757,16 @@ function renderTime(){
    <div class="tlLane ac" style="height:${hAc}px" data-tladd="1">${actHtml}<div class="tlDrag" hidden></div></div>${nowL}</div></div></div>
   <div class="tlHint">Click a block for details · click an orange bar to edit it · <b>click or drag in the Worked row to add time you forgot</b></div></section>
   <section class="pn tlEntP"><div class="pnh">Work log<small>by task · ${ents.length} session${ents.length===1?"":"s"} · ${tlFmt(tlSum(ents))}</small><span class="pnr"><button type="button" class="tb" data-tlgo="log">+ Add time</button></span></div><div class="pnb flush">${ents.length?`<table class="tlEnt"><thead><tr><th>Session</th><th>Part / course</th><th>Activity</th><th>Source</th><th>Note</th><th class="num">Pause</th><th class="num">Net</th></tr></thead><tbody>${entRows}</tbody></table>`:`<div class="tlEmpty">Nothing logged on this day.<br><button type="button" class="tb pri" data-tlgo="log">+ Add time</button> or drag in the Worked row above.</div>`}</div></section></div>
-  <aside class="tlSide" data-fit="max">${selCard}${nowCard}${revCard}${dlCard}${cCard}</aside></div>`;
+  <aside class="tlSide">${selCard}${nowCard}${revCard}${dlCard}${cCard}</aside></div>`;
  fitPanes(el);
  const sd=el.querySelector(".tlSide");if(sd&&keepSide)sd.scrollTop=keepSide;
  const sc=el.querySelector(".tlScroll");if(sc)sc.scrollLeft=tlFull?0:keep!=null?keep:sc.scrollWidth*7/24;
 }
+/* fitted panes end 14 px above the window edge; the floating timer bar sits over them and their lists get room to scroll past it */
+function fitBottom(){return innerHeight-14}
 function fitPanes(root){requestAnimationFrame(()=>{for(const e of root.querySelectorAll("[data-fit]")){if(!e.offsetParent)continue;
  if(!matchMedia("(min-width:1001px)").matches){e.style.removeProperty("height");e.style.removeProperty("max-height");continue}
- const r=e.getBoundingClientRect(),k=e.offsetHeight&&r.height?e.offsetHeight/r.height:1,h=Math.max(260,(innerHeight-r.top-14)*k)+"px";if(e.dataset.fit==="max")e.style.maxHeight=h;else e.style.height=h}})}
+ const r=e.getBoundingClientRect(),k=e.offsetHeight&&r.height?e.offsetHeight/r.height:1,bot=fitBottom(),h=Math.max(260,(bot-r.top)*k)+"px";if(e.dataset.fit==="max")e.style.maxHeight=h;else e.style.height=h}})}
 addEventListener("resize",()=>{const t=document.querySelector("#time:not([hidden]),#list.desk");if(t)fitPanes(t.closest("#time")||t)});
 let tlFull=false;try{tlFull=localStorage.getItem("todo-tlfull")==="1"}catch(e){}
 function tlViewSeg(){return `<div class="dkgrp tlVs"><button type="button" class="chip" data-tlgo="view" data-v="day" aria-pressed="${tlView==="day"}">Day</button><button type="button" class="chip" data-tlgo="view" data-v="archive" aria-pressed="${tlView==="archive"}">Archive</button></div>`}
