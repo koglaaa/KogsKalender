@@ -1003,6 +1003,10 @@ h1,.todaybox .tbh b{color:var(--ink)}
 .ddtk{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--acc) 7%,var(--bg));border:1px solid color-mix(in srgb,var(--acc) 22%,var(--line))}
 .ddtk b{display:block}.ddtk small{color:var(--mute)}.ddtk.done b{text-decoration:line-through;color:var(--mute)}
 .ddtka{display:flex;gap:6px}.ddtka .add{min-height:34px;padding:0 14px;font-size:14px}.ddtka .ghost{min-height:34px}
+.warn{color:#b42318;font-size:13px;margin:4px 0}
+.lList{display:flex;flex-direction:column;gap:4px;margin:8px 0;max-height:30vh;overflow:auto}
+.lrow{text-align:left;background:none;border:1px solid var(--line,#d4d8de);border-radius:8px;padding:6px 8px;cursor:pointer;color:inherit;font:inherit}
+#tLog{margin-left:8px;background:none;border:0;color:inherit;font:inherit;font-weight:600;cursor:pointer;text-decoration:underline}
 </style>
 </head>
 <body>
@@ -1071,6 +1075,7 @@ h1,.todaybox .tbh b{color:var(--ink)}
 <label>Note<textarea id="fNote" placeholder="Details, links, groups …"></textarea></label>
 <div class="acts">
 <button type="button" class="del" id="fDel">Delete</button>
+<button type="button" class="ghost" id="fLog">Log time</button>
 <button type="button" class="ghost" id="fPlan">Find a slot</button><button type="button" class="ghost" id="fDup">Duplicate</button><button type="button" class="ghost" id="fSplit" title="Turn each open subtask into its own task with its own block; they still count toward this task">Split into parts</button>
 <button type="button" class="ghost" id="fCancel">Cancel</button>
 <button type="submit" class="add" id="fSave">Save</button>
@@ -1156,7 +1161,24 @@ h1,.todaybox .tbh b{color:var(--ink)}
 <form id="ai2" class="ai2" novalidate><input id="aiq2" autocomplete="off" placeholder="Add something else …" aria-label="Add another entry"><button class="aib sec" type="submit">Add more</button></form>
 </div>
 </dialog>
-<div id="toast" role="status"><span id="tMsg"></span><button id="tUndo" type="button">Undo</button></div>
+<dialog id="logdlg" aria-labelledby="lh"><form id="lf" novalidate>
+<h3 id="lh">Log time</h3>
+<p id="lTask" class="muted"></p>
+<label>Date<input type="date" id="lDate" required></label>
+<label>Start<input type="time" id="lStart" required></label>
+<label>Duration<input id="lDur" placeholder="1h40, 90 min, 1:40" autocomplete="off" required></label>
+<label>Course or part<input id="lCourse" autocomplete="off" placeholder="e.g. course or part name"></label>
+<label>Activity<select id="lAct"></select></label>
+<label>Note<input id="lNote" autocomplete="off"></label>
+<p id="lWarn" class="warn" hidden></p>
+<div id="lList" class="lList"></div>
+<div class="acts">
+<button type="button" class="del" id="lDel">Delete</button>
+<button type="button" class="ghost" id="lCancel">Cancel</button>
+<button type="submit" class="add" id="lSave">Save</button>
+</div>
+</form></dialog>
+<div id="toast" role="status"><span id="tMsg"></span><button id="tLog" type="button" style="display:none"></button><button id="tUndo" type="button">Undo</button></div>
 
 <script>
 {
@@ -1171,7 +1193,28 @@ const $=s=>document.getElementById(s);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let st={cat:"all",view:"open",q:""};
 try{const s=JSON.parse(localStorage.getItem("todo-ui")||"null");if(s){st={...st,...s,q:""};if(!("ovc" in s))st.compact=null}}catch(e){}
-let items=new Map(),db=null,col=null,loaded=false,editId=null,fCat="Uni",toastT=null,undoFn=null;
+let items=new Map(),db=null,col=null,loaded=false,editId=null,fCat="Uni",toastT=null,undoFn=null,logActFn=null,tlMap=new Map();
+/*TL-CORE-START*/
+const TL_ACTS=["Preparation","Session","Correction","Admin","Study"];
+const tlMinutes=e=>e&&e.endMs>e.startMs?Math.round((e.endMs-e.startMs)/6e4):0;
+const tlOverlap=(a,b)=>a.startMs<b.endMs&&b.startMs<a.endMs;
+const tlConflicts=(list,cand,exceptId)=>list.filter(e=>e.id!==exceptId&&tlOverlap(e,cand));
+const tlSum=list=>list.reduce((m,e)=>m+tlMinutes(e),0);
+const tlFmt=min=>Math.floor(min/60)+":"+String(Math.round(min%60)).padStart(2,"0");
+function tlBuild(date,start,minutes){
+ const d=/^(\d{4})-(\d{2})-(\d{2})$/.exec(date||""),t=/^(\d{1,2}):(\d{2})$/.exec(start||"");
+ if(!d||!t||!(minutes>0))return null;
+ const startMs=new Date(+d[1],+d[2]-1,+d[3],+t[1],+t[2]).getTime();
+ return {startMs,endMs:startMs+minutes*6e4};
+}
+function tlValidate(cand,now){
+ if(!cand)return "Enter a valid date, start time and duration";
+ if(!(cand.endMs>cand.startMs))return "The end must be after the start";
+ if(cand.endMs-cand.startMs>24*36e5)return "Longer than 24 hours is not allowed";
+ if(cand.startMs>now+3e5)return "The start is in the future; plan it instead";
+ return null;
+}
+/*TL-CORE-END*/
 
 const pad=n=>String(n).padStart(2,"0");
 const ymd=d=>d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate());
@@ -1559,8 +1602,9 @@ document.addEventListener("keydown",e=>{if(tab!=="aufgaben"||!e.target.matches?.
  if(e.key==="Enter"){e.preventDefault();e.target.click()}
  else if(e.key==="ArrowDown"||e.key==="ArrowUp"){e.preventDefault();const rs=[...document.querySelectorAll("#list.desk tr[data-dsel]")],i=rs.indexOf(e.target),n=rs[i+(e.key==="ArrowDown"?1:-1)];if(n){n.focus();n.click()}}});
 
-function toast(msg,undo,ms){
+function toast(msg,undo,ms,act){
  $("tMsg").textContent=msg;undoFn=undo||null;$("tUndo").style.display=undo?"":"none";
+ logActFn=act?act.fn:null;$("tLog").style.display=act?"":"none";$("tLog").textContent=act?act.label:"";
  $("toast").classList.add("on");clearTimeout(toastT);toastT=setTimeout(()=>$("toast").classList.remove("on"),ms||(undo?8000:6000));
 }
 function fail(e){console.error(e);toast("Saving failed. Please try again.")}
@@ -1658,7 +1702,8 @@ async function toggle(id){
  let msg;
  if(par){const n=par.subs.length,k=par.subs.filter(s=>s.child===id||subDone(s)).length;msg=parDone?"All parts done: "+par.title+" is finished":"Part done: "+partName(it)+" · "+k+" of "+n}
  else msg="Done: "+it.title+(kidsClosed.length?" · with "+kidsClosed.length+(kidsClosed.length===1?" open part":" open parts"):"")+nxt;
- toast(msg+(par&&!parDone?"":blk),undo,8000);
+ const planMin=pDur(it);
+ toast(msg+(par&&!parDone?"":blk),undo,8000,planMin>0&&!(par&&!parDone)?{label:"Log "+tlFmt(planMin)+" planned",fn:()=>openLog(id,null,{minutes:planMin,start:it.plan.start})}:null);
 }
 async function toggleSub(id,i,tst){
  const it=items.get(id);if(!it||!Array.isArray(it.subs)||!it.subs[i])return;
@@ -1721,6 +1766,56 @@ function syncBlock(){
  const n=$("fBlockNote");if(!on&&$("fBlock").dataset.had){n.hidden=false;n.textContent="The task will be unlinked. The block itself stays in Google Calendar."}
  else if(on){n.hidden=false;n.textContent=fKind==="event"?"Goes into your "+fCat+" calendar in Google. No task is created.":"Goes into your "+fCat+" calendar in Google, linked to the task. Use Schedule on the task to see free slots instead."}else n.hidden=true;
 }
+/* ---- time log (S1): entries live in todos as docs "_tl_<id>" ---- */
+let logTask=null,logEdit=null,logWarned=false;
+const tlFor=taskId=>[...tlMap.values()].filter(e=>e.taskId===taskId).sort((a,b)=>b.startMs-a.startMs);
+const tlWhen=e=>{const d=new Date(e.startMs),f=new Date(e.endMs);return dshort(d)+" "+hm(d)+"–"+hm(f)+" · "+tlFmt(tlMinutes(e))};
+function tlPaint(){
+ const list=$("lList"),rows=tlFor(logTask);
+ list.innerHTML=rows.length?"<p class=\"muted\">Logged so far: "+tlFmt(tlSum(rows))+" in "+rows.length+(rows.length===1?" entry":" entries")+"</p>"+rows.map(e=>'<button type="button" class="lrow" data-ledit="'+esc(e.id)+'">'+esc(tlWhen(e))+(e.course?" · "+esc(e.course):"")+(e.activity?" · "+esc(e.activity):"")+'</button>').join(""):"<p class=\"muted\">Nothing logged yet.</p>";
+}
+function openLog(taskId,entryId,pre){
+ logTask=taskId;logEdit=entryId||null;logWarned=false;
+ const it=items.get(taskId),e=entryId?tlMap.get(entryId):null;
+ $("lh").textContent=e?"Edit logged time":"Log time";
+ $("lTask").textContent=it?(it.title||""):"";
+ const now=new Date();
+ let date=ymd(now),start=hm(new Date(now.getTime()-60*6e4)),mins=60,course="",act=TL_ACTS[0],note="";
+ if(e){const sd=new Date(e.startMs);date=ymd(sd);start=hm(sd);mins=tlMinutes(e);course=e.course||"";act=e.activity||"";note=e.note||""}
+ else if(pre){if(pre.minutes)mins=pre.minutes;if(pre.start){date=pre.start.slice(0,10);start=pre.start.slice(11,16)}}
+ $("lDate").value=date;$("lStart").value=start;$("lDur").value=tlFmt(mins);$("lCourse").value=course;$("lNote").value=note;
+ $("lAct").innerHTML=TL_ACTS.map(a=>'<option'+(a===act?" selected":"")+">"+a+"</option>").join("");
+ $("lDel").style.display=e?"":"none";$("lWarn").hidden=true;
+ tlPaint();$("logdlg").showModal();
+}
+function tlFormCand(){
+ return tlBuild($("lDate").value,$("lStart").value,parseDur($("lDur").value));
+}
+$("lCancel").addEventListener("click",()=>$("logdlg").close());
+$("lList").addEventListener("click",e=>{const b=e.target.closest("[data-ledit]");if(b)openLog(logTask,b.dataset.ledit)});
+$("lDel").addEventListener("click",async()=>{
+ const id=logEdit;if(!id||!col)return;const prev=tlMap.get(id);
+ try{await col.doc("_tl_"+id).delete();$("logdlg").close();
+  toast("Deleted "+(prev?tlWhen(prev):"entry"),async()=>{if(prev){const {id:_,...rest}=prev;await col.doc("_tl_"+id).set(rest)}},8000);
+ }catch(err){toast("Could not delete: "+(err.message||err))}
+});
+$("lf").addEventListener("submit",async e=>{
+ e.preventDefault();
+ const cand=tlFormCand(),err=tlValidate(cand,Date.now());
+ if(err){$("lWarn").textContent=err;$("lWarn").hidden=false;return}
+ const clash=tlConflicts([...tlMap.values()],cand,logEdit);
+ if(clash.length&&!logWarned){logWarned=true;$("lWarn").textContent="Overlaps "+clash.length+" other entr"+(clash.length===1?"y":"ies")+". Press Save again to keep both.";$("lWarn").hidden=false;return}
+ const it=items.get(logTask)||{};
+ const data={startMs:cand.startMs,endMs:cand.endMs,taskId:logTask,title:it.title||"",course:$("lCourse").value.trim(),activity:$("lAct").value,note:$("lNote").value.trim(),source:"manual",edited:Date.now()};
+ try{
+  if(logEdit){const prev=tlMap.get(logEdit);const {id:_,...old}=prev;await col.doc("_tl_"+logEdit).update(data);
+   $("logdlg").close();toast("Saved "+tlWhen({...data}),async()=>{await col.doc("_tl_"+logEdit).update(old)},8000);}
+  else{data.created=Date.now();const nid=col.doc().id;await col.doc("_tl_"+nid).set(data);
+   $("logdlg").close();toast("Logged "+tlWhen(data),async()=>{await col.doc("_tl_"+nid).delete()},8000);}
+ }catch(x){$("lWarn").textContent="Not saved: "+(x.message||x);$("lWarn").hidden=false}
+});
+$("tLog").addEventListener("click",()=>{const f=logActFn;logActFn=null;$("toast").classList.remove("on");f&&f()});
+$("fLog").addEventListener("click",()=>{const id=editId;$("dlg").close();openLog(id,null,{})});
 function openForm(id){
  editId=id||null;const it=id?items.get(id):null;
  $("fh").textContent=it?"Edit task":"New task";
@@ -1730,7 +1825,7 @@ function openForm(id){
  $("fFlex").checked=!!it?.flexible;$("fNote").value=it?.note||"";
  $("fSubs").value=(it?.subs||[]).map(s=>s.t).join("\n");
  setCat(it?.cat||(st.cat!=="all"?st.cat:"Uni"));
- $("fDel").style.display=it?"":"none";$("fSplit").style.display=it&&!it.done&&(it.subs||[]).filter(s=>!s.d&&!s.child).length>=1&&!it.parent?"":"none";$("fDup").style.display=it?"":"none";$("fPlan").style.display=it&&!it.done?"":"none";
+ $("fDel").style.display=it?"":"none";$("fLog").style.display=it?"":"none";if(it){const n=tlSum(tlFor(id));$("fLog").textContent="Log time"+(n?" · "+tlFmt(n):"")}$("fSplit").style.display=it&&!it.done&&(it.subs||[]).filter(s=>!s.d&&!s.child).length>=1&&!it.parent?"":"none";$("fDup").style.display=it?"":"none";$("fPlan").style.display=it&&!it.done?"":"none";
  const pl=it?.plan?.start&&it.plan.end?it.plan:null,pd=pl?Math.max(15,Math.round((parseDT(pl.end)-parseDT(pl.start))/6e4)):(+it?.effort||60);
  $("fbDur").innerHTML=bdOpts(pd);$("fBlock").checked=!!pl;$("fBlock").dataset.had=pl?"1":"";
  $("fbDate").value=pl?pl.start.slice(0,10):"";$("fbTime").value=pl?pl.start.slice(11,16):"";
@@ -3189,9 +3284,9 @@ const timer=setTimeout(()=>{$("status").textContent=loaded?"Slow connection, dat
  if(!db){clearTimeout(timer);$("status").textContent="Storage not available. Please open while signed in to Claude.";return}
  col=db.collection("todos");
  col.onSnapshot(snap=>{
-  const m=new Map();
-  for(const d of snap.docs){const x=d.data();if(d.id==="_settings"){if(x?.hours)setWH(x.hours);continue}if(d.id==="_templates"){if(Array.isArray(x?.list))dkTpl=x.list;continue}if(x&&typeof x.title==="string")m.set(d.id,{...x,id:d.id})}
-  items=m;loaded=true;if(calIds)setTimeout(reconcile,50);
+  const m=new Map(),tm=new Map();
+  for(const d of snap.docs){const x=d.data();if(d.id.startsWith("_tl_")){if(x&&typeof x.startMs==="number")tm.set(d.id.slice(4),{...x,id:d.id.slice(4)});continue}if(d.id==="_settings"){if(x?.hours)setWH(x.hours);continue}if(d.id==="_templates"){if(Array.isArray(x?.list))dkTpl=x.list;continue}if(x&&typeof x.title==="string")m.set(d.id,{...x,id:d.id})}
+  items=m;tlMap=tm;loaded=true;if(calIds)setTimeout(reconcile,50);
   if(!snap.metadata.fromCache){clearTimeout(timer);$("status").textContent="Saved in your Claude account, the same on all devices.";$("status").classList.add("ok")}
   render();
  },err=>{clearTimeout(timer);loaded=true;$("status").textContent="Lost connection to storage. Reload the page.";render()});
