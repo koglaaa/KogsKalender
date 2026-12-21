@@ -2441,7 +2441,7 @@ async function tlArchWrite(entries,levels,purge){
 async function tlArchSync(){if(!col||!loaded)return;const f=await tlArchWrite([...tlMap.values()],["w"]);tlDiskWrite(f).catch(e=>console.error(e))}
 /* hours archive on this PC (installed desktop app only): the same files as folders
    <root>/YYYY/YYYY-Qn/YYYY-MM Month/ with one CSV per week, month, quarter and year */
-const TL_DISK_ROOT="~/Documents/KogsKalender/Hours archive";
+const TL_DISK_ROOT="C:/GitHub/KogsKalender/Hours archive",TL_DISK_ALT="~/Documents/KogsKalender/Hours archive";
 let tlDisk={dk:null,state:"none",root:TL_DISK_ROOT,last:0,err:""};
 function tlDiskRel(lv,key){
  const at=ms=>{const d=new Date(ms),y=d.getFullYear(),m=d.getMonth();return {y,q:Math.floor(m/3)+1,m}};
@@ -2478,6 +2478,12 @@ async function tlDiskWrite(files,all){
 }
 async function tlDiskSetup(){
  const fs=tlDisk.dk.fs,now=new Date();
+ let os="";try{os=await tlDisk.dk.os.platform()}catch(x){}
+ if(os!=="win32"||!await fs.exists(TL_DISK_ROOT.replace(/\/Hours archive$/,"")))tlDisk.root=TL_DISK_ALT;
+ /* the app folder is a git repo: keep the hours out of it */
+ const base=tlDisk.root.replace(/\/Hours archive$/,"");
+ if(await fs.exists(base+"/.git")){let gi="";try{gi=await fs.readFile(base+"/.gitignore","utf8")}catch(x){}
+  if(!/^\/?Hours archive\/?$/m.test(gi))await fs.writeFile(base+"/.gitignore",(gi&&!gi.endsWith("\n")?gi+"\n":gi)+"# private work-hour files, never commit\nHours archive/\n","utf8")}
  for(const lv of ["w","m"]){const rel=tlDiskRel(lv,tlLvlKey(lv,+now));await fs.mkdir(tlDisk.root+"/"+rel.slice(0,-1).join("/"),{recursive:true})}
  await fs.writeFile(tlDisk.root+"/README.txt",TL_DISK_README,"utf8");
  tlDisk.state="ready";try{localStorage.setItem("todo-arch-disk","1")}catch(x){}
@@ -2506,7 +2512,7 @@ function tlDiskBar(){
  if(st==="install")return tlView==="archive"?`<div class="tlDisk ok">The archive is kept in the app. To also have it as folders on your PC, open the installed desktop app (⚙ › Install app / Open app).</div>`:"";
  if(st==="busy")return `<div class="tlDisk">Creating the hours archive on this PC …</div>`;
  if(st==="error")return `<div class="tlDisk warn">Couldn't write the hours archive: ${esc(tlDisk.err)} <button type="button" class="tb" data-tlgo="disk">Try again</button></div>`;
- return `<div class="tlDisk warn"><span>The hours archive isn't on this PC yet. It goes to <code>Documents\\KogsKalender\\Hours archive</code> with folders per year, quarter and month.</span><button type="button" class="tb pri" data-tlgo="disk">${st==="denied"?"Allow file access":"Create archive folders"}</button></div>`;
+ return `<div class="tlDisk warn"><span>The hours archive isn't on this PC yet. It goes to <code>C:\\GitHub\\KogsKalender\\Hours archive</code> (kept out of Git) with folders per year, quarter and month.</span><button type="button" class="tb pri" data-tlgo="disk">${st==="denied"?"Allow file access":"Create archive folders"}</button></div>`;
 }
 let tlSaveUndo=null;
 async function tlSaveLogs(){

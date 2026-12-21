@@ -1,7 +1,7 @@
 ## Unreleased: experimental (Save logs, delay split)
 
 ### Added
-- **Hours archive on this PC** (installed desktop app): on first start the app creates `Documents\KogsKalender\Hours archive\<Year>\<Year-Qn>\<Year-MM Month>\` with a README, one CSV per ISO week (kept up to date automatically) and the month, quarter and year CSVs (copied by Save logs). Needs the app's file access once ("Create archive folders"); afterwards it runs silently. "Open folder" in the Archive view. In the browser the archive stays in the app's storage.
+- **Hours archive on this PC** (installed desktop app): on first start the app creates `C:\GitHub\KogsKalender\Hours archive\<Year>\<Year-Qn>\<Year-MM Month>\` with a README, one CSV per ISO week (kept up to date automatically) and the month, quarter and year CSVs (copied by Save logs). Needs the app's file access once ("Create archive folders"); afterwards it runs silently. "Open folder" in the Archive view. The app folder is a Git repo, so `Hours archive/` is in `.gitignore` (the app adds it there too if missing); other systems fall back to `Documents\KogsKalender\Hours archive`. In the browser the archive stays in the app's storage.
 
 ### Changed
 - **Delay and early-start markers easier to see** (Time tab): taller, bolder markers with labels always shown: "+45′ late", "+75′ carried" (grey hatched), "+30′ own", small delays under 5 min in amber, and new green "−11′ early" markers when a block started before its planned time. The Late starts KPI also counts early starts.
