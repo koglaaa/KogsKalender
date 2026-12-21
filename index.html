@@ -645,7 +645,7 @@ i.pl{background:var(--acc)}i.du{background:color-mix(in srgb,var(--tut) 70%,var(
 .dkaw table{width:100%;border-collapse:collapse;font-size:14px}.dkaw td{padding:5px 6px;border-top:1px solid var(--line);white-space:nowrap}.dkaw .num{text-align:right}
 /* Tasks tab in the shared panel style */
 #list.desk{padding-top:10px}
-.dktop{gap:14px!important;margin-bottom:14px!important;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr) minmax(0,1fr)!important}
+.dktop{gap:14px!important;margin-bottom:14px!important;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) minmax(0,1fr)!important}
 .dktop section,.dktpl{padding:0 14px 12px!important}
 .dktop h2,.dktpl h2{margin:0 -14px 10px!important;padding:0 14px;min-height:42px;align-items:center!important;border-bottom:1px solid var(--line);font-size:14px!important;font-weight:600;text-transform:none!important;letter-spacing:0!important;color:var(--ink)!important}
 .dktop h2 small,.dktpl h2 small{font-size:12.5px!important;color:var(--mute)}
@@ -664,7 +664,7 @@ i.pl{background:var(--acc)}i.du{background:color-mix(in srgb,var(--tut) 70%,var(
 .dkfacts dt{text-transform:none!important;letter-spacing:0!important;font-size:12.5px!important}
 .dkfacts dd{font-weight:600}
 .dkdet h4{font-size:14px!important;text-transform:none!important;letter-spacing:0!important;color:var(--ink)!important;font-weight:600;margin:16px 0 8px!important;padding-top:12px;border-top:1px solid var(--line)}
-.dkws{gap:10px}
+.dkws{gap:10px;grid-template-columns:repeat(2,minmax(0,1fr))}
 .dkw{padding:10px 12px}
 .qak{display:flex;gap:4px;margin:6px 0 2px}.qak button{font:inherit;font-size:12.5px;border:1px solid var(--line);background:var(--bg);color:var(--mute);border-radius:999px;padding:3px 10px;cursor:pointer}.qak button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
 .pev b{font-weight:650}
@@ -2506,7 +2506,7 @@ async function tlArchWrite(entries,levels,purge){
  }
  return out;
 }
-async function tlArchSync(){if(!col||!loaded)return;const f=await tlArchWrite([...tlMap.values()],["w"]);tlDiskWrite(f).catch(e=>console.error(e))}
+async function tlArchSync(){if(!col||!loaded)return;const f=await tlArchWrite([...tlMap.values()],["w"]);await tlDiskWrite(f).catch(e=>console.error(e));if(tlDisk.state==="ready"&&!tlDisk.ensured){tlDisk.ensured=true;diskEnsureAll().catch(e=>console.error(e))}}
 /* hours archive on this PC (installed desktop app only): the same files as folders
    <root>/YYYY/YYYY-Qn/YYYY-MM Month/ with one CSV per week, month, quarter and year */
 const TL_DISK_ROOT="C:/GitHub/KogsKalender/Hours archive",TL_DISK_ALT="~/Documents/KogsKalender/Hours archive";
@@ -2533,12 +2533,27 @@ early start, worked - planned, status. Planned blocks without a session get a "n
 Plans of past days are frozen when saved, so later rescheduling doesn't change history.
 The app's own storage stays the master copy; these files are rewritten from it.
 `;
+/* RULE for every archive on the PC (Lukas 21.12): on start, and on the first load after an app update,
+   check that the archive's required folders and files exist and create only what is missing.
+   Existing files are rewritten only when their data changed or the archive's file format (fmt) changed.
+   A new archive registers once with diskArchive({id, fmt, root(), dirs(), files()}):
+   dirs() -> folder paths that must exist, files() -> [{path, data()}] that must exist. */
+const DISK_ARCHIVES=[];
+function diskArchive(spec){DISK_ARCHIVES.push(spec)}
+async function diskEnsure(spec){
+ const fs=tlDisk.dk.fs,key="todo-arch-fmt-"+spec.id;let old="";try{old=localStorage.getItem(key)||""}catch(x){}
+ const newFmt=old!==String(spec.fmt);let d=0,f=0;
+ for(const dir of spec.dirs())if(!await fs.exists(dir)){await fs.mkdir(dir,{recursive:true});d++}
+ for(const x of spec.files()){if(!newFmt&&await fs.exists(x.path))continue;const i=x.path.lastIndexOf("/");await fs.mkdir(x.path.slice(0,i),{recursive:true});await fs.writeFile(x.path,x.data(),"utf8");f++;if(x.after)await x.after()}
+ try{localStorage.setItem(key,String(spec.fmt))}catch(x){}
+ return {dirs:d,files:f};
+}
+async function diskEnsureAll(){let d=0,f=0;for(const a of DISK_ARCHIVES){try{const r=await diskEnsure(a);d+=r.dirs;f+=r.files}catch(x){tlDisk.err=String(x.message||x);console.error(x)}}return {dirs:d,files:f}}
 async function tlDiskFile(lv,key,doc,force){
  const fs=tlDisk.dk.fs,rel=tlDiskRel(lv,key),dir=tlDisk.root+"/"+rel.slice(0,-1).join("/"),path=dir+"/"+rel[rel.length-1];
  if(!force&&await fs.exists(path))return 0;
  await fs.mkdir(dir,{recursive:true});
- const ok=(doc.entries||[]).filter(e=>!e.removed);
- await fs.writeFile(path,tlCsvTasks(ok,x=>({task:x.task,part:x.part}),doc.blocks||[]),"utf8");
+ await fs.writeFile(path,tlDiskCsv(doc),"utf8");
  /* earlier version wrote two extra files per period: move them to the Recycle Bin */
  const base=path.replace(/\.csv$/,"");for(const x of [base+" plan vs actual.csv",base+" raw.json"])if(await fs.exists(x))await tlDisk.dk.shell.trashItem(x).catch(()=>{});
  return 1;
@@ -2552,12 +2567,12 @@ async function tlDiskWrite(files,all){
  }catch(x){tlDisk.err=String(x.message||x);console.error(x)}
  return n;
 }
-/* folders for the whole running year: Year / Year-Qn / Year-MM Month (created again on every Save logs) */
-async function tlDiskYear(){
- const fs=tlDisk.dk.fs,y=new Date().getFullYear();let n=0;
- for(let m=0;m<12;m++){const rel=tlDiskRel("m",y+"-"+pad(m+1)),dir=tlDisk.root+"/"+rel.slice(0,-1).join("/");if(!await fs.exists(dir)){await fs.mkdir(dir,{recursive:true});n++}}
- return n;
-}
+function tlDiskDocPath(lv,key){const rel=tlDiskRel(lv,key);return tlDisk.root+"/"+rel.join("/")}
+function tlDiskCsv(doc){return tlCsvTasks((doc.entries||[]).filter(e=>!e.removed),x=>({task:x.task,part:x.part}),doc.blocks||[])}
+diskArchive({id:"hours",fmt:3,
+ dirs:()=>{const y=new Date().getFullYear();return [...Array(12).keys()].map(m=>{const rel=tlDiskRel("m",y+"-"+pad(m+1));return tlDisk.root+"/"+rel.slice(0,-1).join("/")})},
+ files:()=>[...tlArch.keys()].filter(id=>/^_ar_[wmqy]_/.test(id)).map(id=>{const lv=id.slice(4,5),key=id.slice(6),path=tlDiskDocPath(lv,key);
+  return {path,data:()=>tlDiskCsv(tlArch.get(id)),after:async()=>{const fs=tlDisk.dk.fs,b=path.replace(/\.csv$/,"");for(const x of [b+" plan vs actual.csv",b+" raw.json"])if(await fs.exists(x))await tlDisk.dk.shell.trashItem(x).catch(()=>{})}}})});
 async function tlDiskSetup(){
  const fs=tlDisk.dk.fs,now=new Date();
  let os="";try{os=await tlDisk.dk.os.platform()}catch(x){}
@@ -2566,11 +2581,10 @@ async function tlDiskSetup(){
  const base=tlDisk.root.replace(/\/Hours archive$/,"");
  if(await fs.exists(base+"/.git")){let gi="";try{gi=await fs.readFile(base+"/.gitignore","utf8")}catch(x){}
   if(!/^\/?Hours archive\/?$/m.test(gi))await fs.writeFile(base+"/.gitignore",(gi&&!gi.endsWith("\n")?gi+"\n":gi)+"# private work-hour files, never commit\nHours archive/\n","utf8")}
- await tlDiskYear();
  /* only CSVs in the archive (Lukas): no README; an old one goes to the Recycle Bin */
  if(await fs.exists(tlDisk.root+"/README.txt"))await tlDisk.dk.shell.trashItem(tlDisk.root+"/README.txt").catch(()=>{});
  tlDisk.state="ready";try{localStorage.setItem("todo-arch-disk","1")}catch(x){}
- return tlDiskWrite(null,true);
+ const r=await diskEnsureAll();tlDisk.last=Date.now();return r.files;
 }
 async function tlDiskInit(dk){
  if(!dk?.fs||!dk.permissions){let i="";try{i=await dk?.install?.state()}catch(x){}if(i==="available"||i==="installed"){tlDisk.state="install";if(tab==="time")renderTime()}return}tlDisk.dk=dk;
@@ -2614,7 +2628,7 @@ async function tlSaveLogs(){
   for(const [id,e] of r.upd){const {id:_,...d}=e;d.edited=t0;await col.doc("_tl_"+id).set(d)}
   const purge=new Set(r.merged.map(m=>m[1]).concat(r.short.map(e=>e.id)));
   const files=await tlArchWrite(r.keep,["w","m","q","y"],purge);
-  let ny=0;if(tlDisk.state==="ready")try{ny=await tlDiskYear()}catch(x){tlDisk.err=String(x.message||x)}
+  let ny=0;if(tlDisk.state==="ready")ny=(await diskEnsureAll()).dirs;
   const nd=await tlDiskWrite(files);if(ny)toast(ny+" missing month folder"+(ny===1?"":"s")+" created");if(tlDisk.state==="ready")toast(nd?"Also saved on this PC · "+nd+" file"+(nd===1?"":"s"):"Files on this PC are up to date");
   tlSaveUndo=r.del.size||r.upd.size?async()=>{for(const id of new Set([...r.del,...r.upd.keys()])){const o=before.get(id);if(!o)continue;const {id:_,...d}=o;await col.doc("_tl_"+id).set(d)}await tlArchWrite([...before.values()],["w","m","q","y"]);toast("Clean-up undone · files saved again")}:null;
   tlSaveShow(r,files,before);
