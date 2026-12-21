@@ -1007,11 +1007,26 @@ h1,.todaybox .tbh b{color:var(--ink)}
 .lList{display:flex;flex-direction:column;gap:4px;margin:8px 0;max-height:30vh;overflow:auto}
 .lrow{text-align:left;background:none;border:1px solid var(--line,#d4d8de);border-radius:8px;padding:6px 8px;cursor:pointer;color:inherit;font:inherit}
 #tLog{margin-left:8px;background:none;border:0;color:inherit;font:inherit;font-weight:600;cursor:pointer;text-decoration:underline}
+#hrsdlg{width:min(920px,calc(100vw - 24px));max-height:88vh}
+#hrsdlg .hrw{padding:18px;overflow:auto;max-height:86vh}
+.hrctl{display:flex;gap:12px;flex-wrap:wrap;align-items:end}
+.hrsum{display:flex;gap:18px;flex-wrap:wrap;margin:10px 0}
+.hrsum b{display:block;font-size:20px;font-variant-numeric:tabular-nums}
+.hrt{width:100%;border-collapse:collapse;font-size:13px}
+.hrt td,.hrt th{border-bottom:1px solid var(--line,#d4d8de);padding:5px 6px;text-align:left}
+.hrt .num{text-align:right;font-variant-numeric:tabular-nums}
+.over{color:#b42318}
+#tlChip{position:fixed;left:12px;bottom:12px;z-index:50;display:flex;gap:10px;align-items:center;background:var(--bg);border:1px solid var(--line,#d4d8de);border-radius:999px;padding:6px 12px;box-shadow:0 4px 16px rgba(0,0,0,.18);font-variant-numeric:tabular-nums;max-width:min(90vw,380px)}
+#tlChip[hidden]{display:none}
+#tlChip.long{border-color:#b42318;color:#b42318}
+#tlChipS{background:none;border:0;color:inherit;font:inherit;font-weight:600;cursor:pointer;padding:0}
+.print-only{display:none}
+@media print{body *{visibility:hidden}#hrsdlg,#hrsdlg *{visibility:visible}#hrsdlg{position:absolute;left:0;top:0;width:100%;max-height:none;box-shadow:none}#hrsdlg .hrw{max-height:none;overflow:visible}.noprint{display:none!important}.print-only{display:block}#tlChip{display:none}}
 </style>
 </head>
 <body>
 <header><div class="wrap"><div class="hero">
-<div class="htop"><h1>ToDo</h1><div class="sum" id="sum"></div><button id="addHdr" class="hbtn" type="button" aria-label="New task">New task</button><button id="instApp" class="instb" type="button" hidden>Install app</button><button id="hrsB" type="button" class="hrsb" title="Working hours">Hours</button><button id="theme" type="button">Theme: Auto</button><details class="setm" id="setM"><summary aria-label="Settings" title="Settings"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></summary><div class="setp" role="menu"><button type="button" role="menuitem" data-set="hours">Working hours …</button><button type="button" role="menuitem" data-set="theme">Theme: Auto</button><button type="button" role="menuitem" data-set="inst" hidden>Install app</button></div></details></div>
+<div class="htop"><h1>ToDo</h1><div class="sum" id="sum"></div><button id="addHdr" class="hbtn" type="button" aria-label="New task">New task</button><button id="instApp" class="instb" type="button" hidden>Install app</button><button id="hrsB" type="button" class="hrsb" title="Working hours">Hours</button><button id="theme" type="button">Theme: Auto</button><details class="setm" id="setM"><summary aria-label="Settings" title="Settings"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></summary><div class="setp" role="menu"><button type="button" role="menuitem" data-set="hours">Working hours …</button><button type="button" role="menuitem" data-set="tlrep">Time log and hours …</button><button type="button" role="menuitem" data-set="theme">Theme: Auto</button><button type="button" role="menuitem" data-set="inst" hidden>Install app</button></div></details></div>
 <form id="ai" novalidate>
 <input id="aiq" autocomplete="off" placeholder="Enter an event or task …" aria-label="Describe an event or task in your own words">
 <button id="mic" type="button" aria-label="Dictate" hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
@@ -1076,6 +1091,7 @@ h1,.todaybox .tbh b{color:var(--ink)}
 <div class="acts">
 <button type="button" class="del" id="fDel">Delete</button>
 <button type="button" class="ghost" id="fLog">Log time</button>
+<button type="button" class="ghost" id="fStart">Start timer</button>
 <button type="button" class="ghost" id="fPlan">Find a slot</button><button type="button" class="ghost" id="fDup">Duplicate</button><button type="button" class="ghost" id="fSplit" title="Turn each open subtask into its own task with its own block; they still count toward this task">Split into parts</button>
 <button type="button" class="ghost" id="fCancel">Cancel</button>
 <button type="submit" class="add" id="fSave">Save</button>
@@ -1161,6 +1177,17 @@ h1,.todaybox .tbh b{color:var(--ink)}
 <form id="ai2" class="ai2" novalidate><input id="aiq2" autocomplete="off" placeholder="Add something else …" aria-label="Add another entry"><button class="aib sec" type="submit">Add more</button></form>
 </div>
 </dialog>
+<dialog id="hrsdlg" aria-labelledby="hrh"><div class="hrw">
+<h3 id="hrh">Time log and hours</h3>
+<div class="hrctl noprint"><label>Period<select id="hrPer"><option value="week">This week</option><option value="lastweek">Last week</option><option value="month">This month</option></select></label>
+<label>Course contains<input id="hrCourse" autocomplete="off" placeholder="all courses"></label></div>
+<div id="hrSum" class="hrsum"></div>
+<h4>Timesheet</h4><div id="hrTable"></div>
+<h4 class="noprint">To review <span class="muted">past planned blocks with no logged time</span></h4><div id="hrRev" class="noprint"></div>
+<div class="acts noprint"><button type="button" class="ghost" id="hrCsv">Export CSV</button><button type="button" class="ghost" id="hrPrint">Print</button><button type="button" class="ghost" id="hrX">Close</button></div>
+<p class="sig print-only">Signature: ______________________ &nbsp; Date: ____________</p>
+</div></dialog>
+<div id="tlChip" hidden><span id="tlChipT"></span><button id="tlChipS" type="button">■ Stop</button></div>
 <dialog id="logdlg" aria-labelledby="lh"><form id="lf" novalidate>
 <h3 id="lh">Log time</h3>
 <p id="lTask" class="muted"></p>
@@ -1193,7 +1220,7 @@ const $=s=>document.getElementById(s);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let st={cat:"all",view:"open",q:""};
 try{const s=JSON.parse(localStorage.getItem("todo-ui")||"null");if(s){st={...st,...s,q:""};if(!("ovc" in s))st.compact=null}}catch(e){}
-let items=new Map(),db=null,col=null,loaded=false,editId=null,fCat="Uni",toastT=null,undoFn=null,logActFn=null,tlMap=new Map();
+let items=new Map(),db=null,col=null,loaded=false,editId=null,fCat="Uni",toastT=null,undoFn=null,logActFn=null,tlMap=new Map(),tlTimer=null,tlDismissed=new Set(),hrCache=[];
 /*TL-CORE-START*/
 const TL_ACTS=["Preparation","Session","Correction","Admin","Study"];
 const tlMinutes=e=>e&&e.endMs>e.startMs?Math.round((e.endMs-e.startMs)/6e4):0;
@@ -1214,6 +1241,35 @@ function tlValidate(cand,now){
  if(cand.startMs>now+3e5)return "The start is in the future; plan it instead";
  return null;
 }
+const tlCell=v=>{let t=String(v==null?"":v);if(/^[=+\-@\t\r]/.test(t))t="'"+t;return /[";\n\r]/.test(t)?'"'+t.replace(/"/g,'""')+'"':t};
+const tlDecimal=min=>(min/60).toFixed(2).replace(".",",");
+const tlDmy=k=>{const p=k.split("-");return p[2]+"."+p[1]+"."+p[0]};
+const tlDay=ms=>{const d=new Date(ms);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+function tlRange(kind,now){
+ const d=new Date(now),y=d.getFullYear(),m=d.getMonth(),day=d.getDate();
+ if(kind==="month")return {from:new Date(y,m,1).getTime(),to:new Date(y,m+1,1).getTime()};
+ const dow=(d.getDay()+6)%7,back=kind==="lastweek"?7:0;
+ return {from:new Date(y,m,day-dow-back).getTime(),to:new Date(y,m,day-dow-back+7).getTime()};
+}
+const tlInRange=(list,r)=>list.filter(e=>e.startMs>=r.from&&e.startMs<r.to);
+function tlCsv(list){
+ const head=["Date","Start","End","Net hours","Net minutes","Course","Activity","Task","Note","Source"];
+ const p2=n=>String(n).padStart(2,"0");
+ const rows=[...list].sort((a,b)=>a.startMs-b.startMs).map(e=>{const s=new Date(e.startMs),f=new Date(e.endMs),mins=tlMinutes(e);
+  return [tlDmy(tlDay(e.startMs)),p2(s.getHours())+":"+p2(s.getMinutes()),p2(f.getHours())+":"+p2(f.getMinutes()),tlDecimal(mins),String(mins),e.course,e.activity,e.title,e.note,e.source].map(tlCell).join(";");});
+ return "\uFEFF"+head.join(";")+"\r\n"+rows.map(r=>r+"\r\n").join("");
+}
+function tlLateMin(list){
+ let t=0;
+ for(const e of list){const s=new Date(e.startMs);
+  const a=Math.max(e.startMs,new Date(s.getFullYear(),s.getMonth(),s.getDate(),20).getTime());
+  const b=Math.min(e.endMs,new Date(s.getFullYear(),s.getMonth(),s.getDate()+1).getTime());
+  if(b>a)t+=(b-a)/6e4;}
+ return Math.round(t);
+}
+const tlWeekendMin=list=>tlSum(list.filter(e=>{const w=new Date(e.startMs).getDay();return w===0||w===6}));
+const tlUnlogged=(cands,list,dismissed)=>cands.filter(c=>!dismissed.has(c.key)&&!list.some(e=>e.taskId===c.id&&tlOverlap(e,c)));
+const TL_WEEKEND_LIMIT=180, TL_LONG_RUN=180;
 /*TL-CORE-END*/
 
 const pad=n=>String(n).padStart(2,"0");
@@ -1816,6 +1872,95 @@ $("lf").addEventListener("submit",async e=>{
 });
 $("tLog").addEventListener("click",()=>{const f=logActFn;logActFn=null;$("toast").classList.remove("on");f&&f()});
 $("fLog").addEventListener("click",()=>{const id=editId;$("dlg").close();openLog(id,null,{})});
+/* ---- S3: running timer (doc "_timer"), chip, forgotten-timer flag ---- */
+function tlPaintChip(){
+ const c=$("tlChip");if(!c)return;
+ if(!tlTimer){c.hidden=true;return}
+ const mins=Math.max(0,Math.floor((Date.now()-tlTimer.startMs)/6e4)),long=mins>=TL_LONG_RUN;
+ c.hidden=false;c.classList.toggle("long",long);
+ $("tlChipT").textContent="● "+(tlTimer.title||"Timer")+" · "+tlFmt(mins)+(long?" · still running?":"");
+}
+setInterval(tlPaintChip,30000);
+async function tlStart(taskId){
+ if(!col)return toast("No connection to storage.");
+ if(tlTimer)await tlStop(true);
+ const it=items.get(taskId)||{};
+ try{await col.doc("_timer").set({taskId,title:it.title||"",course:"",activity:TL_ACTS[0],startMs:Date.now()});
+  toast("Timer started: "+(it.title||""),null,4000);
+ }catch(x){toast("Could not start the timer: "+(x.message||x))}
+}
+async function tlStop(silent){
+ const t=tlTimer;if(!t||!col)return;
+ const endMs=Date.now();
+ try{
+  await col.doc("_timer").delete();
+  if(endMs-t.startMs>=6e4){
+   const data={startMs:t.startMs,endMs,taskId:t.taskId,title:t.title||"",course:t.course||"",activity:t.activity||TL_ACTS[0],note:"",source:"timer",created:Date.now(),edited:Date.now()};
+   const nid=col.doc().id;await col.doc("_tl_"+nid).set(data);
+   if(!silent)toast("Stopped · logged "+tlWhen(data),async()=>{await col.doc("_tl_"+nid).delete()},8000);
+  }
+ }catch(x){toast("Could not stop the timer: "+(x.message||x))}
+}
+$("tlChipS").addEventListener("click",()=>tlStop(false));
+$("fStart").addEventListener("click",()=>{const id=editId;$("dlg").close();tlStart(id)});
+
+/* ---- S2 + S4: hours report, review queue, CSV, print (Stundenliste) ---- */
+function tlCandidates(){
+ const now=Date.now(),out=[];
+ for(const it of items.values()){
+  if(!it.plan?.start||!it.plan?.end)continue;
+  const s=parseDT(it.plan.start).getTime(),e=parseDT(it.plan.end).getTime();
+  if(!(e>s)||e>now||now-e>14*864e5)continue;
+  out.push({id:it.id,title:it.title||"",startMs:s,endMs:e,key:it.id+"|"+it.plan.start});
+ }
+ return out.sort((a,b)=>b.startMs-a.startMs);
+}
+function tlHoursPaint(){
+ const per=$("hrPer").value,cf=$("hrCourse").value.trim().toLowerCase(),r=tlRange(per,Date.now());
+ let list=tlInRange([...tlMap.values()],r);
+ if(cf)list=list.filter(e=>(e.course||"").toLowerCase().includes(cf));
+ const total=tlSum(list),wk=tlWeekendMin(list),late=tlLateMin(list);
+ const byC={};for(const e of list){const k=e.course||"no course";byC[k]=(byC[k]||0)+tlMinutes(e)}
+ $("hrSum").innerHTML='<div><b>'+tlFmt(total)+'</b>Total</div>'
+  +'<div><b class="'+(wk>TL_WEEKEND_LIMIT?"over":"")+'">'+tlFmt(wk)+'</b>Weekend (limit 3:00)</div>'
+  +'<div><b>'+tlFmt(late)+'</b>After 20:00</div>'
+  +Object.entries(byC).map(([k,v])=>'<div><b>'+tlFmt(v)+'</b>'+esc(k)+'</div>').join("");
+ const rows=[...list].sort((a,b)=>a.startMs-b.startMs);
+ $("hrTable").innerHTML=rows.length?'<table class="hrt"><thead><tr><th>Date</th><th>Start</th><th>End</th><th class="num">Net</th><th>Course</th><th>Activity</th><th>Task</th></tr></thead><tbody>'
+  +rows.map(e=>{const s=new Date(e.startMs),f=new Date(e.endMs);return '<tr><td>'+esc(dshort(s))+'</td><td>'+hm(s)+'</td><td>'+hm(f)+'</td><td class="num">'+tlFmt(tlMinutes(e))+'</td><td>'+esc(e.course||"")+'</td><td>'+esc(e.activity||"")+'</td><td>'+esc(e.title||"")+'</td></tr>'}).join("")
+  +'</tbody></table>':'<p class="muted">No entries in this period.</p>';
+ hrCache=tlUnlogged(tlCandidates().filter(c=>c.startMs>=r.from&&c.startMs<r.to),[...tlMap.values()],tlDismissed);
+ $("hrRev").innerHTML=hrCache.length?hrCache.map(c=>'<div class="lrow"><span>'+esc(dshort(new Date(c.startMs)))+' '+hm(new Date(c.startMs))+'–'+hm(new Date(c.endMs))+' · '+esc(c.title)+'</span> <button type="button" data-rlog="'+esc(c.key)+'">Log planned</button> <button type="button" data-rno="'+esc(c.key)+'">Not worked</button></div>').join(""):'<p class="muted">Nothing to review.</p>';
+}
+async function tlReviewSet(key,on){
+ const next=on?[...tlDismissed,key]:[...tlDismissed].filter(k=>k!==key);
+ await col.doc("_review").set({dismissed:next});
+}
+function hrsOpen(){$("hrsdlg").showModal();tlHoursPaint()}
+$("setM").addEventListener("click",e=>{const b=e.target.closest('[data-set="tlrep"]');if(!b)return;e.stopPropagation();e.preventDefault();$("setM").open=false;hrsOpen()},true);
+$("hrPer").addEventListener("change",tlHoursPaint);
+$("hrCourse").addEventListener("input",tlHoursPaint);
+$("hrX").addEventListener("click",()=>$("hrsdlg").close());
+$("hrPrint").addEventListener("click",()=>{try{window.print()}catch(x){toast("Printing is not available here")}});
+$("hrCsv").addEventListener("click",()=>{
+ const r=tlRange($("hrPer").value,Date.now()),cf=$("hrCourse").value.trim().toLowerCase();
+ let list=tlInRange([...tlMap.values()],r);if(cf)list=list.filter(e=>(e.course||"").toLowerCase().includes(cf));
+ const blob=new Blob([tlCsv(list)],{type:"text/csv;charset=utf-8"}),a=document.createElement("a");
+ a.href=URL.createObjectURL(blob);a.download="hours-"+$("hrPer").value+"-"+ymd(new Date())+".csv";
+ document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);
+});
+$("hrRev").addEventListener("click",async e=>{
+ const lb=e.target.closest("[data-rlog]"),nb=e.target.closest("[data-rno]");
+ try{
+  if(lb){const c=hrCache.find(x=>x.key===lb.dataset.rlog);if(!c)return;
+   const data={startMs:c.startMs,endMs:c.endMs,taskId:c.id,title:c.title,course:"",activity:TL_ACTS[0],note:"",source:"plan",created:Date.now(),edited:Date.now()};
+   const nid=col.doc().id;await col.doc("_tl_"+nid).set(data);
+   toast("Logged planned "+tlWhen(data),async()=>{await col.doc("_tl_"+nid).delete()},8000);}
+  if(nb){const key=nb.dataset.rno;await tlReviewSet(key,true);
+   toast("Marked not worked",async()=>{await tlReviewSet(key,false)},6000);}
+ }catch(x){toast("Could not save: "+(x.message||x))}
+});
+
 function openForm(id){
  editId=id||null;const it=id?items.get(id):null;
  $("fh").textContent=it?"Edit task":"New task";
@@ -1825,7 +1970,7 @@ function openForm(id){
  $("fFlex").checked=!!it?.flexible;$("fNote").value=it?.note||"";
  $("fSubs").value=(it?.subs||[]).map(s=>s.t).join("\n");
  setCat(it?.cat||(st.cat!=="all"?st.cat:"Uni"));
- $("fDel").style.display=it?"":"none";$("fLog").style.display=it?"":"none";if(it){const n=tlSum(tlFor(id));$("fLog").textContent="Log time"+(n?" · "+tlFmt(n):"")}$("fSplit").style.display=it&&!it.done&&(it.subs||[]).filter(s=>!s.d&&!s.child).length>=1&&!it.parent?"":"none";$("fDup").style.display=it?"":"none";$("fPlan").style.display=it&&!it.done?"":"none";
+ $("fDel").style.display=it?"":"none";$("fLog").style.display=it?"":"none";$("fStart").style.display=it&&!it.done?"":"none";if(it){const n=tlSum(tlFor(id));$("fLog").textContent="Log time"+(n?" · "+tlFmt(n):"")}$("fSplit").style.display=it&&!it.done&&(it.subs||[]).filter(s=>!s.d&&!s.child).length>=1&&!it.parent?"":"none";$("fDup").style.display=it?"":"none";$("fPlan").style.display=it&&!it.done?"":"none";
  const pl=it?.plan?.start&&it.plan.end?it.plan:null,pd=pl?Math.max(15,Math.round((parseDT(pl.end)-parseDT(pl.start))/6e4)):(+it?.effort||60);
  $("fbDur").innerHTML=bdOpts(pd);$("fBlock").checked=!!pl;$("fBlock").dataset.had=pl?"1":"";
  $("fbDate").value=pl?pl.start.slice(0,10):"";$("fbTime").value=pl?pl.start.slice(11,16):"";
@@ -3284,9 +3429,9 @@ const timer=setTimeout(()=>{$("status").textContent=loaded?"Slow connection, dat
  if(!db){clearTimeout(timer);$("status").textContent="Storage not available. Please open while signed in to Claude.";return}
  col=db.collection("todos");
  col.onSnapshot(snap=>{
-  const m=new Map(),tm=new Map();
-  for(const d of snap.docs){const x=d.data();if(d.id.startsWith("_tl_")){if(x&&typeof x.startMs==="number")tm.set(d.id.slice(4),{...x,id:d.id.slice(4)});continue}if(d.id==="_settings"){if(x?.hours)setWH(x.hours);continue}if(d.id==="_templates"){if(Array.isArray(x?.list))dkTpl=x.list;continue}if(x&&typeof x.title==="string")m.set(d.id,{...x,id:d.id})}
-  items=m;tlMap=tm;loaded=true;if(calIds)setTimeout(reconcile,50);
+  const m=new Map(),tm=new Map();let tt=null,rv=[];
+  for(const d of snap.docs){const x=d.data();if(d.id.startsWith("_tl_")){if(x&&typeof x.startMs==="number")tm.set(d.id.slice(4),{...x,id:d.id.slice(4)});continue}if(d.id==="_timer"){tt=x&&typeof x.startMs==="number"?{...x}:null;continue}if(d.id==="_review"){rv=Array.isArray(x?.dismissed)?x.dismissed:[];continue}if(d.id==="_settings"){if(x?.hours)setWH(x.hours);continue}if(d.id==="_templates"){if(Array.isArray(x?.list))dkTpl=x.list;continue}if(x&&typeof x.title==="string")m.set(d.id,{...x,id:d.id})}
+  items=m;tlMap=tm;tlTimer=tt;tlDismissed=new Set(rv);tlPaintChip();loaded=true;if(calIds)setTimeout(reconcile,50);
   if(!snap.metadata.fromCache){clearTimeout(timer);$("status").textContent="Saved in your Claude account, the same on all devices.";$("status").classList.add("ok")}
   render();
  },err=>{clearTimeout(timer);loaded=true;$("status").textContent="Lost connection to storage. Reload the page.";render()});

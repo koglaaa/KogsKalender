@@ -12,7 +12,32 @@
 - Undo for logging, editing and deleting.
 - Pure helpers (`tlMinutes`, `tlSum`, `tlConflicts`, `tlBuild`, `tlValidate`, `tlFmt`) with tests in `tests/timelog.test.js`.
 
-### Not yet (later steps)
+## Unreleased: experimental (steps 2 to 4)
+
+### Added (step S2: hours report and CSV)
+- "Time log and hours" in the ⚙ menu: a report for this week, last week or this month, filterable by course text.
+- Summary: total, weekend hours (warns above 3:00), hours after 20:00, and totals per course.
+- Timesheet table with date, start, end, net, course, activity and task.
+- CSV export: Austrian Excel format (semicolons, decimal comma, UTF-8 BOM, dd.mm.yyyy, formula-safe cells).
+- Print uses the browser print dialog, with a signature line. Hides the rest of the page.
+
+### Added (step S3: running timer and review)
+- Start timer from the task form. One timer at a time: starting another stops the first and logs it.
+- Floating chip (bottom-left) shows the running task and elapsed time, with ■ Stop. Turns red after 3 hours.
+- Stop logs the interval (under one minute is discarded) and offers Undo.
+- Review list in the report: past planned blocks with no logged time, each with "Log planned" or "Not worked".
+
+### Added (step S4: limits and Stundenliste)
+- Weekend limit of 3:00 flagged in the report; after-20:00 hours shown as a separate total.
+- Stundenliste: print the report for the chosen period and course.
+
+### Known gaps
+- The report is a panel in the ⚙ menu, not a Reports tab yet.
+- The timer is a floating chip, not in the header.
+- Done archive not yet relabelled as "planned" (no archive view exists in this version).
+- Not yet tested in the running artifact. CSV download and print depend on the artifact sandbox allowing them.
+
+### Previously (step S1)
 - S2: Reports tab (Hours, Timesheet, CSV). The Done archive still shows planned hours and is not yet relabelled.
 - S3: live timer, daily review queue, plan comparison.
 - S4: limits, printable Stundenliste, QA against the acceptance list.
