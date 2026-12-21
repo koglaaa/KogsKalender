@@ -3,7 +3,7 @@ const fs = require('fs');
 const path = require('path');
 const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
 const core = html.match(/\/\*TL-CORE-START\*\/([\s\S]*?)\/\*TL-CORE-END\*\//)[1];
-const T = new Function(core + ';return {tlMinutes,tlOverlap,tlConflicts,tlSum,tlFmt,tlBuild,tlValidate,tlCell,tlDecimal,tlDmy,tlDay,tlRange,tlInRange,tlCsv,tlLateMin,tlWeekendMin,tlUnlogged,tlPauseMin,tlSegments,tlRipple,tlGaps,tlOverlapMin,tlAssign,tlNet,tlKeep,tlTaskGroups,tlCsvTasks,tlWeekKey,tlMonthKey,tlArchMerge,tlClean,tlLvlKey,tlDelaySplit,tlBlockRecs,tlBlockMerge,tlCsvBlocks}')();
+const T = new Function(core + ';return {tlMinutes,tlOverlap,tlConflicts,tlSum,tlFmt,tlBuild,tlValidate,tlCell,tlDecimal,tlDmy,tlDay,tlRange,tlInRange,tlCsv,tlLateMin,tlWeekendMin,tlUnlogged,tlPauseMin,tlSegments,tlRipple,tlGaps,tlOverlapMin,tlAssign,tlNet,tlKeep,tlTaskGroups,tlCsvTasks,tlWeekKey,tlMonthKey,tlArchMerge,tlClean,tlLvlKey,tlDelaySplit,tlBlockRecs,tlBlockMerge}')();
 let fail = 0;
 const ok = (c, m) => { if (!c) { fail++; console.log('FAIL', m); } else console.log('ok', m); };
 const at = (d, h, m) => new Date(2026, 11, d, h, m).getTime();
@@ -140,8 +140,10 @@ const frozen = T.tlBlockMerge([{ ...R.get('p2'), planStart: at(21, 8, 0), planEn
 ok(frozen[0].planStart === at(21, 8, 0) && frozen[0].workedMin === 90, 'past day: plan frozen, actual recomputed');
 const gone = T.tlBlockMerge([R.get('p5')], [], '2026-12-22');
 ok(gone.length === 1 && gone[0].key === 'p5', 'block that left the plan later is kept');
-const pcsv = T.tlCsvBlocks([...R.values()]);
-ok(/Start delay \(min\);Carried over \(min\)/.test(pcsv) && /;105;75;;30;yes;/.test(pcsv), 'plan CSV has delay split columns');
+const pcsv = T.tlCsvTasks(PS, e => ({ task: e.taskId, part: '' }), [...R.values()].map(r => ({ ...r, task: r.taskId })));
+ok(/Start delay \(min\);Carried over \(min\)/.test(pcsv) && /;105;75;;30;yes;;-14;worked/.test(pcsv), 'one CSV: session rows carry the delay split columns');
+ok(/x5;;no session;21\.12\.2026;/.test(pcsv) && /;missed/.test(pcsv), 'missed block has its own row');
+ok(pcsv.includes('x2;Total (1 session);;;;;0;1:30;1,50'), 'task totals unchanged');
 
 console.log(fail ? 'FAILURES ' + fail : 'ALL PASS');
 process.exit(fail ? 1 : 0);

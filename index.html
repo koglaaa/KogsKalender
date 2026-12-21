@@ -1111,7 +1111,7 @@ body.tlOn{padding-bottom:72px}
 .tlTop{display:flex;align-items:center;gap:12px;margin:0 0 12px}
 .tlDisk{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 12px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;font-size:13px}
 .tlDisk.warn{color:inherit;border-color:color-mix(in srgb,var(--warn) 45%,var(--line));background:color-mix(in srgb,var(--warn) 7%,transparent)}
-.tlDisk.ok{color:var(--mute)}.arPlan .okc{color:var(--ok);font-weight:600}.arPlan .badc{color:var(--red);font-weight:600}.tlDisk code{font-size:12px}.tlDisk .tb{margin-left:auto}.tlDisk .bad{color:var(--red)}
+.tlDisk.ok{color:var(--mute)}.tlDisk code{font-size:12px}.tlDisk .tb{margin-left:auto}.tlDisk .bad{color:var(--red)}
 .tlTop .segc .chip{min-width:34px;justify-content:center}
 .tlTop h2{font-size:19px;margin:0;font-weight:650;letter-spacing:-.01em}.tlTop h2 small{font-size:13px;font-weight:500;color:var(--acc);margin-left:4px}
 .tlGrid{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:14px;align-items:start}
@@ -1500,17 +1500,25 @@ function tlTaskGroups(list,info){
  for(const e of [...list].filter(tlKeep).sort((a,b)=>a.startMs-b.startMs)){const k=info(e),key=k.task||"General work";if(!g.has(key))g.set(key,{task:key,sessions:[]});g.get(key).sessions.push({...e,part:k.part||""})}
  return [...g.values()].map(x=>({...x,net:x.sessions.reduce((m,e)=>m+tlMinutes(e),0),pause:x.sessions.reduce((m,e)=>m+tlPauseMin(e),0)}));
 }
-function tlCsvTasks(list,info){
- const p2=n=>String(n).padStart(2,"0"),t=ms=>{const d=new Date(ms);return p2(d.getHours())+":"+p2(d.getMinutes())};
- const head=["Task","Part / course","Session","Date","Start","End","Pause (min)","Net (h:mm)","Net (hours)","Activity","Note","Source"];
- const out=[head],groups=tlTaskGroups(list,info);let all=0,n=0;
+/* one CSV per period: task first, one row per work session (task total = sum of its sessions),
+   plus the plan columns of the block each session belongs to; planned blocks without any session get their own row */
+function tlCsvTasks(list,info,blocks){
+ const p2=n=>String(n).padStart(2,"0"),t=ms=>{if(ms==null)return "";const d=new Date(ms);return p2(d.getHours())+":"+p2(d.getMinutes())},n=v=>v==null?"":String(v);
+ const head=["Task","Part / course","Session","Date","Start","End","Pause (min)","Net (h:mm)","Net (hours)","Activity","Note","Source",
+  "Calendar start","Calendar end","Planned start","Planned end","Moved in planner","Planned (min)","Block actual start","Block actual end","Block worked (min)","Start delay (min)","Carried over (min)","Carried from","Own delay (min)","Late (own ≥ 5 min)","Early start","Block worked − planned (min)","Block status"];
+ const B=blocks||[],bySes=new Map();for(const b of B)for(const id of b.sessions||[])bySes.set(id,b);
+ const bc=b=>b?[t(b.calStart),t(b.calEnd),t(b.planStart),t(b.planEnd),b.moved?"yes":"",n(b.plannedMin),t(b.firstStart),t(b.lastEnd),n(b.workedMin),n(b.delayMin),n(b.carriedMin),b.carriedFromTitle||"",n(b.ownMin),b.lateOwn?"yes":"",b.early?"yes":"",n(b.durDeltaMin),b.status||""]:Array(17).fill("");
+ const out=[head],groups=tlTaskGroups(list,info),seen=new Set(list.map(e=>e.id));let all=0,n2=0;
+ const lone=B.filter(b=>!(b.sessions||[]).some(id=>seen.has(id))).sort((a,b)=>a.planStart-b.planStart);
+ for(const b of lone){const k=b.task||b.title||"General work";if(!groups.some(g=>g.task===k))groups.push({task:k,sessions:[],net:0,pause:0})}
  for(const g of groups){
-  g.sessions.forEach((e,i)=>out.push([g.task,e.part,String(i+1),tlDmy(tlDay(e.startMs)),t(e.startMs),t(e.endMs),String(tlPauseMin(e)),tlFmt(tlMinutes(e)),tlDecimal(tlMinutes(e)),e.activity||"",e.note||"",e.source||""]));
+  g.sessions.forEach((e,i)=>out.push([g.task,e.part,String(i+1),tlDmy(tlDay(e.startMs)),t(e.startMs),t(e.endMs),String(tlPauseMin(e)),tlFmt(tlMinutes(e)),tlDecimal(tlMinutes(e)),e.activity||"",e.note||"",e.source||"",...bc(bySes.get(e.id))]));
+  for(const b of lone)if((b.task||b.title||"General work")===g.task)out.push([g.task,b.part||"","no session",tlDmy(b.day),"","","","","","","","",...bc(b)]);
   out.push([g.task,"Total ("+g.sessions.length+(g.sessions.length===1?" session)":" sessions)"),"","","","",String(g.pause),tlFmt(g.net),tlDecimal(g.net),"","",""]);
-  out.push([]);all+=g.net;n+=g.sessions.length;
+  out.push([]);all+=g.net;n2+=g.sessions.length;
  }
- out.push(["All tasks","Total ("+n+(n===1?" session)":" sessions)"),"","","","","",tlFmt(all),tlDecimal(all),"","",""]);
- return "\uFEFF"+out.map(r=>r.map(tlCell).join(";")).join("\r\n")+"\r\n";
+ out.push(["All tasks","Total ("+n2+(n2===1?" session)":" sessions)"),"","","","","",tlFmt(all),tlDecimal(all),"","",""]);
+ return "\uFEFF"+out.map(r=>r.map(c=>/^-?\d+$/.test(c)?c:tlCell(c)).join(";")).join("\r\n")+"\r\n";
 }
 function tlLateMin(list){
  let t=0;
@@ -1557,13 +1565,6 @@ function tlBlockMerge(prev,live,todayStr){
   out.push(p.day<todayStr?{...l,calStart:p.calStart,calEnd:p.calEnd,planStart:p.planStart,planEnd:p.planEnd,moved:p.moved,extra:p.extra,plannedMin:p.plannedMin,title:p.title||l.title,task:p.task||l.task,part:p.part||l.part}:l)}
  for(const l of L.values())out.push(l);
  return out.sort((a,b)=>a.planStart-b.planStart||String(a.key).localeCompare(String(b.key)));
-}
-function tlCsvBlocks(recs){
- const p2=n=>String(n).padStart(2,"0"),t=ms=>{if(ms==null)return "";const d=new Date(ms);return p2(d.getHours())+":"+p2(d.getMinutes())},n=v=>v==null?"":String(v);
- const head=["Date","Task","Part / course","Category","Calendar start","Calendar end","Planned start","Planned end","Moved in planner","Planned (min)","Actual start","Actual end","Worked (min)","Worked (h:mm)","Pause (min)","Sessions","Start delay (min)","Carried over (min)","Carried from","Own delay (min)","Late (own ≥ 5 min)","Early start","Worked − planned (min)","Status"];
- const out=[head];
- for(const r of [...recs].sort((a,b)=>a.planStart-b.planStart))out.push([tlDmy(r.day),r.task||r.title||"",r.part||"",r.cat||"",t(r.calStart),t(r.calEnd),t(r.planStart),t(r.planEnd),r.moved?"yes":"",n(r.plannedMin),t(r.firstStart),t(r.lastEnd),n(r.workedMin),tlFmt(r.workedMin||0),n(r.pauseMin),n((r.sessions||[]).length),n(r.delayMin),n(r.carriedMin),r.carriedFromTitle||"",n(r.ownMin),r.lateOwn?"yes":"",r.early?"yes":"",n(r.durDeltaMin),r.status||""]);
- return "\uFEFF"+out.map(r=>r.map(c=>/^-?\d+$/.test(c)?c:tlCell(c)).join(";")).join("\r\n")+"\r\n";
 }
 /*TL-CORE-END*/
 
@@ -2510,13 +2511,10 @@ Folders: Year / Quarter / Month, created for the whole running year (checked aga
 every "Save logs"). Each month folder holds one CSV per ISO week
 (written automatically) and the month CSV. Quarter and year CSVs sit in their folder.
 Month, quarter and year files are copies made by "Save logs" in the Time tab.
-Three files per week, month, quarter and year:
-  <name>.csv                  sessions, task first (task total = sum of its sessions)
-  <name> plan vs actual.csv   one row per planned block: calendar time, planned time (after
-                              planner moves), actual start/end, worked, start delay split into
-                              carried over + own delay, early start, worked minus planned, status
-  <name> raw.json             everything as raw data (ms timestamps): sessions with pauses and
-                              block link, planned blocks, calendar events of the plan
+One CSV per week, month, quarter and year: task first, one row per work session
+(task total = sum of its sessions), plus the plan columns of the block the session belongs to:
+calendar and planned time, block actual start/end, start delay = carried over + own delay,
+early start, worked - planned, status. Planned blocks without a session get a "no session" row.
 Plans of past days are frozen when saved, so later rescheduling doesn't change history.
 The app's own storage stays the master copy; these files are rewritten from it.
 `;
@@ -2525,11 +2523,10 @@ async function tlDiskFile(lv,key,doc,force){
  if(!force&&await fs.exists(path))return 0;
  await fs.mkdir(dir,{recursive:true});
  const ok=(doc.entries||[]).filter(e=>!e.removed);
- await fs.writeFile(path,tlCsvTasks(ok,x=>({task:x.task,part:x.part})),"utf8");
- const base=path.replace(/\.csv$/,"");
- await fs.writeFile(base+" plan vs actual.csv",tlCsvBlocks(doc.blocks||[]),"utf8");
- await fs.writeFile(base+" raw.json",JSON.stringify({about:"KogsKalender raw hours data. entries = work sessions (ms timestamps, pauses), blocks = planned blocks with plan vs actual and delay split, events = calendar events of the plan.",...doc},null,1),"utf8");
- return 3;
+ await fs.writeFile(path,tlCsvTasks(ok,x=>({task:x.task,part:x.part}),doc.blocks||[]),"utf8");
+ /* earlier version wrote two extra files per period: move them to the Recycle Bin */
+ const base=path.replace(/\.csv$/,"");for(const x of [base+" plan vs actual.csv",base+" raw.json"])if(await fs.exists(x))await tlDisk.dk.shell.trashItem(x).catch(()=>{});
+ return 1;
 }
 async function tlDiskWrite(files,all){
  if(tlDisk.state!=="ready")return 0;let n=0;
@@ -2791,13 +2788,10 @@ function renderArchiveView(el){
  const wDoc=k0==="w"?tlArch.get("_ar_w_"+v0):copy;
  el.innerHTML=`<div class="tlTop">${tlViewSeg()}<h2>Archive</h2><span class="muted">Weekly files save automatically. Save logs cleans up and copies the sessions into the monthly, quarterly and yearly files.</span><span class="pnr"><button type="button" class="tb pri" data-tlgo="save">Save logs</button></span></div>${tlDiskBar()}
  <div class="arGrid"><section class="pn" data-fit><div class="pnh">Folders<small>net hours</small></div><div class="pnb arList">${treeHtml}</div></section>
- <section class="pn arRep" data-fit><div class="pnh">${esc(tlSelLabel(tlArchSel))}${wDoc?.updated?`<small>saved ${esc(dshort(new Date(wDoc.updated)))} ${hm(new Date(wDoc.updated))}</small>`:""}<span class="pnr noprint"><button type="button" class="tb" data-tlgo="aprint">Print</button><button type="button" class="tb" data-tlgo="apcsv" title="Planned vs actual per block: delay, carried over, own delay, early start, worked − planned">Plan vs actual CSV</button><button type="button" class="tb pri" data-tlgo="acsv"${ok.length?"":" disabled"}>Sessions CSV</button></span></div>
+ <section class="pn arRep" data-fit><div class="pnh">${esc(tlSelLabel(tlArchSel))}${wDoc?.updated?`<small>saved ${esc(dshort(new Date(wDoc.updated)))} ${hm(new Date(wDoc.updated))}</small>`:""}<span class="pnr noprint"><button type="button" class="tb" data-tlgo="aprint">Print</button><button type="button" class="tb pri" data-tlgo="acsv">CSV</button></span></div>
   <div class="pnb"><div class="kpis arK">${kpi("Total",tlFmt(net),tlDecimal(net)+" h")}${kpi("Sessions",String(ok.length),days?days+" day"+(days===1?"":"s"):"")}${kpi("Tasks",String(groups.length))}${kpi("Weekend",tlFmt(wkEnd),k0==="w"?"max 3:00":"",k0==="w"&&wkEnd>TL_WEEKEND_LIMIT?"bad":"")}${kpi("After 20:00",tlFmt(late),"",late?"bad":"")}</div>
   ${behind?`<div class="arBehind">${copy?"This saved file is behind the weekly files (weeks: "+tlFmt(wkNet)+", file: "+tlFmt(cpNet)+").":"Not saved as a file yet. Shown from the weekly files."} <button type="button" class="tb pri" data-tlgo="save">Save logs</button></div>`:""}
   ${body}
-  ${(()=>{const rg=tlSelRange(tlArchSel),bl=[];for(const [id,x] of tlArch)if(id.startsWith("_ar_w_"))for(const b of x.blocks||[])if(b.planStart>=rg.from&&b.planStart<rg.to)bl.push(b);
-   if(!bl.length)return "";bl.sort((a,b)=>a.planStart-b.planStart);const t=ms=>ms==null?"–":hm(new Date(ms)),sg=v=>v==null?"–":(v>0?"+":v<0?"−":"±")+Math.abs(v)+"′";
-   return `<h4 class="arGone">Plan vs actual · ${bl.length} block${bl.length===1?"":"s"}</h4><table class="tlEnt arPlan"><thead><tr><th>Day</th><th>Block</th><th>Planned</th><th>Actual</th><th class="num">Start</th><th class="num">Carried</th><th class="num">Own</th><th class="num">Worked − plan</th><th>Status</th></tr></thead><tbody>${bl.map(b=>`<tr><td>${esc(dshort(new Date(b.planStart)))}</td><td>${esc(b.task||b.title)}${b.part?" › "+esc(b.part):""}</td><td>${t(b.planStart)}–${t(b.planEnd)}${b.moved?` <small class="muted" title="Calendar ${t(b.calStart)}–${t(b.calEnd)}">moved</small>`:""}</td><td>${b.firstStart!=null?t(b.firstStart)+"–"+t(b.lastEnd):"–"}</td><td class="num${b.early?" okc":""}">${sg(b.delayMin)}</td><td class="num muted">${b.carriedMin?"+"+b.carriedMin+"′":""}</td><td class="num${b.lateOwn?" badc":""}">${b.ownMin>0?"+"+b.ownMin+"′":""}</td><td class="num">${sg(b.durDeltaMin)}</td><td class="muted">${esc(b.status||"")}</td></tr>`).join("")}</tbody></table>`})()}
   ${gone.length?`<h4 class="arGone">Deleted entries · kept in the archive</h4><table class="tlEnt arGoneT"><tbody>${gone.map(e=>`<tr><td>${esc(dshort(new Date(e.startMs)))} ${hm(new Date(e.startMs))}–${hm(new Date(e.endMs))}</td><td>${esc(e.task)}${e.part?" › "+esc(e.part):""}</td><td class="num">${tlFmt(e.net||0)}</td><td class="muted">deleted ${esc(dshort(new Date(e.removed)))}</td><td class="num noprint"><button type="button" class="tb" data-tlgo="arestore" data-k="${esc(e.id)}">Restore</button></td></tr>`).join("")}</tbody></table>`:""}</div></section></div>`;
  fitPanes(el);
 }
@@ -2838,12 +2832,8 @@ $("time").addEventListener("click",async e=>{
    if(a==="view"){tlView=go.dataset.v;if(tlView==="archive")tlArchSync().finally(renderTime);else renderTime();return}
    if(a==="atog"){e.stopPropagation();const v=go.dataset.v;if(tlArchOpen.has(v))tlArchOpen.delete(v);else tlArchOpen.add(v);renderTime();return}
    if(a==="asel"){tlArchSel=go.dataset.v;tlArchOpen.add(go.dataset.v);renderTime();return}
-   if(a==="apcsv"){const [lv,key]=tlArchSel.split(":"),rg=tlSelRange(tlArchSel);let bl=(tlArch.get("_ar_"+lv+"_"+key)||{}).blocks;
-    if(lv!=="w"||!bl){bl=[];for(const [id,x] of tlArch)if(id.startsWith("_ar_w_"))for(const b of x.blocks||[])if(b.planStart>=rg.from&&b.planStart<rg.to)bl.push(b)}
-    const dl=await (window.claude?.use?.("downloads")??null);if(!dl)return toast("Export is not available in this view");
-    try{await dl.save({filename:"plan-vs-actual-"+tlArchSel.replace(":","-")+".csv",data:tlCsvBlocks(bl)});toast("CSV saved")}catch(x){toast(x&&x.code==="declined"?"Export cancelled":"Export is not available in this view")}return}
    if(a==="acsv"){const rg=tlSelRange(tlArchSel),list=tlArchAll().filter(x=>!x.removed&&x.startMs>=rg.from&&x.startMs<rg.to);const dl=await (window.claude?.use?.("downloads")??null);if(!dl)return toast("Export is not available in this view");
-    try{await dl.save({filename:"work-log-"+tlArchSel.replace(":","-")+".csv",data:tlCsvTasks(list,x=>({task:x.task,part:x.part}))});toast("CSV saved")}catch(x){toast(x&&x.code==="declined"?"Export cancelled":"Export is not available in this view")}return}
+    try{await dl.save({filename:"work-log-"+tlArchSel.replace(":","-")+".csv",data:tlCsvTasks(list,x=>({task:x.task,part:x.part}),(()=>{const bl=[];for(const [id,x] of tlArch)if(id.startsWith("_ar_w_"))for(const b of x.blocks||[])if(b.planStart>=rg.from&&b.planStart<rg.to)bl.push(b);return bl})())});toast("CSV saved")}catch(x){toast(x&&x.code==="declined"?"Export cancelled":"Export is not available in this view")}return}
    if(a==="aprint"){document.body.classList.add("printArch");try{window.print()}catch(x){toast("Printing is not available here")}setTimeout(()=>document.body.classList.remove("printArch"),500);return}
    if(a==="arestore"){const r=tlArchAll().find(x=>x.id===k&&x.removed);if(!r)return;const it=items.get(r.taskId);
     await col.doc("_tl_"+r.id).set({startMs:r.startMs,endMs:r.endMs,pauses:r.pauses||[],taskId:r.taskId,title:it?.title||r.task,course:r.part||"",activity:r.activity,note:r.note,source:r.source,created:Date.now(),edited:Date.now()});toast("Entry restored");return}
