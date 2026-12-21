@@ -1165,11 +1165,11 @@ body.tlOn{padding-bottom:72px}
 .tlScroll{overflow-x:auto;overflow-y:hidden}
 .tlIn{position:relative;width:calc(100% * 24 / 15);min-width:1100px;background-image:repeating-linear-gradient(to right,var(--line) 0 1px,transparent 1px calc(100% / 24))}
 .tlIn.full{width:100%;min-width:900px}
-.tlAxis{position:relative;height:26px;border-bottom:1px solid var(--line);background:var(--bg)}
-.tlH{position:absolute;top:6px;font-size:11.5px;padding-left:4px;color:var(--mute);font-variant-numeric:tabular-nums;white-space:nowrap}
+.tlAxis{position:relative;height:29px;border-bottom:1px solid var(--line);background:var(--bg)}
+.tlH{position:absolute;top:7px;font-size:11.5px;padding-left:4px;color:var(--mute);font-variant-numeric:tabular-nums;white-space:nowrap}
 .tlLane{position:relative;border-bottom:1px solid var(--line);box-sizing:border-box}
 .tlLane.ac{cursor:crosshair;background:color-mix(in srgb,var(--card) 60%,transparent)}
-.tlB{position:absolute;height:34px;font-size:13px;border-radius:6px;font-size:12.5px;overflow:hidden;white-space:nowrap;padding:0 7px;cursor:pointer;box-sizing:border-box;display:flex;align-items:center;gap:6px;min-width:3px}
+.tlB{position:absolute;height:38px;font-size:13px;border-radius:6px;font-size:12.5px;overflow:hidden;white-space:nowrap;padding:0 7px;cursor:pointer;box-sizing:border-box;display:flex;align-items:center;gap:6px;min-width:3px}
 .tlB span{overflow:hidden;text-overflow:ellipsis;font-weight:550;flex:0 1 auto;min-width:0}.tlB small{font-size:11px;opacity:.75;font-variant-numeric:tabular-nums;flex:0 1000 auto;min-width:0;overflow:hidden;white-space:nowrap}
 .tlB b{flex:none}
 .tlP.task{background:color-mix(in srgb,var(--c) 15%,var(--bg));border:1px solid color-mix(in srgb,var(--c) 55%,var(--bg));border-left:3px solid var(--c);color:var(--ink)}
@@ -1181,14 +1181,14 @@ body.tlOn{padding-bottom:72px}
 .tlA.run{background-image:repeating-linear-gradient(45deg,transparent 0 6px,rgba(255,255,255,.25) 6px 12px)}
 .tlA:hover,.tlP:hover{filter:brightness(.96);z-index:3}
 .tlMk{position:relative}
-.tlM{position:absolute;top:3px;height:19px;font-size:12px;line-height:19px;white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:700;padding:0 5px;box-sizing:border-box;min-width:4px}
+.tlM{position:absolute;top:4px;height:25px;font-size:12.5px;line-height:25px;white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:700;padding:0 5px;box-sizing:border-box;min-width:4px}
 .tlM.inh{color:var(--ink,inherit);font-weight:600;border-left:3px solid var(--mute);background:repeating-linear-gradient(-45deg,color-mix(in srgb,var(--mute) 10%,transparent) 0 3px,color-mix(in srgb,var(--mute) 32%,transparent) 3px 5px)}
 .tlM.late{color:var(--red);border-left:3px solid var(--red);background:color-mix(in srgb,var(--red) 16%,transparent)}
 .tlM.minor{color:var(--warn);border-left:3px solid var(--warn);background:color-mix(in srgb,var(--warn) 14%,transparent)}
 .tlM.early{color:var(--ok);border-right:3px solid var(--ok);background:color-mix(in srgb,var(--ok) 15%,transparent);text-align:right}
 .tlM.early>b{position:absolute;right:4px;top:0;font-weight:700}
 .tlM.miss{color:var(--mute);border-top:1px dotted var(--mute);font-weight:500}
-.tlM.over{top:25px;font-weight:600;color:var(--red);border-right:2px solid var(--red);background:repeating-linear-gradient(-45deg,transparent 0 3px,color-mix(in srgb,var(--red) 18%,transparent) 3px 5px);text-align:right;padding:0 3px 0 0}
+.tlM.over{top:32px;font-weight:600;color:var(--red);border-right:2px solid var(--red);background:repeating-linear-gradient(-45deg,transparent 0 3px,color-mix(in srgb,var(--red) 18%,transparent) 3px 5px);text-align:right;padding:0 3px 0 0}
 .tlG{position:absolute;top:4px;height:34px;border-radius:6px;font-size:11px;color:var(--mute);display:flex;align-items:center;justify-content:center;background:repeating-linear-gradient(-45deg,transparent 0 4px,color-mix(in srgb,var(--mute) 12%,transparent) 4px 5px);pointer-events:none}
 .tlPz{position:absolute;top:4px;height:34px;background:repeating-linear-gradient(90deg,var(--bg) 0 3px,transparent 3px 6px);opacity:.75;pointer-events:none;z-index:1}
 .tlNow{position:absolute;top:0;bottom:0;width:2px;margin-left:-1px;background:#d92d20;z-index:5;pointer-events:none}
@@ -2690,7 +2690,7 @@ function renderTime(){
  const missed=tasks.filter(b=>st_.get(b.key).missed);
  const gaps=tlGaps(acts,10,180);
  const tip=x=>esc(x.title)+" · "+hm(new Date(x.s))+"–"+hm(new Date(x.e))+(x.moved?" (moved in planner, calendar unchanged)":"");
- const H=40,TOP=4;
+ const H=44,TOP=4;
  const axis=[...Array(25).keys()].map(h=>`<span class="tlH" style="left:${(h/24*100).toFixed(3)}%">${pad(h)}:00</span>`).join("");
  const bar=(x,cls,extra)=>`<div class="tlB ${cls}" data-tlsel="${esc(x.key)}" style="left:${pct(x.s)};width:${wid(x.s,x.e)};top:${x.row*H+TOP}px;--c:var(${tlCatVar(x.cat)})" title="${tip(x)}">${extra||""}<span>${esc(x.title)}</span><small>${hm(new Date(x.s))}–${hm(new Date(x.e))}</small></div>`;
  const evHtml=evL.items.map(x=>{if(x.kind==="task"){const z=st_.get(x.key);return bar(x,`tlP task${x.done?" done":""}${x.moved?" moved":""}${z?.missed?" missed":""}${tlSel===x.key?" sel":""}`,x.done?"<b>✓</b>":"")}return bar(x,`tlP event${x.muted?" muted":""}${tlSel===x.key?" sel":""}`)}).join("")
@@ -2708,7 +2708,7 @@ function renderTime(){
   if(z.last!=null){const extra=z.act-bMin(b);if(extra>=TL_LATE_MIN){const st0=Math.max(z.first,z.last-extra*6e4);h+=`<span class="tlM over" style="left:${pct(st0)};width:${wid(st0,z.last)}" title="Worked ${extra} min longer than planned">+${extra}′ longer</span>`}}
   return h}).join("");
  const nowL=isToday?`<div class="tlNow" style="left:${pct(now)}"><span>${hm(new Date(now))}</span></div>`:"";
- const hEv=evL.n*H+TOP*2+(multi.length?8:0),hMk=48,hAc=H+TOP*2;
+ const hEv=evL.n*H+TOP*2+(multi.length?8:0),hMk=62,hAc=H+TOP*2;
  const fmtD=v=>(v<0?"−":"+")+tlFmt(Math.abs(v));
  const kpi=(l,v,sub,cls,ttl)=>`<div class="kpi${cls?" "+cls:""}"${ttl?` title="${esc(ttl)}"`:""}><span>${l}</span><b>${v}</b>${sub?`<small>${sub}</small>`:""}</div>`;
  const lateAvg=late.length?Math.round(late.reduce((m,b)=>m+st_.get(b.key).own,0)/late.length):0;
@@ -2750,7 +2750,7 @@ function renderTime(){
  ${kpis}
  <div class="tlGrid" data-fit><div class="tlMain">
   <section class="pn"><div class="pnh">Day timeline${leg}<span class="pnr"><button type="button" class="tb${tlFull?" on":""}" data-tlgo="full" aria-pressed="${tlFull}">${tlFull?"Whole day":"07–22"}</button></span></div>
-  <div class="tlWrap"><div class="tlLbls"><div style="height:26px"></div><div style="height:${hEv}px">Plan</div><div style="height:${hMk}px"></div><div style="height:${hAc}px">Worked</div></div>
+  <div class="tlWrap"><div class="tlLbls"><div style="height:29px"></div><div style="height:${hEv}px">Plan</div><div style="height:${hMk}px"></div><div style="height:${hAc}px">Worked</div></div>
   <div class="tlScroll"><div class="tlIn${tlFull?" full":""}"><div class="tlAxis">${axis}</div>
    <div class="tlLane ev" style="height:${hEv}px">${evHtml}</div>
    <div class="tlMk" style="height:${hMk}px">${mk}</div>
