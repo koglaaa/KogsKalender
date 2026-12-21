@@ -1,4 +1,21 @@
-## Unreleased: experimental (timer bar)
+## Unreleased: experimental (Time and Tasks revamp)
+
+### Changed
+- **One panel system for Time and Tasks:** same panel headers (sentence case, divider line), same buttons, same spacing. Both tabs fill the window; long lists scroll inside their panel.
+- **Time tab layout:** date bar with Week report and + Add time; a KPI strip (planned so far, worked vs plan, on plan, late starts, pauses, not logged, after 20:00); the timeline as the main panel; logged entries below; side column with Working on / Next up, selected block, To review (only when needed), deadlines, this week.
+- **Timeline:** separate rows for Calendar events, Plan and Worked; hour gridlines; bars show name and time; legend; red now line with the time; late and overrun markers; gaps hatched; 07–22 or whole day toggle.
+- **Numbers fixed:** "On plan" and the difference now compare with the plan up to now, not the whole day.
+- **Tasks tab:** wider task column, compact numeric columns, sticky table header, detail panel with a facts box.
+
+### Added
+- **Add past times** (e.g. corrections): + Add time on the Time tab, or click/drag in the Worked row. The dialog has a task picker with parts (open tasks and those finished in the last 3 weeks, or "No task"), Today/Yesterday, course suggestions from the task's parts and earlier entries, and **Save + add next** (next session starts where the last ended).
+- **Start · Duration · End everywhere** (Log time, task time block, event edit, Add with AI): type any two, the third is calculated and shown in italic.
+- **Finish · next** in the timer bar: logs the time, marks the task done and starts the next planned block of today. Undo in the toast.
+
+### Fixed
+- Finishing and starting in quick succession could log the same timer twice.
+
+## Earlier: experimental (timer bar)
 
 ### Changed
 - **Timer bar on every tab** (Overview, Tasks, Time): task name, live time (h:mm:ss), start time, Pause/Resume, Stop. The ▾ next to Stop opens: End block · task done, Something came up, Discard timer. Click the task name to open the Time tab. Escape closes menus; arrow keys move in the menu.
