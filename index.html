@@ -2576,22 +2576,30 @@ async function tlDiskInit(dk){
  if(!dk?.fs||!dk.permissions){let i="";try{i=await dk?.install?.state()}catch(x){}if(i==="available"||i==="installed"){tlDisk.state="install";if(tab==="time")renderTime()}return}tlDisk.dk=dk;
  let st="unavailable";try{st=await dk.permissions.state("full-access")}catch(x){}
  if(st==="granted"){try{tlDisk.state="busy";await tlDiskSetup()}catch(x){tlDisk.state="error";tlDisk.err=String(x.message||x)}}
+ else if(st==="prompt"&&(()=>{try{return localStorage.getItem("todo-arch-disk")==="1"}catch(x){return false}})()){
+  /* set up before: the desktop app asks again after every app update. No banner; the first click
+     anywhere in the app renews the permission and syncs the folder */
+  tlDisk.state="reask";
+  const once=()=>{removeEventListener("pointerdown",once,true);if(tlDisk.state==="reask")tlDiskAsk(true)};
+  addEventListener("pointerdown",once,true);
+ }
  else tlDisk.state=st==="prompt"?"ask":st==="denied"?"denied":"off";
  if(typeof renderTime==="function"&&tab==="time")renderTime();
 }
-async function tlDiskAsk(){
+async function tlDiskAsk(quiet){
  const dk=tlDisk.dk;if(!dk)return;
  try{
   if(tlDisk.state==="denied"){await dk.permissions.manage()}
   const r=await dk.permissions.request(["full-access"]);
-  if(r["full-access"]!=="granted"){tlDisk.state=r["full-access"]==="denied"?"denied":"ask";toast("No access to your files: the archive stays in the app only.");renderTime();return}
-  tlDisk.state="busy";renderTime();const n=await tlDiskSetup();toast("Hours archive created on this PC · "+n+" file"+(n===1?"":"s"));
+  if(r["full-access"]!=="granted"){tlDisk.state=r["full-access"]==="denied"?"denied":quiet?"reask":"ask";toast("No access to your files: the archive stays in the app only.");renderTime();return}
+  tlDisk.state="busy";renderTime();const n=await tlDiskSetup();if(!quiet)toast("Hours archive created on this PC · "+n+" file"+(n===1?"":"s"));
  }catch(x){tlDisk.state="error";tlDisk.err=String(x.message||x);toast("Couldn't create the folders: "+tlDisk.err)}
  renderTime();
 }
 function tlDiskBar(){
  const st=tlDisk.state;if(st==="none"||st==="off")return "";
  if(st==="ready")return `<div class="tlDisk ok"><b>On this PC:</b> <code>${esc(tlDisk.root.replace(/^~\//,"").replace(/\//g,"\\"))}</code>${tlDisk.err?` <span class="bad">· last write failed: ${esc(tlDisk.err)}</span>`:""}<button type="button" class="tb" data-tlgo="diskopen">Open folder</button></div>`;
+ if(st==="reask")return tlView==="archive"?`<div class="tlDisk ok">After an app update the folder on this PC syncs again once you allow file access.<button type="button" class="tb" data-tlgo="disk">Allow and sync</button></div>`:"";
  if(st==="install")return tlView==="archive"?`<div class="tlDisk ok">The archive is kept in the app. To also have it as folders on your PC, open the installed desktop app (⚙ › Install app / Open app).</div>`:"";
  if(st==="busy")return `<div class="tlDisk">Creating the hours archive on this PC …</div>`;
  if(st==="error")return `<div class="tlDisk warn">Couldn't write the hours archive: ${esc(tlDisk.err)} <button type="button" class="tb" data-tlgo="disk">Try again</button></div>`;
