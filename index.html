@@ -1557,7 +1557,7 @@ function tlRipple(seq,fixed,cursor,dayEnd){
 }
 function tlGaps(list,minMin,maxMin){const a=[...list].sort((x,y)=>x.startMs-y.startMs),out=[];for(let i=1;i<a.length;i++){const g=(a[i].startMs-a[i-1].endMs)/6e4;if(g>=(minMin||5)&&g<=(maxMin||180))out.push({from:a[i-1].endMs,to:a[i].startMs,min:Math.round(g)})}return out}
 function tlOverlapMin(ivs,list){let t=0;for(const iv of ivs)for(const e of list)for(const sg of tlSegments(e)){const a=Math.max(iv.s,sg.s),b=Math.min(iv.e,sg.e);if(b>a)t+=b-a}return Math.round(t/6e4)}
-function tlAssign(blocks,list){const m=new Map(blocks.map(b=>[b.key,[]]));for(const e of list){const c=blocks.filter(b=>b.taskId&&b.taskId===e.taskId);if(!c.length)continue;const d=b=>e.startMs<b.s?b.s-e.startMs:e.startMs>b.e?e.startMs-b.e:0;c.sort((x,y)=>d(x)-d(y));m.get(c[0].key).push(e)}return m}
+function tlAssign(blocks,list){const m=new Map(blocks.map(b=>[b.key,[]]));for(const e of list){const c=blocks.filter(b=>(b.taskId&&b.taskId===e.taskId)||(e.eventKey&&b.key===e.eventKey));if(!c.length)continue;const d=b=>e.startMs<b.s?b.s-e.startMs:e.startMs>b.e?e.startMs-b.e:0;c.sort((x,y)=>d(x)-d(y));m.get(c[0].key).push(e)}return m}
 const TL_LATE_MIN=5;
 /* plan vs actual per planned block (raw record for the archive). blocks: plan items of ONE day
    {key,taskId,title,cat,s,e,os,oe,moved,extra,done}; list: that day's work sessions. */
@@ -2177,7 +2177,15 @@ function tlPaint(){
  list.innerHTML=rows.length?"<p class=\"muted\">Logged on this task: "+tlFmt(tlSum(rows))+" in "+rows.length+(rows.length===1?" entry":" entries")+"</p>"+rows.slice(0,12).map(e=>'<button type="button" class="lrow" data-ledit="'+esc(e.id)+'">'+esc(tlWhen(e))+(e.course?" · "+esc(e.course):"")+(e.activity?" · "+esc(e.activity):"")+'</button>').join(""):"";
 }
 /* task picker: open tasks with their parts, plus tasks finished in the last 21 days */
-function tlTaskOpts(sel){
+function tlTaskOpts(sel,day){
+ const evs=[],seen=new Set(),base=day?new Date(day):today();base.setHours(0,0,0,0);
+ for(const off of [0,-1]){const d=addDays(base,off);let pl=[];try{pl=tlPlanItems(d)}catch(e){}for(const x of pl)if(x.kind==="event"&&!x.muted&&!seen.has(x.key)){seen.add(x.key);tlEvKnown.set(x.key,x);evs.push(x)}}
+ const selEv=sel&&sel.startsWith("e:")?(tlEvKnown.get(sel)||null):null;if(selEv&&!seen.has(sel))evs.unshift(selEv);
+ const evOpt=x=>`<option value="${esc(x.key)}"${x.key===sel?" selected":""}>${esc(dshort(new Date(x.s))+" "+hm(new Date(x.s))+"–"+hm(new Date(x.e))+" · "+(x.title||"Event"))}</option>`;
+ const evGroup=evs.length?`<optgroup label="Calendar events">${evs.sort((a,b)=>b.s-a.s).map(evOpt).join("")}</optgroup>`:(sel&&sel.startsWith("e:")?`<optgroup label="Calendar event"><option value="${esc(sel)}" selected>Calendar event</option></optgroup>`:"");
+ return tlTaskOpts0(sel)+evGroup;
+}
+function tlTaskOpts0(sel){
  const all=[...items.values()],cut=Date.now()-21*864e5,top=all.filter(it=>!isPart(it));
  const opt=(it,pre)=>`<option value="${esc(it.id)}"${it.id===sel?" selected":""}>${pre}${esc(it.title||"(untitled)")}${it.done?" ✓":""}</option>`;
  const tree=list=>list.map(it=>opt(it,"")+kidDocs(it).map(k=>opt(k,"\u00a0\u00a0\u00a0› ")).join("")).join("");
@@ -2195,10 +2203,10 @@ function tlCourseSugg(taskId){
 }
 
 function openLog(taskId,entryId,pre){
- const e=entryId?tlMap.get(entryId):null;if(e)taskId=e.taskId||"";
+ const e=entryId?tlMap.get(entryId):null;if(e){taskId=e.taskId||e.eventKey||"";if(e.eventKey&&!tlEvKnown.has(e.eventKey))tlEvKnown.set(e.eventKey,{key:e.eventKey,kind:"event",title:e.title,cat:e.cat||"",s:e.startMs,e:e.endMs})}
  logTask=taskId||"";logEdit=entryId||null;logWarned=false;
  $("lh").textContent=e?"Edit logged time":"Log time";
- $("lTaskSel").innerHTML=tlTaskOpts(logTask);
+ $("lTaskSel").innerHTML=tlTaskOpts(logTask,e?new Date(e.startMs):pre?.start?parseDT(pre.start):null);
  const now=new Date();
  let date=ymd(now),start="",mins=0,course="",act=TL_ACTS[0],note="";
  if(e){const sd=new Date(e.startMs);date=ymd(sd);start=hm(sd);mins=tlMinutes(e);course=e.course||"";act=e.activity||"";note=e.note||""}
@@ -2236,9 +2244,9 @@ $("lf").addEventListener("submit",async e=>{
  if(err){$("lWarn").textContent=err;$("lWarn").hidden=false;return}
  const clash=tlConflicts([...tlMap.values()],cand,logEdit);
  if(clash.length&&!logWarned){logWarned=true;$("lWarn").textContent="Overlaps "+clash.length+" other entr"+(clash.length===1?"y":"ies")+" ("+clash.map(c=>hm(new Date(c.startMs))+"–"+hm(new Date(c.endMs))).join(", ")+"). Press Save again to keep both.";$("lWarn").hidden=false;return}
- logTask=$("lTaskSel").value;const it=items.get(logTask)||{},par=it.parent?items.get(it.parent):null;
+ logTask=$("lTaskSel").value;const ev=logTask.startsWith("e:")?tlEvFind(logTask)||tlEvKnown.get(logTask):null,it=ev?{}:items.get(logTask)||{},par=it.parent?items.get(it.parent):null;
  const course=$("lCourse").value.trim()||(par?it.title||"":"");
- const data={startMs:cand.startMs,endMs:cand.endMs,taskId:logTask,title:it.title?(par?par.title+" › "+it.title:it.title):(course||$("lNote").value.trim()||"General work"),course,activity:$("lAct").value,note:$("lNote").value.trim(),source:"manual",edited:Date.now()};
+ const data={startMs:cand.startMs,endMs:cand.endMs,taskId:ev?"":logTask,title:ev?(ev.title||"Event"):it.title?(par?par.title+" › "+it.title:it.title):(course||$("lNote").value.trim()||"General work"),course,activity:$("lAct").value,note:$("lNote").value.trim(),source:"manual",edited:Date.now(),eventKey:ev?logTask:"",cat:ev?(ev.cat||""):""};
  try{
   if(logEdit){const prev=tlMap.get(logEdit);const {id:_,...old}=prev;await col.doc("_tl_"+logEdit).update(data);
    $("logdlg").close();toast("Saved "+tlWhen({...data}),async()=>{await col.doc("_tl_"+logEdit).update(old)},8000);}
@@ -2322,12 +2330,21 @@ async function tlFinishNext(){
  await tlStart(nx.taskId,nx.key,true);
  toast("✓ "+(t.title||"Task")+" done"+(res?" · "+tlFmt(tlMinutes(res.data)):"")+" · now: "+nx.title,async()=>{try{await col.doc("_timer").delete()}catch(e){}if(res)await col.doc("_tl_"+res.nid).delete();if(items.get(t.taskId)?.done)await toggle(t.taskId);await col.doc("_timer").set(t)},10000);
 }
-async function tlStart(taskId,blockKey,quiet){
+/* a calendar event as a time-tracking target: plan key "e:<event id>" */
+const tlEvKnown=new Map();
+function tlEvFind(key){if(!key||!key.startsWith("e:"))return null;if(tlEvKnown.has(key))return tlEvKnown.get(key);
+ for(let i=-1;i<=1;i++){const d=addDays(today(),i);try{const x=tlPlanItems(d).find(y=>y.key===key);if(x){tlEvKnown.set(key,x);return x}}catch(e){}}return null}
+async function tlStart(taskId,blockKey,quiet,since){
  if(!col)return toast("No connection to storage.");
  if(tlTimer)await tlStop(true);
+ const ev=!taskId&&blockKey?tlEvFind(blockKey):null;
  const it=items.get(taskId)||{};
- try{const par=it.parent?items.get(it.parent):null;await col.doc("_timer").set({taskId,blockKey:blockKey||"",title:it.title||"",course:"",activity:tlActFor((par?.title||"")+" "+(it.title||"")),startMs:Date.now(),pauses:[],pausedAt:null});
+ try{const par=it.parent?items.get(it.parent):null;
+  const doc=ev?{taskId:"",eventKey:ev.key,cat:ev.cat||"",blockKey:ev.key,title:ev.title||"Event",course:"",activity:tlActFor(ev.title),startMs:since||Date.now(),pauses:[],pausedAt:null}
+   :{taskId,blockKey:blockKey||"",title:it.title||"",course:"",activity:tlActFor((par?.title||"")+" "+(it.title||"")),startMs:since||Date.now(),pauses:[],pausedAt:null};
+  await col.doc("_timer").set(doc);if(since)quiet=true;
   let ps=null;if(blockKey){const d=new Date();d.setHours(0,0,0,0);const b=tlPlanItems(d).find(x=>x.key===blockKey);if(b&&Date.now()-b.s>=TL_LATE_MIN*6e4&&Date.now()-b.s<=4*36e5)ps=b.s}
+  if(ev)it.title=ev.title;
   if(quiet){}else if(ps)toast("Timer started · planned start was "+hm(new Date(ps)),null,10000,{label:"Started at "+hm(new Date(ps)),fn:async()=>{if(tlTimer)await col.doc("_timer").update({startMs:ps});}});
   else toast("Timer started: "+(it.title||"")+" · forgot to press Start? Click the time in the timer bar",null,6000);
  }catch(x){toast("Could not start the timer: "+(x.message||x))}
@@ -2340,7 +2357,7 @@ async function tlStop(silent,mode){
  const now=Date.now(),endMs=t.pausedAt&&now-t.pausedAt>=TL_MIN_MS?t.pausedAt:now;let res=null;tlStopping=true;
  try{
   await col.doc("_timer").delete();tlTimer=null;tlPaintChip();
-  const data={startMs:t.startMs,endMs,pauses:(t.pauses||[]).filter(p=>p.to-p.from>=TL_MIN_MS),taskId:t.taskId,title:t.title||"",course:t.course||"",activity:t.activity||TL_ACTS[0],note:"",source:"timer",blockKey:t.blockKey||"",created:Date.now(),edited:Date.now()};
+  const data={startMs:t.startMs,endMs,pauses:(t.pauses||[]).filter(p=>p.to-p.from>=TL_MIN_MS),taskId:t.taskId,title:t.title||"",course:t.course||"",activity:t.activity||TL_ACTS[0],note:"",source:"timer",blockKey:t.blockKey||"",created:Date.now(),edited:Date.now()};if(t.eventKey){data.eventKey=t.eventKey;data.cat=t.cat||""}
   if(tlKeep(data)){const nid=col.doc().id;await col.doc("_tl_"+nid).set(data);res={nid,data}}
   else if(!silent)toast("Under 1 minute of work · nothing logged",null,5000);
   if(mode==="end"){
@@ -2450,7 +2467,7 @@ async function tlReviewSet(key,on){
  const next=on?[...tlDismissed,key]:[...tlDismissed].filter(k=>k!==key);
  await col.doc("_review").set({dismissed:next});
 }
-function tlActFor(t){t=String(t||"").toLowerCase();return /korrekt|correct|grading|noten/.test(t)?"Correction":/session|einheit|tutorium|unterricht/.test(t)?"Session":/admin|mail|organis/.test(t)?"Admin":/lesen|reading|study|lernen/.test(t)?"Study":TL_ACTS[0]}
+function tlActFor(t){t=String(t||"").toLowerCase();return /korrekt|korrig|correct|grading|noten/.test(t)?"Correction":/session|einheit|tutorium|unterricht/.test(t)?"Session":/admin|mail|organis/.test(t)?"Admin":/lesen|reading|study|lernen/.test(t)?"Study":TL_ACTS[0]}
 function tlInfo(e){
  const it=items.get(e.taskId),par=it&&it.parent?items.get(it.parent):null;
  if(par){const pt=par.title||"",ct=it.title||"";let part=ct.startsWith(pt)?ct.slice(pt.length).replace(/^[\s–\-:›|]+/,""):ct;return {task:pt,part:part||ct}}
@@ -2461,14 +2478,14 @@ function tlInfo(e){
    Month, quarter and year are built from the weeks, shown as folders Year › Quarter › Month › Week. */
 let tlArch=new Map(),tlArchT=0,tlView="day",tlArchSel=null,tlArchOpen=new Set();
 function tlArchSoon(){clearTimeout(tlArchT);tlArchT=setTimeout(()=>tlArchSync().catch(e=>console.error(e)),3000)}
-function tlArchRec(e){const k=tlInfo(e);return {id:e.id,startMs:e.startMs,endMs:e.endMs,pauses:tlPz(e).map(p=>({from:p.from,to:p.to})),taskId:e.taskId||"",task:k.task||"General work",part:k.part||"",cat:items.get(e.taskId)?.cat||"",activity:e.activity||"",note:e.note||"",source:e.source||"",blockKey:e.blockKey||"",net:tlMinutes(e),pauseMin:tlPauseMin(e),created:e.created||null,edited:e.edited||null}}
+function tlArchRec(e){const k=tlInfo(e);return {id:e.id,startMs:e.startMs,endMs:e.endMs,pauses:tlPz(e).map(p=>({from:p.from,to:p.to})),taskId:e.taskId||"",task:k.task||"General work",part:k.part||"",cat:items.get(e.taskId)?.cat||e.cat||"",eventKey:e.eventKey||"",activity:e.activity||"",note:e.note||"",source:e.source||"",blockKey:e.blockKey||"",net:tlMinutes(e),pauseMin:tlPauseMin(e),created:e.created||null,edited:e.edited||null}}
 /* plan vs actual for one ISO week, day by day up to today: task blocks (with delay split) + calendar events */
 function tlWeekPlan(key,now){
  const rg=tlChunkRange("w",key),blocks=[],events=[],all=[...tlMap.values()];
  for(let d=new Date(rg.from);+d<rg.to&&+d<=now;d=addDays(d,1)){
-  const d0=+d,d1=+addDays(d,1),plan=tlPlanItems(d),tasks=plan.filter(x=>x.kind==="task");
-  const recs=tlBlockRecs(tasks,all.filter(e=>e.startMs<d1&&e.endMs>d0),now);
-  for(const r of recs){const k=tlInfo({taskId:r.taskId,title:r.title,course:""});r.task=k.task||r.title;r.part=k.part||"";r.carriedFromTitle=r.carriedFrom?(recs.find(x=>x.key===r.carriedFrom)?.title||""):"";blocks.push(r)}
+  const d0=+d,d1=+addDays(d,1),plan=tlPlanItems(d),dayE=all.filter(e=>e.startMs<d1&&e.endMs>d0),tasks=plan.filter(x=>x.kind==="task"||(x.kind==="event"&&dayE.some(e=>e.eventKey===x.key)));
+  const recs=tlBlockRecs(tasks,dayE,now);
+  for(const r of recs){r.kind=r.key.startsWith("e:")?"event":"task";const k=r.taskId?tlInfo({taskId:r.taskId,title:r.title,course:""}):{task:r.title,part:""};r.task=k.task||r.title;r.part=k.part||"";r.carriedFromTitle=r.carriedFrom?(recs.find(x=>x.key===r.carriedFrom)?.title||""):"";blocks.push(r)}
   for(const x of plan)if(x.kind!=="task")events.push({key:x.key,day:tlDay(d0),kind:x.kind,title:x.title||"",cat:x.cat||"",start:x.s,end:x.e,muted:!!x.muted});
  }
  return {blocks,events};
@@ -2693,6 +2710,7 @@ function renderTime(){
  const acts=run?[...ents,run]:ents;
  const pct=ms=>((Math.min(Math.max(ms,d0),d1)-d0)/864e5*100).toFixed(3)+"%";
  const wid=(a,b)=>((Math.min(b,d1)-Math.max(a,d0))/864e5*100).toFixed(3)+"%";
+ for(const x of plan)if(x.kind==="event"&&acts.some(e=>e.eventKey===x.key))tasks.push(x);tasks.sort((a,b)=>a.s-b.s);
  const byBlk=tlAssign(tasks,acts);
  const st_=new Map(tasks.map(b=>{const es=byBlk.get(b.key)||[];const first=es.length?Math.min(...es.map(e=>e.startMs)):null,last=es.length?Math.max(...es.map(e=>e.endMs)):null;
   return [b.key,{es,first,last,delay:first==null?null:Math.round((first-b.s)/6e4),act:tlSum(es),missed:first==null&&b.e<now&&!b.done}]}));
@@ -2717,7 +2735,7 @@ function renderTime(){
  const bar=(x,cls,extra)=>`<div class="tlB ${cls}" data-tlsel="${esc(x.key)}" style="left:${pct(x.s)};width:${wid(x.s,x.e)};top:${x.row*H+TOP}px;--c:var(${tlCatVar(x.cat)})" title="${tip(x)}">${extra||""}<span>${esc(x.title)}</span><small>${hm(new Date(x.s))}–${hm(new Date(x.e))}</small></div>`;
  const evHtml=evL.items.map(x=>{if(x.kind==="task"){const z=st_.get(x.key);return bar(x,`tlP task${x.done?" done":""}${x.moved?" moved":""}${z?.missed?" missed":""}${tlSel===x.key?" sel":""}`,x.done?"<b>✓</b>":"")}return bar(x,`tlP event${x.muted?" muted":""}${tlSel===x.key?" sel":""}`)}).join("")
   +multi.map(x=>`<div class="tlMulti" style="left:${pct(x.s)};width:${wid(x.s,x.e)};top:${evL.n*H+TOP+2}px;--c:var(${tlCatVar(x.cat)})" title="${tip(x)}"></div>`).join("");
- const actHtml=acts.map(e=>{const c=tlCatVar(items.get(e.taskId)?.cat||(e.taskId?"":"x"));const segs=tlSegments(e);
+ const actHtml=acts.map(e=>{const c=tlCatVar(items.get(e.taskId)?.cat||e.cat||(e.taskId?"":"x"));const segs=tlSegments(e);
   const pzs=(e.pauses||[]).filter(p=>Math.min(p.to,e.endMs)>Math.max(p.from,e.startMs)).map(p=>`<div class="tlPz" style="left:${pct(Math.max(p.from,e.startMs))};width:${wid(Math.max(p.from,e.startMs),Math.min(p.to,e.endMs))}" title="Pause ${tlFmt(Math.round((Math.min(p.to,e.endMs)-Math.max(p.from,e.startMs))/6e4))}"></div>`).join("");
   return segs.map(sg=>`<div class="tlB tlA${e.running?" run":""}" data-tledit="${esc(e.id)}" style="left:${pct(sg.s)};width:${wid(sg.s,sg.e)};--c:var(${c})" title="${esc(e.title||"")} · ${hm(new Date(sg.s))}–${hm(new Date(sg.e))}${e.running?" (running)":" · click to edit"}"><span>${esc(e.title||"")}</span><small>${hm(new Date(sg.s))}–${hm(new Date(sg.e))}</small></div>`).join("")+pzs}).join("")
   +gaps.map(g=>`<div class="tlG" style="left:${pct(g.from)};width:${wid(g.from,g.to)}" title="No time logged ${hm(new Date(g.from))}–${hm(new Date(g.to))} · click or drag here to add time">${g.min>=20?tlFmt(g.min):""}</div>`).join("");
@@ -2751,7 +2769,7 @@ function renderTime(){
  const sel=plan.find(x=>x.key===tlSel);let selCard="";
  if(sel){const z=st_.get(sel.key),row=(l,v,c)=>`<span>${l}</span><b${c?` class="${c}"`:""}>${v}</b>`;
   selCard=`<section class="pn tlSelP"><div class="pnh"><span class="dot" style="background:var(${tlCatVar(sel.cat)})"></span>${sel.kind==="task"?"Planned block":"Calendar event"}<span class="pnr"><button type="button" class="x" data-tlsel="${esc(sel.key)}" aria-label="Close">×</button></span></div><div class="pnb"><div class="tlNowT">${esc(sel.title)}</div><div class="tlNums">${row("Planned",hm(new Date(sel.s))+"–"+hm(new Date(sel.e))+(sel.moved?" · moved":""))}${sel.moved?row("In calendar",hm(new Date(sel.os))+"–"+hm(new Date(sel.oe))):""}${z?row("Worked",z.first!=null?hm(new Date(z.first))+"–"+hm(new Date(z.last))+" · "+tlFmt(z.act):"–"):""}${z&&z.delay!=null?row("Start",(z.delay>0?"+":z.delay<0?"−":"")+Math.abs(z.delay)+" min"+(z.inh?" = "+z.inh+" carried + "+z.own+" own":""),z.own>=TL_LATE_MIN?"over":""):""}${z&&z.inh?row("Carried from",esc(tasks.find(x=>x.key===z.from)?.title||"previous block")):""}${z&&z.first!=null?row("vs planned",fmtD(z.act-bMin(sel)),z.act>bMin(sel)+5?"over":""):""}</div>`
-  +(sel.kind==="task"?`<div class="tlBtns">${!sel.done&&(!tlTimer||tlTimer.taskId!==sel.taskId)?`<button type="button" class="pri" data-tlgo="start" data-k="${esc(sel.key)}" data-t="${esc(sel.taskId)}">▶ Start</button>`:""}${!z?.es.length?`<button type="button" data-tlgo="logplan" data-k="${esc(sel.key)}">Log as planned</button>`:""}<button type="button" data-tlgo="logfor" data-t="${esc(sel.taskId)}">Log other time …</button></div>`:"")+`</div></section>`}
+  +(sel.kind==="task"?`<div class="tlBtns">${!sel.done&&(!tlTimer||tlTimer.taskId!==sel.taskId)?`<button type="button" class="pri" data-tlgo="start" data-k="${esc(sel.key)}" data-t="${esc(sel.taskId)}">▶ Start</button>`:""}${!z?.es.length?`<button type="button" data-tlgo="logplan" data-k="${esc(sel.key)}">Log as planned</button>`:""}<button type="button" data-tlgo="logfor" data-t="${esc(sel.taskId)}">Log other time …</button></div>`:sel.kind==="event"?`<div class="tlBtns">${!tlTimer||tlTimer.eventKey!==sel.key?`<button type="button" class="pri" data-tlgo="start" data-k="${esc(sel.key)}" data-t="">▶ Start</button>`:""}${!z?.es.length?`<button type="button" data-tlgo="logplan" data-k="${esc(sel.key)}">Log as planned</button>`:""}<button type="button" data-tlgo="logfor" data-t="${esc(sel.key)}">Log other time …</button></div>`:"")+`</div></section>`}
  tlRevCache=tlUnlogged(tlCandidates().filter(c=>c.startMs>=d0&&c.startMs<d1),[...tlMap.values()],tlDismissed);
  const revCard=tlRevCache.length?`<section class="pn"><div class="pnh">To review<small>${tlRevCache.length} block${tlRevCache.length===1?"":"s"} without time</small></div><div class="pnb">${tlRevCache.map(c=>`<div class="tlRow"><span><b class="tnum">${hm(new Date(c.startMs))}</b> ${esc(c.title)}</span><span class="tlBtns" style="margin:0"><button type="button" data-tlgo="rlog" data-k="${esc(c.key)}" title="Log the planned time">Log</button><button type="button" data-tlgo="rno" data-k="${esc(c.key)}" title="I did not work on it">Skip</button></span></div>`).join("")}</div></section>`:"";
  const t0=today(),t7=addDays(t0,8);
@@ -2880,7 +2898,7 @@ $("time").addEventListener("click",async e=>{
    if(a==="log")return openLog(null,null,{});
    if(a==="logfor")return openLog(t,null,{});
    if(a==="logplan"){const day=new Date(tlDayD||today());day.setHours(0,0,0,0);const b=tlPlanItems(day).find(x=>x.key===k);if(!b)return;
-    const data={startMs:b.s,endMs:b.e,taskId:b.taskId,title:b.title,course:"",activity:TL_ACTS[0],note:"",source:"plan",created:Date.now(),edited:Date.now()};
+    const data={startMs:b.s,endMs:b.e,taskId:b.taskId||"",title:b.title,course:"",activity:b.kind==="event"?tlActFor(b.title):TL_ACTS[0],note:"",source:"plan",created:Date.now(),edited:Date.now()};if(b.kind==="event"){data.eventKey=b.key;data.cat=b.cat||""}
     const nid=col.doc().id;await col.doc("_tl_"+nid).set(data);toast("Logged planned "+tlWhen(data),async()=>{await col.doc("_tl_"+nid).delete()},8000);return}
    if(a==="rlog"){const c=tlRevCache.find(x=>x.key===k);if(!c)return;
     const data={startMs:c.startMs,endMs:c.endMs,taskId:c.id,title:c.title,course:"",activity:TL_ACTS[0],note:"",source:"plan",created:Date.now(),edited:Date.now()};
@@ -3088,6 +3106,7 @@ addEventListener("hashchange",()=>{const t=location.hash.slice(1);if(TABMAP[t]&&
 // ---------- Google Calendar ----------
 const GC="Google Calendar";
 let mcp=null,calIds=null,calErr="",calBusy=false,evs={},tevs={},tWatch=[],tKey="",watches=[],anchor=today(),calStarted=false,rangeKey="";
+if(location.protocol==="file:")window.__dbg={setEvs:v=>{evs=v},render:()=>renderTime()};/* local test hook only */
 const iso=d=>ymd(d)+"T"+hm(d)+":00";
 const mondayOf=d=>addDays(d,-((d.getDay()+6)%7));
 /* on Sat/Sun the current week view rolls: today + the next 6 days, so Monday is in sight */
@@ -4000,11 +4019,48 @@ Bezug auf Termine: "nach der Vorlesung", "end of lecture", "after class", "nach 
 Jede Arbeitszeit, auch eine ungefähre ("heute nach der Vorlesung", "tomorrow morning", "am Abend"), heißt: es soll ein Block entstehen. Dann "wantsBlock":true und "when" = die Zeitangabe im Originalwortlaut. Kannst du die Uhrzeit nicht bestimmen, trotzdem "wantsBlock":true mit block null. Eine reine Frist ("bis Freitag", "due Monday") ist kein Block.
 ${cal?`Kalender der nächsten Tage (Europe/Vienna, [Kategorie] Wochentag Datum Start–Ende Titel):
 ${cal}
-`:""}`}
+`:""}${aiTimeRules()}`}
+/* time logging through Add with AI: rules + the tasks and events an entry can belong to */
+function aiTimeCtx(){
+ const cut=Date.now()-21*864e5,top=[...items.values()].filter(it=>!isPart(it)&&(!it.done||(it.doneAt||0)>=cut)).sort(cmpWork).slice(0,60),L=[];
+ for(const it of top){L.push(`${it.id} | ${String(it.title||"").slice(0,80)} | ${it.cat||""}${it.done?" | erledigt":""}`);for(const k of kidDocs(it))L.push(`${k.id} | ${String(it.title||"").slice(0,60)} › ${String(k.title||"").slice(0,60)} | ${it.cat||""}${k.done?" | erledigt":""}`)}
+ const E=[];for(const off of [-1,0,1]){const d=addDays(today(),off);let pl=[];try{pl=tlPlanItems(d)}catch(e){}for(const x of pl)if(x.kind==="event"&&!x.muted){tlEvKnown.set(x.key,x);E.push(`${x.key} | ${ymd(new Date(x.s))} ${hm(new Date(x.s))}–${hm(new Date(x.e))} | ${String(x.title||"").slice(0,80)} | ${x.cat||""}`)}}
+ const t=tlTimer;return {tasks:L.slice(0,120).join("\n"),events:E.slice(0,60).join("\n"),timer:t?`läuft seit ${hm(new Date(t.startMs))}${t.pausedAt?" (pausiert)":""}: ${t.title||"ohne Aufgabe"}`:"läuft nicht"};
+}
+function aiTimeRules(){const c=aiTimeCtx();return `ZEITERFASSUNG (gearbeitete Zeit, nicht planen): Sagt der Nutzer, dass er an etwas gearbeitet HAT ("habe 9–11 korrigiert", "worked 2h on SCA", "gestern 14:00 bis 15:30 Tutorium", "1,5 h Vorbereitung"), gib einen Zeiteintrag zurück:
+{"kind":"log","ref":"ID der Aufgabe oder Schlüssel des Termins (e:…) aus den Listen unten, oder leer","title":"woran gearbeitet wurde, kurz","date":"YYYY-MM-DD","start":"HH:MM oder leer","end":"HH:MM oder leer","minutes":Minuten oder 0,"activity":"Preparation"|"Session"|"Correction"|"Admin"|"Study"|"","note":""}
+Übernimm NUR genannte Werte: Start, Ende und Dauer nie erfinden oder ausrechnen; fehlt etwas, leer bzw. 0 lassen. Ohne Datum = heute. Vergangenheit ("habe", "hab", "worked", "did") = Zeiteintrag; Zukunft/Absicht = Aufgabe oder Termin wie oben.
+Timer steuern ("starte den Timer für X", "start timer", "ich fange jetzt mit X an", "Timer stopp", "Pause", "weiter", "fertig mit dem Block"): {"kind":"timer","action":"start"|"stop"|"pause"|"resume"|"finish","ref":"ID oder e:… oder leer","title":"","since":"HH:MM wenn eine Startzeit in der Vergangenheit genannt ist (\"seit 9:10\"), sonst leer"}. "finish" = Block beenden und Aufgabe erledigt.
+Ordne ref nur zu, wenn Aufgabe/Termin eindeutig passt; Teile haben eigene IDs (Zeilen mit ›).
+Timer: ${c.timer}
+Aufgaben (ID | Titel | Kategorie):
+${c.tasks||"(keine)"}
+Termine gestern bis morgen (Schlüssel | Zeit | Titel | Kategorie):
+${c.events||"(keine)"}
+`}
+const aiNorm=t=>String(t||"").toLowerCase().replace(/[^a-z0-9äöüß]+/g," ").trim();
+function aiRefFind(ref,title){
+ ref=String(ref||"").trim();if(ref&&items.has(ref))return ref;if(ref.startsWith("e:")&&tlEvFind(ref))return ref;
+ const q=aiNorm(title||ref);if(q.length<3)return "";
+ const hit=t=>{const n=aiNorm(t);return n&&(n===q||n.includes(q)||q.includes(n))};
+ const its=[...items.values()].filter(it=>hit(it.title)||(it.parent&&hit((items.get(it.parent)?.title||"")+" "+it.title)));
+ const open=its.filter(it=>!it.done);const pick=(open.length?open:its);if(pick.length===1)return pick[0].id;
+ const evs=[...tlEvKnown.values()].filter(x=>hit(x.title));if(!pick.length&&evs.length===1)return evs[0].key;
+ return "";
+}
+const aiHM=v=>{const m=/^(\d{1,2})[:.](\d{2})$/.exec(String(v||"").trim());return m&&+m[1]<24&&+m[2]<60?pad(+m[1])+":"+m[2]:""};
+function cleanTime(x){
+ if(x.kind==="timer"){const act=["start","stop","pause","resume","finish"].includes(x.action)?x.action:"";if(!act)return null;
+  return {kind:"timer",action:act,ref:act==="start"?aiRefFind(x.ref,x.title):"",title:String(x.title||"").trim().slice(0,200),since:act==="start"?aiHM(x.since):""}}
+ const date=okDate(x.date)?x.date:ymd(today()),st=aiHM(x.start),en=aiHM(x.end),min=Math.round(+x.minutes||0);
+ const ref=aiRefFind(x.ref,x.title);
+ return {kind:"log",ref,title:String(x.title||"").trim().slice(0,200),date,ls:{s:st,d:min>0&&min<=1440?tlFmt(min):"",e:en},activity:TL_ACTS.includes(x.activity)?x.activity:"",note:String(x.note||"").slice(0,1000)};
+}
 const okDate=s=>typeof s==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(s),okDT=s=>typeof s==="string"&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(s);
 /* a date without a year that lands in the past ("end of January" in December) means next year */
 const fwdY=s=>{if(typeof s!=="string"||!/^\d{4}-\d{2}-\d{2}/.test(s))return s;const d=parse(s);if(d>=addDays(today(),-30))return s;const y=+s.slice(0,4)+1,n=String(y)+s.slice(4);return parse(n)<=addDays(today(),330)?n:s};
 function clean(x){
+ if(x&&(x.kind==="log"||x.kind==="timer"))return cleanTime(x);
  if(!x||typeof x.title!=="string"||!x.title.trim())return null;
  x={...x};for(const k of ["due","date","lastDate","start","end"])if(x[k])x[k]=fwdY(x[k]);if(x.block&&typeof x.block==="object")x.block={...x.block,start:fwdY(x.block.start),end:fwdY(x.block.end)};
  const cat=CATS.includes(x.cat)?x.cat:"Privat",title=x.title.trim().slice(0,200);
@@ -4074,7 +4130,30 @@ function setPvMode(p,m){
  if(m==="both"){const d=p.due&&p.due>=ymd(today())?p.due:ymd(addDays(today(),1)),st=parseDT(d+"T"+(p.time||"09:00"));p.block={start:ymd(st)+"T"+hm(st),end:addM(st,p.effort||60)};p.blockGuess=true}
  else{delete p.block;delete p.blockGuess}
 }
+function pvTime(p,i){
+ const a=`data-i="${i}"`,st=p.state==="ok"?`<div class="ok">${esc(p.okMsg||"Done")}</div>`:p.state==="err"?`<div class="err">${esc(p.err)}</div>`:p.state==="busy"?`<div class="k">Saving …</div>`:p.err?`<div class="${p.warn?"w":"err"}">${esc(p.err)}</div>`:"";
+ const rm=p.state?"":`<button class="x" type="button" data-rm="${i}" aria-label="Discard this entry">×</button>`;
+ const who=r=>{if(!r)return p.title||"No task (general work)";if(r.startsWith("e:")){const x=tlEvFind(r);return x?x.title+" (event)":"Calendar event"}const it=items.get(r),par=it?.parent?items.get(it.parent):null;return it?(par?par.title+" › ":"")+it.title:p.title};
+ if(p.kind==="timer"){const t=tlTimer,lab={start:"Start timer",stop:"Stop timer",pause:"Pause timer",resume:"Resume timer",finish:"End block · task done"}[p.action];
+  const d=p.state?"":p.action==="start"?(t?"Stops the running timer ("+(t.title||"no task")+") first.":"")
+   :t?(t.title||"No task")+" · running since "+hm(new Date(t.startMs))+(t.pausedAt?" · paused":""):"No timer is running.";
+  const body=p.state?"":p.action==="start"?`<div class="ed"><label class="wide">Task or event<select ${a} data-e="lRef">${tlTaskOpts(p.ref)}</select></label><label>Since<input type="text" ${a} data-e="since" value="${esc(p.since)}" placeholder="now" inputmode="numeric" maxlength="5" autocomplete="off"></label></div>`:"";
+  return `<div class="pv aiT"><div><div class="k">Timer</div><div class="t">${esc(lab)}${p.action==="start"?": "+esc(who(p.ref)):""}</div>${d?`<div class="d">${esc(d)}</div>`:""}</div>${rm}${body}${st}</div>`}
+ const v=p.ls||{},src=k=>v[k]?' data-src="user"':"";
+ const body=p.state?"":`<div class="ed"><label class="wide">Task or event<select ${a} data-e="lRef">${tlTaskOpts(p.ref,p.date?parse(p.date):null)}</select></label><label>Activity<select ${a} data-e="lAct"><option value="">automatic</option>${TL_ACTS.map(x=>`<option${x===p.activity?" selected":""}>${x}</option>`).join("")}</select></label></div>
+<div class="ed tri aiLt" data-tribox data-trilive ${a}><label>Date<input type="date" ${a} data-e="lDate" value="${esc(p.date)}"></label><label>Start<input ${a} data-e="lS" data-tri="s"${src("s")} value="${esc(v.s||"")}" inputmode="numeric" placeholder="09:00" maxlength="5" autocomplete="off" class="${v.s?"":"miss"}"></label><label>Duration<input ${a} data-e="lD" data-tri="d" data-fmt="hm"${src("d")} value="${esc(v.d||"")}" placeholder="1h30, 90" autocomplete="off"></label><label>End<input ${a} data-e="lE" data-tri="e"${src("e")} value="${esc(v.e||"")}" inputmode="numeric" placeholder="10:30" maxlength="5" autocomplete="off"></label></div>
+<div class="ed"><label class="wide">Note<input type="text" ${a} data-e="lNote" value="${esc(p.note||"")}"></label></div>`;
+ const c=aiLogCand(p),dd=c?dshort(new Date(c.startMs))+" "+hm(new Date(c.startMs))+"–"+hm(new Date(c.endMs))+" · "+tlFmt(Math.round((c.endMs-c.startMs)/6e4)):"Needs a start and a duration or end";
+ return `<div class="pv aiT"><div><div class="k">Time log · worked time</div><div class="t">${esc(who(p.ref))}</div><div class="d">${esc(dd)}</div></div>${rm}${body}${st}</div>`;
+}
+/* the log card's times: any two of start, duration, end (never assumed) */
+function aiLogCand(p){const v=p.ls||{},s=tlParseHM(v.s||""),e=tlParseHM(v.e||""),d=parseDur(v.d||"");
+ if(!okDate(p.date))return null;const sm=s?s[0]*60+s[1]:null,em=e?e[0]*60+e[1]:null;
+ let st=sm,min=d||0;if(st==null&&em!=null&&min)st=em-min;if(st!=null&&!min&&em!=null){min=em-st;if(min<=0)min+=1440}
+ if(st==null||!(min>0))return null;if(st<0)return null;return tlBuild(p.date,pad(Math.floor(st/60))+":"+pad(st%60),min)}
+function aiLogMismatch(p){const v=p.ls||{},s=tlParseHM(v.s||""),e=tlParseHM(v.e||""),d=parseDur(v.d||"");if(!s||!e||!d)return false;let m=(e[0]*60+e[1])-(s[0]*60+s[1]);if(m<=0)m+=1440;return m!==d}
 function pvHtml(p,i){
+ if(p.kind==="log"||p.kind==="timer")return pvTime(p,i);
  let k,d;
  if(p.kind==="event"){k="Event · Google Calendar "+p.cat;d=p.allDay?(p.date===p.lastDate?dshort(parse(p.date))+" all day":dshort(parse(p.date))+" to "+dshort(parse(p.lastDate))+" all day"):fmtDT(p.start)+" – "+hm(parseDT(p.end));if(p.location)d+=" · "+p.location}
  else{k=(pvMode(p)==="both"?((p.subs||[]).length&&!p.block?"Task with a block per part · ":"Task with time block · "):"Task · ")+p.cat;d=[p.due?"due "+dueTxt({due:p.due,time:p.time}):"no deadline",p.effort?effTxt(p.effort):"",p.repeat?REP[p.repeat]:"",p.subs.length?p.subs.length+" parts":""].filter(Boolean).join(" · ")}
@@ -4106,7 +4185,7 @@ function edHtml(p,i){
   return (p.when&&bs?`<div class="wn">Read “${esc(p.when)}” as ${esc(fmtDT(bs))}–${esc(hm(parseDT(be)))}</div>`:"")+past})()}${p.state?"":edHtml(p,i)}${p.state?"":`<div class="rf"><input type="text" data-rf="${i}" value="${esc(p.rf||"")}" placeholder="Tell the AI what to change, e.g. “3 parts of 2 h each”, “due Friday”" aria-label="Clarify this entry with AI"${p.rfBusy?" disabled":""}><button type="button" class="aib sec" data-rfgo="${i}"${p.rfBusy?" disabled":""}>${p.rfBusy?"Updating …":"Update"}</button>${p.kind==="todo"?`<button type="button" class="aib sec" data-padd="${i}">+ Part</button>`:""}</div>${p.rfErr?`<div class="err">${esc(p.rfErr)}</div>`:""}`}${clash}${stLine}</div>`;
 }
 const pkPrev={};
-function renderPending(msg){const dlg=$("aidlg"),dst=dlg?dlg.scrollTop:0;$("aiOut").querySelectorAll(".pplan[data-ai]").forEach(el=>{const p=pending[+el.dataset.ai],sc=el.querySelector(".ppdays");if(p?._pp&&p._pp._st!=null&&sc&&sc.scrollHeight>sc.clientHeight)p._pp._st=sc.scrollTop});renderPending0(msg);if(dlg)dlg.scrollTop=dst;$("aiOut").querySelectorAll(".pplan[data-ai]").forEach(el=>{const p=pending[+el.dataset.ai];if(p&&!p.state){ppRender(el,aiPP(p));if(!p._busy&&!p._busyL){p._busyL=true;const c=aiPP(p);busyBetween(addDays(today(),-1),addDays(c.until,15)).then(b=>{p._busy=b;c.busy=b;renderPending()}).catch(()=>{})}}})}
+function renderPending(msg){const dlg=$("aidlg"),dst=dlg?dlg.scrollTop:0;$("aiOut").querySelectorAll(".pplan[data-ai]").forEach(el=>{const p=pending[+el.dataset.ai],sc=el.querySelector(".ppdays");if(p?._pp&&p._pp._st!=null&&sc&&sc.scrollHeight>sc.clientHeight)p._pp._st=sc.scrollTop});renderPending0(msg);$("aiOut").querySelectorAll(".aiLt[data-tribox]").forEach(b=>triCalc(b));if(dlg)dlg.scrollTop=dst;$("aiOut").querySelectorAll(".pplan[data-ai]").forEach(el=>{const p=pending[+el.dataset.ai];if(p&&!p.state){ppRender(el,aiPP(p));if(!p._busy&&!p._busyL){p._busyL=true;const c=aiPP(p);busyBetween(addDays(today(),-1),addDays(c.until,15)).then(b=>{p._busy=b;c.busy=b;renderPending()}).catch(()=>{})}}})}
 function renderPending0(msg){
  if(!pending.length&&!msg){$("aiOut").innerHTML="";if($("aidlg").open)$("aidlg").close();return}
  const open=pending.some(p=>!p.state);
@@ -4223,7 +4302,7 @@ $("ai").addEventListener("submit",async e=>{
   const out=await sample.json(prompt);
   const list=resolveRefs(mergeTaskBlocks((Array.isArray(out?.items)?out.items:[]).map(clean).filter(Boolean))).slice(0,20);
   if(list.filter(x=>x.kind==="todo").length===1)fixFromText(list.find(x=>x.kind==="todo"),text);
-  if(!list.length)renderPending("I didn't find an event or a task in that.");
+  if(!list.length)renderPending("I didn't find an event, a task or worked time in that.");
   else{pending=pending.filter(p=>!p.state).concat(list);renderPending("Please check and add.");$("aiq").value="";list.forEach(checkClash);list.forEach(p=>{if(p.kind==="todo"&&p.partBlocks&&(p.subs||[]).some(s=>!s.start))suggestParts(pending.indexOf(p),false)})}
  }catch(err){
   renderPending(err&&err.code==="not_granted"?"AI is not available in this view. Open the page in Claude.":err&&err.code==="rate_limited"?"Too many requests right now. Please try again shortly.":"That didn't work. Please try again.");
@@ -4237,6 +4316,11 @@ $("aiOut").addEventListener("change",e=>{
  const tk=e.target.closest("[data-pkt]");if(tk){const box=tk.closest("[data-pki]"),p=pending[+box.dataset.pki];if(!p||p.state)return;const t=box.querySelector('[data-pkt="task"]').checked,v=box.querySelector('[data-pkt="event"]').checked;if(!t&&!v){tk.checked=true;return}
   if(p.kind==="todo"&&(p.subs||[]).length&&t){if(v){p.partBlocks=true;suggestParts(+box.dataset.pki,false)}else{p.partBlocks=false;p.subs.forEach(x=>x.start="");renderPending()}return}setPvMode(p,t&&v?"both":v?"event":"task");p.clash=[];renderPending();checkClash(p);return}
  const f=e.target.closest("[data-e]");if(!f)return;const p=pending[+f.dataset.i];if(!p||p.state)return;const v=f.value,k=f.dataset.e;
+ if(p.kind==="log"||p.kind==="timer"){p.err="";p.warn=false;p.warned=false;
+  if(k==="lRef"){p.ref=v;renderPending();return}if(k==="lAct"){p.activity=v;return}if(k==="lNote"){p.note=v.trim();return}if(k==="since"){p.since=v.trim();return}
+  if(k==="lDate"){if(okDate(v))p.date=v;}
+  const box=f.closest("[data-tribox]"),card=f.closest(".pv");setTimeout(()=>{if(box){p.ls={};for(const [q,n] of [["s","lS"],["d","lD"],["e","lE"]]){const el=box.querySelector(`[data-e="${n}"]`);p.ls[q]=el&&el.dataset.src==="user"?el.value.trim():""}}
+  const c=aiLogCand(p),dEl=card?.querySelector(":scope > div .d");if(dEl)dEl.textContent=c?dshort(new Date(c.startMs))+" "+hm(new Date(c.startMs))+"–"+hm(new Date(c.endMs))+" · "+tlFmt(Math.round((c.endMs-c.startMs)/6e4)):"Needs a start and a duration or end"},0);return}
  if(k==="title"){if(v.trim())p.title=v.trim().slice(0,200);return}
  if(k==="note"){p.note=v.trim();return}
  if(k==="loc"){p.location=v.trim();return}
@@ -4290,7 +4374,9 @@ $("aiOut").addEventListener("click",async e=>{
  if(miss.length&&!e.target.dataset.sure){e.target.dataset.sure="1";e.target.textContent="Add anyway";const m=document.createElement("span");m.className="aimsg";m.textContent=miss.length+(miss.length>1?" tasks are":" task is")+" missing a deadline or duration.";e.target.parentNode.appendChild(m);return}
  e.target.disabled=true;let evAdded=false;
  for(const p of pending){
-  if(p.state)continue;p.state="busy";renderPending();
+  if(p.state)continue;
+  if(p.kind==="log"||p.kind==="timer"){await aiSaveTime(p);renderPending();continue}
+  p.state="busy";renderPending();
   try{
    if(p.kind==="todo"){
     if(!col)throw{message:"No connection to task storage."};
@@ -4320,6 +4406,34 @@ $("aiOut").addEventListener("click",async e=>{
  if(pp){const doc={id:pp.savedId,title:pp.title,cat:pp.cat,due:pp.due,time:pp.time,effort:pp.effort||0,subs:pp.subs,flexible:false,done:false};
   if(pending.every(p=>p.state==="ok")){pending=[];renderPending()}setTimeout(()=>openParts(pp.savedId,null,doc),250)}
 });
+
+async function aiSaveTime(p){
+ if(!col){p.state="err";p.err="No connection to storage.";return}
+ if(p.kind==="timer"){const t=tlTimer;
+  try{
+   if(p.action==="start"){let since=null;if(p.since){const a=tlParseHM(p.since);if(!a){p.err="Since: enter a time like 09:10.";return}const d=new Date();d.setHours(a[0],a[1],0,0);since=+d;if(since>Date.now()+6e4){p.err="Since is in the future.";return}}
+    const r=p.ref||"",ev=r.startsWith("e:");let bk="";if(!ev&&r){try{bk=(tlPlanItems(today()).find(x=>x.kind==="task"&&x.taskId===r&&!x.done)||{}).key||""}catch(e){}}
+    await tlStart(ev?"":r,ev?r:bk,false,since||undefined);p.okMsg="Timer started"+(since?" at "+hm(new Date(since)):"")}
+   else{if(!t){p.state="err";p.err="No timer is running.";return}
+    if(p.action==="pause"){if(t.pausedAt){p.state="err";p.err="The timer is already paused.";return}await tlPause();p.okMsg="Timer paused"}
+    else if(p.action==="resume"){if(!t.pausedAt){p.state="err";p.err="The timer is not paused.";return}await tlResume();p.okMsg="Timer resumed"}
+    else if(p.action==="finish"){const r=await tlStop(true,"end");p.okMsg="Block ended"+(r?" · logged "+tlFmt(tlMinutes(r.data)):"")+(t.taskId?" · task done":"")}
+    else{const r=await tlStop(true);p.okMsg=r?"Stopped · logged "+tlFmt(tlMinutes(r.data)):"Stopped · under 1 minute, nothing logged"}}
+   p.state="ok";
+  }catch(x){p.state="err";p.err="Didn't work: "+(x.message||x)}
+  return}
+ if(aiLogMismatch(p)){p.err="Start + duration doesn't match the end. Clear the field that is wrong.";return}
+ const cand=aiLogCand(p),err=cand?tlValidate(cand,Date.now()):"Enter two of start, duration and end.";
+ if(err){p.err=err;return}
+ const clash=tlConflicts([...tlMap.values()],cand,null);
+ if(clash.length&&!p.warned){p.warned=true;p.warn=true;p.err="Overlaps "+clash.length+" logged entr"+(clash.length===1?"y":"ies")+" ("+clash.map(c=>hm(new Date(c.startMs))+"–"+hm(new Date(c.endMs))).join(", ")+"). Press Add again to keep both.";return}
+ const r=p.ref||"",ev=r.startsWith("e:")?tlEvFind(r):null,it=ev?{}:items.get(r)||{},par=it.parent?items.get(it.parent):null;
+ const title=ev?(ev.title||"Event"):it.title?(par?par.title+" › "+it.title:it.title):(p.title||"General work");
+ const data={startMs:cand.startMs,endMs:cand.endMs,taskId:ev||!it.id?"":r,title,course:par?it.title||"":"",activity:p.activity||tlActFor(ev?ev.title:(par?.title||"")+" "+(it.title||p.title||"")),note:p.note||"",source:"ai",created:Date.now(),edited:Date.now(),eventKey:ev?r:"",cat:ev?(ev.cat||""):""};
+ p.state="busy";renderPending();
+ try{const nid=col.doc().id;await col.doc("_tl_"+nid).set(data);p.savedId=nid;p.state="ok";p.okMsg="Logged "+tlWhen(data)}
+ catch(x){p.state="err";p.err="Not saved: "+(x.message||x)}
+}
 
 // re-evaluate "heute/überfällig" when the date rolls over
 let lastDay=ymd(new Date());setInterval(()=>{if(ymd(new Date())!==lastDay){lastDay=ymd(new Date());render()}},60000);
