@@ -1,4 +1,12 @@
-## Unreleased: experimental (work chunks and archive)
+## Unreleased: experimental (Save logs, delay split)
+
+### Added
+- **Save logs** button (Time tab, Day and Archive): 1) **check** – flags sessions over 12 h, overlaps between different tasks and entries without a task (click to fix); 2) **clean-up** – removes sessions under 1 minute, turns pauses under 60 s into work, merges stop + start of the same task and part within 60 s into one session; 3) saves the **weekly** files; 4) **copies** the sessions into the **monthly, quarterly and yearly** files (each complete on its own, with totals per task). Result window lists everything; one **Undo** restores what the clean-up changed. The running timer is never touched.
+- Weekly files still save automatically as a safety net. Month, quarter and year show the saved copy and say when it is behind the weekly files.
+- **Delay split:** every start delay = **carried over** (the previous block's work ended after this block's planned start; a planned buffer absorbs it) + **own** delay. Late starts count only own delay (from 5 min). Timeline marker: hatched grey part = carried, red part = own. Block details show "+75 min = 75 carried + 0 own" and where it came from.
+- Overrun marker now shows **"+n′ longer"** (worked longer than planned), not "ended after the planned end".
+
+## Earlier: experimental (work chunks and archive)
 
 ### Added
 - **Archive** (Time tab → Archive): folders Year › Quarter › Month › Week with net hours. Every session is stored once, in one document per ISO week (`_ar_w_YYYY-Www`, readable on its own); months, quarters and years add up the weeks, so totals always match. Week and month show the task-first session list; quarter and year show tasks × months. CSV and Print for every folder.

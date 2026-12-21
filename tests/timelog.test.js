@@ -3,7 +3,7 @@ const fs = require('fs');
 const path = require('path');
 const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
 const core = html.match(/\/\*TL-CORE-START\*\/([\s\S]*?)\/\*TL-CORE-END\*\//)[1];
-const T = new Function(core + ';return {tlMinutes,tlOverlap,tlConflicts,tlSum,tlFmt,tlBuild,tlValidate,tlCell,tlDecimal,tlDmy,tlDay,tlRange,tlInRange,tlCsv,tlLateMin,tlWeekendMin,tlUnlogged,tlPauseMin,tlSegments,tlRipple,tlGaps,tlOverlapMin,tlAssign,tlNet,tlKeep,tlTaskGroups,tlCsvTasks,tlWeekKey,tlMonthKey,tlArchMerge}')();
+const T = new Function(core + ';return {tlMinutes,tlOverlap,tlConflicts,tlSum,tlFmt,tlBuild,tlValidate,tlCell,tlDecimal,tlDmy,tlDay,tlRange,tlInRange,tlCsv,tlLateMin,tlWeekendMin,tlUnlogged,tlPauseMin,tlSegments,tlRipple,tlGaps,tlOverlapMin,tlAssign,tlNet,tlKeep,tlTaskGroups,tlCsvTasks,tlWeekKey,tlMonthKey,tlArchMerge,tlClean,tlLvlKey,tlDelaySplit}')();
 let fail = 0;
 const ok = (c, m) => { if (!c) { fail++; console.log('FAIL', m); } else console.log('ok', m); };
 const at = (d, h, m) => new Date(2026, 11, d, h, m).getTime();
@@ -92,6 +92,31 @@ ok(T.tlWeekKey(at(21, 12, 0)) === '2026-W52' && T.tlWeekKey(new Date(2027, 0, 1)
 const m1 = T.tlArchMerge([{ id: 'a', startMs: 1 }, { id: 'b', startMs: 2 }], [{ id: 'a', startMs: 1 }], 99);
 ok(m1.length === 2 && m1.find(e => e.id === 'b').removed === 99 && !m1.find(e => e.id === 'a').removed, 'archive keeps deleted entries with a removed date');
 ok(T.tlArchMerge(m1, [{ id: 'a', startMs: 1 }], 120).find(e => e.id === 'b').removed === 99, 'removed date stays stable');
+
+// Save logs clean-up
+const C = T.tlClean([
+  { id: 'c1', taskId: 't', course: 'A', startMs: at(21, 9, 0), endMs: at(21, 10, 0), pauses: [{ from: at(21, 9, 10), to: at(21, 9, 10) + sec(30) }] },
+  { id: 'c2', taskId: 't', course: 'A', startMs: at(21, 10, 0) + sec(20), endMs: at(21, 10, 30) },
+  { id: 'c3', taskId: 't', course: 'A', startMs: at(21, 11, 0), endMs: at(21, 11, 0) + sec(40) },
+  { id: 'c4', taskId: 'u', course: '', startMs: at(21, 10, 15), endMs: at(21, 10, 45) },
+  { id: 'c5', taskId: 't', course: 'B', startMs: at(21, 10, 30) + sec(10), endMs: at(21, 11, 0) }]);
+ok(C.pz === 1, 'clean: short pause removed');
+ok(C.short.length === 1 && C.del.has('c3'), 'clean: 40 s session removed');
+ok(C.merged.length === 1 && C.merged[0][0] === 'c1' && C.merged[0][1] === 'c2' && C.keep.find(e => e.id === 'c1').endMs === at(21, 10, 30), 'clean: stop/start within 60 s merged');
+ok(!C.del.has('c5'), 'clean: other part is not merged');
+ok(C.warn.some(w => w.id === 'c4' && /overlaps/.test(w.why)), 'clean: overlap with another task is flagged');
+ok(T.tlLvlKey('q', at(21, 12, 0)) === '2026-Q4' && T.tlLvlKey('y', at(21, 12, 0)) === '2026', 'quarter and year keys');
+
+// Delay split: carried-over vs own
+const D = T.tlDelaySplit([
+  { key: 'b1', s: at(21, 8, 0), first: at(21, 9, 15), last: at(21, 10, 15) },
+  { key: 'b2', s: at(21, 9, 0), first: at(21, 10, 15), last: at(21, 11, 0) },
+  { key: 'b3', s: at(21, 11, 30), first: at(21, 11, 50), last: at(21, 12, 30) },
+  { key: 'b4', s: at(21, 12, 0), first: at(21, 12, 45), last: null }]);
+ok(D.get('b1').own === 75 && D.get('b1').inh === 0, 'first block: 75 min own delay');
+ok(D.get('b2').delay === 75 && D.get('b2').inh === 75 && D.get('b2').own === 0 && D.get('b2').from === 'b1', 'second block: 75 carried, 0 own');
+ok(D.get('b3').inh === 0 && D.get('b3').own === 20, 'buffer absorbs: previous ended 11:00 before 11:30, 20 min own');
+ok(D.get('b4').inh === 30 && D.get('b4').own === 15, 'partly carried: 30 carried + 15 own');
 
 console.log(fail ? 'FAILURES ' + fail : 'ALL PASS');
 process.exit(fail ? 1 : 0);
