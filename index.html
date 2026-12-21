@@ -1039,6 +1039,8 @@ h1,.todaybox .tbh b{color:var(--ink)}
 .lTimes input{font-variant-numeric:tabular-nums}
 .tri input.calc,.tri select.calc{font-style:italic;color:var(--mute);background:var(--card)}
 .tri label.calcl{font-style:italic}
+.tri.tribad input[data-tri],.tri.tribad select[data-tri]{border-color:var(--red)}
+.triw{grid-column:1/-1;margin:-4px 0 0;color:var(--red);font-size:13px}
 .four{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.four>label:first-child{grid-column:1/-1}
 .lrow{text-align:left;background:none;border:1px solid var(--line,#d4d8de);border-radius:8px;padding:5px 8px;cursor:pointer;color:inherit;font:inherit;font-size:13px}
 #tLog{margin-left:8px;background:none;border:0;color:inherit;font:inherit;font-weight:600;cursor:pointer;text-decoration:underline}
@@ -2040,7 +2042,7 @@ async function moveTomorrow(id){
 }
 
 function setCat(c){fCat=c;$("fCat").innerHTML=CATS.map(k=>`<button type="button" class="chip" data-fcat="${k}" aria-pressed="${k===c}"><span class="dot d-${k}"></span>${k}</button>`).join("");if($("fBlockNote"))syncBlock()}
-function bdOpts(v){const D=[15,30,45,60,90,120,180,240,360,480],l=D.includes(v)||!v?D:[...D,v].sort((a,b)=>a-b);return l.map(m=>`<option value="${m}"${m===v?" selected":""}>${effTxt(m)}</option>`).join("")+`<option value="__c">Other …</option>`}
+function bdOpts(v){const D=[15,30,45,60,90,120,180,240,360,480],l=D.includes(v)||!v?D:[...D,v].sort((a,b)=>a-b);return (v?"":`<option value="" selected>–</option>`)+l.map(m=>`<option value="${m}"${m===v?" selected":""}>${effTxt(m)}</option>`).join("")+`<option value="__c">Other …</option>`}
 /* free durations: every duration list ends with "Other …", which turns into a field that understands 1h40, 100, 1,5h, 1:40, 90 min, 2 Std */
 function parseDur(t){t=String(t||"").toLowerCase().replace(/,/g,".").replace(/\s+/g," ").trim();if(!t)return 0;let m;
  if((m=t.match(/^(\d{1,2}):(\d{1,2})$/)))return +m[1]*60+ +m[2];
@@ -2053,21 +2055,36 @@ function parseDur(t){t=String(t||"").toLowerCase().replace(/,/g,".").replace(/\s
 /* start · duration · end: the two fields you typed last decide, the third is calculated (shown in italic) */
 let triBusy=false;
 function triSelDur(sel,m){let o=[...sel.options].find(x=>+x.value===m);if(!o){o=document.createElement("option");o.value=String(m);o.textContent=effTxt(m);const nx=[...sel.options].find(x=>x.value!=="__c"&&x.value!=="0"&&+x.value>m)||sel.querySelector('option[value="__c"]');sel.insertBefore(o,nx)}sel.value=String(m);sel.dataset.prev=String(m)}
+/* Start · Duration · End. Fields start empty. A field you typed (or that holds saved data) is never overwritten.
+   As soon as two are yours, the third is suggested in italic. If you clear one, the suggestion goes away again.
+   If all three are yours and don't add up, the row is marked. */
+function triVal(el,k){if(k==="d"){if(el.tagName==="SELECT")return el.value==="__c"?0:+el.value||0;return parseDur(el.value)}const v=tlParseHM(el.value);return v?v[0]*60+v[1]:null}
+function triSet(el,k,m){const hh=x=>{x=((x%1440)+1440)%1440;return pad(Math.floor(x/60))+":"+pad(x%60)};
+ if(m==null){if(el.tagName==="SELECT")el.value="";else el.value="";return}
+ if(k==="d"){if(el.tagName==="SELECT")triSelDur(el,m);else el.value=el.dataset.fmt==="hm"?tlFmt(m):effTxt(m)}else el.value=hh(m)}
 function triCalc(box){
- if(!box)return;const g=k=>box.querySelector(`[data-tri="${k}"]`),S=g("s"),E=g("e"),D=g("d");if(!S||!E||!D)return;
- const order=(box.dataset.triOrder||"s,d").split(","),c=["s","e","d"].find(k=>!order.includes(k)),el={s:S,e:E,d:D};
- for(const k in el){el[k].classList.toggle("calc",k===c);el[k].title=k===c?"Calculated from the other two. Type here to set it yourself.":"";el[k].closest("label")?.classList.toggle("calcl",k===c)}
- const a=tlParseHM(S.value),b=tlParseHM(E.value),d=D.tagName==="SELECT"?(D.value==="__c"?0:+D.value||0):parseDur(D.value),hh=m=>{m=((m%1440)+1440)%1440;return pad(Math.floor(m/60))+":"+pad(m%60)};
- let t=null;
- if(c==="e"&&a&&d){E.value=hh(a[0]*60+a[1]+d);t=E}
- else if(c==="d"&&a&&b){let em=b[0]*60+b[1];const sm=a[0]*60+a[1];if(em<=sm)em+=1440;const m=em-sm;if(D.tagName==="SELECT")triSelDur(D,m);else D.value=D.dataset.fmt==="hm"?tlFmt(m):effTxt(m);t=D}
- else if(c==="s"&&b&&d){S.value=hh(b[0]*60+b[1]-d);t=S}
- if(t&&box.hasAttribute("data-trifire")){triBusy=true;try{t.dispatchEvent(new Event("change",{bubbles:true}))}finally{triBusy=false}}
+ if(!box)return;const el={s:box.querySelector('[data-tri="s"]'),e:box.querySelector('[data-tri="e"]'),d:box.querySelector('[data-tri="d"]')};if(!el.s||!el.e||!el.d)return;
+ const src=k=>el[k].dataset.src||"",val=k=>triVal(el[k],k),has=k=>{const v=val(k);return v!=null&&(k!=="d"||v>0)};
+ const users=["s","d","e"].filter(k=>src(k)==="user"&&has(k));
+ let changed=null;
+ for(const k in el)if(src(k)==="calc"&&users.length<2){triSet(el[k],k,null);el[k].dataset.src="";changed=el[k]}
+ if(users.length===2){const c=["s","d","e"].find(k=>!users.includes(k));
+  if(src(c)!=="user"||!has(c)){const s0=val("s"),e0=val("e"),d0=val("d");let m=null;
+   if(c==="e")m=s0+d0;else if(c==="s")m=e0-d0;else{m=e0-s0;if(m<=0)m+=1440}
+   triSet(el[c],c,m);el[c].dataset.src="calc";el[c].dataset.cv=el[c].value;changed=el[c]}}
+ let bad=false;if(users.length===3){let m=val("e")-val("s");if(m<=0)m+=1440;bad=m!==val("d")}
+ for(const k in el){const c=el[k].dataset.src==="calc";el[k].classList.toggle("calc",c);el[k].title=c?"Suggested from the other two. Type here to change it.":"";el[k].closest("label")?.classList.toggle("calcl",c)}
+ box.classList.toggle("tribad",bad);let w=box.querySelector(".triw");if(bad&&!w){w=document.createElement("p");w.className="triw";w.textContent="Start + duration ≠ end. Clear the field that is wrong.";box.appendChild(w)}else if(!bad&&w)w.remove();
+ if(changed&&box.hasAttribute("data-trifire")){triBusy=true;try{changed.dispatchEvent(new Event("change",{bubbles:true}))}finally{triBusy=false}}
 }
-function triReset(box,order){if(!box)return;box.dataset.triOrder=order||"s,d";triCalc(box)}
+/* mark what is known: fields with a value become yours, except the one named as suggested */
+function triReset(box,calcKey){if(!box)return;for(const k of ["s","e","d"]){const f=box.querySelector(`[data-tri="${k}"]`);if(!f)continue;const v=triVal(f,k);f.dataset.src=v!=null&&(k!=="d"||v>0)?(k===calcKey?"calc":"user"):""}triCalc(box)}
+function triClear(box){if(!box)return;for(const k of ["s","e","d"]){const f=box.querySelector(`[data-tri="${k}"]`);if(f){triSet(f,k,null);f.dataset.src=""}}triCalc(box)}
 function triTouch(e){if(triBusy)return;const k=e.target?.dataset?.tri;if(!k)return;const box=e.target.closest("[data-tribox]");if(!box)return;
  if(e.type==="input"&&!box.hasAttribute("data-trilive"))return;
- const o=(box.dataset.triOrder||"s,d").split(",");box.dataset.triOrder=[k,...o.filter(x=>x!==k)].slice(0,2).join(",");triCalc(box)}
+ if(k==="d"&&e.target.value==="__c")return;
+ if(e.target.dataset.src==="calc"&&e.target.value===e.target.dataset.cv)return;
+ const v=triVal(e.target,k);e.target.dataset.src=v!=null&&(k!=="d"||v>0)?"user":"";triCalc(box)}
 document.addEventListener("input",triTouch);document.addEventListener("change",triTouch);
 function durCustom(sel){
  const prev=sel.dataset.prev||"60";sel.value=prev;
@@ -2096,7 +2113,7 @@ function setKind(k){
 }
 function syncBlock(){
  const on=$("fBlock").checked;$("fBlockRow").hidden=!on;
- if(on&&!$("fbDate").value){const d=$("fDue").value&&$("fDue").value>=ymd(today())?$("fDue").value:ymd(addDays(today(),1));$("fbDate").value=d;$("fbTime").value=$("fbTime").value||"09:00";triReset($("fBlockRow"))}
+ if(on&&!$("fbDate").value){const d=$("fDue").value&&$("fDue").value>=ymd(today())?$("fDue").value:ymd(addDays(today(),1));$("fbDate").value=d;triReset($("fBlockRow"))}
  const n=$("fBlockNote");if(!on&&$("fBlock").dataset.had){n.hidden=false;n.textContent="The task will be unlinked. The block itself stays in Google Calendar."}
  else if(on){n.hidden=false;n.textContent=fKind==="event"?"Goes into your "+fCat+" calendar in Google. No task is created.":"Goes into your "+fCat+" calendar in Google, linked to the task. Use Schedule on the task to see free slots instead."}else n.hidden=true;
 }
@@ -2125,18 +2142,18 @@ function tlCourseSugg(taskId){
  for(const e of tlMap.values())if(e.course&&(!taskId||e.taskId===taskId||(par&&items.get(e.taskId)?.parent===par.id)))out.add(e.course);
  $("lCourseL").innerHTML=[...out].slice(0,30).map(c=>`<option value="${esc(c)}">`).join("");
 }
-const lTimesFrom=()=>triReset(document.querySelector("#logdlg .lTimes"));
+
 function openLog(taskId,entryId,pre){
  const e=entryId?tlMap.get(entryId):null;if(e)taskId=e.taskId||"";
  logTask=taskId||"";logEdit=entryId||null;logWarned=false;
  $("lh").textContent=e?"Edit logged time":"Log time";
  $("lTaskSel").innerHTML=tlTaskOpts(logTask);
  const now=new Date();
- let date=ymd(now),start=hm(new Date(Math.floor((now.getTime()-60*6e4)/9e5)*9e5)),mins=60,course="",act=TL_ACTS[0],note="";
+ let date=ymd(now),start="",mins=0,course="",act=TL_ACTS[0],note="";
  if(e){const sd=new Date(e.startMs);date=ymd(sd);start=hm(sd);mins=tlMinutes(e);course=e.course||"";act=e.activity||"";note=e.note||""}
  else if(pre){if(pre.minutes)mins=pre.minutes;if(pre.start){date=pre.start.slice(0,10);start=pre.start.slice(11,16)}if(pre.course)course=pre.course;if(pre.activity)act=pre.activity}
  if(!e&&!pre?.activity){const last=logTask?tlFor(logTask)[0]:null,it0=items.get(logTask),p0=it0?.parent?items.get(it0.parent):null;act=tlActFor((p0?.title||"")+" "+(it0?.title||""));if(last?.activity&&last.activity!==TL_ACTS[0])act=last.activity;if(!course&&last?.course&&!pre?.start)course=last.course}
- $("lDate").value=date;$("lStart").value=start;$("lDur").value=tlFmt(mins);$("lCourse").value=course;$("lNote").value=note;lTimesFrom("dur");
+ $("lDate").value=date;$("lStart").value=start;$("lDur").value=mins?tlFmt(mins):"";$("lEnd").value="";$("lCourse").value=course;$("lNote").value=note;triReset(document.querySelector("#logdlg .lTimes"),"e");
  $("lAct").innerHTML=TL_ACTS.map(a=>'<option'+(a===act?" selected":"")+">"+a+"</option>").join("");
  $("lDel").style.display=e?"":"none";$("lMore").style.display=e?"none":"";$("lWarn").hidden=true;
  tlCourseSugg(logTask);tlPaint();if(!$("logdlg").open)$("logdlg").showModal();
@@ -2145,7 +2162,7 @@ function openLog(taskId,entryId,pre){
 function tlFormCand(){
  const a=tlParseHM($("lStart").value),mins=parseDur($("lDur").value),d=$("lDate").value;
  if(!a||!mins||!/^\d{4}-\d{2}-\d{2}$/.test(d))return null;
- return tlBuild(d,pad(a[0])+":"+pad(a[1]),mins);
+ return tlBuild(d,pad(a[0])+":"+pad(a[1]),mins);/* end is derived from start + duration */
 }
 $("lTaskSel").addEventListener("change",()=>{logTask=$("lTaskSel").value;logWarned=false;tlCourseSugg(logTask);tlPaint();const last=logTask?tlFor(logTask)[0]:null;if(last?.activity)$("lAct").value=last.activity});
 
@@ -2163,7 +2180,8 @@ let lNext=false;
 $("lMore").addEventListener("click",()=>{lNext=true;$("lf").requestSubmit()});
 $("lf").addEventListener("submit",async e=>{
  e.preventDefault();const next=lNext;lNext=false;
- const cand=tlFormCand(),err=cand?tlValidate(cand,Date.now()):"Enter a date, a start like 09:00 and a duration or end time";
+ if(document.querySelector("#logdlg .lTimes.tribad")){$("lWarn").textContent="Start + duration doesn't match the end. Clear the field that is wrong.";$("lWarn").hidden=false;return}
+ const cand=tlFormCand(),err=cand?tlValidate(cand,Date.now()):"Enter a date and two of start, duration and end";
  if(err){$("lWarn").textContent=err;$("lWarn").hidden=false;return}
  const clash=tlConflicts([...tlMap.values()],cand,logEdit);
  if(clash.length&&!logWarned){logWarned=true;$("lWarn").textContent="Overlaps "+clash.length+" other entr"+(clash.length===1?"y":"ies")+" ("+clash.map(c=>hm(new Date(c.startMs))+"–"+hm(new Date(c.endMs))).join(", ")+"). Press Save again to keep both.";$("lWarn").hidden=false;return}
@@ -2175,7 +2193,7 @@ $("lf").addEventListener("submit",async e=>{
    $("logdlg").close();toast("Saved "+tlWhen({...data}),async()=>{await col.doc("_tl_"+logEdit).update(old)},8000);}
   else{data.created=Date.now();const nid=col.doc().id;await col.doc("_tl_"+nid).set(data);
    toast("Logged "+tlWhen(data),async()=>{await col.doc("_tl_"+nid).delete()},8000);
-   if(next){const f=new Date(cand.endMs);$("lDate").value=ymd(f);$("lStart").value=hm(f);$("lCourse").value="";$("lNote").value="";lTimesFrom("dur");logWarned=false;$("lWarn").hidden=true;setTimeout(tlPaint,150);$("lCourse").focus()}
+   if(next){const f=new Date(cand.endMs),bx=document.querySelector("#logdlg .lTimes");triClear(bx);$("lDate").value=ymd(f);$("lStart").value=hm(f);triReset(bx);$("lCourse").value="";$("lNote").value="";logWarned=false;$("lWarn").hidden=true;setTimeout(tlPaint,150);$("lCourse").focus()}
    else $("logdlg").close();}
  }catch(x){$("lWarn").textContent="Not saved: "+(x.message||x);$("lWarn").hidden=false}
 });
@@ -2690,9 +2708,9 @@ function openForm(id){
  $("fSubs").value=(it?.subs||[]).map(s=>s.t).join("\n");
  setCat(it?.cat||(st.cat!=="all"?st.cat:"Uni"));
  $("fDel").style.display=it?"":"none";$("fLog").style.display=it?"":"none";$("fStart").style.display=it&&!it.done?"":"none";if(it){const n=tlSum(tlFor(id));$("fLog").textContent="Log time"+(n?" · "+tlFmt(n):"")}$("fSplit").style.display=it&&!it.done&&(it.subs||[]).filter(s=>!s.d&&!s.child).length>=1&&!it.parent?"":"none";$("fDup").style.display=it?"":"none";$("fPlan").style.display=it&&!it.done?"":"none";
- const pl=it?.plan?.start&&it.plan.end?it.plan:null,pd=pl?Math.max(15,Math.round((parseDT(pl.end)-parseDT(pl.start))/6e4)):(+it?.effort||60);
+ const pl=it?.plan?.start&&it.plan.end?it.plan:null,pd=pl?Math.max(15,Math.round((parseDT(pl.end)-parseDT(pl.start))/6e4)):0;
  $("fbDur").innerHTML=bdOpts(pd);$("fBlock").checked=!!pl;$("fBlock").dataset.had=pl?"1":"";
- $("fbDate").value=pl?pl.start.slice(0,10):"";$("fbTime").value=pl?pl.start.slice(11,16):"";$("fbEnd").value="";triReset($("fBlockRow"));
+ $("fbDate").value=pl?pl.start.slice(0,10):"";$("fbTime").value=pl?pl.start.slice(11,16):"";$("fbEnd").value=pl?pl.end.slice(11,16):"";triReset($("fBlockRow"),"e");
  {const T=$("fKind").querySelector('[data-tk="task"]'),E=$("fKind").querySelector('[data-tk="event"]');T.disabled=!!it;T.closest(".tk").title=it?"An existing task stays a task":"";E.nextElementSibling.textContent=it?"Time block":"Event"}
  setKind(pl?"both":"task");
  $("dlg").showModal();setTimeout(()=>$("fTitle").focus(),30);
@@ -2701,9 +2719,11 @@ $("f").addEventListener("submit",async e=>{
  e.preventDefault();
  const title=$("fTitle").value.trim();
  if(!title){$("fTitle").focus();$("fTitle").setCustomValidity("Please enter a title");$("fTitle").reportValidity();return}
+ if(fKind==="event"&&!editId&&$("fBlockRow").classList.contains("tribad")){toast("Start + duration doesn't match the end. Clear the field that is wrong.");return}
  if(fKind==="event"&&!editId){
   const d=$("fbDate").value,t=$("fbTime").value;
   if(!/^\d{4}-\d{2}-\d{2}$/.test(d)||!/^\d{2}:\d{2}$/.test(t)){toast("Please pick a date and start time.");return}
+  if(!(+$("fbDur").value>0)){toast("Please enter a duration or an end time.");return}
   const bs=parseDT(d+"T"+t),be=new Date(+bs+(+$("fbDur").value||60)*6e4);$("dlg").close();
   try{const ids=await getCalIds(),cal=ids[fCat]||ids.Privat,note=$("fNote").value.trim();
    const r0=await mcp.callTool(GC,"create_event",{summary:title,calendarId:cal,startTime:iso(bs),endTime:iso(be),...(note?{description:note}:{})});afterPlace(bs,be,title,[evIdOf(r0)]);
@@ -2719,8 +2739,10 @@ $("f").addEventListener("submit",async e=>{
  const id=editId||col?.doc().id;
  const want=$("fBlock").checked,had=!!old?.plan;
  let bs=null,be=null;
+ if(want&&$("fBlockRow").classList.contains("tribad")){toast("Start + duration doesn't match the end. Clear the field that is wrong.");return}
  if(want){const d=$("fbDate").value,t=$("fbTime").value;
   if(!/^\d{4}-\d{2}-\d{2}$/.test(d)||!/^\d{2}:\d{2}$/.test(t)){toast("Please pick a date and start time for the calendar block.");return}
+  if(!(+$("fbDur").value>0)){toast("Please enter a duration or an end time for the calendar block.");return}
   bs=parseDT(d+"T"+t);be=new Date(+bs+(+$("fbDur").value||60)*6e4);if(!data.effort)data.effort=+$("fbDur").value||60}
  if(!want&&had)delete data.plan;
  $("dlg").close();
@@ -2743,7 +2765,7 @@ $("fQuick").addEventListener("click",e=>{const b=e.target.closest("[data-qd]");i
  $("fDue").value=d?ymd(d):"";if(!d)$("fTime").value=""});
 $("fBlock").addEventListener("change",syncBlock);
 $("fKind").addEventListener("change",e=>{const t=$("fKind").querySelector('[data-tk="task"]').checked,v=$("fKind").querySelector('[data-tk="event"]').checked;if(!t&&!v){e.target.checked=true;toast("Tick Task, Event or both.");return}setKind(t&&v?"both":v?"event":"task")});
-$("fEff").addEventListener("change",()=>{const v=+$("fEff").value;if(v&&!$("fBlock").dataset.had){$("fbDur").innerHTML=bdOpts(v);triReset($("fBlockRow"))}});
+
 $("fDup").addEventListener("click",async()=>{const it=items.get(editId);$("dlg").close();if(!it||!col)return;const d=bare(it);d.title=it.title+" (copy)";d.done=false;delete d.doneAt;delete d.plan;delete d.nextMade;d.created=Date.now();d.subs=(it.subs||[]).map(x=>({t:x.t,d:false}));const id=col.doc().id;await put(id,d);toast("Duplicated: "+it.title)});
 $("fSplit").addEventListener("click",async()=>{
  const it=items.get(editId);if(!it||!col)return;const subs=(it.subs||[]).map(s=>({...s})),open=subs.filter(s=>!s.d&&!s.child);if(!open.length)return;
@@ -3290,7 +3312,7 @@ document.addEventListener("click",e=>{
 document.addEventListener("keydown",e=>{if(!qa)return;if(e.key==="Escape"){e.preventDefault();closeQA()}else if(e.key==="Enter"&&e.target.closest?.(".qa")&&!e.target.closest("button")){e.preventDefault();saveQA()}});
 function fullEventAt(day,startMin,dur){
  openForm();setKind("event");const st=parse(day);st.setHours(0,startMin,0,0);
- $("fbDate").value=day;$("fbTime").value=hm(st);$("fbDur").innerHTML=bdOpts(dur);triReset($("fBlockRow"));syncBlock();
+ $("fbDate").value=day;$("fbTime").value=hm(st);$("fbDur").innerHTML=bdOpts(dur);$("fbEnd").value="";triReset($("fBlockRow"),"e");syncBlock();
 }
 $("zIn").addEventListener("click",()=>setZoom(zoomF*1.25));
 $("zOut").addEventListener("click",()=>setZoom(zoomF/1.25));
@@ -3422,7 +3444,7 @@ function openEvEdit(cat,id){
  edit={cat,ev,allDay,note0:strip(ev.description)};
  $("eSub").textContent=cat+(allDay?" · all day":"")+" · changes go straight to Google Calendar";
  $("eTitle").value=ev.summary||"";$("eDate").value=ymd(s);$("eStart").value=allDay?"":hm(s);$("eEnd").value=allDay?"":hm(en);
- $("eStart").disabled=$("eEnd").disabled=$("eDur").disabled=allDay;$("eDur").value="";triReset($("eTimes"),"s,e");$("eLoc").value=ev.location||"";$("eNote").value=edit.note0;
+ $("eStart").disabled=$("eEnd").disabled=$("eDur").disabled=allDay;$("eDur").value="";triReset($("eTimes"),"d");$("eLoc").value=ev.location||"";$("eNote").value=edit.note0;
  const link=typeof ev.htmlLink==="string"&&ev.htmlLink.startsWith("https://")?ev.htmlLink:"";$("eOpen").hidden=!link;if(link)$("eOpen").href=link;
  $("eErr").hidden=true;$("eSave").disabled=false;$("eSave").textContent="Save";$("edlg").showModal();setTimeout(()=>$("eTitle").focus(),30);
 }
@@ -3438,7 +3460,7 @@ $("ef").addEventListener("submit",async e=>{
  const loc=$("eLoc").value.trim();if(loc!==(ev.location||""))args.location=loc;
  const note=$("eNote").value.trim();if(note!==edit.note0)args.description=note;
  if(allDay){const s0=evStart(ev),e0=evEnd(ev);if(d!==ymd(s0)){const n=Math.round((e0-s0)/864e5)||1,a=parse(d);args.allDay=true;args.startTime=d+"T00:00:00";args.endTime=ymd(addDays(a,n))+"T00:00:00"}}
- else{const a=$("eStart").value,b=$("eEnd").value;if(!/^\d{2}:\d{2}$/.test(a)||!/^\d{2}:\d{2}$/.test(b))return err("Please enter start and end as hh:mm.");
+ else{if($("eTimes").classList.contains("tribad"))return err("Start + duration doesn't match the end. Clear the field that is wrong.");const a=$("eStart").value,b=$("eEnd").value;if(!/^\d{2}:\d{2}$/.test(a)||!/^\d{2}:\d{2}$/.test(b))return err("Please enter start and end as hh:mm.");
   st=parseDT(d+"T"+a);en=parseDT(d+"T"+b);if(en<=st)en=addDays(en,1);
   if(+st!==+evStart(ev)||+en!==+evEnd(ev)){args.startTime=iso(st);args.endTime=iso(en)}else{st=en=null}}
  if(Object.keys(args).length<=2){$("edlg").close();return}
@@ -3879,10 +3901,10 @@ function durOpts(v,none){const l=DUR.includes(v)||!v?DUR:[...DUR,v].sort((a,b)=>
 function edHtml(p,i){
  const a=`data-i="${i}"`;
  const top=`<div class="ed"><label class="wide">Title<input type="text" ${a} data-e="title" value="${esc(p.title)}"></label><label>Category<select ${a} data-e="cat">${CATS.map(c=>`<option${c===p.cat?" selected":""}>${c}</option>`).join("")}</select></label></div>`;
- if(p.kind==="todo")return top+(`<div class="ed"><label>Deadline<input type="date" ${a} data-e="due" value="${esc(p.due)}" class="${p.due?"":"miss"}"></label><label>Time<input type="time" ${a} data-e="time" value="${esc(p.time)}"></label><label>Duration<select ${a} data-e="effort" class="${p.effort?"":"miss"}">${durOpts(p.effort,true)}</select></label></div>`+(p.block?`<div class="ed tri" data-tribox data-trifire><label>Block date<input type="date" ${a} data-e="bDate" value="${esc(p.block.start.slice(0,10))}"${p.blockGuess?' class="miss"':""}></label><label>Block start<input type="time" ${a} data-e="bTime" data-tri="s" value="${esc(p.block.start.slice(11,16))}"${p.blockGuess?' class="miss"':""}></label><label>Block length<select ${a} data-e="bDur" data-tri="d">${durOpts(Math.max(15,Math.round((parseDT(p.block.end)-parseDT(p.block.start))/6e4)),false)}</select></label><label class="calcl">Block end<input type="time" class="calc" ${a} data-e="bEnd" data-tri="e" value="${esc(p.block.end.slice(11,16))}"></label></div>`:""))+partsEd(p,i)+todoMore(p,i);
+ if(p.kind==="todo")return top+(`<div class="ed"><label>Deadline<input type="date" ${a} data-e="due" value="${esc(p.due)}" class="${p.due?"":"miss"}"></label><label>Time<input type="time" ${a} data-e="time" value="${esc(p.time)}"></label><label>Duration<select ${a} data-e="effort" class="${p.effort?"":"miss"}">${durOpts(p.effort,true)}</select></label></div>`+(p.block?`<div class="ed tri" data-tribox data-trifire><label>Block date<input type="date" ${a} data-e="bDate" value="${esc(p.block.start.slice(0,10))}"${p.blockGuess?' class="miss"':""}></label><label>Block start<input type="time" ${a} data-e="bTime" data-tri="s" data-src="user" value="${esc(p.block.start.slice(11,16))}"${p.blockGuess?' class="miss"':""}></label><label>Block length<select ${a} data-e="bDur" data-tri="d" data-src="user">${durOpts(Math.max(15,Math.round((parseDT(p.block.end)-parseDT(p.block.start))/6e4)),false)}</select></label><label class="calcl">Block end<input type="time" class="calc" data-src="calc" ${a} data-e="bEnd" data-tri="e" value="${esc(p.block.end.slice(11,16))}"></label></div>`:""))+partsEd(p,i)+todoMore(p,i);
  if(p.allDay)return top+`<div class="ed"><label>From<input type="date" ${a} data-e="date" value="${esc(p.date)}"></label><label>To<input type="date" ${a} data-e="lastDate" value="${esc(p.lastDate)}"></label></div>`;
  const s0=parseDT(p.start),dur=Math.max(15,Math.round((parseDT(p.end)-s0)/6e4));
- return top+`<div class="ed"><label class="wide">Place<input type="text" ${a} data-e="loc" value="${esc(p.location||"")}"></label></div><div class="ed tri" data-tribox data-trifire><label>Date<input type="date" ${a} data-e="evDate" value="${esc(p.start.slice(0,10))}"></label><label>Start<input type="time" ${a} data-e="evTime" data-tri="s" value="${esc(p.start.slice(11,16))}"></label><label>Duration<select ${a} data-e="evDur" data-tri="d">${durOpts(dur,false)}</select></label><label class="calcl">End<input type="time" class="calc" ${a} data-e="evEnd" data-tri="e" value="${esc(p.end.slice(11,16))}"></label></div>`;
+ return top+`<div class="ed"><label class="wide">Place<input type="text" ${a} data-e="loc" value="${esc(p.location||"")}"></label></div><div class="ed tri" data-tribox data-trifire><label>Date<input type="date" ${a} data-e="evDate" value="${esc(p.start.slice(0,10))}"></label><label>Start<input type="time" ${a} data-e="evTime" data-tri="s" data-src="user" value="${esc(p.start.slice(11,16))}"></label><label>Duration<select ${a} data-e="evDur" data-tri="d" data-src="user">${durOpts(dur,false)}</select></label><label class="calcl">End<input type="time" class="calc" data-src="calc" ${a} data-e="evEnd" data-tri="e" value="${esc(p.end.slice(11,16))}"></label></div>`;
 }
  return `<div class="pv"><div><div class="k">${esc(k)}</div><div class="t">${esc(p.title)}</div><div class="d">${esc(d)}</div>${p.note?`<div class="d">${esc(p.note)}</div>`:""}</div>${p.state?"":`<button class="x" type="button" data-rm="${i}" aria-label="Discard: ${esc(p.title)}">×</button>`}${p.state||p.savedId?"":(()=>{const m=pvMode(p);return `<div class="tks" data-pki="${i}" role="group" aria-label="What to create"><label class="tk"><input type="checkbox" data-pkt="task"${m!=="event"?" checked":""}><span>Task</span></label><label class="tk"><input type="checkbox" data-pkt="event"${m!=="task"?" checked":""}><span>Event</span></label><span class="tkh">${m==="both"&&(p.subs||[]).length&&!p.block?"Each part gets its own block in the calendar.":m==="both"?"The event becomes the task's time block.":m==="event"?"Only an event in Google Calendar, no task.":""}</span></div>`})()}${(()=>{if(p.state)return"";const bs=p.kind==="event"?(p.allDay?null:p.start):p.block?.start,be=p.kind==="event"?p.end:p.block?.end;
   if(p.blockGuess)return `<div class="w">${p.when?`Couldn't work out a time for “${esc(p.when)}”.`:"No time given for the block."} Placed it at ${esc(fmtDT(bs))} for now: please set the start below.</div>`;
