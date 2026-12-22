@@ -32,6 +32,7 @@
 - On the Time tab, the left and right arrow keys and "t" now move the visible day instead of the hidden calendar week.
 - After midnight, also when the computer was asleep, the app now moves to the new day: today's events, the Time tab and the Overview week.
 - Monthly tasks keep their day (31.1., 28.2., 31.3.) instead of drifting earlier, and finishing the same repeating task on two devices creates only one next copy.
+- A repeated or duplicated task no longer inherits the old block or "block removed in Google".
 
 ### Removed
 - The outdated `ToDo-app.zip` is gone from the repository; use GitHub's **Code → Download ZIP** as described in `SETUP.md`.

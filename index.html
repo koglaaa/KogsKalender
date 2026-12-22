@@ -2298,6 +2298,12 @@ function copyId(id,due){
 /* true when another device has already made that copy */
 const copyExists=async nid=>items.has(nid)||(await col.doc(nid).get()).exists;
 const SAVEPART="Saving failed for part of this.";
+/* a fresh, open copy of a task: nothing of its block, its done state or its part tasks */
+function cloneTask(it){
+ const c={...bare(it),done:false,created:Date.now(),subs:liveSubs(it).map(s=>({t:s.t,d:false}))};
+ for(const k of ["doneAt","plan","lastPlan","planGone","nextMade","parent"])delete c[k];
+ return c;
+}
 /* true when reopened and, where a block had been removed, that block is back */
 async function reopenDoc(id,rel){const x=items.get(id);if(!x)return false;const b=bare(x);b.done=false;delete b.doneAt;delete b.nextMade;
  let np=null;if(rel){np=await rel.restore().catch(()=>null);if(np){b.plan=np;delete b.lastPlan;delete b.planGone}}
@@ -2340,7 +2346,7 @@ async function reopenTask(id,it){
 /* the next copy of a repeating task; data is the finished task and gets nextMade */
 async function repeatTask(id,it,data,bad){
  if(!(it.repeat&&REP[it.repeat]&&!it.nextMade))return null;
- const nx={...bare(it),done:false,due:nextDue(it),created:Date.now(),subs:(it.subs||[]).map(s=>({t:s.t,d:false}))};delete nx.doneAt;delete nx.plan;delete nx.nextMade;
+ const nx={...cloneTask(it),due:nextDue(it)};
  /* a monthly task keeps its day: 31.1. is followed by 28.2. and then 31.3. */
  if(it.repeat==="monthly")nx.repeatDom=+it.repeatDom||(it.due?parse(it.due):today()).getDate();
  const nid=copyId(id,nx.due),fail=()=>{bad.push("The next one could not be created.");return null};
@@ -3402,7 +3408,11 @@ $("fQuick").addEventListener("click",e=>{const b=e.target.closest("[data-qd]");i
 $("fBlock").addEventListener("change",syncBlock);
 $("fKind").addEventListener("change",e=>{const t=$("fKind").querySelector('[data-tk="task"]').checked,v=$("fKind").querySelector('[data-tk="event"]').checked;if(!t&&!v){e.target.checked=true;toast("Tick Task, Event or both.");return}setKind(t&&v?"both":v?"event":"task")});
 
-$("fDup").addEventListener("click",async()=>{const it=items.get(editId);$("dlg").close();if(!it||!col)return;const d=bare(it);d.title=it.title+" (copy)";d.done=false;delete d.doneAt;delete d.plan;delete d.nextMade;d.created=Date.now();d.subs=(it.subs||[]).map(x=>({t:x.t,d:false}));const id=col.doc().id;if(await put(id,d))toast("Duplicated: "+it.title)});
+$("fDup").addEventListener("click",async()=>{
+ const it=items.get(editId);$("dlg").close();if(!it||!col)return;
+ const d={...cloneTask(it),title:it.title+" (copy)"};
+ if(await put(col.doc().id,d))toast("Duplicated: "+it.title);
+});
 $("fSplit").addEventListener("click",async()=>{
  const it=items.get(editId);if(!it||!col)return;const subs=(it.subs||[]).map(s=>({...s})),open=subs.filter(s=>!s.d&&!s.child);if(!open.length)return;
  $("dlg").close();
