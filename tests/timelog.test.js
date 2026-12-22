@@ -4,7 +4,7 @@ const fs = require('fs');
 const path = require('path');
 const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
 const core = html.match(/\/\*TL-CORE-START\*\/([\s\S]*?)\/\*TL-CORE-END\*\//)[1];
-const T = new Function(core + ';return {tlMinutes,tlOverlap,tlConflicts,tlSum,tlFmt,tlBuild,tlValidate,tlCell,tlDecimal,tlDmy,tlDay,tlRange,tlInRange,tlOutsideMin,tlDaysFrom,tlNewHours,tlWeekendMin,tlUnlogged,tlPauseMin,tlSegments,tlRipple,tlGaps,tlOverlapMin,tlAssign,tlNet,tlKeep,tlTaskGroups,tlCsvTasks,tlWeekKey,tlMonthKey,tlArchMerge,tlClean,tlLvlKey,tlDelaySplit,tlBlockRecs,tlBlockMerge,tlFrozen,tlRealTime}')();
+const T = new Function(core + ';return {tlMinutes,tlOverlap,tlConflicts,tlSum,tlFmt,tlBuild,tlValidate,tlCell,tlDecimal,tlDmy,tlDay,tlRange,tlInRange,tlOutsideMin,tlDaysFrom,tlNewHours,tlWeekendMin,tlUnlogged,tlPauseMin,tlSegments,tlRipple,tlGaps,tlOverlapMin,tlAssign,tlNet,tlKeep,tlTaskGroups,tlCsvTasks,tlWeekKey,tlMonthKey,tlArchMerge,tlClean,tlLvlKey,tlDelaySplit,tlBlockRecs,tlBlockMerge,tlFrozen,tlRealTime,tfTime,parseDur,tfDate,tfNew,tfCalc,tfClash,tfFix,tfPickLen,tfDue,tfStep,tfDayGuess,tfHM,tfLen}')();
 let fail = 0;
 const ok = (c, m) => { if (!c) { fail++; console.log('FAIL', m); } else console.log('ok', m); };
 const at = (d, h, m) => new Date(2026, 11, d, h, m).getTime();
@@ -251,6 +251,69 @@ ok(T.tlOutsideMin(one(mar(29, 7), mar(29, 9)), vers) === 60, 'the Monday after: 
 ok(T.tlMinutes({ startMs: mar(28, 1), endMs: mar(28, 4), pauses: [{ from: mar(28, 1, 30), to: mar(28, 3, 30) }] }) === 60,
   '28.03.2027: a pause over the skipped hour');
 ok(T.tlGaps([...one(oct(31, 1), oct(31, 2)), ...one(oct(31, 3), oct(31, 4))], 5, 180)[0].min === 120, '31.10.2027: gap of 2 h');
+
+// F6: time fields, typed text
+const tt = (x, end) => T.tfTime(x, end);
+ok([['9', 540], ['930', 570], ['9.30', 570], ['9:30', 570], ['9,30', 570], ['0930', 570], ['9h30', 570],
+  ['1700', 1020], ['23:59', 1439], ['0', 0]].every(([x, m]) => tt(x) === m), 'F6 times: 9, 930, 9.30, 9:30');
+ok(tt('24:00') === null && tt('2400') === null && tt('24') === null, 'F6 no start at 24:00');
+ok(tt('24:00', true) === 1440 && tt('24', true) === 1440 && tt('24:15', true) === null, 'F6 end 24:00');
+ok(['', '25', '9:60', 'abc', '093', '12345', '9:5'].every(x => tt(x) === null), 'F6 not a time');
+ok([['90', 90], ['1,5', 90], ['1.5', 90], ['1h30', 90], ['1:40', 100], ['2h', 120], ['45 min', 45], ['2 Std', 120],
+  ['1h40', 100], ['100', 100], ['2', 120], ['', 0], ['x', 0]].every(([x, m]) => T.parseDur(x) === m), 'F6 lengths');
+const td = (x, past) => T.tfDate(x, '2026-12-22', past);
+ok(td('7.1.') === '2027-01-07' && td('7.1') === '2027-01-07' && td('22.12.') === '2026-12-22', 'F6 next such day');
+ok(td('07.01.2027') === '2027-01-07' && td('7.1.27') === '2027-01-07' && td('2027-01-07') === '2027-01-07', 'F6 years');
+ok(td('31.12.') === '2026-12-31' && td('21.12.') === '2027-12-21', 'F6 yesterday means next year');
+ok(td('21.12.', true) === '2026-12-21' && td('31.12.', true) === '2025-12-31', 'F6 past: the last such day');
+ok(td('29.2.') === '2028-02-29' && td('31.2.') === null && td('31.2.2027') === null && td('abc') === null,
+  'F6 impossible dates');
+ok(T.tfHM(1440) === '24:00' && T.tfHM(0) === '00:00' && T.tfHM(-30) === '23:30' && T.tfLen(90) === '1:30', 'F6 text');
+
+// F6: the calculation table
+const row = (vals, est) => {
+  const st = T.tfNew();
+  for (const [k, x] of Object.entries(vals)) { st.v[k] = x; st.src[k] = 'user'; }
+  return T.tfCalc(st, est);
+};
+const is = (st, s, d, e, src) => st.v.s === s && st.v.d === d && st.v.e === e
+  && [st.src.s, st.src.d, st.src.e].join() === src;
+let st = row({ s: 570 }, 90);
+ok(is(st, 570, 90, 660, 'user,est,calc'), 'F6 start 930: 1:30 and 11:00 suggested');
+st.v.e = 720; st.src.e = 'user'; T.tfCalc(st, 90);
+ok(is(st, 570, 150, 720, 'user,calc,user'), 'F6 then end 12: length 2:30');
+T.tfPickLen(st, 60, 90);
+ok(is(st, 570, 60, 630, 'user,user,calc'), 'F6 then length 1:00: end 10:30');
+ok(is(T.tfDue(row({}, 90), '2026-12-30', 1020, 90), 930, 90, 1020, 'calc,est,user'), 'F6 end at deadline');
+st = row({ s: 570, d: 60, e: 780 }, 90);
+ok(T.tfClash(st) && is(st, 570, 60, 780, 'user,user,user'), 'F6 three typed: nothing changes');
+ok(is(T.tfFix(row({ s: 570, d: 60, e: 780 }), 'd'), 570, 210, 780, 'user,calc,user'), 'F6 fix: make it 3:30 long');
+ok(is(T.tfFix(row({ s: 570, d: 60, e: 780 }), 's'), 720, 60, 780, 'calc,user,user'), 'F6 fix: start 12:00');
+ok(is(T.tfFix(row({ s: 570, d: 60, e: 780 }), 'e'), 570, 60, 630, 'user,user,calc'), 'F6 fix: end 10:30');
+ok(is(row({ s: 840 }, 0), 840, null, null, 'user,,'), 'F6 no estimate: length and end stay empty');
+ok(is(row({}, 90), null, 90, null, ',est,'), 'F6 a new row only suggests the estimate');
+ok(is(row({ e: 1020 }, 90), 930, 90, 1020, 'calc,est,user'), 'F6 backwards from an end');
+ok(is(row({ s: 1380, e: 1320 }), 1380, 1380, 1320, 'user,calc,user'), 'F6 end before start: next day, 23:00 long');
+ok(is(row({ s: 1380, d: 60 }), 1380, 60, 1440, 'user,user,calc'), 'F6 ends at 24:00');
+ok(is(row({ s: 1380, d: 120 }), 1380, 120, 60, 'user,user,calc'), 'F6 ends the next day');
+ok(!T.tfClash(row({ s: 1380, d: 60, e: 1440 })) && !T.tfClash(row({ s: 0, d: 1440, e: 1440 })), 'F6 24:00 fits');
+
+// F6: arrow keys
+const step = (st0, k, up, fine) => T.tfStep(st0, k, up, fine, 0);
+ok(step(row({ s: 540 }), 's', true).v.s === 555 && step(row({ s: 540 }), 's', false, true).v.s === 535, 'F6 15 and 5');
+ok(step(row({ s: 0 }), 's', false).v.s === 1425, 'F6 wraps at midnight');
+ok(step(row({ e: 1425 }), 'e', true).v.e === 1440, 'F6 an end steps to 24:00');
+ok(step(row({ d: 15 }), 'd', false).v.d === 5 && step(row({ d: 5 }), 'd', false).v.d === 5, 'F6 never under 5 min');
+ok(step(row({}), 's', true).v.s === 540 && step(row({}), 'd', true).v.d === 60, 'F6 an empty field: 9:00 or 1:00');
+st = step(row({ d: 60, e: 720 }), 's', true);
+ok(st.v.s === 675 && st.v.e === 735 && st.src.e === 'calc', 'F6 stepping the start keeps a typed length');
+
+// F6: the suggested day
+const guess = (vals, past) => T.tfDayGuess(row(vals, 60), at(22, 14, 0), past);
+ok(guess({ s: 900 }).date === '2026-12-22' && guess({ s: 900 }).src.date === 'calc', 'F6 today');
+ok(guess({ s: 540 }).date === '2026-12-23', 'F6 tomorrow when the time has passed');
+ok(guess({ s: 540 }, true).date === '2026-12-22' && guess({ s: 900 }, true).date === '2026-12-21', 'F6 past: yesterday');
+ok(guess({ e: 540 }).date === '2026-12-23' && guess({ d: 60 }).date === '', 'F6 only a time gives a day');
 
 console.log(fail ? 'FAILURES ' + fail : 'ALL PASS');
 process.exit(fail ? 1 : 0);

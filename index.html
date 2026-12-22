@@ -1046,17 +1046,41 @@ h1,.todaybox .tbh b{color:var(--ink)}
 #logdlg{width:min(600px,calc(100vw - 24px))}
 .lPz{margin:-4px 0 0;font-size:13px;color:var(--mute)}
 #lf{gap:12px}
-.lDay{display:flex;gap:10px;align-items:end}.lDay label{flex:1}
-.lQd{display:flex;gap:6px;padding-bottom:4px}
-.lq{border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;min-height:36px;padding:0 12px;font:inherit;font-size:14px;cursor:pointer}
-.lq:hover{border-color:var(--acc)}
-.lTimes{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
-.lTimes input{font-variant-numeric:tabular-nums}
-.tri input.calc,.tri select.calc{font-style:italic;color:var(--mute);background:var(--card)}
-.tri label.calcl{font-style:italic}
-.tri.tribad input[data-tri],.tri.tribad select[data-tri]{border-color:var(--red)}
-.triw{grid-column:1/-1;margin:-4px 0 0;color:var(--red);font-size:13px}
-.four{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}.four>label:first-child{grid-column:1/-1}
+/* F6: the shared Date · Start · Duration · End row (timeFields) */
+.tf{display:grid;gap:8px;min-width:0}
+.tfRow{display:grid;grid-template-columns:minmax(0,1.45fr) repeat(3,minmax(0,1fr));gap:8px}
+.tfC{position:relative;min-width:0}
+.tfC label{display:grid;gap:4px}
+.tf .tfC input{width:100%;min-width:0;padding-left:10px;padding-right:26px;font-variant-numeric:tabular-nums}
+.tf input.calc{font-style:italic;color:var(--mute);border-style:dashed}
+.tf input.bad{border-color:var(--red)!important}
+.tf input:disabled{opacity:.5}
+.tfX,.tfPick{position:absolute;right:2px;bottom:6px;width:24px;height:32px;padding:0;border:0;border-radius:6px;
+ background:none;color:var(--mute);cursor:pointer;font-size:17px;line-height:1}
+.tfPick{font-size:14px}
+.tfX:hover,.tfPick:hover{color:var(--ink);background:var(--card)}
+.tf input.tfNative{position:absolute;left:0;bottom:0;width:1px;min-height:0;height:1px;padding:0;border:0;opacity:0;
+ pointer-events:none}
+.tfBtns{display:flex;gap:6px;height:30px;align-items:center;overflow:hidden;white-space:nowrap}
+.tfBtns button,.tfMsg button{height:28px;padding:0 9px;border:1px solid var(--line);border-radius:999px;
+ background:var(--card);color:var(--ink);font:inherit;font-size:13px;cursor:pointer;font-variant-numeric:tabular-nums}
+.tfBtns button:hover,.tfMsg button:hover{border-color:var(--acc)}
+.tfBtns button.est{font-style:italic}
+.tfBtns button.on{background:var(--acc);border-color:var(--acc);color:var(--accink)}
+.tfBtns button:disabled{opacity:.5;cursor:default}
+.tfMsg{height:52px;overflow:hidden;display:flex;flex-wrap:wrap;align-content:flex-start;align-items:center;
+ gap:4px 6px;font-size:13px;line-height:20px;color:var(--mute)}
+.tfMsg.tfWarn{color:var(--red)}
+.tfMsg span{flex-basis:100%}
+.aiTf{grid-column:1/-1;margin-top:8px}
+.pv .tf label{font-size:13px}
+.pv .tf .tfC input{font:inherit;font-size:15px;color:var(--ink);background:var(--card);border:1px solid var(--line);
+ border-radius:8px;min-height:40px}
+.pv .tf .tfC input.calc{font-style:italic;color:var(--mute);border-style:dashed}
+.pv .tf .tfC input.miss{border-color:var(--warn);box-shadow:0 0 0 1px var(--warn)}
+.pv .tfX,.pv .tfPick{bottom:4px}
+.pv .tfBtns button:not(.on),.pv .tfMsg button{background:var(--bg)}
+.tfBtns [data-tfextra="0"]{margin-left:auto}
 .lrow{text-align:left;background:none;border:1px solid var(--line,#d4d8de);border-radius:8px;padding:5px 8px;cursor:pointer;color:inherit;font:inherit;font-size:13px}
 #tLog{margin-left:8px;background:none;border:0;color:inherit;font:inherit;font-weight:600;cursor:pointer;text-decoration:underline}
 #hrsdlg{width:min(920px,calc(100vw - 24px));max-height:88vh}
@@ -1293,12 +1317,7 @@ body.tlOn{padding-bottom:72px}
 </div>
 <div class="qd tonly" id="fQuick"><button type="button" data-qd="0">Today</button><button type="button" data-qd="1">Tomorrow</button><button type="button" data-qd="mon">Next Mon</button><button type="button" data-qd="7">+1 week</button><button type="button" data-qd="">No deadline</button></div>
 <label class="chk" hidden><input id="fBlock" type="checkbox">Block time in the calendar</label>
-<div class="four tri" id="fBlockRow" hidden data-tribox data-trilive>
-<label>Date<input id="fbDate" type="date"></label>
-<label>Start<input id="fbTime" type="time" data-tri="s"></label>
-<label>Duration<select id="fbDur" data-tri="d"></select></label>
-<label>End<input id="fbEnd" type="time" data-tri="e"></label>
-</div>
+<div id="fBlockRow" hidden></div>
 <p class="calnote" id="fBlockNote" hidden style="margin-top:-6px"></p>
 <div class="two tonly">
 <label>Effort<select id="fEff">
@@ -1373,12 +1392,7 @@ body.tlOn{padding-bottom:72px}
 <form id="ef" novalidate>
 <div><h3>Edit event</h3><div id="eSub" class="psub"></div></div>
 <label>Title<input id="eTitle" required autocomplete="off"></label>
-<div class="four tri" id="eTimes" data-tribox data-trilive>
-<label>Date<input id="eDate" type="date"></label>
-<label>Start<input id="eStart" type="time" data-tri="s"></label>
-<label>Duration<input id="eDur" data-tri="d" autocomplete="off" placeholder="1h30"></label>
-<label>End<input id="eEnd" type="time" data-tri="e"></label>
-</div>
+<div id="eTimes"></div>
 <label>Location<input id="eLoc" autocomplete="off"></label>
 <label>Notes<textarea id="eNote"></textarea></label>
 <p id="eErr" class="err" hidden></p>
@@ -1436,8 +1450,7 @@ body.tlOn{padding-bottom:72px}
 <dialog id="logdlg" aria-labelledby="lh"><form id="lf" novalidate>
 <h3 id="lh">Log time</h3>
 <label>Task or part<select id="lTaskSel"></select></label>
-<div class="lDay"><label>Date<input type="date" id="lDate" required></label><span class="lQd"><button type="button" class="lq" data-lday="0">Today</button><button type="button" class="lq" data-lday="-1">Yesterday</button></span></div>
-<div class="lTimes tri" data-tribox data-trilive><label>Start<input id="lStart" data-tri="s" inputmode="numeric" placeholder="09:00" maxlength="5" autocomplete="off" required></label><label>Duration<input id="lDur" data-tri="d" data-fmt="hm" placeholder="1h30, 90" autocomplete="off" required></label><label>End<input id="lEnd" data-tri="e" inputmode="numeric" placeholder="10:30" maxlength="5" autocomplete="off"></label></div>
+<div id="lTimes"></div>
 <p id="lPz" class="lPz" hidden></p>
 <div class="two"><label>Course or part<input id="lCourse" list="lCourseL" autocomplete="off" placeholder="e.g. Course 1"><datalist id="lCourseL"></datalist></label><label>Activity<select id="lAct"></select></label></div>
 <label>Note<input id="lNote" autocomplete="off" placeholder="optional"></label>
@@ -1689,6 +1702,97 @@ function tlBlockMerge(prev,live,todayStr){
   out.push(p.day<todayStr?{...l,calStart:p.calStart,calEnd:p.calEnd,planStart:p.planStart,planEnd:p.planEnd,moved:p.moved,extra:p.extra,plannedMin:p.plannedMin,title:p.title||l.title,task:p.task||l.task,part:p.part||l.part}:l)}
  for(const l of L.values())out.push(l);
  return out.sort((a,b)=>a.planStart-b.planStart||String(a.key).localeCompare(String(b.key)));
+}
+/* ---- time fields (F6): typed text to values, and the rules of Start · Duration · End.
+   Times are minutes of the day; an end may be 1440 (24:00). Dates are "yyyy-mm-dd". ---- */
+/* 9, 930, 9.30, 9:30, 9h30; "24:00" only as an end. null when it is not a time */
+function tfTime(text,isEnd){
+ const t=String(text||"").trim().toLowerCase().replace(/\s*(uhr|h)$/,"");
+ const m=/^(\d{1,2})(?:\s*[:.,h]\s*(\d{2}))?$/.exec(t)||/^(\d{1,2})(\d{2})$/.exec(t);
+ if(!m)return null;
+ const h=+m[1],mi=+(m[2]||0);
+ if(mi>59||h>24)return null;
+ if(h===24)return isEnd&&!mi?1440:null;
+ return h*60+mi;
+}
+/* 90, 1,5, 1h30, 1:40, 2h, 45 min, 2 Std; minutes, 0 when not understood. Up to 10 alone means hours */
+function parseDur(t){
+ t=String(t||"").toLowerCase().replace(/,/g,".").replace(/\s+/g," ").trim();
+ let m=/^(\d{1,2}):(\d{1,2})$/.exec(t)||/^(\d+)h(\d{1,2})$/.exec(t);
+ if(m)return +m[1]*60+ +m[2];
+ if((m=/^(\d+(?:\.\d+)?)$/.exec(t))){const v=+m[1];return Math.round(v<=10?v*60:v)}
+ const h=t.match(/(\d+(?:\.\d+)?)\s*(h|hr|hrs|hour|hours|std|stunde|stunden)\b/);
+ const mm=t.match(/(\d+)\s*(m|min|mins|minute|minutes|minuten)\b/);
+ let tot=(h?+h[1]*60:0)+(mm?+mm[1]:0);
+ if(h&&!mm){const tail=t.slice(h.index+h[0].length).match(/^\s*(\d{1,2})\b/);if(tail)tot+=+tail[1]}
+ return h||mm?Math.round(tot):0;
+}
+/* 7.1. or 07.01.2027. Without a year: the next such day from today, with past the last one up to today */
+function tfDate(text,today,past){
+ const t=String(text||"").trim(),iso=/^(\d{4})-(\d{2})-(\d{2})$/.exec(t);
+ const make=(y,m,d)=>{const x=new Date(y,m-1,d);return x.getMonth()===m-1&&x.getDate()===d?tlDay(+x):null};
+ if(iso)return make(+iso[1],+iso[2],+iso[3]);
+ const g=/^(\d{1,2})\s*[.\/\- ]\s*(\d{1,2})(?:\s*[.\/\- ]\s*(\d{4}|\d{2})?)?$/.exec(t);
+ if(!g)return null;
+ if(g[3])return make(g[3].length<3?2000+ +g[3]:+g[3],+g[2],+g[1]);
+ const now=+today.slice(0,4),step=past?-1:1;
+ for(let y=now;Math.abs(y-now)<=8;y+=step){
+  const k=make(y,+g[2],+g[1]);
+  if(k&&(past?k<=today:k>=today))return k;
+ }
+ return null;
+}
+const tfMod=m=>((m%1440)+1440)%1440;
+const tfHM=m=>m===1440?"24:00":String(Math.floor(tfMod(m)/60)).padStart(2,"0")+":"+String(tfMod(m)%60).padStart(2,"0");
+const tfLen=m=>Math.floor(m/60)+":"+String(m%60).padStart(2,"0");
+/* state of one row: v values, src "" (empty) | "user" (typed) | "calc" | "est" (suggested), raw: unreadable text */
+const tfNew=()=>({date:"",v:{s:null,d:null,e:null},src:{date:"",s:"",d:"",e:""},raw:{}});
+/* typed values are never changed; empty and suggested ones are worked out again. est: estimate in minutes */
+function tfCalc(st,est){
+ const v=st.v,src=st.src;
+ for(const k of ["s","d","e"])if(src[k]!=="user"){v[k]=null;src[k]=""}
+ const typed=["s","d","e"].filter(k=>src[k]==="user"&&v[k]!=null).length;
+ if(est>0&&!src.d&&typed<2){v.d=Math.min(est,1440);src.d="est"}
+ const has=k=>v[k]!=null,put=(k,m)=>{v[k]=m;src[k]="calc"};
+ if(has("s")&&has("d")&&!src.e)put("e",v.s+v.d===1440?1440:tfMod(v.s+v.d));
+ else if(has("e")&&has("d")&&!src.s)put("s",tfMod(v.e-v.d));
+ else if(has("s")&&has("e")&&!src.d)put("d",tfMod(v.e-v.s)||1440);
+ return st;
+}
+const tfClash=st=>["s","d","e"].every(k=>st.src[k]==="user"&&st.v[k]!=null)&&tfMod(st.v.e-st.v.s)!==st.v.d%1440;
+/* one click on a way out of a clash: that field follows from the other two */
+function tfFix(st,k,est){st.src[k]="";return tfCalc(st,est)}
+/* a length button: with start and end typed the end gives way */
+function tfPickLen(st,m,est){
+ st.v.d=m;st.src.d="user";delete st.raw.d;
+ if(st.src.s==="user"&&st.src.e==="user")st.src.e="";
+ return tfCalc(st,est);
+}
+/* "End at deadline": the end is set, the start follows; a worked-out length is kept */
+function tfDue(st,date,end,est){
+ st.date=date;st.src.date="user";delete st.raw.date;delete st.raw.e;
+ st.v.e=end;st.src.e="user";st.src.s="";delete st.raw.s;
+ if(st.src.d==="calc")st.src.d="user";
+ return tfCalc(st,est);
+}
+/* arrow keys: a time by 15 minutes (5 with Shift), a length too but never under 5 */
+function tfStep(st,k,up,fine,est){
+ const n=(fine?5:15)*(up?1:-1),at=st.v[k]??(k==="d"?60:540),m=st.v[k]==null?at:at+n;
+ st.v[k]=k==="d"?Math.min(1440,Math.max(5,m)):k==="e"&&tfMod(m)===0?1440:tfMod(m);
+ st.src[k]="user";delete st.raw[k];
+ const o=k==="s"?"e":"s";
+ if(k!=="d"&&st.src[o]==="user"&&st.src.d==="user")st.src[o]="";
+ return tfCalc(st,est);
+}
+/* the day for a typed time without a date: today, or tomorrow (logged time: yesterday) if it does not fit now */
+function tfDayGuess(st,now,past){
+ if(st.src.date==="user"||st.raw.date)return st;
+ const t=["s","e"].some(k=>st.src[k]==="user"&&st.v[k]!=null),at=st.v.s??st.v.e;
+ if(!t){st.date="";st.src.date="";return st}
+ const d=new Date(now),min=d.getHours()*60+d.getMinutes(),off=past?(at>min?-1:0):(at<min?1:0);
+ d.setDate(d.getDate()+off);
+ st.date=tlDay(+d);st.src.date="calc";
+ return st;
 }
 /*TL-CORE-END*/
 
@@ -2409,52 +2513,279 @@ async function toggleSub(id,i,tst){
 
 function setCat(c){fCat=c;$("fCat").innerHTML=CATS.map(k=>`<button type="button" class="chip" data-fcat="${k}" aria-pressed="${k===c}"><span class="dot d-${k}"></span>${k}</button>`).join("");if($("fBlockNote"))syncBlock()}
 function bdOpts(v){const D=[15,30,45,60,90,120,180,240,360,480],l=D.includes(v)||!v?D:[...D,v].sort((a,b)=>a-b);return (v?"":`<option value="" selected>–</option>`)+l.map(m=>`<option value="${m}"${m===v?" selected":""}>${effTxt(m)}</option>`).join("")+`<option value="__c">Other …</option>`}
-/* free durations: every duration list ends with "Other …", which turns into a field that understands 1h40, 100, 1,5h, 1:40, 90 min, 2 Std */
-function parseDur(t){t=String(t||"").toLowerCase().replace(/,/g,".").replace(/\s+/g," ").trim();if(!t)return 0;let m;
- if((m=t.match(/^(\d{1,2}):(\d{1,2})$/)))return +m[1]*60+ +m[2];
- if((m=t.match(/^(\d+(?:\.\d+)?)$/))){const v=+m[1];return Math.round(v<=10?v*60:v)}
- let tot=0,hit=false;const h=t.match(/(\d+(?:\.\d+)?)\s*(h|hr|hrs|hour|hours|std|stunde|stunden)\b/);if(h){tot+=+h[1]*60;hit=true}
- const mm=t.match(/(\d+)\s*(m|min|mins|minute|minutes|minuten)\b/);if(mm){tot+=+mm[1];hit=true}
- if(h&&!mm){const tail=t.slice(t.indexOf(h[0])+h[0].length).match(/^\s*(\d{1,2})\b/);if(tail)tot+=+tail[1]}
- if((m=t.match(/^(\d+)h(\d{1,2})$/)))return +m[1]*60+ +m[2];
- return hit?Math.round(tot):0}
-/* start · duration · end: the two fields you typed last decide, the third is calculated (shown in italic) */
-let triBusy=false;
-function triSelDur(sel,m){let o=[...sel.options].find(x=>+x.value===m);if(!o){o=document.createElement("option");o.value=String(m);o.textContent=effTxt(m);const nx=[...sel.options].find(x=>x.value!=="__c"&&x.value!=="0"&&+x.value>m)||sel.querySelector('option[value="__c"]');sel.insertBefore(o,nx)}sel.value=String(m);sel.dataset.prev=String(m)}
-/* Start · Duration · End. Fields start empty. A field you typed (or that holds saved data) is never overwritten.
-   As soon as two are yours, the third is suggested in italic. If you clear one, the suggestion goes away again.
-   If all three are yours and don't add up, the row is marked. */
-function triVal(el,k){if(k==="d"){if(el.tagName==="SELECT")return el.value==="__c"?0:+el.value||0;return parseDur(el.value)}const v=tlParseHM(el.value);return v?v[0]*60+v[1]:null}
-function triSet(el,k,m){const hh=x=>{x=((x%1440)+1440)%1440;return pad(Math.floor(x/60))+":"+pad(x%60)};
- if(m==null){if(el.tagName==="SELECT")el.value="";else el.value="";return}
- if(k==="d"){if(el.tagName==="SELECT")triSelDur(el,m);else el.value=el.dataset.fmt==="hm"?tlFmt(m):effTxt(m)}else el.value=hh(m)}
-function triCalc(box){
- if(!box)return;const el={s:box.querySelector('[data-tri="s"]'),e:box.querySelector('[data-tri="e"]'),d:box.querySelector('[data-tri="d"]')};if(!el.s||!el.e||!el.d)return;
- const src=k=>el[k].dataset.src||"",val=k=>triVal(el[k],k),has=k=>{const v=val(k);return v!=null&&(k!=="d"||v>0)};
- const users=["s","d","e"].filter(k=>src(k)==="user"&&has(k));
- let changed=null;
- for(const k in el)if(src(k)==="calc"&&users.length<2){triSet(el[k],k,null);el[k].dataset.src="";changed=el[k]}
- if(users.length===2){const c=["s","d","e"].find(k=>!users.includes(k));
-  if(src(c)!=="user"||!has(c)){const s0=val("s"),e0=val("e"),d0=val("d");let m=null;
-   if(c==="e")m=s0+d0;else if(c==="s")m=e0-d0;else{m=e0-s0;if(m<=0)m+=1440}
-   triSet(el[c],c,m);el[c].dataset.src="calc";el[c].dataset.cv=el[c].value;changed=el[c]}}
- let bad=false;if(users.length===3){let m=val("e")-val("s");if(m<=0)m+=1440;bad=m!==val("d")}
- for(const k in el){const c=el[k].dataset.src==="calc";el[k].classList.toggle("calc",c);el[k].title=c?"Suggested from the other two. Type here to change it.":"";el[k].closest("label")?.classList.toggle("calcl",c)}
- box.classList.toggle("tribad",bad);let w=box.querySelector(".triw");if(bad&&!w){w=document.createElement("p");w.className="triw";w.textContent="Start + duration ≠ end. Clear the field that is wrong.";box.appendChild(w)}else if(!bad&&w)w.remove();
- if(changed&&box.hasAttribute("data-trifire")){triBusy=true;try{changed.dispatchEvent(new Event("change",{bubbles:true}))}finally{triBusy=false}}
+/* ---- timeFields: the shared Date · Start · Duration · End row (F6). Rules and parsing: tf… in the core block.
+
+ const api=timeFields(host,opts)   builds the fields, the length buttons and the message line into host.
+ opts (all optional):
+  ids      {date,s,d,e} element ids of the inputs          attrs(k)  extra HTML attributes of input k
+  labels   {date,s,d,e} texts of the labels                miss      keys of inputs to mark as "please check"
+  state    object from tfNew(); the component works in it, so a redraw can hand it back
+  estimate()  minutes suggested as the length, 0 = none    deadline() {date,time}|null; time "" = end of work
+  past     logged time: a missing date is looked for backwards, no past-start or deadline warning
+  guess    false: never suggest a date                     extra     [{label,fn(api)}] more buttons
+  warnPast flag a past start even before the user changes anything
+  message(val)  {text,warn}|null, shown when the fields are complete
+  busy(date)    Promise of [[start,end,title]] (Date objects) for the line "free" / "overlaps"
+  onChange(val) after every change made by the user
+ api: read() -> val, set({date,s,d,e},{calc:key}), put(key,value), reset(), refresh(), disable(on), focus(k)
+  set: fills the whole row (no onChange); given values count as typed, the key named in calc as worked out.
+  put: one field as if the user typed it (calls onChange). Values: date "yyyy-mm-dd", times and length in minutes.
+ val: {date,start,dur,end (minutes),startMs,endMs,src,ready,clash,error}; error says why it is not ready.
+ Typed values are never overwritten; suggestions are italic (class calc). Nothing outside the row moves. */
+const TF_LENS=[30,45,60,90,120,180];
+const TF_LABEL={date:"Date",s:"Start",d:"Duration",e:"End"};
+const TF_HINT={date:"7.1.",s:"930",d:"1h30",e:"1100"};
+const TF_BAD={date:"a date like 7.1. or 07.01.2027",s:"a start like 9, 930 or 9:30",
+ d:"a length like 90, 1,5 or 1h30",e:"an end like 11, 1100 or 24:00"};
+/* what may be read while still typing */
+const TF_DONE={date:/^\d{4}-\d{2}-\d{2}$|^\d{1,2}\.\d{1,2}\.\d{4}$/,s:/^\d{1,2}[:.,]?\d{2}$/,e:/^\d{1,2}[:.,]?\d{2}$/};
+const tfDmy=k=>k?k.slice(8,10)+"."+k.slice(5,7)+"."+k.slice(0,4):"";
+function tfHtml(o){
+ const field=k=>{
+  const id=o.ids?.[k]?` id="${o.ids[k]}"`:"",miss=o.miss?.includes(k)?' class="miss"':"";
+  const input=`<input${id} type="text" data-tri="${k}" ${o.attrs?.(k)||""}${miss} autocomplete="off"`
+   +` inputmode="${k==="d"?"text":"numeric"}" placeholder="${TF_HINT[k]}">`;
+  const btn=k==="date"
+   ?'<button type="button" class="tfPick" tabindex="-1" aria-label="Pick a date">📅</button>'
+    +'<input type="date" class="tfNative" data-eu="1" tabindex="-1" aria-hidden="true">'
+   :`<button type="button" class="tfX" tabindex="-1" data-tfx="${k}" aria-label="Clear `
+    +`${TF_LABEL[k].toLowerCase()}">×</button>`;
+  return `<div class="tfC"><label>${esc(o.labels?.[k]||TF_LABEL[k])}${input}</label>${btn}</div>`;
+ };
+ return `<div class="tfRow">${["date","s","d","e"].map(field).join("")}</div>`
+  +'<div class="tfBtns" role="group" aria-label="Length"></div><div class="tfMsg" role="status"></div>';
 }
-/* mark what is known: fields with a value become yours, except the one named as suggested */
-function triReset(box,calcKey){if(!box)return;for(const k of ["s","e","d"]){const f=box.querySelector(`[data-tri="${k}"]`);if(!f)continue;const v=triVal(f,k);f.dataset.src=v!=null&&(k!=="d"||v>0)?(k===calcKey?"calc":"user"):""}triCalc(box)}
-function triClear(box){if(!box)return;for(const k of ["s","e","d"]){const f=box.querySelector(`[data-tri="${k}"]`);if(f){triSet(f,k,null);f.dataset.src=""}}triCalc(box)}
-function triTouch(e){if(triBusy)return;const k=e.target?.dataset?.tri;if(!k)return;const box=e.target.closest("[data-tribox]");if(!box)return;
- if(e.type==="input"&&!box.hasAttribute("data-trilive"))return;
- if(k==="d"&&e.target.value==="__c")return;
- if(e.target.dataset.src==="calc"&&e.target.value===e.target.dataset.cv)return;
- const v=triVal(e.target,k);e.target.dataset.src=v!=null&&(k!=="d"||v>0)?"user":"";triCalc(box)}
-document.addEventListener("input",triTouch);document.addEventListener("change",triTouch);
+/* text of a field as the state has it */
+function tfText(st,k){
+ if(st.raw[k]!=null)return st.raw[k];
+ if(k==="date")return tfDmy(st.date);
+ return st.v[k]==null?"":k==="d"?tfLen(st.v.d):tfHM(st.v[k]);
+}
+/* put a typed text into the state */
+function tfTake(c,k,text){
+ const st=c.st,t=text.trim();delete st.raw[k];
+ if(k==="date")return tfTakeDate(c,t);
+ const m=!t?null:k==="d"?parseDur(t):tfTime(t,k==="e");
+ const bad=!!t&&(m==null||(k==="d"&&(m<1||m>1440)));
+ st.v[k]=bad?null:m;st.src[k]=t?"user":"";
+ if(bad)st.raw[k]=text;
+}
+function tfTakeDate(c,t){
+ const st=c.st,d=t?tfDate(t,tlDay(Date.now()),c.o.past):null;
+ st.date=d||"";st.src.date=t?"user":"";
+ if(t&&!d)st.raw.date=t;
+}
+function tfRecalc(c){
+ tfCalc(c.st,+c.o.estimate?.()||0);
+ if(c.o.guess!==false)tfDayGuess(c.st,Date.now(),c.o.past);
+}
+function tfVal(c){
+ const st=c.st,v=st.v,clash=tfClash(st),bad=["date","s","d","e"].filter(k=>st.raw[k]!=null);
+ const error=bad.length?"Please type "+TF_BAD[bad[0]]
+  :clash?"Start + duration doesn't match the end. Pick one of the fixes under the fields"
+  :!st.date||v.s==null?"Please pick a date and start time"
+  :!v.d?"Please enter a duration or an end time":"";
+ let startMs=null,endMs=null;
+ if(st.date&&v.s!=null){
+  const[y,m,d]=st.date.split("-").map(Number),a=new Date(y,m-1,d,0,v.s);
+  startMs=+a;endMs=v.d?startMs+v.d*6e4:null;
+ }
+ return {date:st.date,start:v.s,dur:v.d,end:v.e,startMs,endMs,src:{...st.src},clash,error,ready:!error};
+}
+function tfPaintFields(c,typing){
+ const st=c.st,clash=tfClash(st);
+ for(const k of ["date","s","d","e"]){
+  const i=c.in[k],sugg=st.src[k]==="calc"||st.src[k]==="est",t=tfText(st,k);
+  if(i!==typing&&i.value!==t)i.value=t;
+  if(i!==typing)i.dataset.shown=t;
+  i.dataset.src=st.src[k]==="est"?"calc":st.src[k];
+  i.classList.toggle("calc",sugg);
+  i.classList.toggle("bad",st.raw[k]!=null||(clash&&k!=="date"));
+  i.title=st.src[k]==="est"?"Suggested from the task's estimate":sugg?"Suggested. Type here to change it.":"";
+  const x=c.host.querySelector(`[data-tfx="${k}"]`);
+  if(x)x.style.visibility=st.src[k]==="user"&&!c.off?"":"hidden";
+ }
+}
+/* the buttons are only rebuilt when the set changes, so that a click on one is never lost */
+function tfPaintButtons(c){
+ const est=+c.o.estimate?.()||0,due=c.o.deadline?.(),box=c.host.querySelector(".tfBtns");
+ const lens=[...new Set([...TF_LENS,...(est>0&&est<=1440?[est]:[])])].sort((a,b)=>a-b);
+ const html=lens.map(m=>`<button type="button" data-tfl="${m}" aria-label="Length ${tfLen(m)}">${tfLen(m)}</button>`)
+  .join("")+(due?'<button type="button" data-tfdue="1">End at deadline</button>':"")
+  +(c.o.extra||[]).map((x,i)=>`<button type="button" data-tfextra="${i}">${esc(x.label)}</button>`).join("");
+ if(box._h!==html){box._h=html;box.innerHTML=html}
+ for(const b of box.querySelectorAll("[data-tfl]")){
+  const on=+b.dataset.tfl===c.st.v.d;
+  b.classList.toggle("on",on);b.classList.toggle("est",+b.dataset.tfl===est);b.setAttribute("aria-pressed",on);
+ }
+ for(const b of box.querySelectorAll("button"))b.disabled=c.off;
+}
+function tfDueOf(c){
+ const due=c.o.deadline?.();if(!due?.date)return null;
+ if(due.time){const h=tlParseHM(due.time);if(h)return {date:due.date,end:h[0]*60+h[1]}}
+ return {date:due.date,end:Math.round(dayWindow(parse(due.date)).to*60)};
+}
+function tfClashMsg(st){
+ const v=st.v,a=tfMod(v.e-v.s)||1440;
+ return {warn:true,text:`<span>${tfHM(v.s)} + ${tfLen(v.d)} is ${tfHM(v.s+v.d)}, not ${tfHM(v.e)}.</span>`
+  +`<button type="button" data-tffix="d">Make it ${tfLen(a)} long</button>`
+  +`<button type="button" data-tffix="s">Start ${tfHM(v.e-v.d)}</button>`
+  +`<button type="button" data-tffix="e">End ${tfHM(v.s+v.d)}</button>`};
+}
+/* past start, after the deadline, overlap or free: for complete fields */
+function tfWhen(c,val){
+ const say=(text,warn)=>({text:esc(text),warn:!!warn});
+ const own=c.o.message?.(val);if(own)return say(own.text,own.warn);
+ /* saved times that were only opened are not flagged */
+ if(!c.o.past&&(c.dirty||c.o.warnPast)&&val.startMs<Date.now())return say("This start is in the past.",1);
+ const due=c.o.past?null:tfDueOf(c);
+ if(due){
+  const at=parse(due.date);at.setHours(0,due.end,0,0);
+  if(val.endMs>at)return say(`Ends after the deadline, ${dshort(at)} ${tfHM(due.end)}.`,1);
+ }
+ return tfBusyMsg(c,val);
+}
+function tfBusyMsg(c,val){
+ if(!c.o.busy)return {text:""};
+ const list=c.busy[val.date];
+ if(list===undefined){
+  c.busy[val.date]=null;
+  c.o.busy(val.date).then(l=>{c.busy[val.date]=l;tfPaintMsg(c)}).catch(e=>console.error(e));
+ }
+ if(!list)return {text:""};
+ const hit=list.find(x=>+x[0]<val.endMs&&+x[1]>val.startMs);
+ return hit?{warn:true,text:esc(`Overlaps with “${hit[2]||"an appointment"}”.`)}:{text:"This time is free."};
+}
+function tfMsg(c){
+ const st=c.st,val=tfVal(c);
+ if(c.off)return {text:"All-day event: it has no times."};
+ const bad=["date","s","d","e"].find(k=>st.raw[k]!=null);
+ if(bad)return {warn:true,text:esc("Please type "+TF_BAD[bad]+".")};
+ if(val.clash)return tfClashMsg(st);
+ const long=val.dur&&val.start!=null&&val.start+val.dur>1440?`Ends the next day (${tfLen(val.dur)} long).`:"";
+ if(val.ready){
+  const m=tfWhen(c,val);
+  return long?{warn:true,text:esc(long)+(m.warn?" "+m.text:"")}:m;
+ }
+ if(long)return {warn:true,text:esc(long)};
+ if(st.src.d==="est"&&val.start==null&&val.end==null)return {text:"Estimate used as the length. Type a start or an end."};
+ return {text:val.start==null&&val.end==null?"Type a start and a length or an end.":""};
+}
+function tfPaintMsg(c){
+ const box=c.host.querySelector(".tfMsg");if(!box)return;
+ const m=tfMsg(c);
+ box.classList.toggle("tfWarn",!!m.warn);
+ if(box._h!==m.text){box._h=m.text;box.innerHTML=m.text}
+}
+function tfPaint(c,typing){
+ tfPaintFields(c,typing);tfPaintButtons(c);tfPaintMsg(c);
+}
+function tfDone(c,typing){c.dirty=true;tfPaint(c,typing);c.o.onChange?.(tfVal(c))}
+/* typing (live, only complete values) or leaving a field (everything) */
+function tfRead(c,input,live){
+ const k=input.dataset.tri,text=input.value;
+ if(live){
+  const t=text.trim();
+  if(t&&!(k==="d"?parseDur(t)>0:TF_DONE[k].test(t)))return;
+ }
+ /* a suggestion that was only looked at stays a suggestion */
+ if(c.st.src[k]!=="user"&&text===input.dataset.shown)return live?undefined:tfPaint(c,null);
+ const was=JSON.stringify(c.st);
+ tfTake(c,k,text);tfRecalc(c);input.dataset.shown=text;
+ if(was===JSON.stringify(c.st))return tfPaint(c,live?input:null);
+ tfDone(c,live?input:null);
+}
+function tfKey(c,e){
+ const i=e.target,k=i.dataset.tri;if(!k)return;
+ if(e.key==="Enter"){tfRead(c,i,false);return}
+ if(e.key!=="ArrowUp"&&e.key!=="ArrowDown")return;
+ e.preventDefault();
+ const up=e.key==="ArrowUp",est=+c.o.estimate?.()||0,st=c.st;
+ if(st.raw[k]==null&&i.value!==i.dataset.shown)tfTake(c,k,i.value);
+ if(k==="date"){
+  const d=st.date?addDays(parse(st.date),up?1:-1):today();
+  st.date=ymd(d);st.src.date="user";delete st.raw.date;
+ }else tfStep(st,k,up,e.shiftKey,est);
+ tfRecalc(c);tfDone(c,null);i.select();
+}
+function tfClick(c,e){
+ const b=e.target.closest("button");if(!b||!c.host.contains(b))return;
+ const q=b.dataset,st=c.st,est=+c.o.estimate?.()||0;let to="";
+ if(b.classList.contains("tfPick"))return tfPick(c);
+ if(q.tfextra!=null)return c.o.extra[+q.tfextra].fn(c.api);
+ if(q.tfx){delete st.raw[q.tfx];st.v[q.tfx]=null;st.src[q.tfx]="";to=q.tfx}
+ else if(q.tffix){tfFix(st,q.tffix,est);to=q.tffix}
+ else if(q.tfl)tfPickLen(st,+q.tfl,est);
+ else if(q.tfdue){const due=tfDueOf(c);if(!due)return;tfDue(st,due.date,due.end,est)}
+ else return;
+ tfRecalc(c);tfDone(c,null);
+ /* the button that was pressed may be gone */
+ if(to){c.in[to].focus();c.in[to].select()}
+}
+function tfPick(c){
+ const n=c.host.querySelector(".tfNative");n.value=c.st.date;
+ try{n.showPicker()}catch(e){console.error(e);c.in.date.focus()}
+}
+function timeFields(host,o={}){
+ host.classList.add("tf");host.setAttribute("data-tribox","");host.innerHTML=tfHtml(o);
+ const c={host,o,st:o.state||tfNew(),busy:{},off:false,in:{}};
+ for(const k of ["date","s","d","e"])c.in[k]=host.querySelector(`[data-tri="${k}"]`);
+ /* one set of listeners per host; a rebuilt row takes them over */
+ host.tfRow=c;if(!host.tfBound)tfBind(host);
+ c.api={
+  read:()=>tfVal(c),
+  set:(values,{calc}={})=>{
+   Object.assign(c.st,tfNew());c.busy={};c.dirty=false;
+   for(const[k,x]of Object.entries(values)){
+    if(x==null||x===""||(k==="d"&&!(x>0)))continue;
+    const src=k===calc?"":"user";
+    if(k==="date"){c.st.date=x;c.st.src.date=src}else{c.st.v[k]=x;c.st.src[k]=src}
+   }
+   tfRecalc(c);tfPaint(c,null);
+  },
+  put:(k,x)=>{
+   delete c.st.raw[k];
+   if(k==="date")c.st.date=x;else c.st.v[k]=x;
+   c.st.src[k]="user";tfRecalc(c);tfDone(c,null);
+  },
+  reset:()=>c.api.set({}),
+  refresh:()=>{c.busy={};tfRecalc(c);tfPaint(c,null)},
+  disable:on=>{c.off=on;for(const k of ["s","d","e"])c.in[k].disabled=on;tfPaint(c,null)},
+  focus:k=>{c.in[k].focus();c.in[k].select()}
+ };
+ tfRecalc(c);tfPaint(c,null);
+ return c.api;
+}
+function tfBind(host){
+ host.tfBound=true;
+ const field=e=>e.target.dataset?.tri?e.target:null;
+ host.addEventListener("input",e=>{const i=field(e);if(i)tfRead(host.tfRow,i,true)});
+ host.addEventListener("change",e=>{
+  const c=host.tfRow,i=field(e);
+  if(i)return tfRead(c,i,false);
+  if(e.target.classList.contains("tfNative")&&e.target.value){c.in.date.value=e.target.value;tfRead(c,c.in.date,false)}
+ });
+ host.addEventListener("focusin",e=>{const i=field(e);if(i)i.select()});
+ host.addEventListener("keydown",e=>tfKey(host.tfRow,e));
+ host.addEventListener("click",e=>tfClick(host.tfRow,e));
+}
+/* the same arrow keys and typed formats for single time fields (timer "Started at", "Since") */
+document.addEventListener("keydown",e=>{
+ const i=e.target;if((e.key!=="ArrowUp"&&e.key!=="ArrowDown")||!i.matches?.("#tpIn,[data-e=since],input.eut"))return;
+ const m=tfTime(i.value);if(m==null)return;
+ e.preventDefault();i.value=tfHM(tfMod(m+(e.shiftKey?5:15)*(e.key==="ArrowUp"?1:-1)));
+ i.dispatchEvent(new Event("input",{bubbles:true}));i.dispatchEvent(new Event("change",{bubbles:true}));
+});
+/* events of the day, from Google Calendar; ignore: ids of the events being edited */
+const tfBusy=ignore=>async date=>{
+ if(!mcp)return null;
+ const d=parse(date),list=await busyBetween(d,addDays(d,2),(ignore?.()||[]).filter(Boolean));
+ return list.map(x=>[x[0],x[1],x[2]?.summary]);
+};
+/* every duration list ends with "Other …", which turns into a field that takes the same typed formats */
 function durCustom(sel){
  const prev=sel.dataset.prev||"60";sel.value=prev;
- const inp=document.createElement("input");inp.type="text";inp.className="durx";inp.placeholder="e.g. 1h40, 100, 1,5h";inp.setAttribute("aria-label","Duration");inp.autocomplete="off";
+ const inp=document.createElement("input");inp.type="text";inp.className="durx";inp.placeholder="90, 1,5 or 1h30";inp.setAttribute("aria-label","Duration");inp.autocomplete="off";
  const cur=+prev;if(cur)inp.value=effTxt(cur);
  sel.style.display="none";sel.after(inp);inp.focus();inp.select();let done=false;
  const fin=ok=>{if(done)return;const m=parseDur(inp.value);if(ok&&!(m>0&&m<=1440)){inp.classList.add("bad");inp.title="Try 1h40, 100 or 1,5h";inp.focus();return}done=true;
@@ -2477,9 +2808,19 @@ function setKind(k){
  $("fSave").textContent=k==="event"?"Add to calendar":"Save";
  syncBlock();
 }
+/* the block's time row; a new one is empty apart from the task's estimate as a suggested length */
+let fbFields=null;
+function fBlockFields(){
+ return fbFields=timeFields($("fBlockRow"),{ids:{date:"fbDate",s:"fbTime",d:"fbDur",e:"fbEnd"},
+  estimate:()=>fKind==="event"?0:+$("fEff").value||0,
+  deadline:()=>fKind!=="event"&&$("fDue").value?{date:$("fDue").value,time:$("fTime").value}:null,
+  busy:tfBusy(()=>[items.get(editId)?.plan?.eventId])});
+}
+for(const id of ["fDue","fTime","fEff"])$(id).addEventListener("change",()=>fbFields?.refresh());
+$("dlg").addEventListener("click",e=>{if(e.target.closest("[data-qd]"))fbFields?.refresh()});
 function syncBlock(){
  const on=$("fBlock").checked;$("fBlockRow").hidden=!on;
- if(on&&!$("fbDate").value){const d=$("fDue").value&&$("fDue").value>=ymd(today())?$("fDue").value:ymd(addDays(today(),1));$("fbDate").value=d;triReset($("fBlockRow"))}
+ if(on)fbFields?.refresh();
  const n=$("fBlockNote");if(!on&&$("fBlock").dataset.had){n.hidden=false;n.textContent="The task will be unlinked. The block itself stays in Google Calendar."}
  else if(on){n.hidden=false;n.textContent=fKind==="event"?"Goes into your "+fCat+" calendar in Google. No task is created.":"Goes into your "+fCat+" calendar in Google, linked to the task. Use Schedule on the task to see free slots instead."}else n.hidden=true;
 }
@@ -2517,17 +2858,34 @@ function tlCourseSugg(taskId){
  $("lCourseL").innerHTML=[...out].slice(0,30).map(c=>`<option value="${esc(c)}">`).join("");
 }
 
+/* the Log dialog's time row: logged work lies in the past, so a missing day is today or yesterday */
+let logTimes=null;
+function logFields(){
+ const day=n=>({label:n?"Yesterday":"Today",fn:api=>api.put("date",ymd(addDays(today(),n)))});
+ return logTimes=timeFields($("lTimes"),{ids:{date:"lDate",s:"lStart",d:"lDur",e:"lEnd"},past:true,
+  estimate:()=>logEdit?0:+items.get($("lTaskSel").value)?.effort||0,extra:[day(0),day(-1)],
+  message:logMessage,onChange:()=>tlPzPaint()});
+}
+/* under the fields: what Save would object to */
+function logMessage(v){
+ if(v.endMs>Date.now())return {warn:true,text:"This ends in the future."};
+ const hit=tlConflicts([...tlMap.values()],{startMs:v.startMs,endMs:v.endMs},logEdit);
+ if(!hit.length)return null;
+ const c=hit[0];
+ return {warn:true,text:"Overlaps "+(hit.length===1?"an entry":hit.length+" entries")+" ("
+  +hm(new Date(c.startMs))+"–"+hm(new Date(c.endMs))+(hit.length>1?", …":"")+")."};
+}
 function openLog(taskId,entryId,pre){
  const e=entryId?tlMap.get(entryId):null;if(e){taskId=e.taskId||e.eventKey||"";if(e.eventKey&&!tlEvKnown.has(e.eventKey))tlEvKnown.set(e.eventKey,{key:e.eventKey,kind:"event",title:e.title,cat:e.cat||"",s:e.startMs,e:e.endMs})}
  logTask=taskId||"";logEdit=entryId||null;logWarned=false;
  $("lh").textContent=e?"Edit logged time":"Log time";
  $("lTaskSel").innerHTML=tlTaskOpts(logTask,e?new Date(e.startMs):pre?.start?parseDT(pre.start):null);
- const now=new Date();
- let date=ymd(now),start="",mins=0,course="",act=TL_ACTS[0],note="";
+ let date="",start="",mins=0,course="",act=TL_ACTS[0],note="";
  if(e){const sd=new Date(e.startMs);date=ymd(sd);start=hm(sd);course=e.course||"";act=e.activity||"";note=e.note||"";mins=Math.round((e.endMs-e.startMs)/6e4)}
  else if(pre){if(pre.minutes)mins=pre.minutes;if(pre.start){date=pre.start.slice(0,10);start=pre.start.slice(11,16)}if(pre.course)course=pre.course;if(pre.activity)act=pre.activity}
  if(!e&&!pre?.activity){const last=logTask?tlFor(logTask)[0]:null,it0=items.get(logTask),p0=it0?.parent?items.get(it0.parent):null;act=tlActFor((p0?.title||"")+" "+(it0?.title||""));if(last?.activity&&last.activity!==TL_ACTS[0])act=last.activity;if(!course&&last?.course&&!pre?.start)course=last.course}
- $("lDate").value=date;$("lStart").value=start;$("lDur").value=mins?tlFmt(mins):"";$("lEnd").value="";$("lCourse").value=course;$("lNote").value=note;triReset(document.querySelector("#logdlg .lTimes"),"e");
+ $("lCourse").value=course;$("lNote").value=note;
+ logFields().set({date,s:start?tfTime(start):null,d:mins});
  $("lAct").innerHTML=TL_ACTS.map(a=>'<option'+(a===act?" selected":"")+">"+a+"</option>").join("");
  $("lDel").style.display=e?"":"none";$("lMore").style.display=e?"none":"";$("lWarn").hidden=true;
  tlCourseSugg(logTask);tlPaint();tlPzPaint();if(!$("logdlg").open)$("logdlg").showModal();
@@ -2544,14 +2902,12 @@ function tlPzPaint(){
 }
 for(const ev of ["input","change"])document.addEventListener(ev,e=>{if(e.target.closest?.("#lf"))tlPzPaint()});
 function tlFormCand(){
- const a=tlParseHM($("lStart").value),mins=parseDur($("lDur").value),d=$("lDate").value;
- if(!a||!mins||!/^\d{4}-\d{2}-\d{2}$/.test(d))return null;
- return tlBuild(d,pad(a[0])+":"+pad(a[1]),mins);/* end is derived from start + duration */
+ const v=logTimes?.read();
+ if(!v||v.startMs==null||!v.dur)return null;
+ return tlBuild(v.date,tfHM(v.start),v.dur);/* end is derived from start + duration */
 }
-$("lTaskSel").addEventListener("change",()=>{logTask=$("lTaskSel").value;logWarned=false;tlCourseSugg(logTask);tlPaint();const last=logTask?tlFor(logTask)[0]:null;if(last?.activity)$("lAct").value=last.activity});
+$("lTaskSel").addEventListener("change",()=>{logTask=$("lTaskSel").value;logWarned=false;logTimes?.refresh();tlCourseSugg(logTask);tlPaint();const last=logTask?tlFor(logTask)[0]:null;if(last?.activity)$("lAct").value=last.activity});
 
-for(const id of ["lStart","lEnd"])$(id).addEventListener("blur",()=>{const v=tlParseHM($(id).value);if(v)$(id).value=pad(v[0])+":"+pad(v[1])});
-document.querySelector(".lQd").addEventListener("click",e=>{const b=e.target.closest("[data-lday]");if(b)$("lDate").value=ymd(addDays(today(),+b.dataset.lday))});
 $("lCancel").addEventListener("click",()=>$("logdlg").close());
 $("lList").addEventListener("click",e=>{const b=e.target.closest("[data-ledit]");if(b)openLog(logTask,b.dataset.ledit)});
 $("lDel").addEventListener("click",async()=>{
@@ -2564,8 +2920,9 @@ let lNext=false;
 $("lMore").addEventListener("click",()=>{lNext=true;$("lf").requestSubmit()});
 $("lf").addEventListener("submit",async e=>{
  e.preventDefault();const next=lNext;lNext=false;
- if(document.querySelector("#logdlg .lTimes.tribad")){$("lWarn").textContent="Start + duration doesn't match the end. Clear the field that is wrong.";$("lWarn").hidden=false;return}
- const cand=tlFormCand(),err=cand?tlValidate(cand,Date.now()):"Enter a date and two of start, duration and end";
+ const t=logTimes.read(),odd=t.clash||/^Please type/.test(t.error);
+ const cand=odd?null:tlFormCand();
+ const err=odd?t.error+".":cand?tlValidate(cand,Date.now()):"Enter a date and two of start, duration and end";
  if(err){$("lWarn").textContent=err;$("lWarn").hidden=false;return}
  const clash=tlConflicts([...tlMap.values()],cand,logEdit);
  if(clash.length&&!logWarned){logWarned=true;$("lWarn").textContent="Overlaps "+clash.length+" other entr"+(clash.length===1?"y":"ies")+" ("+clash.map(c=>hm(new Date(c.startMs))+"–"+hm(new Date(c.endMs))).join(", ")+"). Press Save again to keep both.";$("lWarn").hidden=false;return}
@@ -2580,7 +2937,8 @@ $("lf").addEventListener("submit",async e=>{
    $("logdlg").close();toast("Saved "+tlWhen({...data}),async()=>{await col.doc("_tl_"+eid).set(old)},8000);}
   else{data.created=Date.now();const nid=col.doc().id;await col.doc("_tl_"+nid).set(data);
    toast("Logged "+tlWhen(data),async()=>{await col.doc("_tl_"+nid).delete()},8000);
-   if(next){const f=new Date(cand.endMs),bx=document.querySelector("#logdlg .lTimes");triClear(bx);$("lDate").value=ymd(f);$("lStart").value=hm(f);triReset(bx);$("lCourse").value="";$("lNote").value="";logWarned=false;$("lWarn").hidden=true;setTimeout(tlPaint,150);$("lCourse").focus()}
+   if(next){const f=new Date(cand.endMs);
+    logTimes.set({date:ymd(f),s:f.getHours()*60+f.getMinutes()});$("lCourse").value="";$("lNote").value="";logWarned=false;$("lWarn").hidden=true;setTimeout(tlPaint,150);$("lCourse").focus()}
    else $("logdlg").close();}
  }catch(x){$("lWarn").textContent="Not saved: "+(x.message||x);$("lWarn").hidden=false}
 });
@@ -2607,7 +2965,7 @@ function tlPaintChip(){
 }
 setInterval(()=>{if(tlTimer&&!document.hidden)tlPaintChip()},1000);
 /* start-time editor: for when Start was pressed late */
-function tlParseHM(v){const m=String(v||"").trim().replace(/[.,h]/,":").match(/^(\d{1,2}):?(\d{2})$/);if(!m)return null;const h=+m[1],mi=+m[2];if(h>23||mi>59)return null;return [h,mi]}
+function tlParseHM(v){const m=tfTime(v,false);return m==null?null:[Math.floor(m/60),m%60]}
 function tlPopCalc(){
  const t=tlTimer,info=$("tpInfo");if(!t)return null;const hmv=tlParseHM($("tpIn").value);
  info.classList.remove("warn");
@@ -2776,6 +3134,8 @@ $("tlChipA").addEventListener("change",async()=>{const v=$("tlChipA").value,t=tl
 $("tlChipSince").addEventListener("click",()=>$("tlPop").hidden?tlPopOpen():tlPopClose());
 $("tlChipM").addEventListener("click",()=>$("tlMenu").hidden?tlMenuOpen():tlMenuClose());
 $("tpIn").addEventListener("input",tlPopCalc);
+$("tpIn").addEventListener("change",()=>{
+ const v=tlParseHM($("tpIn").value);if(v)$("tpIn").value=pad(v[0])+":"+pad(v[1])});
 $("tpIn").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();tlPopSave()}});
 $("tpSave").addEventListener("click",tlPopSave);$("tpCancel").addEventListener("click",()=>{tlPopClose();$("tlChipSince").focus()});
 $("tpQs").addEventListener("click",e=>{const b=e.target.closest("[data-tq]");if(!b)return;$("tpIn").value=hm(new Date(+b.dataset.tq));tlPopCalc();$("tpIn").focus()});
@@ -3317,8 +3677,8 @@ function openForm(id){
  setCat(it?.cat||(st.cat!=="all"?st.cat:"Uni"));
  $("fDel").style.display=it?"":"none";$("fLog").style.display=it?"":"none";$("fStart").style.display=it&&!it.done?"":"none";if(it){const n=tlSum(tlFor(id));$("fLog").textContent="Log time"+(n?" · "+tlFmt(n):"")}$("fSplit").style.display=it&&!it.done&&(it.subs||[]).filter(s=>!s.d&&!s.child).length>=1&&!it.parent?"":"none";$("fDup").style.display=it?"":"none";$("fPlan").style.display=it&&!it.done?"":"none";
  const pl=it?.plan?.start&&it.plan.end?it.plan:null,pd=pl?Math.max(15,Math.round((parseDT(pl.end)-parseDT(pl.start))/6e4)):0;
- $("fbDur").innerHTML=bdOpts(pd);$("fBlock").checked=!!pl;$("fBlock").dataset.had=pl?"1":"";
- $("fbDate").value=pl?pl.start.slice(0,10):"";$("fbTime").value=pl?pl.start.slice(11,16):"";$("fbEnd").value=pl?pl.end.slice(11,16):"";triReset($("fBlockRow"),"e");
+ $("fBlock").checked=!!pl;$("fBlock").dataset.had=pl?"1":"";
+ fBlockFields().set(pl?{date:pl.start.slice(0,10),s:tfTime(pl.start.slice(11,16)),d:pd}:{});
  {const T=$("fKind").querySelector('[data-tk="task"]'),E=$("fKind").querySelector('[data-tk="event"]');T.disabled=!!it;T.closest(".tk").title=it?"An existing task stays a task":"";E.nextElementSibling.textContent=it?"Time block":"Event"}
  setKind(pl?"both":"task");
  dlgErr("dlg","");$("dlg").showModal();setTimeout(()=>$("fTitle").focus(),30);
@@ -3328,11 +3688,9 @@ let fBusy=false;
 const fLock=on=>{fBusy=on;$("fSave").disabled=on};
 /* the block fields of the form: {bs,be}, or null after saying what is missing */
 function fBlockTimes(what){
- if($("fBlockRow").classList.contains("tribad")){fErr("Start + duration doesn't match the end. Clear the field that is wrong.");return null}
- const d=$("fbDate").value,t=$("fbTime").value;
- if(!/^\d{4}-\d{2}-\d{2}$/.test(d)||!/^\d{2}:\d{2}$/.test(t)){fErr("Please pick a date and start time"+what+".");return null}
- if(!(+$("fbDur").value>0)){fErr("Please enter a duration or an end time"+what+".");return null}
- const bs=parseDT(d+"T"+t);return {bs,be:new Date(+bs+(+$("fbDur").value||60)*6e4)};
+ const v=fbFields.read();
+ if(v.error){fErr(v.error+(/^Please (pick|enter)/.test(v.error)?what:"")+".");return null}
+ return {bs:new Date(v.startMs),be:new Date(v.endMs),min:v.dur};
 }
 /* "Event" only: the form closes once Google has the event */
 async function fSaveEvent(title){
@@ -3380,7 +3738,7 @@ async function fSaveBlock(id,data,old,bs,be,warn=[]){
 function fWantedBlock(data,old){
  if(!$("fBlock").checked){if(old?.plan)delete data.plan;return null}
  const tm=fBlockTimes(" for the calendar block");if(!tm)return false;
- if(!data.effort)data.effort=+$("fbDur").value||60;
+ if(!data.effort)data.effort=tm.min;
  return tm;
 }
 async function fSubmit(){
@@ -4130,7 +4488,7 @@ document.addEventListener("click",e=>{
 document.addEventListener("keydown",e=>{if(!qa)return;if(e.key==="Escape"){e.preventDefault();closeQA()}else if(e.key==="Enter"&&e.target.closest?.(".qa")&&!e.target.closest("button")){e.preventDefault();saveQA()}});
 function fullEventAt(day,startMin,dur){
  openForm();setKind("event");const st=parse(day);st.setHours(0,startMin,0,0);
- $("fbDate").value=day;$("fbTime").value=hm(st);$("fbDur").innerHTML=bdOpts(dur);$("fbEnd").value="";triReset($("fBlockRow"),"e");syncBlock();
+ fbFields.set({date:day,s:st.getHours()*60+st.getMinutes(),d:dur});syncBlock();
 }
 $("zIn").addEventListener("click",()=>setZoom(zoomF*1.25));
 $("zOut").addEventListener("click",()=>setZoom(zoomF/1.25));
@@ -4258,12 +4616,23 @@ $("dDel").addEventListener("click",async()=>{
   try{await mcp.invalidate(GC,"list_events")}catch(x){}
  }catch(err){b.disabled=false;b.textContent="Delete";delete b.dataset.sure;toast(err&&err.code?errText(err):"Deleting failed. Nothing was changed.")}
 });
+/* the event form's time row. Times are only sent when they were touched */
+let evTimes=null,evTouched=false;
+function evFields(ev,allDay){
+ const s=evStart(ev),en=evEnd(ev),min=d=>d.getHours()*60+d.getMinutes();
+ const task=[...items.values()].find(x=>x.plan?.eventId===ev.id&&!x.done);
+ evTouched=false;
+ evTimes=timeFields($("eTimes"),{ids:{date:"eDate",s:"eStart",d:"eDur",e:"eEnd"},guess:false,
+  estimate:()=>+task?.effort||0,deadline:()=>task?.due&&!allDay?{date:task.due,time:task.time}:null,
+  busy:allDay?null:tfBusy(()=>[ev.id]),onChange:()=>{evTouched=true}});
+ evTimes.set(allDay?{date:ymd(s)}:{date:ymd(s),s:min(s),e:min(en)});
+ evTimes.disable(allDay);
+}
 function openEvEdit(cat,id){
- const ev=findEv(cat,id);if(!ev)return;const s=evStart(ev),en=evEnd(ev),allDay=!ev.start?.dateTime;
+ const ev=findEv(cat,id);if(!ev)return;const allDay=!ev.start?.dateTime;
  edit={cat,ev,allDay,note0:strip(ev.description)};
  $("eSub").textContent=cat+(allDay?" · all day":"")+" · changes go straight to Google Calendar";
- $("eTitle").value=ev.summary||"";$("eDate").value=ymd(s);$("eStart").value=allDay?"":hm(s);$("eEnd").value=allDay?"":hm(en);
- $("eStart").disabled=$("eEnd").disabled=$("eDur").disabled=allDay;$("eDur").value="";triReset($("eTimes"),"d");$("eLoc").value=ev.location||"";$("eNote").value=edit.note0;
+ $("eTitle").value=ev.summary||"";evFields(ev,allDay);$("eLoc").value=ev.location||"";$("eNote").value=edit.note0;
  const link=typeof ev.htmlLink==="string"&&ev.htmlLink.startsWith("https://")?ev.htmlLink:"";$("eOpen").hidden=!link;if(link)$("eOpen").href=link;
  $("eErr").hidden=true;$("eSave").disabled=false;$("eSave").textContent="Save";$("edlg").showModal();setTimeout(()=>$("eTitle").focus(),30);
 }
@@ -4273,14 +4642,14 @@ $("edlg").addEventListener("click",e=>{if(e.target===$("edlg"))$("edlg").close()
 $("ef").addEventListener("submit",async e=>{
  e.preventDefault();if(!edit)return;const {cat,ev,allDay}=edit,err=m=>{$("eErr").textContent=m;$("eErr").hidden=false};
  const title=$("eTitle").value.trim();if(!title)return err("Please enter a title.");
- const d=$("eDate").value;if(!/^\d{4}-\d{2}-\d{2}$/.test(d))return err("Please enter a valid date (dd.mm.yyyy).");
+ const t=evTimes.read(),d=t.date;if(!d)return err("Please enter a valid date (dd.mm.yyyy).");
  const args={eventId:ev.id,calendarId:calIds?.[cat]};let st=null,en=null;
  if(title!==(ev.summary||""))args.summary=title;
  const loc=$("eLoc").value.trim();if(loc!==(ev.location||""))args.location=loc;
  const note=$("eNote").value.trim();if(note!==edit.note0)args.description=note;
  if(allDay){const s0=evStart(ev),e0=evEnd(ev);if(d!==ymd(s0)){const n=Math.round((e0-s0)/864e5)||1,a=parse(d);args.allDay=true;args.startTime=d+"T00:00:00";args.endTime=ymd(addDays(a,n))+"T00:00:00"}}
- else{if($("eTimes").classList.contains("tribad"))return err("Start + duration doesn't match the end. Clear the field that is wrong.");const a=$("eStart").value,b=$("eEnd").value;if(!/^\d{2}:\d{2}$/.test(a)||!/^\d{2}:\d{2}$/.test(b))return err("Please enter start and end as hh:mm.");
-  st=parseDT(d+"T"+a);en=parseDT(d+"T"+b);if(en<=st)en=addDays(en,1);
+ else if(evTouched){if(t.error)return err(t.error+".");
+  st=new Date(t.startMs);en=new Date(t.endMs);
   if(+st!==+evStart(ev)||+en!==+evEnd(ev)){args.startTime=iso(st);args.endTime=iso(en)}else{st=en=null}}
  if(Object.keys(args).length<=2){$("edlg").close();return}
  if(!args.calendarId||!mcp)return err("Google Calendar is not connected here.");
@@ -4762,19 +5131,72 @@ function pvTime(p,i){
    :t?(t.title||"No task")+" · running since "+hm(new Date(t.startMs))+(t.pausedAt?" · paused":""):"No timer is running.";
   const body=aiLocked(p)?"":p.action==="start"?`<div class="ed"><label class="wide">Task or event<select ${a} data-e="lRef">${tlTaskOpts(p.ref)}</select></label><label>Since<input type="text" ${a} data-e="since" value="${esc(p.since)}" placeholder="now" inputmode="numeric" maxlength="5" autocomplete="off"></label></div>`:"";
   return `<div class="pv aiT"><div><div class="k">Timer</div><div class="t">${esc(lab)}${p.action==="start"?": "+esc(who(p.ref)):""}</div>${d?`<div class="d">${esc(d)}</div>`:""}</div>${rm}${body}${st}</div>`}
- const v=p.ls||{},src=k=>v[k]?' data-src="user"':"";
  const body=aiLocked(p)?"":`<div class="ed"><label class="wide">Task or event<select ${a} data-e="lRef">${tlTaskOpts(p.ref,p.date?parse(p.date):null)}</select></label><label>Activity<select ${a} data-e="lAct"><option value="">automatic</option>${TL_ACTS.map(x=>`<option${x===p.activity?" selected":""}>${x}</option>`).join("")}</select></label></div>
-<div class="ed tri aiLt" data-tribox data-trilive ${a}><label>Date<input type="date" ${a} data-e="lDate" value="${esc(p.date)}"></label><label>Start<input ${a} data-e="lS" data-tri="s"${src("s")} value="${esc(v.s||"")}" inputmode="numeric" placeholder="09:00" maxlength="5" autocomplete="off" class="${v.s?"":"miss"}"></label><label>Duration<input ${a} data-e="lD" data-tri="d" data-fmt="hm"${src("d")} value="${esc(v.d||"")}" placeholder="1h30, 90" autocomplete="off"></label><label>End<input ${a} data-e="lE" data-tri="e"${src("e")} value="${esc(v.e||"")}" inputmode="numeric" placeholder="10:30" maxlength="5" autocomplete="off"></label></div>
+<div class="aiTf" data-tf="log" ${a}></div>
 <div class="ed"><label class="wide">Note<input type="text" ${a} data-e="lNote" value="${esc(p.note||"")}"></label></div>`;
- const c=aiLogCand(p),dd=c?dshort(new Date(c.startMs))+" "+hm(new Date(c.startMs))+"–"+hm(new Date(c.endMs))+" · "+tlFmt(Math.round((c.endMs-c.startMs)/6e4)):"Needs a start and a duration or end";
+ const dd=aiLogWhen(p);
  return `<div class="pv aiT"><div><div class="k">Time log · worked time</div><div class="t">${esc(who(p.ref))}</div><div class="d">${esc(dd)}</div></div>${rm}${body}${st}</div>`;
 }
-/* the log card's times: any two of start, duration, end (never assumed) */
-function aiLogCand(p){const v=p.ls||{},s=tlParseHM(v.s||""),e=tlParseHM(v.e||""),d=parseDur(v.d||"");
- if(!okDate(p.date))return null;const sm=s?s[0]*60+s[1]:null,em=e?e[0]*60+e[1]:null;
- let st=sm,min=d||0;if(st==null&&em!=null&&min)st=em-min;if(st!=null&&!min&&em!=null){min=em-st;if(min<=0)min+=1440}
- if(st==null||!(min>0))return null;if(st<0)return null;return tlBuild(p.date,pad(Math.floor(st/60))+":"+pad(st%60),min)}
-function aiLogMismatch(p){const v=p.ls||{},s=tlParseHM(v.s||""),e=tlParseHM(v.e||""),d=parseDur(v.d||"");if(!s||!e||!d)return false;let m=(e[0]*60+e[1])-(s[0]*60+s[1]);if(m<=0)m+=1440;return m!==d}
+/* the log card's times live in the row's state (p.tf) */
+function aiLogCand(p){const st=p.tf;
+ if(!st?.date||st.v.s==null||!(st.v.d>0))return null;
+ return tlBuild(st.date,tfHM(st.v.s),st.v.d)}
+const aiLogMismatch=p=>!!p.tf&&tfClash(p.tf);
+function aiLogWhen(p){const c=aiLogCand(p);
+ return c?dshort(new Date(c.startMs))+" "+hm(new Date(c.startMs))+"–"+hm(new Date(c.endMs))+" · "
+  +tlFmt(Math.round((c.endMs-c.startMs)/6e4)):"Needs a start and a duration or end"}
+const aiEvWhen=p=>fmtDT(p.start)+" – "+hm(parseDT(p.end))+(p.location?" · "+p.location:"");
+const AI_TF={log:{date:"lDate",s:"lS",d:"lD",e:"lE"},block:{date:"bDate",s:"bTime",d:"bDur",e:"bEnd"},
+ event:{date:"evDate",s:"evTime",d:"evDur",e:"evEnd"}};
+const AI_LABEL={block:{date:"Block date",s:"Block start",d:"Block length",e:"Block end"}};
+/* what the card held when the row was last in step with it */
+const aiTfSig=(p,kind)=>JSON.stringify(kind==="log"?[p.date,p.ls]:kind==="block"?p.block:[p.start,p.end]);
+function aiTfValues(p,kind){
+ if(kind==="log"){const v=p.ls||{};
+  return {date:p.date,s:tfTime(v.s),d:parseDur(v.d),e:tfTime(v.e,true)}}
+ const a=parseDT(kind==="block"?p.block.start:p.start),b=parseDT(kind==="block"?p.block.end:p.end);
+ return {date:ymd(a),s:a.getHours()*60+a.getMinutes(),d:Math.round((b-a)/6e4)};
+}
+function aiTfOpts(p,kind,i,host){
+ const o={labels:AI_LABEL[kind],attrs:k=>`data-i="${i}" data-e="${AI_TF[kind][k]}"`,state:p.tf,
+  onChange:v=>aiTfChange(p,kind,v,host)};
+ if(kind==="log")return {...o,past:true,guess:!p.noGuess,
+  estimate:()=>+items.get(p.ref)?.effort||0};
+ if(kind==="block")return {...o,warnPast:true,miss:p.blockGuess?["date","s"]:[],estimate:()=>+p.effort||0,
+  deadline:()=>p.due?{date:p.due,time:p.time}:null};
+ return {...o,warnPast:true};
+}
+function aiTimes(host){
+ const i=+host.dataset.i,p=pending[i],kind=host.dataset.tf;if(!p)return;
+ const fresh=!p.tf||p.tfSig!==aiTfSig(p,kind);
+ if(fresh){p.tf=tfNew();if(kind==="log")p.noGuess=!p.date}
+ const api=timeFields(host,aiTfOpts(p,kind,i,host));
+ if(fresh){api.set(aiTfValues(p,kind));p.tfSig=aiTfSig(p,kind)}
+ p.tfErr=api.read().error;
+ aiTfSummary(p,kind,host);
+}
+function aiTfSummary(p,kind,host){
+ const line=host.closest(".pv")?.querySelector(":scope > div .d");
+ if(line&&kind!=="block")line.textContent=kind==="log"?aiLogWhen(p):aiEvWhen(p);
+}
+/* the card follows the row without a redraw, so nothing moves while typing */
+function aiTfChange(p,kind,v,host){
+ p.tfErr=v.error;
+ if(kind==="log"){
+  const typed=k=>p.tf.src[k]==="user"?tfText(p.tf,k):"";
+  p.err="";p.warn=false;p.warned=false;p.date=v.date;p.ls={s:typed("s"),d:typed("d"),e:typed("e")};
+ }else if(!v.error){
+  const start=pKey(new Date(v.startMs)),end=pKey(new Date(v.endMs));
+  const was=kind==="block"?p.block:{start:p.start,end:p.end};
+  if(start!==was.start||end!==was.end){
+   if(start!==was.start)delete p.blockGuess;
+   if(kind==="block")p.block={start,end};else{p.start=start;p.end=end}
+   p.clash=[];clearTimeout(p.cxT);p.cxT=setTimeout(()=>checkClash(p),300);
+  }
+ }
+ p.tfSig=aiTfSig(p,kind);
+ aiTfSummary(p,kind,host);
+}
 function pvHtml(p,i){
  if(p.kind==="log"||p.kind==="timer")return pvTime(p,i);
  let k,d;
@@ -4797,15 +5219,13 @@ function durOpts(v,none){const l=DUR.includes(v)||!v?DUR:[...DUR,v].sort((a,b)=>
 function edHtml(p,i){
  const a=`data-i="${i}"`;
  const top=`<div class="ed"><label class="wide">Title<input type="text" ${a} data-e="title" value="${esc(p.title)}"></label><label>Category<select ${a} data-e="cat">${CATS.map(c=>`<option${c===p.cat?" selected":""}>${c}</option>`).join("")}</select></label></div>`;
- if(p.kind==="todo")return top+(`<div class="ed"><label>Deadline<input type="date" ${a} data-e="due" value="${esc(p.due)}" class="${p.due?"":"miss"}"></label><label>Time<input type="time" ${a} data-e="time" value="${esc(p.time)}"></label><label>Duration<select ${a} data-e="effort" class="${p.effort?"":"miss"}">${durOpts(p.effort,true)}</select></label></div>`+(p.block?`<div class="ed tri" data-tribox data-trifire><label>Block date<input type="date" ${a} data-e="bDate" value="${esc(p.block.start.slice(0,10))}"${p.blockGuess?' class="miss"':""}></label><label>Block start<input type="time" ${a} data-e="bTime" data-tri="s" data-src="user" value="${esc(p.block.start.slice(11,16))}"${p.blockGuess?' class="miss"':""}></label><label>Block length<select ${a} data-e="bDur" data-tri="d" data-src="user">${durOpts(Math.max(15,Math.round((parseDT(p.block.end)-parseDT(p.block.start))/6e4)),false)}</select></label><label class="calcl">Block end<input type="time" class="calc" data-src="calc" ${a} data-e="bEnd" data-tri="e" value="${esc(p.block.end.slice(11,16))}"></label></div>`:""))+partsEd(p,i)+todoMore(p,i);
+ if(p.kind==="todo")return top+(`<div class="ed"><label>Deadline<input type="date" ${a} data-e="due" value="${esc(p.due)}" class="${p.due?"":"miss"}"></label><label>Time<input type="time" ${a} data-e="time" value="${esc(p.time)}"></label><label>Duration<select ${a} data-e="effort" class="${p.effort?"":"miss"}">${durOpts(p.effort,true)}</select></label></div>`+(p.block?`<div class="aiTf" data-tf="block" ${a}></div>`:""))+partsEd(p,i)+todoMore(p,i);
  if(p.allDay)return top+`<div class="ed"><label>From<input type="date" ${a} data-e="date" value="${esc(p.date)}"></label><label>To<input type="date" ${a} data-e="lastDate" value="${esc(p.lastDate)}"></label></div>`;
- const s0=parseDT(p.start),dur=Math.max(15,Math.round((parseDT(p.end)-s0)/6e4));
- return top+`<div class="ed"><label class="wide">Place<input type="text" ${a} data-e="loc" value="${esc(p.location||"")}"></label></div><div class="ed tri" data-tribox data-trifire><label>Date<input type="date" ${a} data-e="evDate" value="${esc(p.start.slice(0,10))}"></label><label>Start<input type="time" ${a} data-e="evTime" data-tri="s" data-src="user" value="${esc(p.start.slice(11,16))}"></label><label>Duration<select ${a} data-e="evDur" data-tri="d" data-src="user">${durOpts(dur,false)}</select></label><label class="calcl">End<input type="time" class="calc" data-src="calc" ${a} data-e="evEnd" data-tri="e" value="${esc(p.end.slice(11,16))}"></label></div>`;
+ return top+`<div class="ed"><label class="wide">Place<input type="text" ${a} data-e="loc" value="${esc(p.location||"")}"></label></div><div class="aiTf" data-tf="event" ${a}></div>`;
 }
- return `<div class="pv"><div><div class="k">${esc(k)}</div><div class="t">${esc(p.title)}</div><div class="d">${esc(d)}</div>${p.note?`<div class="d">${esc(p.note)}</div>`:""}</div>${aiLocked(p)?"":`<button class="x" type="button" data-rm="${i}" aria-label="Discard: ${esc(p.title)}">×</button>`}${aiLocked(p)||p.savedId?"":(()=>{const m=pvMode(p);return `<div class="tks" data-pki="${i}" role="group" aria-label="What to create"><label class="tk"><input type="checkbox" data-pkt="task"${m!=="event"?" checked":""}><span>Task</span></label><label class="tk"><input type="checkbox" data-pkt="event"${m!=="task"?" checked":""}><span>Event</span></label><span class="tkh">${m==="both"&&(p.subs||[]).length&&!p.block?"Each part gets its own block in the calendar.":m==="both"?"The event becomes the task's time block.":m==="event"?"Only an event in Google Calendar, no task.":""}</span></div>`})()}${(()=>{if(aiLocked(p))return"";const bs=p.kind==="event"?(p.allDay?null:p.start):p.block?.start,be=p.kind==="event"?p.end:p.block?.end;
+ return `<div class="pv"><div><div class="k">${esc(k)}</div><div class="t">${esc(p.title)}</div><div class="d">${esc(d)}</div>${p.note?`<div class="d">${esc(p.note)}</div>`:""}</div>${aiLocked(p)?"":`<button class="x" type="button" data-rm="${i}" aria-label="Discard: ${esc(p.title)}">×</button>`}${aiLocked(p)||p.savedId?"":(()=>{const m=pvMode(p);return `<div class="tks" data-pki="${i}" role="group" aria-label="What to create"><label class="tk"><input type="checkbox" data-pkt="task"${m!=="event"?" checked":""}><span>Task</span></label><label class="tk"><input type="checkbox" data-pkt="event"${m!=="task"?" checked":""}><span>Event</span></label><span class="tkh">${m==="both"&&(p.subs||[]).length&&!p.block?"Each part gets its own block in the calendar.":m==="both"?"The event becomes the task's time block.":m==="event"?"Only an event in Google Calendar, no task.":""}</span></div>`})()}${aiLocked(p)?"":edHtml(p,i)}${(()=>{if(aiLocked(p))return"";const bs=p.kind==="event"?(p.allDay?null:p.start):p.block?.start,be=p.kind==="event"?p.end:p.block?.end;
   if(p.blockGuess)return `<div class="w">${p.when?`Couldn't work out a time for “${esc(p.when)}”.`:"No time given for the block."} Placed it at ${esc(fmtDT(bs))} for now: please set the start below.</div>`;
-  const past=bs&&parseDT(bs)<new Date()?`<div class="w">The ${p.kind==="event"?"event":"block"} starts in the past.</div>`:"";
-  return (p.when&&bs?`<div class="wn">Read “${esc(p.when)}” as ${esc(fmtDT(bs))}–${esc(hm(parseDT(be)))}</div>`:"")+past})()}${aiLocked(p)?"":edHtml(p,i)}${aiLocked(p)?"":`<div class="rf"><input type="text" data-rf="${i}" value="${esc(p.rf||"")}" placeholder="Tell the AI what to change, e.g. “3 parts of 2 h each”, “due Friday”" aria-label="Clarify this entry with AI"${p.rfBusy?" disabled":""}><button type="button" class="aib sec" data-rfgo="${i}"${p.rfBusy?" disabled":""}>${p.rfBusy?"Updating …":"Update"}</button>${p.kind==="todo"&&!p.savedId?`<button type="button" class="aib sec" data-padd="${i}">+ Part</button>`:""}</div>${p.rfErr?`<div class="err">${esc(p.rfErr)}</div>`:""}`}${clash}${stLine}</div>`;
+  return p.when&&bs?`<div class="wn">Read “${esc(p.when)}” as ${esc(fmtDT(bs))}–${esc(hm(parseDT(be)))}</div>`:""})()}${aiLocked(p)?"":`<div class="rf"><input type="text" data-rf="${i}" value="${esc(p.rf||"")}" placeholder="Tell the AI what to change, e.g. “3 parts of 2 h each”, “due Friday”" aria-label="Clarify this entry with AI"${p.rfBusy?" disabled":""}><button type="button" class="aib sec" data-rfgo="${i}"${p.rfBusy?" disabled":""}>${p.rfBusy?"Updating …":"Update"}</button>${p.kind==="todo"&&!p.savedId?`<button type="button" class="aib sec" data-padd="${i}">+ Part</button>`:""}</div>${p.rfErr?`<div class="err">${esc(p.rfErr)}</div>`:""}`}${clash}${stLine}</div>`;
 }
 /* appointments for the parts of an "Add with AI" card, loaded again when its deadline moved further out */
 async function loadPartBusy(p){
@@ -4837,7 +5257,7 @@ function renderPending(msg){
  /* date fields are wrapped just after drawing */
  if(focus)queueMicrotask(()=>aiRefocus(focus));
 }
-function drawPending(msg){const dlg=$("aidlg"),dst=dlg?dlg.scrollTop:0;$("aiOut").querySelectorAll(".pplan[data-ai]").forEach(el=>{const p=pending[+el.dataset.ai],sc=el.querySelector(".ppdays");if(p?._pp&&p._pp._st!=null&&sc&&sc.scrollHeight>sc.clientHeight)p._pp._st=sc.scrollTop});renderPending0(msg);$("aiOut").querySelectorAll(".aiLt[data-tribox]").forEach(b=>triCalc(b));if(dlg)dlg.scrollTop=dst;$("aiOut").querySelectorAll(".pplan[data-ai]").forEach(el=>{const p=pending[+el.dataset.ai];if(p&&!aiLocked(p)){ppRender(el,aiPP(p));if(!p._busy&&!p._busyL){p._busyL=true;loadPartBusy(p).then(()=>renderPending()).catch(e=>console.error(e))}}})}
+function drawPending(msg){const dlg=$("aidlg"),dst=dlg?dlg.scrollTop:0;$("aiOut").querySelectorAll(".pplan[data-ai]").forEach(el=>{const p=pending[+el.dataset.ai],sc=el.querySelector(".ppdays");if(p?._pp&&p._pp._st!=null&&sc&&sc.scrollHeight>sc.clientHeight)p._pp._st=sc.scrollTop});renderPending0(msg);$("aiOut").querySelectorAll("[data-tf]").forEach(aiTimes);if(dlg)dlg.scrollTop=dst;$("aiOut").querySelectorAll(".pplan[data-ai]").forEach(el=>{const p=pending[+el.dataset.ai];if(p&&!aiLocked(p)){ppRender(el,aiPP(p));if(!p._busy&&!p._busyL){p._busyL=true;loadPartBusy(p).then(()=>renderPending()).catch(e=>console.error(e))}}})}
 /* saved or being saved: a card with an error stays editable */
 const aiLocked=p=>p.state==="ok"||p.state==="busy";
 function renderPending0(msg){
@@ -4951,6 +5371,7 @@ $("ai").addEventListener("submit",async e=>{
  }finally{btn.disabled=false;btn.textContent="Add with AI"}
 });
 $("aiOut").addEventListener("change",e=>{
+ if(e.target.closest("[data-tf]"))return;/* the time rows report for themselves */
  const ps=e.target.closest("[data-ps]");if(ps){const p=pending[+ps.dataset.i],s=p?.subs?.[+ps.dataset.k];if(!s||aiLocked(p))return;const f=ps.dataset.ps;
   if(f==="t"){if(ps.value.trim())s.t=ps.value.trim().slice(0,200);return}
   if(f==="m"){s.min=+ps.value||60;p.effort=p.subs.reduce((m,x)=>m+(x.min||60),0)}
@@ -4960,9 +5381,7 @@ $("aiOut").addEventListener("change",e=>{
  const f=e.target.closest("[data-e]");if(!f)return;const p=pending[+f.dataset.i];if(!p||aiLocked(p))return;const v=f.value,k=f.dataset.e;
  if(p.kind==="log"||p.kind==="timer"){p.err="";p.warn=false;p.warned=false;
   if(k==="lRef"){p.ref=v;renderPending();return}if(k==="lAct"){p.activity=v;return}if(k==="lNote"){p.note=v.trim();return}if(k==="since"){p.since=v.trim();return}
-  if(k==="lDate"){if(okDate(v))p.date=v;}
-  const box=f.closest("[data-tribox]"),card=f.closest(".pv");setTimeout(()=>{if(box){p.ls={};for(const [q,n] of [["s","lS"],["d","lD"],["e","lE"]]){const el=box.querySelector(`[data-e="${n}"]`);p.ls[q]=el&&el.dataset.src==="user"?el.value.trim():""}}
-  const c=aiLogCand(p),dEl=card?.querySelector(":scope > div .d");if(dEl)dEl.textContent=c?dshort(new Date(c.startMs))+" "+hm(new Date(c.startMs))+"–"+hm(new Date(c.endMs))+" · "+tlFmt(Math.round((c.endMs-c.startMs)/6e4)):"Needs a start and a duration or end"},0);return}
+  return}
  if(k==="title"){if(v.trim())p.title=v.trim().slice(0,200);return}
  if(k==="note"){p.note=v.trim();return}
  if(k==="loc"){p.location=v.trim();return}
@@ -4973,16 +5392,8 @@ $("aiOut").addEventListener("change",e=>{
  if(k==="due"){p.due=okDate(v)?v:"";if(!p.due)p.time=""}
  else if(k==="time"){p.time=/^\d{2}:\d{2}$/.test(v)&&p.due?v:""}
  else if(k==="effort")p.effort=+v||0;
- else if((k==="bDate"||k==="bTime"||k==="bDur")&&p.block){const dur=Math.max(15,Math.round((parseDT(p.block.end)-parseDT(p.block.start))/6e4));
-  const d=k==="bDate"&&okDate(v)?v:p.block.start.slice(0,10),t=k==="bTime"&&/^\d{2}:\d{2}$/.test(v)?v:p.block.start.slice(11,16),m=k==="bDur"?(+v||dur):dur;
-  const st=parseDT(d+"T"+t),en=new Date(+st+m*6e4);p.block={start:d+"T"+t,end:ymd(en)+"T"+hm(en)};if(k!=="bDur")delete p.blockGuess;p.clash=[];checkClash(p)}
  else if(k==="date"&&okDate(v)){p.date=v;if(p.lastDate<v)p.lastDate=v}
  else if(k==="lastDate"&&okDate(v))p.lastDate=v<p.date?p.date:v;
- else if(k==="evDate"||k==="evTime"||k==="evDur"){
-  const dur=Math.max(15,Math.round((parseDT(p.end)-parseDT(p.start))/6e4));
-  const d=k==="evDate"&&okDate(v)?v:p.start.slice(0,10),t=k==="evTime"&&/^\d{2}:\d{2}$/.test(v)?v:p.start.slice(11,16),m=k==="evDur"?(+v||dur):dur;
-  p.start=d+"T"+t;const en=new Date(+parseDT(p.start)+m*6e4);p.end=ymd(en)+"T"+hm(en);p.clash=[];checkClash(p);
- }
  renderPending();
 });
 async function refine(i){
@@ -4990,7 +5401,8 @@ async function refine(i){
  p.rfBusy=true;p.rfErr="";renderPending();
  try{
   const sample=await (window.claude?.use?.("sample")??null);if(!sample)throw{code:"not_granted"};
-  const cur={...p};["state","clash","rf","rfBusy","rfErr","err","blockGuess","_busy","psBusy","_pp","_busyL"].forEach(k=>delete cur[k]);
+  const cur={...p};["state","clash","rf","rfBusy","rfErr","err","blockGuess","_busy","psBusy","_pp","_busyL",
+   "tf","tfSig","tfErr","cxT","noGuess"].forEach(k=>delete cur[k]);
   const out=await sample.json(aiRules(await ctxEvents())+`Bestehender Eintrag (JSON): ${JSON.stringify(cur)}
 Der Nutzer ergänzt/korrigiert dazu: """${q.slice(0,1000)}"""
 Gib den korrigierten Eintrag zurück (alle Felder, Unverändertes beibehalten). Falls die Ergänzung klar mehrere Einträge verlangt, mehrere. Ein Termin kann zur Aufgabe werden und umgekehrt, wenn der Nutzer das sagt.`);
@@ -5004,7 +5416,7 @@ Gib den korrigierten Eintrag zurück (alle Felder, Unverändertes beibehalten). 
 $("aiOut").addEventListener("input",e=>{const f=e.target.closest("[data-rf]");if(f){const p=pending[+f.dataset.rf];if(p)p.rf=f.value}});
 /* title, note, place and part names are stored while typing, not only when the field is left */
 $("aiOut").addEventListener("input",e=>{
- const f=e.target.closest("[data-e],[data-ps]");if(!f)return;const p=pending[+f.dataset.i];if(!p||aiLocked(p))return;
+ const f=e.target.closest("[data-e],[data-ps]");if(!f||f.closest("[data-tf]"))return;const p=pending[+f.dataset.i];if(!p||aiLocked(p))return;
  const v=f.value,k=f.dataset.e;
  if(f.dataset.ps==="t"){const s=p.subs?.[+f.dataset.k];if(s&&v.trim())s.t=v.trim().slice(0,200)}
  else if(k==="title"){if(v.trim())p.title=v.trim().slice(0,200)}
@@ -5029,6 +5441,7 @@ $("aiOut").addEventListener("click",async e=>{
  for(const p of pending){
   if(aiLocked(p))continue;
   if(p.kind==="log"||p.kind==="timer"){await aiSaveTime(p);renderPending();continue}
+  if(p.tfErr&&(p.kind==="todo"?p.block:!p.allDay)){p.state="err";p.err=p.tfErr+".";renderPending();continue}
   p.state="busy";renderPending();
   try{
    if(p.kind==="todo"){
@@ -5113,8 +5526,8 @@ async function aiSaveTime(p){
    p.state="ok";
   }catch(x){p.state="err";p.err="Didn't work: "+(x.message||x)}
   return}
- if(aiLogMismatch(p)){p.err="Start + duration doesn't match the end. Clear the field that is wrong.";return}
- const cand=aiLogCand(p),err=cand?tlValidate(cand,Date.now()):"Enter two of start, duration and end.";
+ const odd=aiLogMismatch(p)||/^Please type/.test(p.tfErr||"");
+ const cand=odd?null:aiLogCand(p),err=odd?p.tfErr+".":cand?tlValidate(cand,Date.now()):"Enter two of start, duration and end.";
  if(err){p.err=err;return}
  const clash=tlConflicts([...tlMap.values()],cand,null);
  if(clash.length&&!p.warned){p.warned=true;p.warn=true;p.err="Overlaps "+clash.length+" logged entr"+(clash.length===1?"y":"ies")+" ("+clash.map(c=>hm(new Date(c.startMs))+"–"+hm(new Date(c.endMs))).join(", ")+"). Press Add again to keep both.";return}

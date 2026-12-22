@@ -24,7 +24,7 @@ const BAD = /fail|could not|not (saved|linked|added)/i;
       if (block) {
         await page.evaluate(() => { const c = document.querySelector('#fKind [data-tk="event"]'); c.click(); });
         await page.fill('#fbDate', '2026-12-28'); await page.fill('#fbTime', '09:00');
-        await page.selectOption('#fbDur', '60');
+        await page.fill('#fbDur', '1:00');
       }
       await page.click('#fSave'); await go(1500);
     };
@@ -60,7 +60,7 @@ const BAD = /fail|could not|not (saved|linked|added)/i;
     await page.evaluate(() => { document.querySelector('#fKind [data-tk="event"]').click();
       document.querySelector('#fKind [data-tk="task"]').click(); window.__calFail = t => t === 'create_event'; });
     await page.fill('#fbDate', '2026-12-28'); await page.fill('#fbTime', '09:00');
-    await page.selectOption('#fbDur', '60');
+    await page.fill('#fbDur', '1:00');
     await page.click('#fSave'); await go(1500);
     assert.equal(await page.locator('#dlg').evaluate(d => d.open), true);
     assert.equal(await page.inputValue('#fTitle'), 'Only an event');
