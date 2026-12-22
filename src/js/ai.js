@@ -227,112 +227,136 @@ const fwdY = (s) => {
     n = String(y) + s.slice(4);
   return parse(n) <= addDays(today(), 330) ? n : s;
 };
-function clean(x) {
-  if (x && (x.kind === "log" || x.kind === "timer")) return cleanTime(x);
-  if (!x || typeof x.title !== "string" || !x.title.trim()) return null;
-  x = { ...x };
-  for (const k of ["due", "date", "lastDate", "start", "end"]) if (x[k]) x[k] = fwdY(x[k]);
-  if (x.block && typeof x.block === "object")
-    x.block = { ...x.block, start: fwdY(x.block.start), end: fwdY(x.block.end) };
-  const cat = CATS.includes(x.cat) ? x.cat : "Privat",
-    title = x.title.trim().slice(0, 200);
-  if (x.kind === "event") {
-    if (x.allDay) {
-      if (!okDate(x.date)) return null;
-      const last = okDate(x.lastDate) && x.lastDate >= x.date ? x.lastDate : x.date;
-      return {
-        kind: "event",
-        title,
-        cat,
-        allDay: true,
-        date: x.date,
-        lastDate: last,
-        location: String(x.location || "").slice(0, 200),
-        note: String(x.note || "").slice(0, 1000),
-      };
-    }
-    if (!okDT(x.start)) return null;
-    let end = okDT(x.end) && x.end > x.start ? x.end : null;
-    if (!end) {
-      const d = parseDT(x.start);
-      d.setHours(d.getHours() + 1);
-      end = ymd(d) + "T" + hm(d);
-    }
-    return {
-      kind: "event",
-      title,
-      cat,
-      start: x.start,
-      end,
-      location: String(x.location || "").slice(0, 200),
-      note: String(x.note || "").slice(0, 1000),
-    };
-  }
-  const q15 = (v) => {
-    v = Math.round(+v || 0);
-    return v > 0 && v <= 1440 ? v : 0;
+/* the lengths the duration menu of a card offers */
+const AI_DUR = [15, 30, 45, 60, 90, 120, 180, 240, 360, 480];
+/* minutes of at most a day, else 0 */
+const aiDayMin = (v) => {
+  v = Math.round(+v || 0);
+  return v > 0 && v <= 1440 ? v : 0;
+};
+const aiText = (v, max) => String(v || "").slice(0, max);
+function cleanAllDay(x, title, cat) {
+  if (!okDate(x.date)) return null;
+  const last = okDate(x.lastDate) && x.lastDate >= x.date ? x.lastDate : x.date;
+  return {
+    kind: "event",
+    title,
+    cat,
+    allDay: true,
+    date: x.date,
+    lastDate: last,
+    location: aiText(x.location, 200),
+    note: aiText(x.note, 1000),
   };
-  const subs = Array.isArray(x.subs)
-    ? x.subs
-        .map((s) => {
-          if (typeof s === "string")
-            return s.trim() ? { t: s.trim().slice(0, 200), d: false, min: 0, start: "" } : null;
-          if (!s || typeof s !== "object") return null;
-          const t = String(s.t || s.title || s.name || "").trim();
-          if (!t) return null;
-          const st = okDT(s.start) ? fwdY(s.start) : okDT(s.block?.start) ? fwdY(s.block.start) : "";
-          return { t: t.slice(0, 200), d: false, min: q15(s.min ?? s.minutes ?? s.effort), start: st };
-        })
-        .filter(Boolean)
-        .slice(0, 30)
-    : [];
+}
+/* a timed event without a usable end lasts an hour */
+function cleanEvent(x, title, cat) {
+  if (x.allDay) return cleanAllDay(x, title, cat);
+  if (!okDT(x.start)) return null;
+  let end = okDT(x.end) && x.end > x.start ? x.end : null;
+  if (!end) {
+    const d = parseDT(x.start);
+    d.setHours(d.getHours() + 1);
+    end = ymd(d) + "T" + hm(d);
+  }
+  return {
+    kind: "event",
+    title,
+    cat,
+    start: x.start,
+    end,
+    location: aiText(x.location, 200),
+    note: aiText(x.note, 1000),
+  };
+}
+const aiPartStart = (s) => (okDT(s.start) ? fwdY(s.start) : okDT(s.block?.start) ? fwdY(s.block.start) : "");
+function cleanSub(s) {
+  if (typeof s === "string") return s.trim() ? { t: s.trim().slice(0, 200), d: false, min: 0, start: "" } : null;
+  if (!s || typeof s !== "object") return null;
+  const t = String(s.t || s.title || s.name || "").trim();
+  if (!t) return null;
+  return { t: t.slice(0, 200), d: false, min: aiDayMin(s.min ?? s.minutes ?? s.effort), start: aiPartStart(s) };
+}
+const cleanSubs = (list) => (Array.isArray(list) ? list.map(cleanSub).filter(Boolean).slice(0, 30) : []);
+/* a length the duration menu offers, else an hour */
+const aiBlockMin = (effort) => (AI_DUR.includes(+effort) ? +effort : 60);
+/* the block the answer names */
+function cleanBlock(x) {
+  const b = x.block;
+  if (!b || !okDT(b.start)) return {};
+  let e = okDT(b.end) && b.end > b.start ? b.end : null;
+  if (!e) {
+    const d = parseDT(b.start);
+    d.setMinutes(d.getMinutes() + aiBlockMin(x.effort));
+    e = ymd(d) + "T" + hm(d);
+  }
+  return { block: { start: b.start, end: e } };
+}
+/* a block was asked for but no time given: the next full hour today, or 09:00 on the deadline's day */
+function guessedBlock(x) {
+  const now = new Date(),
+    d0 = okDate(x.due) && x.due >= ymd(now) ? x.due : ymd(now),
+    st = parseDT(d0 + "T09:00");
+  if (d0 === ymd(now)) {
+    st.setTime(Math.max(+st, +now));
+    st.setMinutes(0, 0, 0);
+    st.setHours(st.getHours() + 1);
+  }
+  const en = new Date(+st + aiBlockMin(x.effort) * 6e4);
+  return { block: { start: ymd(st) + "T" + hm(st), end: ymd(en) + "T" + hm(en) }, blockGuess: true };
+}
+/* the wording of the time, and a guessed block when one was wanted without a time */
+function cleanWhen(x) {
+  const w = aiText(x.when, 120);
+  const wanted = x.wantsBlock === true || x.wantsBlock === "true";
+  if (okDT(x.block?.start) || !wanted) return w ? { when: w } : {};
+  return { ...guessedBlock(x), when: w };
+}
+/* parts with their own length or block replace the block of the whole task; effort is their sum */
+function aiPartEffort(x, subs) {
   if (subs.length && (x.partBlocks || subs.some((s) => s.min)) && !okDT(x.block?.start)) {
     x.wantsBlock = false;
     x.block = null;
   }
-  if (!q15(x.effort) && subs.some((s) => s.min)) x.effort = subs.reduce((m, s) => m + (s.min || 0), 0);
-  else if (q15(x.effort)) x.effort = q15(x.effort);
+  if (!aiDayMin(x.effort) && subs.some((s) => s.min)) x.effort = subs.reduce((m, s) => m + (s.min || 0), 0);
+  else if (aiDayMin(x.effort)) x.effort = aiDayMin(x.effort);
+}
+const aiEffort = (v) => (+v > 0 && +v <= 2880 ? Math.round(+v) : 0);
+function cleanTodo(x, title, cat) {
+  const subs = cleanSubs(x.subs);
+  aiPartEffort(x, subs);
+  const due = okDate(x.due) ? x.due : "";
   return {
     kind: "todo",
     title,
     cat,
-    due: okDate(x.due) ? x.due : "",
-    time: okDate(x.due) && /^\d{2}:\d{2}$/.test(x.time || "") ? x.time : "",
-    effort: +x.effort > 0 && +x.effort <= 2880 ? Math.round(+x.effort) : 0,
+    due,
+    time: due && /^\d{2}:\d{2}$/.test(x.time || "") ? x.time : "",
+    effort: aiEffort(x.effort),
     repeat: REP[x.repeat] ? x.repeat : "",
     subs,
     partBlocks: !!(subs.length && (x.partBlocks || subs.some((s) => s.min))),
-    note: String(x.note || "").slice(0, 1000),
-    ...(() => {
-      const b = x.block;
-      if (!b || !okDT(b.start)) return {};
-      let e = okDT(b.end) && b.end > b.start ? b.end : null;
-      if (!e) {
-        const d = parseDT(b.start);
-        d.setMinutes(
-          d.getMinutes() + ([15, 30, 45, 60, 90, 120, 180, 240, 360, 480].includes(+x.effort) ? +x.effort : 60),
-        );
-        e = ymd(d) + "T" + hm(d);
-      }
-      return { block: { start: b.start, end: e } };
-    })(),
-    ...(() => {
-      const w = String(x.when || "").slice(0, 120);
-      if (okDT(x.block?.start)) return w ? { when: w } : {};
-      if (!(x.wantsBlock === true || x.wantsBlock === "true")) return w ? { when: w } : {};
-      const now = new Date(),
-        d0 = okDate(x.due) && x.due >= ymd(now) ? x.due : ymd(now),
-        st = parseDT(d0 + "T09:00");
-      if (d0 === ymd(now)) {
-        st.setTime(Math.max(+st, +now));
-        st.setMinutes(0, 0, 0);
-        st.setHours(st.getHours() + 1);
-      }
-      const m = [15, 30, 45, 60, 90, 120, 180, 240, 360, 480].includes(+x.effort) ? +x.effort : 60,
-        en = new Date(+st + m * 6e4);
-      return { block: { start: ymd(st) + "T" + hm(st), end: ymd(en) + "T" + hm(en) }, blockGuess: true, when: w };
-    })(),
+    note: aiText(x.note, 1000),
+    ...cleanBlock(x),
+    ...cleanWhen(x),
   };
+}
+/* dates without a year that fell into the past are moved to next year */
+function aiForward(x) {
+  x = { ...x };
+  for (const k of ["due", "date", "lastDate", "start", "end"]) if (x[k]) x[k] = fwdY(x[k]);
+  if (x.block && typeof x.block === "object")
+    x.block = { ...x.block, start: fwdY(x.block.start), end: fwdY(x.block.end) };
+  return x;
+}
+/* one entry of the AI's answer as a card; null when it cannot be used */
+function clean(x) {
+  if (x && (x.kind === "log" || x.kind === "timer")) return cleanTime(x);
+  if (!x || typeof x.title !== "string" || !x.title.trim()) return null;
+  x = aiForward(x);
+  const cat = CATS.includes(x.cat) ? x.cat : "Privat",
+    title = x.title.trim().slice(0, 200);
+  return x.kind === "event" ? cleanEvent(x, title, cat) : cleanTodo(x, title, cat);
 }
 /* safety net when the model misses parts or a relative deadline in the text */
 function textParts(text) {
@@ -384,8 +408,8 @@ function textDue(text) {
   if (!dm[3]) ref = fwdY(ref);
   return { ref, due: ymd(addDays(parse(ref), /woche|week/i.test(om[2]) ? 7 * n : n)) };
 }
-function fixFromText(p, text) {
-  if (!p || p.kind !== "todo") return;
+/* take the parts from the text when the model found fewer, else their lengths */
+function fixParts(p, text) {
   const tp = textParts(text);
   if (tp.length && (!(p.subs || []).length || p.subs.length < tp.length)) {
     p.subs = tp;
@@ -396,26 +420,34 @@ function fixFromText(p, text) {
         if (q) s.min = q.min;
       }
   }
-  if ((p.subs || []).length) {
-    if (
-      /eigene[nr]? block|each part|jede[nr]? (part|teil)|pro (part|teil)|als eigenen block|separate block/i.test(
-        text,
-      ) ||
-      p.subs.some((s) => s.min)
-    ) {
-      p.partBlocks = true;
-      if (p.blockGuess) {
-        p.block = null;
-        delete p.blockGuess;
-        delete p.when;
-      }
+}
+const AI_OWN_BLOCKS = /eigene[nr]? block|each part|jede[nr]? (part|teil)|pro (part|teil)|als eigenen block|separate block/i;
+/* parts with their own blocks and the effort they add up to */
+function fixPartBlocks(p, text) {
+  if (!(p.subs || []).length) return;
+  if (AI_OWN_BLOCKS.test(text) || p.subs.some((s) => s.min)) {
+    p.partBlocks = true;
+    if (p.blockGuess) {
+      p.block = null;
+      delete p.blockGuess;
+      delete p.when;
     }
-    const sum = p.subs.reduce((m, s) => m + (s.min || 0), 0);
-    if (sum && (!p.effort || p.subs.every((s) => s.min))) p.effort = sum;
   }
+  const sum = p.subs.reduce((m, s) => m + (s.min || 0), 0);
+  if (sum && (!p.effort || p.subs.every((s) => s.min))) p.effort = sum;
+}
+/* "three weeks after the exam on 27.1." */
+function fixDue(p, text) {
   const td = textDue(text);
-  if (td && (!p.due || p.due === td.ref)) p.due = td.due;
-  if (td && p.due === td.due && parse(td.ref) > today()) p.notBefore = ymd(addDays(parse(td.ref), 1));
+  if (!td) return;
+  if (!p.due || p.due === td.ref) p.due = td.due;
+  if (p.due === td.due && parse(td.ref) > today()) p.notBefore = ymd(addDays(parse(td.ref), 1));
+}
+function fixFromText(p, text) {
+  if (!p || p.kind !== "todo") return;
+  fixParts(p, text);
+  fixPartBlocks(p, text);
+  fixDue(p, text);
 }
 /* a task and an event for the same thing become one task with its block */
 function mergeTaskBlocks(list) {
@@ -437,7 +469,7 @@ function mergeTaskBlocks(list) {
       delete t.blockGuess;
       if (!t.effort) {
         const m = Math.round((parseDT(ev.end) - parseDT(ev.start)) / 6e4);
-        if ([15, 30, 45, 60, 90, 120, 180, 240, 360, 480].includes(m)) t.effort = m;
+        if (AI_DUR.includes(m)) t.effort = m;
       }
       out.splice(out.indexOf(ev), 1);
     }
@@ -490,7 +522,7 @@ function setPvMode(p, m) {
       kind: "todo",
       due: ymd(s0),
       time: "",
-      effort: [15, 30, 45, 60, 90, 120, 180, 240, 360, 480].includes(dur) ? dur : 60,
+      effort: AI_DUR.includes(dur) ? dur : 60,
       repeat: "",
       subs: [],
     });
@@ -513,403 +545,4 @@ function setPvMode(p, m) {
     delete p.block;
     delete p.blockGuess;
   }
-}
-function aiTimerLabel(action) {
-  const stop = items.has(tlTimer?.taskId) ? "Continue later · task stays open" : "Stop timer";
-  return { start: "Start timer", stop, pause: "Pause timer", resume: "Resume timer", finish: "Finish · task done" }[
-    action
-  ];
-}
-function pvTime(p, i) {
-  const a = `data-i="${i}"`,
-    st =
-      p.state === "ok"
-        ? `<div class="ok">${esc(p.okMsg || "Done")}</div>`
-        : p.state === "err"
-          ? `<div class="err">${esc(p.err)}</div>`
-          : p.state === "busy"
-            ? `<div class="k">Saving …</div>`
-            : p.err
-              ? `<div class="${p.warn ? "w" : "err"}">${esc(p.err)}</div>`
-              : "";
-  const rm = aiLocked(p)
-    ? ""
-    : `<button class="x" type="button" data-rm="${i}" aria-label="Discard this entry">×</button>`;
-  const who = (r) => {
-    if (!r) return p.title || "No task (general work)";
-    if (r.startsWith("e:")) {
-      const x = tlEvFind(r);
-      return x ? x.title + " (event)" : "Calendar event";
-    }
-    const it = items.get(r),
-      par = it?.parent ? items.get(it.parent) : null;
-    return it ? (par ? par.title + " › " : "") + it.title : p.title;
-  };
-  if (p.kind === "timer") {
-    const t = tlTimer,
-      lab = aiTimerLabel(p.action);
-    const d = aiLocked(p)
-      ? ""
-      : p.action === "start"
-        ? t
-          ? "Stops the running timer (" + (t.title || "no task") + ") first."
-          : ""
-        : t
-          ? (t.title || "No task") + " · running since " + hm(new Date(t.startMs)) + (t.pausedAt ? " · paused" : "")
-          : "No timer is running.";
-    const body = aiLocked(p)
-      ? ""
-      : p.action === "start"
-        ? `<div class="ed"><label class="wide">Task or event<select ${a} data-e="lRef">${tlTaskOpts(p.ref)}</select></label><label>Since<input type="text" ${a} data-e="since" value="${esc(p.since)}" placeholder="now" inputmode="numeric" maxlength="5" autocomplete="off"></label></div>`
-        : "";
-    return `<div class="pv aiT"><div><div class="k">Timer</div><div class="t">${esc(lab)}${p.action === "start" ? ": " + esc(who(p.ref)) : ""}</div>${d ? `<div class="d">${esc(d)}</div>` : ""}</div>${rm}${body}${st}</div>`;
-  }
-  const body = aiLocked(p)
-    ? ""
-    : `<div class="ed"><label class="wide">Task or event<select ${a} data-e="lRef">${tlTaskOpts(p.ref, p.date ? parse(p.date) : null)}</select></label><label>Activity<select ${a} data-e="lAct"><option value="">automatic</option>${TL_ACTS.map((x) => `<option${x === p.activity ? " selected" : ""}>${x}</option>`).join("")}</select></label></div>
-<div class="aiTf" data-tf="log" ${a}></div>
-<div class="ed"><label class="wide">Note<input type="text" ${a} data-e="lNote" value="${esc(p.note || "")}"></label></div>`;
-  const dd = aiLogWhen(p);
-  return `<div class="pv aiT"><div><div class="k">Time log · worked time</div><div class="t">${esc(who(p.ref))}</div><div class="d">${esc(dd)}</div></div>${rm}${body}${st}</div>`;
-}
-/* the log card's times live in the row's state (p.tf) */
-function aiLogCand(p) {
-  const st = p.tf;
-  if (!st?.date || st.v.s == null || !(st.v.d > 0)) return null;
-  return tlBuild(st.date, tfHM(st.v.s), st.v.d);
-}
-const aiLogMismatch = (p) => !!p.tf && tfClash(p.tf);
-function aiLogWhen(p) {
-  const c = aiLogCand(p);
-  return c
-    ? dshort(new Date(c.startMs)) +
-        " " +
-        hm(new Date(c.startMs)) +
-        "–" +
-        hm(new Date(c.endMs)) +
-        " · " +
-        tlFmt(Math.round((c.endMs - c.startMs) / 6e4))
-    : "Needs a start and a duration or end";
-}
-const aiEvWhen = (p) => fmtDT(p.start) + " – " + hm(parseDT(p.end)) + (p.location ? " · " + p.location : "");
-const AI_TF = {
-  log: { date: "lDate", s: "lS", d: "lD", e: "lE" },
-  block: { date: "bDate", s: "bTime", d: "bDur", e: "bEnd" },
-  event: { date: "evDate", s: "evTime", d: "evDur", e: "evEnd" },
-};
-const AI_LABEL = { block: { date: "Block date", s: "Block start", d: "Block length", e: "Block end" } };
-/* what the card held when the row was last in step with it */
-const aiTfSig = (p, kind) =>
-  JSON.stringify(kind === "log" ? [p.date, p.ls] : kind === "block" ? p.block : [p.start, p.end]);
-function aiTfValues(p, kind) {
-  if (kind === "log") {
-    const v = p.ls || {};
-    return { date: p.date, s: tfTime(v.s), d: parseDur(v.d), e: tfTime(v.e, true) };
-  }
-  const a = parseDT(kind === "block" ? p.block.start : p.start),
-    b = parseDT(kind === "block" ? p.block.end : p.end);
-  return { date: ymd(a), s: a.getHours() * 60 + a.getMinutes(), d: Math.round((b - a) / 6e4) };
-}
-function aiTfOpts(p, kind, i, host) {
-  const o = {
-    labels: AI_LABEL[kind],
-    attrs: (k) => `data-i="${i}" data-e="${AI_TF[kind][k]}"`,
-    state: p.tf,
-    onChange: (v) => aiTfChange(p, kind, v, host),
-  };
-  if (kind === "log") return { ...o, past: true, guess: !p.noGuess, estimate: () => +items.get(p.ref)?.effort || 0 };
-  if (kind === "block")
-    return {
-      ...o,
-      warnPast: true,
-      miss: p.blockGuess ? ["date", "s"] : [],
-      estimate: () => +p.effort || 0,
-      deadline: () => (p.due ? { date: p.due, time: p.time } : null),
-    };
-  return { ...o, warnPast: true };
-}
-function aiTimes(host) {
-  const i = +host.dataset.i,
-    p = pending[i],
-    kind = host.dataset.tf;
-  if (!p) return;
-  const fresh = !p.tf || p.tfSig !== aiTfSig(p, kind);
-  if (fresh) {
-    p.tf = tfNew();
-    if (kind === "log") p.noGuess = !p.date;
-  }
-  const api = timeFields(host, aiTfOpts(p, kind, i, host));
-  if (fresh) {
-    api.set(aiTfValues(p, kind));
-    p.tfSig = aiTfSig(p, kind);
-  }
-  p.tfErr = api.read().error;
-  aiTfSummary(p, kind, host);
-}
-function aiTfSummary(p, kind, host) {
-  const line = host.closest(".pv")?.querySelector(":scope > div .d");
-  if (line && kind !== "block") line.textContent = kind === "log" ? aiLogWhen(p) : aiEvWhen(p);
-}
-/* the card follows the row without a redraw, so nothing moves while typing */
-function aiTfChange(p, kind, v, host) {
-  p.tfErr = v.error;
-  if (kind === "log") {
-    const typed = (k) => (p.tf.src[k] === "user" ? tfText(p.tf, k) : "");
-    p.err = "";
-    p.warn = false;
-    p.warned = false;
-    p.date = v.date;
-    p.ls = { s: typed("s"), d: typed("d"), e: typed("e") };
-  } else if (!v.error) {
-    const start = pKey(new Date(v.startMs)),
-      end = pKey(new Date(v.endMs));
-    const was = kind === "block" ? p.block : { start: p.start, end: p.end };
-    if (start !== was.start || end !== was.end) {
-      if (start !== was.start) delete p.blockGuess;
-      if (kind === "block") p.block = { start, end };
-      else {
-        p.start = start;
-        p.end = end;
-      }
-      p.clash = [];
-      clearTimeout(p.cxT);
-      p.cxT = setTimeout(() => checkClash(p), 300);
-    }
-  }
-  p.tfSig = aiTfSig(p, kind);
-  aiTfSummary(p, kind, host);
-}
-function pvHtml(p, i) {
-  if (p.kind === "log" || p.kind === "timer") return pvTime(p, i);
-  let k, d;
-  if (p.kind === "event") {
-    k = "Event · Google Calendar " + p.cat;
-    d = p.allDay
-      ? p.date === p.lastDate
-        ? dshort(parse(p.date)) + " all day"
-        : dshort(parse(p.date)) + " to " + dshort(parse(p.lastDate)) + " all day"
-      : fmtDT(p.start) + " – " + hm(parseDT(p.end));
-    if (p.location) d += " · " + p.location;
-  } else {
-    k =
-      (pvMode(p) === "both"
-        ? (p.subs || []).length && !p.block
-          ? "Task with a block per part · "
-          : "Task with time block · "
-        : "Task · ") + p.cat;
-    d = [
-      p.due ? "due " + dueTxt({ due: p.due, time: p.time }) : "no deadline",
-      p.effort ? effTxt(p.effort) : "",
-      p.repeat ? REP[p.repeat] : "",
-      p.subs.length ? p.subs.length + " parts" : "",
-    ]
-      .filter(Boolean)
-      .join(" · ");
-  }
-  const stLine =
-    !p.state && p.err
-      ? `<div class="err">${esc(p.err)}</div>`
-      : p.state === "ok"
-        ? `<div class="ok">${esc(p.okMsg || "Added" + (p.kind === "event" ? " to Google Calendar" : ""))}</div>`
-        : p.state === "err"
-          ? `<div class="err">${esc(p.err)}</div>`
-          : p.state === "busy"
-            ? `<div class="k">Adding …</div>`
-            : "";
-  const clash =
-    (p.clash || []).length && !aiLocked(p)
-      ? `<div class="cxin"><div class="w">Overlaps with ${p.clash.length === 1 ? "1 entry" : p.clash.length + " entries"}${p.clash.some((c) => c.movable && !c.done) ? ". Task blocks can make room:" : ""}</div><ul class="cxl">${p.clash.map(cxRow).join("")}</ul></div>`
-      : "";
-  const DUR = [15, 30, 45, 60, 90, 120, 180, 240, 360, 480];
-  function partsEd(p, i) {
-    const subs = p.subs || [];
-    if (!subs.length) return "";
-    return (
-      `<div class="pts"><div class="ptsh"><b>Parts</b><span>${subs.length} · ${esc(effTxt(subs.reduce((m, s) => m + (s.min || 60), 0)))}${p.notBefore ? " · from " + esc(dshort(parse(p.notBefore))) : ""}</span><button type="button" class="linkb" data-psug="${i}">${p.psBusy ? "Looking …" : "Suggest again"}</button></div><div class="pplist">` +
-      subs
-        .map((s, k) => {
-          const a = `data-i="${i}" data-k="${k}"`,
-            fix = Object.keys(p.booked || {}).some((x) => p.booked[x].id) ? " disabled" : "",
-            st = s.start ? parseDT(s.start) : null,
-            en = st ? new Date(+st + (s.min || 60) * 6e4) : null;
-          return `<div class="pli pla"><span class="plsw c${k % PPC}"></span><input class="pln" type="text" ${a} data-ps="t" value="${esc(s.t)}" aria-label="Part name"${fix}><select ${a}${fix} data-ps="m" aria-label="Length">${bdOpts(s.min || 60)}</select><span class="plw">${st ? esc(WD[st.getDay()] + " " + st.getDate() + "." + (st.getMonth() + 1) + ". " + hm(st) + "–" + hm(en)) : "not placed"}</span><button type="button" class="x" data-prm="${i}:${k}"${fix} aria-label="Remove part ${esc(s.t)}">×</button></div>`;
-        })
-        .join("") +
-      `</div><div class="pplan" data-ai="${i}"></div></div>`
-    );
-  }
-  function aiPP(p) {
-    p._pp = p._pp || { sel: null };
-    Object.assign(p._pp, {
-      parts: p.subs || [],
-      busy: p._busy || [],
-      from: p.notBefore ? parse(p.notBefore) : new Date(),
-      until: p.due ? dlEnd(p) : addDays(today(), 21),
-      due: p.due || "",
-      onChange: () => renderPending(),
-    });
-    return p._pp;
-  }
-  window.suggestParts = (...x) => suggestParts(...x);
-  window.aiPP = (...x) => aiPP(...x);
-  async function suggestParts(i, all) {
-    const p = pending[i];
-    if (!p || !(p.subs || []).length) return;
-    p.psBusy = true;
-    renderPending();
-    try {
-      await loadPartBusy(p);
-      ppSuggest(aiPP(p), all);
-    } catch (e) {
-      console.error(e);
-    }
-    p.psBusy = false;
-    renderPending();
-  }
-  function todoMore(p, i) {
-    const a = `data-i="${i}"`;
-    return `<div class="ed"><label>Repeat<select ${a} data-e="repeat">${[["", "never"], ...Object.entries(REP)].map(([k, l]) => `<option value="${k}"${(p.repeat || "") === k ? " selected" : ""}>${esc(l)}</option>`).join("")}</select></label><label class="wide">Note<textarea ${a} data-e="note" rows="1">${esc(p.note || "")}</textarea></label></div>`;
-  }
-  function durOpts(v, none) {
-    const l = DUR.includes(v) || !v ? DUR : [...DUR, v].sort((a, b) => a - b);
-    return (
-      (none ? `<option value="0"${!v ? " selected" : ""}>please choose</option>` : "") +
-      l.map((m) => `<option value="${m}"${m === v ? " selected" : ""}>${effTxt(m)}</option>`).join("") +
-      `<option value="__c">Other …</option>`
-    );
-  }
-  function edHtml(p, i) {
-    const a = `data-i="${i}"`;
-    const top = `<div class="ed"><label class="wide">Title<input type="text" ${a} data-e="title" value="${esc(p.title)}"></label><label>Category<select ${a} data-e="cat">${CATS.map((c) => `<option${c === p.cat ? " selected" : ""}>${c}</option>`).join("")}</select></label></div>`;
-    if (p.kind === "todo")
-      return (
-        top +
-        (`<div class="ed"><label>Deadline<input type="date" ${a} data-e="due" value="${esc(p.due)}" class="${p.due ? "" : "miss"}"></label><label>Time<input type="time" ${a} data-e="time" value="${esc(p.time)}"></label><label>Duration<select ${a} data-e="effort" class="${p.effort ? "" : "miss"}">${durOpts(p.effort, true)}</select></label></div>` +
-          (p.block ? `<div class="aiTf" data-tf="block" ${a}></div>` : "")) +
-        partsEd(p, i) +
-        todoMore(p, i)
-      );
-    if (p.allDay)
-      return (
-        top +
-        `<div class="ed"><label>From<input type="date" ${a} data-e="date" value="${esc(p.date)}"></label><label>To<input type="date" ${a} data-e="lastDate" value="${esc(p.lastDate)}"></label></div>`
-      );
-    return (
-      top +
-      `<div class="ed"><label class="wide">Place<input type="text" ${a} data-e="loc" value="${esc(p.location || "")}"></label></div><div class="aiTf" data-tf="event" ${a}></div>`
-    );
-  }
-  return `<div class="pv"><div><div class="k">${esc(k)}</div><div class="t">${esc(p.title)}</div><div class="d">${esc(d)}</div>${p.note ? `<div class="d">${esc(p.note)}</div>` : ""}</div>${aiLocked(p) ? "" : `<button class="x" type="button" data-rm="${i}" aria-label="Discard: ${esc(p.title)}">×</button>`}${
-    aiLocked(p) || p.savedId
-      ? ""
-      : (() => {
-          const m = pvMode(p);
-          return `<div class="tks" data-pki="${i}" role="group" aria-label="What to create"><label class="tk"><input type="checkbox" data-pkt="task"${m !== "event" ? " checked" : ""}><span>Task</span></label><label class="tk"><input type="checkbox" data-pkt="event"${m !== "task" ? " checked" : ""}><span>Event</span></label><span class="tkh">${m === "both" && (p.subs || []).length && !p.block ? "Each part gets its own block in the calendar." : m === "both" ? "The event becomes the task's time block." : m === "event" ? "Only an event in Google Calendar, no task." : ""}</span></div>`;
-        })()
-  }${aiLocked(p) ? "" : edHtml(p, i)}${(() => {
-    if (aiLocked(p)) return "";
-    const bs = p.kind === "event" ? (p.allDay ? null : p.start) : p.block?.start,
-      be = p.kind === "event" ? p.end : p.block?.end;
-    if (p.blockGuess)
-      return `<div class="w">${p.when ? `Couldn't work out a time for “${esc(p.when)}”.` : "No time given for the block."} Placed it at ${esc(fmtDT(bs))} for now: please set the start below.</div>`;
-    return p.when && bs
-      ? `<div class="wn">Read “${esc(p.when)}” as ${esc(fmtDT(bs))}–${esc(hm(parseDT(be)))}</div>`
-      : "";
-  })()}${aiLocked(p) ? "" : `<div class="rf"><input type="text" data-rf="${i}" value="${esc(p.rf || "")}" placeholder="Tell the AI what to change, e.g. “3 parts of 2 h each”, “due Friday”" aria-label="Clarify this entry with AI"${p.rfBusy ? " disabled" : ""}><button type="button" class="aib sec" data-rfgo="${i}"${p.rfBusy ? " disabled" : ""}>${p.rfBusy ? "Updating …" : "Update"}</button>${p.kind === "todo" && !p.savedId ? `<button type="button" class="aib sec" data-padd="${i}">+ Part</button>` : ""}</div>${p.rfErr ? `<div class="err">${esc(p.rfErr)}</div>` : ""}`}${clash}${stLine}</div>`;
-}
-/* appointments for the parts of an "Add with AI" card, loaded again when its deadline moved further out */
-async function loadPartBusy(p) {
-  const ctx = aiPP(p),
-    to = addDays(ctx.until, 15);
-  if (p._busy && p._busyTo >= +to) return;
-  p._busy = await busyBetween(addDays(today(), -1), to);
-  p._busyTo = +to;
-  ctx.busy = p._busy;
-}
-/* the card field being typed in: what it takes to put value, cursor and focus back after a redraw */
-function aiFocus() {
-  const a = document.activeElement;
-  if (!a || !$("aiOut").contains(a)) return null;
-  const eud = a.classList.contains("eud"),
-    field = eud ? a.parentElement.querySelector("[data-eu]") : a;
-  const key = focusKey(field);
-  if (!key) return null;
-  return {
-    key,
-    eud,
-    value: a.value,
-    typed: a.value !== a.defaultValue && a.matches("input,textarea"),
-    src: a.dataset.src,
-    from: a.selectionStart,
-    to: a.selectionEnd,
-  };
-}
-function aiRefocus(f) {
-  let el = $("aiOut").querySelector(f.key);
-  if (f.eud) el = el?.parentElement.querySelector(".eud");
-  if (!el || el.disabled) return;
-  if (f.typed && el.value !== f.value) {
-    el.value = f.value;
-    if (f.src) el.dataset.src = f.src;
-    /* a value set by script fires no change event of its own */
-    el.addEventListener("blur", () => el.dispatchEvent(new Event("change", { bubbles: true })), { once: true });
-  }
-  el.focus({ preventScroll: true });
-  if (f.from != null)
-    try {
-      el.setSelectionRange(f.from, f.to);
-    } catch (e) {
-      console.error(e);
-    }
-}
-function renderPending(msg) {
-  if (pointerDown) return afterClick(() => renderPending(msg));
-  const focus = aiFocus();
-  drawPending(msg);
-  /* date fields are wrapped just after drawing */
-  if (focus) queueMicrotask(() => aiRefocus(focus));
-}
-function drawPending(msg) {
-  const dlg = $("aidlg"),
-    dst = dlg ? dlg.scrollTop : 0;
-  $("aiOut")
-    .querySelectorAll(".pplan[data-ai]")
-    .forEach((el) => {
-      const p = pending[+el.dataset.ai],
-        sc = el.querySelector(".ppdays");
-      if (p?._pp && p._pp._st != null && sc && sc.scrollHeight > sc.clientHeight) p._pp._st = sc.scrollTop;
-    });
-  renderPending0(msg);
-  $("aiOut").querySelectorAll("[data-tf]").forEach(aiTimes);
-  if (dlg) dlg.scrollTop = dst;
-  $("aiOut")
-    .querySelectorAll(".pplan[data-ai]")
-    .forEach((el) => {
-      const p = pending[+el.dataset.ai];
-      if (p && !aiLocked(p)) {
-        ppRender(el, aiPP(p));
-        if (!p._busy && !p._busyL) {
-          p._busyL = true;
-          loadPartBusy(p)
-            .then(() => renderPending())
-            .catch((e) => console.error(e));
-        }
-      }
-    });
-}
-/* saved or being saved: a card with an error stays editable */
-const aiLocked = (p) => p.state === "ok" || p.state === "busy";
-function renderPending0(msg) {
-  if (!pending.length && !msg) {
-    $("aiOut").innerHTML = "";
-    if ($("aidlg").open) $("aidlg").close();
-    return;
-  }
-  const todo = pending.filter((p) => !aiLocked(p)),
-    open = todo.length > 0;
-  $("aiOut").innerHTML =
-    pending.map(pvHtml).join("") +
-    (pending.length || msg
-      ? `<div class="aiacts">${open ? `<button class="aib" type="button" id="aiSave">${todo.every((p) => p.state === "err") ? "Try again" : todo.length > 1 ? "Add all" : "Add"}</button>` : ""}${pending.length ? `<button class="aib sec" type="button" id="aiClear">${open ? "Discard" : "Done"}</button>` : ""}${msg ? `<span class="aimsg">${esc(msg)}</span>` : ""}</div>`
-      : "");
 }

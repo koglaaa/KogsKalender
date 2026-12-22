@@ -191,3 +191,50 @@ module.exports = {
   aiSaveAll: { fn: saveAll }, aiSaveFail: { fn: saveFail }, aiTimeCards: { fn: timeCards },
   aiTimeSave: { fn: timeSave }
 };
+
+/* ---------- what is made of the AI's answer and of the typed text ---------- */
+const ANSWERS = [
+  null, { kind: 'x' }, { title: ' ' }, { kind: 'timer', action: 'start', title: 'worksheet', since: '9.10' },
+  { kind: 'timer', action: 'stop', ref: 'a' }, { kind: 'timer', action: 'nope' },
+  { kind: 'log', title: 'Grade practice quiz', minutes: 90, activity: 'Correction', start: '9:00' },
+  { kind: 'log', ref: 'gone', date: '2026-02-30', minutes: 5000, note: 'n' },
+  { kind: 'event', title: 'T', allDay: true, date: '2026-01-05' }, { kind: 'event', title: 'T', allDay: true },
+  { kind: 'event', title: 'T', allDay: true, date: '2026-12-28', lastDate: '2026-12-30', location: 'L', note: 'N' },
+  { kind: 'event', title: 'T', cat: 'Uni', start: '2026-12-23T23:30', end: '2026-12-23T10:00' },
+  { kind: 'event', title: 'T', start: 'soon' },
+  { kind: 'todo', title: ' A ', cat: 'nope', due: '2026-01-31', time: '12:00', effort: '100', repeat: 'weekly' },
+  { kind: 'todo', title: 'B', due: 'never', time: '12:00', effort: 9999, repeat: 'x', note: 'n' },
+  { kind: 'todo', title: 'C', subs: ['one', ' ', 5, {}, { name: 'two', min: 30 }, { title: 'three', effort: 60,
+    block: { start: '2026-12-28T09:00' } }], wantsBlock: true, block: null },
+  { kind: 'todo', title: 'D', subs: [{ t: 'a', start: '2026-01-10T09:00' }], partBlocks: true, effort: 45,
+    block: { start: '2026-12-28T09:00', end: '2026-12-28T10:00' } },
+  { kind: 'todo', title: 'E', effort: 90, block: { start: '2026-12-28T09:00', end: 'x' }, when: 'Monday' },
+  { kind: 'todo', title: 'F', effort: 17, block: { start: '2026-12-28T09:00' } },
+  { kind: 'todo', title: 'G', wantsBlock: 'true', when: 'today' },
+  { kind: 'todo', title: 'H', wantsBlock: true, due: '2026-12-30', effort: 120 },
+  { kind: 'todo', title: 'I', when: 'later', block: { start: 'x' } }
+];
+const TEXTS = [
+  'Exam sheet. Parts: A, B und C je ca. 2,5h', 'Teile: Intro 30 min, Main 2h, Outro. Each part its own block',
+  'Deadline 3 Wochen nach der Prüfung am 27.1.', 'due two weeks later 5.3.2027, subtasks: x; y', 'nothing special',
+  'Schritte: eins, zwei'
+];
+const CARD = extra => ({ kind: 'todo', title: 't', due: '', effort: 0, subs: [], ...extra });
+const BASES = [
+  CARD(), CARD({ subs: [{ t: 'B', min: 0 }], blockGuess: true, block: { start: 's', end: 'e' }, when: 'w' }),
+  CARD({ subs: [{ t: 'Intro', min: 0 }, { t: 'Main', min: 15 }, { t: 'Other', min: 0 }], effort: 200 }),
+  CARD({ due: '2027-01-27' }), { kind: 'event', title: 't' }
+];
+async function parsing(s) {
+  const run = (label, code) => state2(s, label, code);
+  await run('clean', `${JSON.stringify(ANSWERS)}.map(clean)`);
+  await run('fix', `${JSON.stringify(TEXTS)}.flatMap(t=>${JSON.stringify(BASES)}.map(b=>{fixFromText(b,t);return b}))`);
+  await run('modes', `${JSON.stringify(ANSWERS)}.map(clean).filter(p=>p&&(p.kind==='todo'||p.kind==='event'))
+    .flatMap(p=>['task','event','both'].map(m=>{const q=structuredClone(p);setPvMode(q,m);return q}))`);
+}
+const state2 = async (s, label, code) => {
+  const json = await s.T(`JSON.stringify(${code},(k,v)=>k==='cxT'||k==='clash'?undefined:v)`);
+  await s.T(`window.__log.push(['result',${JSON.stringify(label)},${JSON.stringify(json)}])`);
+  await s.snap(label);
+};
+module.exports.aiParse = { fn: parsing };
