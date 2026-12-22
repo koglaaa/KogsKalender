@@ -1,2 +1,3 @@
 # private work-hour files, never commit
 Hours archive/
+node_modules/
