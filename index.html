@@ -3095,15 +3095,20 @@ async function fSaveBlock(id,data,old,bs,be){
   toast((had?"Block moved: ":"Blocked in calendar: ")+dshort(bs)+" "+hm(bs)+"–"+hm(be)+warnTxt(warn),null,warn.length?10000:6000);afterPlace(bs,be,title,[plan.eventId]);
  }catch(err){toast("Task saved, but the calendar block failed: "+(err&&err.code?errText(err):(err&&err.message)||"please try Schedule."),null,10000)}
 }
+/* the block ticked in the form: {bs,be}, null for none, false when its fields are not complete */
+function fWantedBlock(data,old){
+ if(!$("fBlock").checked){if(old?.plan)delete data.plan;return null}
+ const tm=fBlockTimes(" for the calendar block");if(!tm)return false;
+ if(!data.effort)data.effort=+$("fbDur").value||60;
+ return tm;
+}
 async function fSubmit(){
  const title=$("fTitle").value.trim();
  if(!title){$("fTitle").focus();$("fTitle").setCustomValidity("Please enter a title");$("fTitle").reportValidity();return}
  if(fKind==="event"&&!editId)return fSaveEvent(title);
  const old=editId?items.get(editId):null,data=fData(title,old),id=editId||col?.doc().id;
- const want=$("fBlock").checked,tm=want?fBlockTimes(" for the calendar block"):null;
- if(want&&!tm)return;
- if(want)data.effort=data.effort||+$("fbDur").value||60;
- else if(old?.plan)delete data.plan;
+ const want=$("fBlock").checked,tm=fWantedBlock(data,old);
+ if(tm===false)return;
  if(!id)return fErr("No connection to storage.");
  fLock(true);
  const ok=await put(id,data);fLock(false);
