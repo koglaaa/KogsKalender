@@ -10,6 +10,7 @@
 - A failed save is no longer reported as success: task and event forms stay open with your text, no calendar block is created for an unsaved task (or it is removed again), and bulk actions say how many failed.
 - Changing a category retries deleting the old event and says if it is still there; in the bulk action the category stays unchanged when the block cannot move.
 - A calendar block is never created without its task, and trying again in "Add with AI" never creates a second Google event.
+- The slot planner loads appointments as far as it searches, so it no longer suggests times that are already taken.
 
 ### Removed
 - The outdated `ToDo-app.zip` is gone from the repository; use GitHub's **Code → Download ZIP** as described in `SETUP.md`.

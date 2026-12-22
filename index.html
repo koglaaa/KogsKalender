@@ -4067,7 +4067,9 @@ async function openPlan(id,day,at){
   const until=dueEnd&&dueEnd>addDays(t0,2)?dueEnd:addDays(t0,14);
   planCtx.from=from;planCtx.until=until;planCtx.min=Math.max(15,+it.effort||60);
   planCtx.days=Math.min(10,Math.max(3,Math.round((until-t0)/864e5)));
-  planCtx.busy=await busyBetween(addDays(t0,-1),addDays(t0,planCtx.days+1),it.plan?.eventId?[it.plan.eventId]:[]);
+   /* load as far as any search here goes: never suggest a time on a day that was not loaded */
+  const last=new Date(Math.max(+until,+addDays(t0,planCtx.days),day?+addDays(parse(day),1):0,at?+new Date(at)+864e5:0));
+  planCtx.busy=await busyBetween(addDays(t0,-1),addDays(last,1),it.plan?.eventId?[it.plan.eventId]:[]);
   const sugg=[];let f=from;
   while(sugg.length<5){const sl=findSlot(planCtx.busy,f,until,planCtx.min);if(!sl)break;sugg.push(sl);const nd=addDays(new Date(sl[0].getFullYear(),sl[0].getMonth(),sl[0].getDate()),1);f=sugg.length<2?new Date(+sl[1]+60*6e4):nd}
   planCtx.sugg=sugg;
@@ -4307,7 +4309,7 @@ function partsEd(p,i){const subs=p.subs||[];if(!subs.length)return"";
 function aiPP(p){p._pp=p._pp||{sel:null};Object.assign(p._pp,{parts:p.subs||[],busy:p._busy||[],from:p.notBefore?parse(p.notBefore):new Date(),until:p.due?dlEnd(p):addDays(today(),21),due:p.due||"",onChange:()=>renderPending()});return p._pp}
 window.suggestParts=(...x)=>suggestParts(...x);window.aiPP=(...x)=>aiPP(...x);
 async function suggestParts(i,all){const p=pending[i];if(!p||!(p.subs||[]).length)return;p.psBusy=true;renderPending();
- try{const ctx=aiPP(p);if(!p._busy){p._busy=await busyBetween(addDays(today(),-1),addDays(ctx.until,15));ctx.busy=p._busy}ppSuggest(ctx,all)}catch(e){}
+ try{await loadPartBusy(p);ppSuggest(aiPP(p),all)}catch(e){console.error(e)}
  p.psBusy=false;renderPending()}
 function todoMore(p,i){const a=`data-i="${i}"`;
  return `<div class="ed"><label>Repeat<select ${a} data-e="repeat">${[["","never"],...Object.entries(REP)].map(([k,l])=>`<option value="${k}"${(p.repeat||"")===k?" selected":""}>${esc(l)}</option>`).join("")}</select></label><label class="wide">Note<textarea ${a} data-e="note" rows="1">${esc(p.note||"")}</textarea></label></div>`}
@@ -4325,7 +4327,12 @@ function edHtml(p,i){
   const past=bs&&parseDT(bs)<new Date()?`<div class="w">The ${p.kind==="event"?"event":"block"} starts in the past.</div>`:"";
   return (p.when&&bs?`<div class="wn">Read “${esc(p.when)}” as ${esc(fmtDT(bs))}–${esc(hm(parseDT(be)))}</div>`:"")+past})()}${p.state?"":edHtml(p,i)}${p.state?"":`<div class="rf"><input type="text" data-rf="${i}" value="${esc(p.rf||"")}" placeholder="Tell the AI what to change, e.g. “3 parts of 2 h each”, “due Friday”" aria-label="Clarify this entry with AI"${p.rfBusy?" disabled":""}><button type="button" class="aib sec" data-rfgo="${i}"${p.rfBusy?" disabled":""}>${p.rfBusy?"Updating …":"Update"}</button>${p.kind==="todo"?`<button type="button" class="aib sec" data-padd="${i}">+ Part</button>`:""}</div>${p.rfErr?`<div class="err">${esc(p.rfErr)}</div>`:""}`}${clash}${stLine}</div>`;
 }
-function renderPending(msg){const dlg=$("aidlg"),dst=dlg?dlg.scrollTop:0;$("aiOut").querySelectorAll(".pplan[data-ai]").forEach(el=>{const p=pending[+el.dataset.ai],sc=el.querySelector(".ppdays");if(p?._pp&&p._pp._st!=null&&sc&&sc.scrollHeight>sc.clientHeight)p._pp._st=sc.scrollTop});renderPending0(msg);$("aiOut").querySelectorAll(".aiLt[data-tribox]").forEach(b=>triCalc(b));if(dlg)dlg.scrollTop=dst;$("aiOut").querySelectorAll(".pplan[data-ai]").forEach(el=>{const p=pending[+el.dataset.ai];if(p&&!p.state){ppRender(el,aiPP(p));if(!p._busy&&!p._busyL){p._busyL=true;const c=aiPP(p);busyBetween(addDays(today(),-1),addDays(c.until,15)).then(b=>{p._busy=b;c.busy=b;renderPending()}).catch(()=>{})}}})}
+/* appointments for the parts of an "Add with AI" card, loaded again when its deadline moved further out */
+async function loadPartBusy(p){
+ const ctx=aiPP(p),to=addDays(ctx.until,15);if(p._busy&&p._busyTo>=+to)return;
+ p._busy=await busyBetween(addDays(today(),-1),to);p._busyTo=+to;ctx.busy=p._busy;
+}
+function renderPending(msg){const dlg=$("aidlg"),dst=dlg?dlg.scrollTop:0;$("aiOut").querySelectorAll(".pplan[data-ai]").forEach(el=>{const p=pending[+el.dataset.ai],sc=el.querySelector(".ppdays");if(p?._pp&&p._pp._st!=null&&sc&&sc.scrollHeight>sc.clientHeight)p._pp._st=sc.scrollTop});renderPending0(msg);$("aiOut").querySelectorAll(".aiLt[data-tribox]").forEach(b=>triCalc(b));if(dlg)dlg.scrollTop=dst;$("aiOut").querySelectorAll(".pplan[data-ai]").forEach(el=>{const p=pending[+el.dataset.ai];if(p&&!p.state){ppRender(el,aiPP(p));if(!p._busy&&!p._busyL){p._busyL=true;loadPartBusy(p).then(()=>renderPending()).catch(e=>console.error(e))}}})}
 function renderPending0(msg){
  if(!pending.length&&!msg){$("aiOut").innerHTML="";if($("aidlg").open)$("aidlg").close();return}
  const open=pending.some(p=>!p.state);
