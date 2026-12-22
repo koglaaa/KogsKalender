@@ -1155,14 +1155,6 @@ h1,.todaybox .tbh b{color:var(--ink)}
 }
 .lrow{text-align:left;background:none;border:1px solid var(--line,#d4d8de);border-radius:8px;padding:5px 8px;cursor:pointer;color:inherit;font:inherit;font-size:13px}
 #tLog{margin-left:8px;background:none;border:0;color:inherit;font:inherit;font-weight:600;cursor:pointer;text-decoration:underline}
-#hrsdlg{width:min(920px,calc(100vw - 24px));max-height:88vh}
-#hrsdlg .hrw{padding:18px;overflow:auto;max-height:86vh}
-.hrctl{display:flex;gap:12px;flex-wrap:wrap;align-items:end}
-.hrsum{display:flex;gap:18px;flex-wrap:wrap;margin:10px 0}
-.hrsum b{display:block;font-size:20px;font-variant-numeric:tabular-nums}
-.hrt{width:100%;border-collapse:collapse;font-size:13px}
-.hrt td,.hrt th{border-bottom:1px solid var(--line,#d4d8de);padding:5px 6px;text-align:left}
-.hrt .num{text-align:right;font-variant-numeric:tabular-nums}
 .over{color:#b42318}
 #tlChip{position:fixed;left:16px;bottom:16px;z-index:60;display:flex;gap:4px;align-items:center;background:var(--bg);color:var(--ink,inherit);border:1px solid var(--line,#d4d8de);border-radius:14px;padding:6px 6px 6px 12px;box-shadow:0 6px 24px rgba(0,0,0,.16);font-variant-numeric:tabular-nums;max-width:min(96vw,820px);font-size:14px}
 #tlChip .tcDot{width:9px;height:9px;border-radius:50%;background:#d92d20;flex:none;margin-right:4px;animation:tcP 2s ease-in-out infinite}
@@ -1357,12 +1349,21 @@ body.tlOn{padding-bottom:72px}
 #savedlg{width:min(640px,calc(100vw - 24px))}.svF section{display:grid;gap:6px}.svF h4{margin:0;font-size:14px}
 .svL{margin:0;padding-left:18px;font-size:14px;display:grid;gap:3px}.svL li.warn{color:var(--warn)}.svF p.ok{margin:0;color:var(--mute);font-size:14px}
 .svF .tlEnt td{cursor:default;padding:6px 8px}.arGoneT td{color:var(--mute);text-decoration:line-through}.arGoneT td:last-child{text-decoration:none}
-@media print{body.printArch *{visibility:hidden}body.printArch .arRep,body.printArch .arRep *{visibility:visible}body.printArch .arRep{position:absolute;left:0;top:0;width:100%;height:auto!important;border:0}body.printArch .arRep .pnb{overflow:visible}body.printArch #tlChip{display:none}}
+/* printing the Archive: only the report, in light colours, with a line to sign */
+@media print{:root:has(body.printArch){color-scheme:light!important}
+body.printArch{background:var(--bg);padding:0!important;margin:0}
+body.printArch *:not(:has(.arRep)):not(.arRep):not(.arRep *){display:none!important}
+body.printArch :has(.arRep){display:block!important;margin:0!important;padding:0!important;border:0;max-width:none!important;width:auto!important;height:auto!important;max-height:none!important;min-height:0!important;overflow:visible!important}
+body.printArch .arRep{display:block;height:auto!important;max-height:none!important;overflow:visible;border:0}
+body.printArch .arRep .pnb{overflow:visible}body.printArch .arRep .pnb::after{display:none}
+body.printArch .arK .kpi:nth-child(5){border-top:0;border-left:1px solid var(--line)}
+body.printArch .print-only{display:block}}
+.arF{width:170px;min-height:32px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit;font-size:13px;font-weight:400}
 
 @media (max-width:1400px){.kpis{grid-template-columns:repeat(4,minmax(0,1fr))}.kpi:nth-child(5){border-left:0}.kpi:nth-child(n+5){border-top:1px solid var(--line)}.tlGrid{grid-template-columns:minmax(0,1fr) 320px}}
 #tlChip.long{border-color:#b42318}#tlChip.long #tlChipE{color:#b42318}
 .print-only{display:none}
-@media print{body *{visibility:hidden}#hrsdlg,#hrsdlg *{visibility:visible}#hrsdlg{position:absolute;left:0;top:0;width:100%;max-height:none;box-shadow:none}#hrsdlg .hrw{max-height:none;overflow:visible}.noprint{display:none!important}.print-only{display:block}#tlChip{display:none}}
+@media print{.noprint{display:none!important}#tlChip{display:none}}
 </style>
 </head>
 <body>
@@ -1528,16 +1529,6 @@ body.tlOn{padding-bottom:72px}
 </div>
 </dialog>
 <dialog id="savedlg" aria-labelledby="svH"><form method="dialog" class="svF"><h3 id="svH">Logs saved</h3><div id="svBody"></div><div class="acts"><button type="button" class="ghost" id="svUndo">Undo clean-up</button><button type="submit" class="add">Done</button></div></form></dialog>
-<dialog id="hrsdlg" aria-labelledby="hrh"><div class="hrw">
-<h3 id="hrh">Time log and hours</h3>
-<div class="hrctl noprint"><label>Period<select id="hrPer"><option value="week">This week</option><option value="lastweek">Last week</option><option value="month">This month</option></select></label>
-<label>Course contains<input id="hrCourse" autocomplete="off" placeholder="all courses"></label></div>
-<div id="hrSum" class="hrsum"></div>
-<h4>Timesheet</h4><div id="hrTable"></div>
-<h4 class="noprint">To review <span class="muted">past planned blocks with no logged time</span></h4><div id="hrRev" class="noprint"></div>
-<div class="acts noprint"><button type="button" class="ghost" id="hrCsv">Export CSV</button><button type="button" class="ghost" id="hrPrint">Print</button><button type="button" class="ghost" id="hrX">Close</button></div>
-<p class="sig print-only">Signature: ______________________ &nbsp; Date: ____________</p>
-</div></dialog>
 <button id="tlGo" type="button" hidden title="Start the timer now and pick the task later (shortcut w)">▶ Start work</button><div id="tlChip" hidden role="region" aria-label="Running timer"><span class="tcDot" aria-hidden="true"></span><button id="tlChipT" type="button" title="Open the Time tab"></button><select id="tlChipA" hidden aria-label="What are you working on?" title="Pick the task or event now or later; until then it is logged as general work"></select><span id="tlChipE" aria-live="off"></span><button id="tlChipSince" type="button" aria-haspopup="dialog" aria-expanded="false" title="Forgot to press Start? Change when you started"></button><button id="tlChipP" class="tcB" type="button"></button><button id="tlChipS" class="tcB" type="button"></button><button id="tlChipF" class="tcB" type="button" title="Log the time and mark the task done" aria-label="Finish: log the time and mark the task done">✓ Finish</button><button id="tlChipM" class="tcB" type="button" aria-haspopup="menu" aria-expanded="false" aria-label="More timer actions" title="More">▾</button>
 <div id="tlPop" hidden role="dialog" aria-label="Change start time"><label for="tpIn">Started at</label><div class="tpRow"><input id="tpIn" inputmode="numeric" autocomplete="off" placeholder="13:05" maxlength="5"><span id="tpQs" class="tpRow"></span></div><div id="tpInfo" class="tpInfo"></div><div class="tpAct"><button type="button" id="tpCancel">Cancel</button><button type="button" id="tpSave" class="pri">Save</button></div></div>
 <div id="tlMenu" hidden role="menu"><button type="button" role="menuitem" data-tm="next">✓ Finish and start next<small id="tmNext">Mark done, start the next planned block</small></button><button type="button" role="menuitem" data-tm="discard">✕ Discard timer<small>Nothing is logged</small></button></div></div>
@@ -1574,7 +1565,7 @@ const $=s=>document.getElementById(s);
 const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 let st={cat:"all",view:"open",q:""};
 try{const s=JSON.parse(localStorage.getItem("todo-ui")||"null");if(s){st={...st,...s,q:""};if(!("ovc" in s))st.compact=null}}catch(e){}
-let items=new Map(),db=null,col=null,loaded=false,editId=null,fCat="Uni",toastT=null,undoFn=null,logActFn=null,tlMap=new Map(),tlTimer=null,tlDismissed=new Set(),hrCache=[],tlDayD=null,tlSel=null,tlDayPlans={},tlNoOffer=false,tlRevCache=[];
+let items=new Map(),db=null,col=null,loaded=false,editId=null,fCat="Uni",toastT=null,undoFn=null,logActFn=null,tlMap=new Map(),tlTimer=null,tlDismissed=new Set(),tlDayD=null,tlSel=null,tlDayPlans={},tlNoOffer=false,tlRevCache=[];
 /*TL-CORE-START*/
 const TL_ACTS=["Preparation","Session","Correction","Admin","Study"];
 /* work chunks: a pause counts only from 60 s, a session only from 60 s of net work */
@@ -3677,23 +3668,6 @@ function tlCandidates(){
  }
  return out.sort((a,b)=>b.startMs-a.startMs);
 }
-function tlHoursPaint(){
- const per=$("hrPer").value,cf=$("hrCourse").value.trim().toLowerCase(),r=tlRange(per,Date.now());
- let list=tlInRange([...tlMap.values()],r);
- if(cf)list=list.filter(e=>(e.course||"").toLowerCase().includes(cf));
- const total=tlSum(list),wk=tlWeekendMin(list),late=tlOutside(list);
- const byC={};for(const e of list){const k=e.course||"no course";byC[k]=(byC[k]||0)+tlMinutes(e)}
- $("hrSum").innerHTML='<div><b>'+tlFmt(total)+'</b>Total</div>'
-  +'<div><b class="'+(wk>TL_WEEKEND_LIMIT?"over":"")+'">'+tlFmt(wk)+'</b>Weekend (limit 3:00)</div>'
-  +'<div><b>'+tlFmt(late)+'</b>Outside hours</div>'
-  +Object.entries(byC).map(([k,v])=>'<div><b>'+tlFmt(v)+'</b>'+esc(k)+'</div>').join("");
- const rows=[...list].sort((a,b)=>a.startMs-b.startMs);
- $("hrTable").innerHTML=rows.length?'<table class="hrt"><thead><tr><th>Date</th><th>Start</th><th>End</th><th class="num">Net</th><th>Course</th><th>Activity</th><th>Task</th></tr></thead><tbody>'
-  +rows.map(e=>{const s=new Date(e.startMs),f=new Date(e.endMs);return '<tr><td>'+esc(dshort(s))+'</td><td>'+hm(s)+'</td><td>'+hm(f)+'</td><td class="num">'+tlFmt(tlMinutes(e))+'</td><td>'+esc(e.course||"")+'</td><td>'+esc(e.activity||"")+'</td><td>'+esc(e.title||"")+'</td></tr>'}).join("")
-  +'</tbody></table>':'<p class="muted">No entries in this period.</p>';
- hrCache=tlUnlogged(tlCandidates().filter(c=>c.startMs>=r.from&&c.startMs<r.to),[...tlMap.values()],tlDismissed);
- $("hrRev").innerHTML=hrCache.length?hrCache.map(c=>'<div class="lrow"><span>'+esc(dshort(new Date(c.startMs)))+' '+hm(new Date(c.startMs))+'–'+hm(new Date(c.endMs))+' · '+esc(c.title)+'</span> <button type="button" data-rlog="'+esc(c.key)+'">Log planned</button> <button type="button" data-rno="'+esc(c.key)+'">Not worked</button></div>').join(""):'<p class="muted">Nothing to review.</p>';
-}
 async function tlReviewSet(key,on){
  const next=on?[...tlDismissed,key]:[...tlDismissed].filter(k=>k!==key);
  await col.doc("_review").set({dismissed:next});
@@ -3707,7 +3681,7 @@ function tlInfo(e){
 }
 /* archive: entries are stored once, in one doc per ISO week (_ar_w_YYYY-Www, readable on its own).
    Month, quarter and year are built from the weeks, shown as folders Year › Quarter › Month › Week. */
-let tlArch=new Map(),tlArchT=0,tlView="day",tlArchSel=null,tlArchOpen=new Set();
+let tlArch=new Map(),tlArchT=0,tlView="day",tlArchSel=null,tlArchOpen=new Set(),tlArchFilter="";
 /* tlSaving > 0 while Save logs or its Undo runs: the automatic weekly save waits */
 let tlSaving=0;
 function tlArchSoon(){clearTimeout(tlArchT);tlArchT=setTimeout(()=>{
@@ -3933,31 +3907,6 @@ function tlSelLabel(sel){const [k,v]=sel.split(":"),rg=tlSelRange(sel),a=new Dat
  if(k==="w")return "Week "+(+v.split("-W")[1])+" · "+a.getDate()+"."+(a.getMonth()+1)+".–"+b.getDate()+"."+(b.getMonth()+1)+"."+b.getFullYear();
  if(k==="m")return MONL[a.getMonth()]+" "+a.getFullYear();if(k==="q")return QN[+v.split("-Q")[1]-1].split(" · ")[0]+" "+a.getFullYear()+" · "+QN[+v.split("-Q")[1]-1].split(" · ")[1];return "Year "+v}
 function tlArchAll(){const out=[];for(const [id,x] of tlArch)if(id.startsWith("_ar_w_"))for(const e of x.entries||[])out.push(e);return out}
-function hrsOpen(){$("hrsdlg").showModal();tlHoursPaint()}
-$("setM").addEventListener("click",e=>{const b=e.target.closest('[data-set="tlrep"]');if(!b)return;e.stopPropagation();e.preventDefault();$("setM").open=false;hrsOpen()},true);
-$("hrPer").addEventListener("change",tlHoursPaint);
-$("hrCourse").addEventListener("input",tlHoursPaint);
-$("hrX").addEventListener("click",()=>$("hrsdlg").close());
-$("hrPrint").addEventListener("click",()=>{try{window.print()}catch(x){toast("Printing is not available here")}});
-$("hrCsv").addEventListener("click",async()=>{
- const per=$("hrPer").value,r=tlRange(per,Date.now()),cf=$("hrCourse").value.trim().toLowerCase();
- let list=tlInRange([...tlMap.values()],r);if(cf)list=list.filter(e=>(e.course||"").toLowerCase().includes(cf));
- const dl=await (window.claude?.use?.("downloads")??null);
- if(!dl)return toast("Export is not available in this view");
- try{await dl.save({filename:"hours-"+per+"-"+ymd(new Date())+".csv",data:tlCsvTasks(list,tlInfo)});toast("CSV saved")}
- catch(x){toast(x&&x.code==="declined"?"Export cancelled":"Export is not available in this view")}
-});
-$("hrRev").addEventListener("click",async e=>{
- const lb=e.target.closest("[data-rlog]"),nb=e.target.closest("[data-rno]");
- try{
-  if(lb){const c=hrCache.find(x=>x.key===lb.dataset.rlog);if(!c)return;
-   const data={startMs:c.startMs,endMs:c.endMs,taskId:c.id,title:c.title,course:"",activity:TL_ACTS[0],note:"",source:"plan",created:Date.now(),edited:Date.now()};
-   const nid=col.doc().id;await col.doc("_tl_"+nid).set(data);
-   toast("Logged planned "+tlWhen(data),async()=>{await col.doc("_tl_"+nid).delete()},8000);}
-  if(nb){const key=nb.dataset.rno;await tlReviewSet(key,true);
-   toast("Marked not worked",async()=>{await tlReviewSet(key,false)},6000);}
- }catch(x){toast("Could not save: "+(x.message||x))}
-});
 
 /* ---- Time tab: day timeline plan vs actual (web only) ---- */
 function renderTime(){
@@ -4080,6 +4029,18 @@ function fitPanes(root){requestAnimationFrame(()=>{for(const e of root.querySele
 addEventListener("resize",()=>{const t=document.querySelector("#time:not([hidden]),#list.desk");if(t)fitPanes(t.closest("#time")||t)});
 let tlFull=false;try{tlFull=localStorage.getItem("todo-tlfull")==="1"}catch(e){}
 function tlViewSeg(){return `<div class="dkgrp tlVs"><button type="button" class="chip" data-tlgo="view" data-v="day" aria-pressed="${tlView==="day"}">Day</button><button type="button" class="chip" data-tlgo="view" data-v="archive" aria-pressed="${tlView==="archive"}">Archive</button></div>`}
+/* "Course or part" filter of the Archive view: list, totals, CSV button and print. Files on the PC stay complete. */
+const tlArchNeedle=()=>tlArchFilter.trim().toLowerCase();
+const tlArchMatch=e=>{const f=tlArchNeedle();
+ return !f||((e.part||"")+"\n"+(tlMap.get(e.id)?.course||"")).toLowerCase().includes(f)};
+/* what the CSV button saves. Filtered: only the matching sessions and the planned blocks that belong to them */
+function tlArchCsv(rg){
+ const list=tlArchAll().filter(x=>!x.removed&&x.startMs>=rg.from&&x.startMs<rg.to&&tlArchMatch(x)),blocks=[];
+ for(const [id,x] of tlArch)if(id.startsWith("_ar_w_"))
+  for(const b of x.blocks||[])if(b.planStart>=rg.from&&b.planStart<rg.to)blocks.push(b);
+ const ids=new Set(list.map(e=>e.id)),ofList=b=>b.sessions?.length?b.sessions.some(i=>ids.has(i)):tlArchMatch({part:b.part});
+ return tlCsvTasks(list,x=>({task:x.task,part:x.part}),tlArchNeedle()?blocks.filter(ofList):blocks);
+}
 function renderArchiveView(el){
  const all=tlArchAll(),now=Date.now();
  if(!tlArchSel)tlArchSel="w:"+tlWeekKey(now);
@@ -4088,22 +4049,22 @@ function renderArchiveView(el){
  const tree=new Map();
  for(const w of wk){const rg=tlChunkRange("w",w);for(let d=rg.from;d<rg.to;d+=864e5){const x=new Date(d),y=x.getFullYear(),m=x.getMonth(),q=Math.floor(m/3)+1;
   if(!tree.has(y))tree.set(y,new Map());const Q=tree.get(y);if(!Q.has(q))Q.set(q,new Map());const M=Q.get(q);if(!M.has(m))M.set(m,new Set());M.get(m).add(w)}}
- const sumIn=sel=>{const rg=tlSelRange(sel);return all.filter(e=>!e.removed&&e.startMs>=rg.from&&e.startMs<rg.to).reduce((m,e)=>m+(e.net||0),0)};
+ const filtered=!!tlArchNeedle(),sumIn=sel=>{const rg=tlSelRange(sel);return all.filter(e=>!e.removed&&e.startMs>=rg.from&&e.startMs<rg.to&&tlArchMatch(e)).reduce((m,e)=>m+(e.net||0),0)};
  const sk=tlSelRange(tlArchSel),[k0,v0]=tlArchSel.split(":"),d0=new Date(sk.from);
  const autoOpen=["y:"+d0.getFullYear(),"q:"+d0.getFullYear()+"-Q"+(Math.floor(d0.getMonth()/3)+1),"m:"+tlMonthKey(sk.from)];const RK={y:0,q:1,m:2,w:3};for(const o of autoOpen)if(RK[o.split(":")[0]]<=RK[k0])tlArchOpen.add(o);
  const node=(sel,label,depth,kids)=>{const open=tlArchOpen.has(sel),n=sumIn(sel);return `<div class="arN d${depth}"><button type="button" class="arI${sel===tlArchSel?" on":""}" data-tlgo="asel" data-v="${esc(sel)}">${kids!=null?`<span class="arTw${open?" open":""}" data-tlgo="atog" data-v="${esc(sel)}" aria-label="${open?"Close":"Open"} folder">▸</span>`:`<span class="arTw leaf">·</span>`}<span class="arL">${esc(label)}</span><small>${n?tlFmt(n):"–"}</small></button>${kids!=null&&open?kids():""}</div>`};
  const treeHtml=[...tree.keys()].sort((a,b)=>b-a).map(y=>node("y:"+y,String(y),0,()=>[...tree.get(y).keys()].sort((a,b)=>b-a).map(q=>node("q:"+y+"-Q"+q,QN[q-1],1,()=>[...tree.get(y).get(q).keys()].sort((a,b)=>b-a).map(m=>node("m:"+y+"-"+String(m+1).padStart(2,"0"),MONL[m],2,()=>[...tree.get(y).get(q).get(m)].sort().reverse().map(w=>{const rg=tlChunkRange("w",w),a=new Date(rg.from),b=addDays(new Date(rg.to),-1);return node("w:"+w,"Week "+(+w.split("-W")[1])+" · "+a.getDate()+"."+(a.getMonth()+1)+".–"+b.getDate()+"."+(b.getMonth()+1)+".",3,null)}).join(""))).join(""))).join(""))).join("");
  // report for the selected folder
  const copy=k0!=="w"?tlArch.get("_ar_"+k0+"_"+v0):null,fromWeeks=all.filter(e=>e.startMs>=sk.from&&e.startMs<sk.to);
- const inSel=copy?copy.entries||[]:fromWeeks,ok=inSel.filter(e=>!e.removed),gone=inSel.filter(e=>e.removed);
+ const inSel=copy?copy.entries||[]:fromWeeks,kept=inSel.filter(e=>!e.removed),ok=kept.filter(tlArchMatch),gone=inSel.filter(e=>e.removed&&tlArchMatch(e));
  const wkNet=fromWeeks.filter(e=>!e.removed).reduce((m,e)=>m+(e.net||0),0),cpNet=copy?copy.net||0:0;
- const behind=k0!=="w"&&(!copy?fromWeeks.length>0:cpNet!==wkNet||JSON.stringify(fromWeeks.filter(e=>!e.removed).map(e=>e.id).sort())!==JSON.stringify(ok.map(e=>e.id).sort()));
+ const behind=k0!=="w"&&(!copy?fromWeeks.length>0:cpNet!==wkNet||JSON.stringify(fromWeeks.filter(e=>!e.removed).map(e=>e.id).sort())!==JSON.stringify(kept.map(e=>e.id).sort()));
  const net=ok.reduce((m,e)=>m+(e.net||0),0),groups=tlTaskGroups(ok,e=>({task:e.task,part:e.part}));
  const wkEnd=tlWeekendMin(ok),late=tlOutside(ok),days=new Set(ok.map(e=>tlDay(e.startMs))).size;
  const kpi=(l,v,sub,cls)=>`<div class="kpi${cls?" "+cls:""}"><span>${l}</span><b>${v}</b>${sub?`<small>${sub}</small>`:""}</div>`;
  const big=k0==="y"||k0==="q";
  let body;
- if(!ok.length)body=`<div class="tlEmpty">Nothing logged in this period.</div>`;
+ if(!ok.length)body=`<div class="tlEmpty">${filtered?"Nothing matches the filter in this period.":"Nothing logged in this period."}</div>`;
  else if(big){ // summary: tasks × sub-periods
   const subs=[];if(k0==="y")for(let m=0;m<12;m++)subs.push(["m:"+v0+"-"+String(m+1).padStart(2,"0"),MON[m]]);else{const [y,q]=v0.split("-Q").map(Number);for(let m=(q-1)*3;m<q*3;m++)subs.push(["m:"+y+"-"+String(m+1).padStart(2,"0"),MONL[m]])}
   const used=subs.filter(([s])=>{const r=tlSelRange(s);return ok.some(e=>e.startMs>=r.from&&e.startMs<r.to)});
@@ -4115,12 +4076,14 @@ function renderArchiveView(el){
   body=`<table class="tlEnt"><thead><tr><th>Session</th><th>Time</th><th>Part / course</th><th>Activity</th><th>Note</th><th class="num">Pause</th><th class="num">Net</th><th class="num">Hours</th></tr></thead><tbody>${rows}<tr class="tlTot"><td colspan="6">Total</td><td class="num"><b>${tlFmt(net)}</b></td><td class="num">${tlDecimal(net)}</td></tr></tbody></table>`}
  const wDoc=k0==="w"?tlArch.get("_ar_w_"+v0):copy;
  el.innerHTML=`<div class="tlTop">${tlViewSeg()}<h2>Archive</h2><span class="muted">Weekly files save automatically. Save logs cleans up and copies the sessions into the monthly, quarterly and yearly files.</span><span class="pnr"><button type="button" class="tb pri" data-tlgo="save">Save logs</button></span></div>${tlDiskBar()}
- <div class="arGrid"><section class="pn" data-fit><div class="pnh">Folders<small>net hours</small></div><div class="pnb arList">${treeHtml}</div></section>
- <section class="pn arRep" data-fit><div class="pnh">${esc(tlSelLabel(tlArchSel))}${wDoc?.updated?`<small>saved ${esc(dshort(new Date(wDoc.updated)))} ${hm(new Date(wDoc.updated))}</small>`:""}<span class="pnr noprint"><button type="button" class="tb" data-tlgo="aprint">Print</button><button type="button" class="tb pri" data-tlgo="acsv">CSV</button></span></div>
-  <div class="pnb"><div class="kpis arK">${kpi("Total",tlFmt(net),tlDecimal(net)+" h")}${kpi("Sessions",String(ok.length),days?days+" day"+(days===1?"":"s"):"")}${kpi("Tasks",String(groups.length))}${kpi("Weekend",tlFmt(wkEnd),k0==="w"?"max 3:00":"",k0==="w"&&wkEnd>TL_WEEKEND_LIMIT?"bad":"")}${kpi("Outside hours",tlFmt(late),"",late?"bad":"")}</div>
+ <div class="arGrid"><section class="pn" data-fit><div class="pnh">Folders<small>net hours${filtered?" · filtered":""}</small></div><div class="pnb arList">${treeHtml}</div></section>
+ <section class="pn arRep" data-fit><div class="pnh">${esc(tlSelLabel(tlArchSel))}${wDoc?.updated?`<small>saved ${esc(dshort(new Date(wDoc.updated)))} ${hm(new Date(wDoc.updated))}</small>`:""}<span class="pnr noprint"><input type="search" id="arF" class="arF" value="${esc(tlArchFilter)}" placeholder="Course or part" aria-label="Course or part contains" autocomplete="off"><button type="button" class="tb" data-tlgo="aprint">Print</button><button type="button" class="tb pri" data-tlgo="acsv">CSV</button></span></div>
+  <div class="pnb"><div class="kpis arK">${kpi("Total",tlFmt(net),tlDecimal(net)+" h")}${kpi("Sessions",String(ok.length),days?days+" day"+(days===1?"":"s"):"")}${kpi("Tasks",String(groups.length))}${kpi("Weekend",tlFmt(wkEnd),k0==="w"&&!filtered?"max 3:00":"",k0==="w"&&!filtered&&wkEnd>TL_WEEKEND_LIMIT?"bad":"")}${kpi("Outside hours",tlFmt(late),"",late?"bad":"")}</div>
+  ${filtered?`<p class="print-only">Only course or part containing “${esc(tlArchFilter.trim())}”.</p>`:""}
   ${behind?`<div class="arBehind">${copy?"This saved file is behind the weekly files (weeks: "+tlFmt(wkNet)+", file: "+tlFmt(cpNet)+").":"Not saved as a file yet. Shown from the weekly files."} <button type="button" class="tb pri" data-tlgo="save">Save logs</button></div>`:""}
   ${body}
-  ${gone.length?`<h4 class="arGone">Deleted entries · kept in the archive</h4><table class="tlEnt arGoneT"><tbody>${gone.map(e=>`<tr><td>${esc(dshort(new Date(e.startMs)))} ${hm(new Date(e.startMs))}–${hm(new Date(e.endMs))}</td><td>${esc(e.task)}${e.part?" › "+esc(e.part):""}</td><td class="num">${tlFmt(e.net||0)}</td><td class="muted">deleted ${esc(dshort(new Date(e.removed)))}</td><td class="num noprint"><button type="button" class="tb" data-tlgo="arestore" data-k="${esc(e.id)}">Restore</button></td></tr>`).join("")}</tbody></table>`:""}</div></section></div>`;
+  ${gone.length?`<h4 class="arGone">Deleted entries · kept in the archive</h4><table class="tlEnt arGoneT"><tbody>${gone.map(e=>`<tr><td>${esc(dshort(new Date(e.startMs)))} ${hm(new Date(e.startMs))}–${hm(new Date(e.endMs))}</td><td>${esc(e.task)}${e.part?" › "+esc(e.part):""}</td><td class="num">${tlFmt(e.net||0)}</td><td class="muted">deleted ${esc(dshort(new Date(e.removed)))}</td><td class="num noprint"><button type="button" class="tb" data-tlgo="arestore" data-k="${esc(e.id)}">Restore</button></td></tr>`).join("")}</tbody></table>`:""}
+  <p class="sig print-only">Signature: ______________________ &nbsp; Date: ____________</p></div></section></div>`;
  fitPanes(el);
 }
 function tlPlannedFor(it){let m=0;const add=x=>{if(x.plan?.start&&x.plan?.end)m+=Math.max(0,(parseDT(x.plan.end)-parseDT(x.plan.start))/6e4)};add(it);for(const k of (typeof kidDocs==="function"?kidDocs(it):[]))add(k);return Math.round(m)}
@@ -4140,6 +4103,11 @@ $("time").addEventListener("pointerup",e=>{const d=tlDragSt;if(!d)return;tlDragS
  const blk=tlPlanItems(d.day).filter(x=>x.kind==="task"&&x.s<e0&&x.e>s0).sort((x,y)=>Math.min(y.e,e0)-Math.max(y.s,s0)-(Math.min(x.e,e0)-Math.max(x.s,s0)))[0];
  const sd=new Date(s0);openLog(blk?.taskId||"",null,{start:ymd(sd)+"T"+hm(sd),minutes:Math.round((e0-s0)/6e4)});
  const g=d.lane.querySelector(".tlDrag");if(g)g.hidden=true});
+$("time").addEventListener("input",e=>{
+ if(e.target.id!=="arF")return;
+ const at=e.target.selectionStart;tlArchFilter=e.target.value;renderTime();
+ $("arF").focus();$("arF").setSelectionRange(at,at);
+});
 /* the Time tab's day: n days further, or today for 0 */
 function tlGoDay(n){tlDayD=n?addDays(tlDayD||today(),n):today();tlSel=null;rangeKey="";watchRange();renderTime()}
 $("time").addEventListener("click",async e=>{
@@ -4160,8 +4128,9 @@ $("time").addEventListener("click",async e=>{
    if(a==="view"){tlView=go.dataset.v;if(tlView==="archive")tlArchSync().finally(renderTime);else renderTime();return}
    if(a==="atog"){e.stopPropagation();const v=go.dataset.v;if(tlArchOpen.has(v))tlArchOpen.delete(v);else tlArchOpen.add(v);renderTime();return}
    if(a==="asel"){tlArchSel=go.dataset.v;tlArchOpen.add(go.dataset.v);renderTime();return}
-   if(a==="acsv"){const rg=tlSelRange(tlArchSel),list=tlArchAll().filter(x=>!x.removed&&x.startMs>=rg.from&&x.startMs<rg.to);const dl=await (window.claude?.use?.("downloads")??null);if(!dl)return toast("Export is not available in this view");
-    try{await dl.save({filename:"work-log-"+tlArchSel.replace(":","-")+".csv",data:tlCsvTasks(list,x=>({task:x.task,part:x.part}),(()=>{const bl=[];for(const [id,x] of tlArch)if(id.startsWith("_ar_w_"))for(const b of x.blocks||[])if(b.planStart>=rg.from&&b.planStart<rg.to)bl.push(b);return bl})())});toast("CSV saved")}catch(x){toast(x&&x.code==="declined"?"Export cancelled":"Export is not available in this view")}return}
+   if(a==="acsv"){const data=tlArchCsv(tlSelRange(tlArchSel)),dl=await (window.claude?.use?.("downloads")??null);if(!dl)return toast("Export is not available in this view");
+    const name="work-log-"+tlArchSel.replace(":","-")+(tlArchNeedle()?"-filtered":"")+".csv";
+    try{await dl.save({filename:name,data});toast("CSV saved")}catch(x){toast(x&&x.code==="declined"?"Export cancelled":"Export is not available in this view")}return}
    if(a==="aprint"){document.body.classList.add("printArch");try{window.print()}catch(x){toast("Printing is not available here")}setTimeout(()=>document.body.classList.remove("printArch"),500);return}
    if(a==="arestore"){const r=tlArchAll().find(x=>x.id===k&&x.removed);if(!r)return;const it=items.get(r.taskId);
     if(tlMap.has(r.id))return toast("This entry still exists");
