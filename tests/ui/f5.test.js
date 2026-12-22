@@ -298,8 +298,46 @@ async function hook() {
   });
 }
 
+/* "Schedule parts": the same range steps, fixed and flexible marking and loading rows */
+async function partsDialog() {
+  const split = { ...seed, p: task('Big one', 'Uni', '2027-01-20', { effort: 120, subs: [
+    { t: 'One', d: false }, { t: 'Two', d: false }] }) };
+  await app(split, async ({ page, T, go, docs }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    await T("openParts('p')"); await go(3000);
+    const days = () => page.$$eval('#spPlan [data-ppday]', l => l.map(x => x.dataset.ppday));
+    const box = () => page.$eval('#spdlg', d => { const r = d.getBoundingClientRect(); return [r.y, r.height]; });
+    const top = () => page.$eval('#spPlan .ppdays', l => l.scrollTop);
+    assert.equal((await days()).at(-1), '2027-01-21', 'one month');
+    assert.match(await page.locator('#spPlan [data-ppday="2026-12-22"] .bz.fx').getAttribute('title'),
+      /Write report.*flexible/);
+    assert.match(await page.locator('#spPlan [data-ppday="2026-12-23"] .bz:not(.fx)').getAttribute('title'),
+      /Lecture.*fixed/);
+    const size = await box();
+    await page.$eval('#spPlan .ppdays', l => { l.scrollTop = l.scrollHeight; });
+    const at = await top();
+    await page.click('#spPlan .plMore'); await go(2000);
+    assert.equal((await days()).at(-1), '2027-02-21');
+    assert.equal(await top(), at, 'More keeps the scroll position');
+    await page.$eval('#spPlan .ppdays', l => { l.scrollTop = l.scrollHeight; });
+    await page.click('#spPlan .plMore');
+    assert.equal(await page.locator('#spPlan .plLoad').count(), 1, 'loading rows');
+    assert.equal((await days()).at(-1), '2027-02-21', 'no empty-looking days');
+    await go(3000);
+    assert.equal((await days()).at(-1), '2027-05-21');
+    assert.deepEqual(await box(), size, 'the window never changes size');
+    // a part placed three months ahead
+    await page.locator('#spPlan [data-pbi="0"]').first().click(); await go(200);
+    await page.locator('#spPlan [data-ppday="2027-03-15"]').click({ position: { x: 100, y: 10 } }); await go(500);
+    assert.match(await page.locator('#spBody .pli >> nth=0').innerText(), /Mon 15\.3\./);
+    await page.click('#spOk'); await go(3000);
+    const made = Object.values(await docs()).find(d => d.title === 'Big one – One');
+    assert.match(made.plan.start, /^2027-03-15T/);
+  }, { events: events(), ...NOW });
+}
+
 (async () => {
-  for (const part of [ranges, typedDate, requests, moving, stuck, dragging, keyboard, saving, hook]) {
+  for (const part of [ranges, typedDate, requests, moving, stuck, dragging, keyboard, saving, hook, partsDialog]) {
     try { await part(); }
     catch (e) { console.error('in ' + part.name); throw e; }
   }

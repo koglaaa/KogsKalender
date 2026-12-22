@@ -187,6 +187,15 @@ li.item.swr{box-shadow:inset 6px 0 0 var(--acc)}li.item.swl{box-shadow:inset -6p
 #spdlg form{gap:14px}
 #spBody{display:grid;gap:8px;max-height:min(60vh,560px);overflow:auto}
 .sphead{font-size:13px;color:var(--mute);margin:0}
+/* F5: the window keeps its size; the list of days scrolls */
+@media (min-width:641px){
+ #spdlg[open]{display:flex;flex-direction:column;height:min(900px,calc(100vh - 16px));max-height:calc(100vh - 16px)}
+ #spf{flex:1;min-height:0;display:flex;flex-direction:column}
+ #spBody{flex:1;min-height:0;display:flex;flex-direction:column;max-height:none}
+ #spBody .pplist{flex:none;max-height:22vh;overflow:auto}
+ #spPlan{flex:1;min-height:0;display:flex;flex-direction:column}
+ #spPlan .ppdays{flex:1;min-height:100px;max-height:none;align-content:start;grid-auto-rows:max-content}
+}
 #aidlg{width:min(760px,calc(100vw - 24px));max-height:min(90vh,900px);overflow:auto}#spdlg{overflow:auto;max-height:min(92vh,900px)}
 #aidlg .aiwin{padding:18px 20px 20px;display:grid;gap:10px}
 #aidlg .aihd{display:flex;align-items:center;justify-content:space-between;gap:10px}
@@ -208,7 +217,7 @@ li.item.swr{box-shadow:inset 6px 0 0 var(--acc)}li.item.swl{box-shadow:inset -6p
 .pli .plon input{width:18px;height:18px;accent-color:var(--acc)}
 .pli .plsw{width:12px;height:12px;border-radius:3px}
 .pli .pln{min-width:0;font:inherit;font-size:14px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;min-height:36px;padding:0 8px}
-span.pln{border:0;background:none;padding:0;min-height:0;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pli span.pln{border:0;background:none;padding:0;min-height:0;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .pli select{font:inherit;font-size:14px;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;min-height:36px;padding:0 6px;width:100%}
 .pli .plw{font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums;white-space:nowrap}
 .pli .x{position:static;width:34px;height:36px}
@@ -223,8 +232,12 @@ span.pln{border:0;background:none;padding:0;min-height:0;font-weight:600;overflo
 .ppdays{max-height:min(46vh,430px);overflow:auto;padding-right:4px}
 .ppdays .drow{grid-template-columns:150px 1fr}
 .ppdays .ticks::before{content:"";position:absolute;right:100%;width:160px;top:0;bottom:0;background:var(--bg)}
-.ppdays .ticks{margin-left:156px;height:16px;position:sticky;top:0;background:var(--bg);z-index:3}
+.ppdays .ticks{margin-right:8px;margin-left:156px;height:16px;position:sticky;top:0;background:var(--bg);z-index:3}
 .ppdays .dbar{height:30px;cursor:default}
+.ppdays .dbar .bz{font-style:normal;font-size:11px;line-height:28px;padding:0 4px;overflow:hidden;white-space:nowrap;
+ text-overflow:ellipsis;border-radius:4px;background:light-dark(#5b6472,#6d7787);color:#fff}
+.ppdays .dbar .bz.fx{background:var(--bg);color:var(--pri);border:1.5px dashed var(--pri);line-height:23px}
+.ppdays .plWk{top:16px;z-index:2;margin:0;padding-left:0}
 .ppdays .dn{font-size:12.5px;white-space:nowrap}
 .ppdays .dn .ld{font-size:11px;font-weight:600;color:var(--acc);margin-left:2px}
 .ppdays .drow.we .dn{color:var(--mute)}
@@ -263,7 +276,8 @@ input.durx.bad{border-color:var(--red,#c0392b);box-shadow:0 0 0 3px color-mix(in
 .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--mute);margin-top:6px}
 .legend span{display:inline-flex;align-items:center;gap:6px}
 .legend i{position:static;width:14px;height:10px;border-radius:3px}
-.legend .wn{background:color-mix(in srgb,#2b4acb 30%,transparent)}.legend .bz{background:color-mix(in srgb,var(--mute) 55%,transparent)}
+.legend .wn{background:color-mix(in srgb,#2b4acb 30%,transparent)}.legend .bz{background:light-dark(#5b6472,#6d7787)}
+.legend .bz.fx{background:var(--bg);border:1.5px dashed var(--pri)}
 #pBody p{margin:0}
 .pwrap{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:24px;margin-top:16px;align-items:start}
 .pwrap.ov{grid-template-columns:minmax(0,1fr) minmax(0,440px);gap:32px}
@@ -4791,8 +4805,42 @@ function partRows(it){return (Array.isArray(it?.subs)?it.subs:[]).map((s,i)=>{co
 function partDur(it,r,n){return Math.max(15,+(r.c?.effort)||(+it.effort?Math.round(+it.effort/n/15)*15:0)||60)}
 /* ---------- part planner: day bars with free/busy time, parts as blocks you drag into place ---------- */
 const PPC=6;
-function ppAway(ctx,d){const k=ymd(d);if(ctx.busy.some(x=>x[2]&&/\(tag \d/i.test(x[2].summary||"")&&ymd(x[0])<=k&&ymd(new Date(+x[1]-1))>=k))return true;
- const w=dayWindow(d),ws=w.a,we=w.b;let m=0;for(const x of ctx.busy){const a=Math.max(+x[0],+ws),b=Math.min(+x[1],+we);if(b>a)m+=(b-a)/6e4}return m>=Math.min(420,(w.to-w.from)*60*.6)}
+/* the busy times of one day; with a feed (the "Schedule parts" window) from its day index */
+const ppOn=(ctx,d)=>ctx.feed?feedDay(ctx.feed,ymd(d)):ctx.busy.filter(([a,b])=>a<addDays(d,1)&&b>d);
+/* "Schedule parts" shows the steps of the slot planner, and always the placed parts */
+const ppShownTo=ctx=>addMonths(today(),PL_STEPS[ctx.step]);
+function ppRange(ctx){
+ const st=new Date(Math.max(+(ctx.from||new Date()),+today()));st.setHours(0,0,0,0);
+ let en=ctx.feed?addDays(ppShownTo(ctx),-1):ctx.until?new Date(+ctx.until-1):addDays(st,13);en.setHours(0,0,0,0);
+ for(const p of ctx.parts)if(p.start){const d=parse(p.start.slice(0,10));if(d>en)en=d;if(d<st)st.setTime(+d)}
+ if(en<addDays(st,6))en=addDays(st,6);
+ const end=ctx.feed?new Date(Math.min(+addDays(en,1),+ctx.feed.to)):addDays(en,1),days=[];
+ for(let d=new Date(st);d<end&&(ctx.feed||days.length<42);d=addDays(d,1))days.push(new Date(d));
+ return days;
+}
+/* appointments of one day in the bar: fixed ones solid, flexible ones dashed, as in the slot planner */
+function ppBusyHtml(ctx,d,pc){
+ const now=new Date();
+ return ppOn(ctx,d).map(x=>{
+  const [a,b,ev]=x,flex=!!ev&&plFlexible(x,now),name=ev?.summary||"Busy";
+  return `<i class="bz${flex?" fx":""}" style="left:${pc(a)}%;width:${pc(b)-pc(a)}%" `
+   +`title="${esc(name+" "+hm(a)+"–"+hm(b)+(flex?" · flexible":" · fixed"))}">${esc(name)}</i>`;
+ }).join("");
+}
+/* below the days: loading rows while they are on their way, and "More" */
+function ppFoot(ctx){
+ if(!ctx.feed)return "";
+ return (ppShownTo(ctx)>ctx.feed.to?PL_LOADING:"")+plMoreHtml(ctx.step,ppShownTo(ctx));
+}
+function ppMore(el,ctx,step){
+ ctx.step=step;ctx._st=el.querySelector(".ppdays").scrollTop;
+ ppRender(el,ctx);
+ ctx.feed.load(ppShownTo(ctx)).then(()=>{if(el.isConnected)ppRender(el,el._pp)}).catch(e=>{
+  console.error(e);el.querySelector(".plLoad")?.remove();toast(e?.code?errText(e):"Those days could not be loaded.");
+ });
+}
+function ppAway(ctx,d){const k=ymd(d),list=ppOn(ctx,d);if(list.some(x=>x[2]&&/\(tag \d/i.test(x[2].summary||"")&&ymd(x[0])<=k&&ymd(new Date(+x[1]-1))>=k))return true;
+ const w=dayWindow(d),ws=w.a,we=w.b;let m=0;for(const x of list){const a=Math.max(+x[0],+ws),b=Math.min(+x[1],+we);if(b>a)m+=(b-a)/6e4}return m>=Math.min(420,(w.to-w.from)*60*.6)}
 function ppSuggest(ctx,all){
  const now=new Date(),from=new Date(Math.max(+(ctx.from||now),+now));const dl=ctx.until||addDays(today(),21);
  const soft=+addDays(dl,-2)>+addDays(from,2)?addDays(dl,-2):dl;
@@ -4803,7 +4851,8 @@ function ppSuggest(ctx,all){
   if(p.start&&!all){continue}
   p.start="";const m=p.min||60,cap=Math.max(WH.daycap,m);let res=null;
   const busy=()=>[...ctx.busy.map(x=>[x[0],x[1]]),...taken].sort((x,y)=>x[0]-y[0]);
-  outer:for(const lim of [soft,dl,addDays(dl,14)])for(const pass of [0,1,2]){
+  const seen=t=>ctx.feed&&ctx.feed.to<t?ctx.feed.to:t;
+  outer:for(const lim of [soft,dl,addDays(dl,14)].map(seen))for(const pass of [0,1,2]){
    for(let d=new Date(cursor.getFullYear(),cursor.getMonth(),cursor.getDate());d<lim;d=addDays(d,1)){
     if((load.get(ymd(d))||0)+m>(pass<2?cap:cap*2))continue;
     if(pass===0&&(ppAway(ctx,d)||ppAway(ctx,addDays(d,1))))continue;
@@ -4816,27 +4865,23 @@ function ppSuggest(ctx,all){
 }
 function ppRender(el,ctx){
  {const o=el.querySelector(".ppdays");if(o&&ctx._st!=null&&o.scrollHeight>o.clientHeight)ctx._st=o.scrollTop}
- el._pp=ctx;const now=new Date();
- const st=new Date(Math.max(+(ctx.from||now),+today()));st.setHours(0,0,0,0);
- let en=ctx.until?new Date(+ctx.until-1):addDays(st,13);en.setHours(0,0,0,0);
- for(const p of ctx.parts)if(p.start){const d=parse(p.start.slice(0,10));if(d>en)en=d;if(d<st)st.setTime(+d)}
- if(en<addDays(st,6))en=addDays(st,6);
- const days=[];for(let d=new Date(st);d<=en&&days.length<42;d=addDays(d,1))days.push(new Date(d));
+ el._pp=ctx;const now=new Date(),days=ppRange(ctx);
  const tot=ctx.parts.reduce((m,p)=>m+(p.min||60),0),placed=ctx.parts.filter(p=>p.start).length;
  const ticks=[8,10,12,14,16,18,20].map(h=>`<span style="left:${(h-PH0)/(PH1-PH0)*100}%">${h}</span>`).join("");
  const rows=days.map(d=>{const k=ymd(d),ws=new Date(d),we=new Date(d);ws.setHours(PH0,0,0,0);we.setHours(PH1,0,0,0);
   const pc=t=>Math.max(0,Math.min(100,(t-ws)/(we-ws)*100));const {a:win,b:wn,work}=dayWindow(d);
-  const bz=ctx.busy.filter(([a,b])=>a<we&&b>ws).map(([a,b,ev])=>`<i class="bz" style="left:${pc(a)}%;width:${pc(b)-pc(a)}%" title="${esc((ev?.summary||"Busy")+" "+hm(a)+"–"+hm(b))}"></i>`).join("");
+  const bz=ppBusyHtml(ctx,d,pc);
   const past=k===ymd(now)&&now>ws?`<i class="ps" style="left:0;width:${pc(now)}%"></i>`:"";
-  const pts=ctx.parts.map((p,j)=>{if(!p.start||p.start.slice(0,10)!==k)return"";const a=parseDT(p.start),b=new Date(+a+(p.min||60)*6e4);const late=ctx.until&&b>ctx.until,hit=ctx.busy.some(x=>x[0]<b&&x[1]>a);
+  const pts=ctx.parts.map((p,j)=>{if(!p.start||p.start.slice(0,10)!==k)return"";const a=parseDT(p.start),b=new Date(+a+(p.min||60)*6e4);const late=ctx.until&&b>ctx.until,hit=ppOn(ctx,d).some(x=>x[0]<b&&x[1]>a);
    return `<i class="pb c${j%PPC}${ctx.sel===j?" on":""}${late||hit?" bad":""}" data-pbi="${j}" style="left:${pc(a)}%;width:${Math.max(2,pc(b)-pc(a))}%" title="${esc(p.t+" · "+hm(a)+"–"+hm(b)+(hit?" · overlaps an event":"")+(late?" · after the deadline":""))}">${esc(p.t)}</i>`}).join("");
   const ld=ctx.parts.filter(p=>p.start&&p.start.slice(0,10)===k).reduce((m,p)=>m+(p.min||60),0);
   const aw=ppAway(ctx,d);
-  return `<div class="drow${aw?" away":""}${work?"":" we"}"><span class="dn">${esc(WD[d.getDay()]+" "+d.getDate()+"."+(d.getMonth()+1)+".")}${ctx.due===k?`<em class="dl">due</em>`:""}${ld?`<b class="ld">${esc(effTxt(ld))}</b>`:""}</span><div class="dbar" data-ppday="${k}"><i class="wn" style="left:${pc(win)}%;width:${pc(wn)-pc(win)}%"></i>${bz}${past}${pts}</div></div>`}).join("");
+  const week=ctx.feed&&(d.getDay()===1||+d===+days[0])?plWeekHead(d):"";
+  return week+`<div class="drow${aw?" away":""}${work?"":" we"}"><span class="dn">${esc(WD[d.getDay()]+" "+d.getDate()+"."+(d.getMonth()+1)+".")}${ctx.due===k?`<em class="dl">due</em>`:""}${ld?`<b class="ld">${esc(effTxt(ld))}</b>`:""}</span><div class="dbar" data-ppday="${k}"><i class="wn" style="left:${pc(win)}%;width:${pc(wn)-pc(win)}%"></i>${bz}${past}${pts}</div></div>`}).join("");
  const tray=ctx.parts.map((p,j)=>p.start?"":`<button type="button" class="ptc c${j%PPC}${ctx.sel===j?" on":""}" data-pbi="${j}" style="width:${Math.max(70,Math.min(260,(p.min||60)*1.1))}px">${esc(p.t)} <small>${esc(effTxt(p.min||60))}</small></button>`).join("");
  el.innerHTML=`<div class="pphd"><span><b>${esc(effTxt(tot))}</b> in ${ctx.parts.length} parts · ${placed} of ${ctx.parts.length} placed${ctx.until?" · deadline "+esc(dshort(new Date(+ctx.until-1))):""}</span><span class="pphint">Drag a block to move it. Or click a part, then a spot on a day.</span></div>`+
   `<div class="pptray${tray?"":" empty"}" title="Drop a block here to take it out of the calendar">${tray||"All parts are placed. Drop a block here to unplace it."}</div>`+
-  `<div class="days ppdays"><div class="ticks">${ticks}</div>${rows}</div><div class="legend"><span><i class="wn"></i>working hours</span><span><i class="bz"></i>busy</span><span><i class="pb c0"></i>part</span><span><i class="away"></i>away / full day</span></div>`;
+  `<div class="days ppdays"><div class="ticks">${ticks}</div>${rows}${ppFoot(ctx)}</div><div class="legend"><span><i class="wn"></i>working hours</span><span><i class="bz"></i>fixed</span><span><i class="bz fx"></i>flexible, can move</span><span><i class="pb c0"></i>part</span><span><i class="away"></i>away / full day</span></div>`;
  {const sc=el.querySelector(".ppdays");if(sc){
   if(ctx._st!=null)sc.scrollTop=ctx._st;
   else{const first=ctx.parts.filter(p=>p.start).map(p=>p.start.slice(0,10)).sort()[0],row=first&&sc.querySelector(`.dbar[data-ppday="${first}"]`);
@@ -4860,7 +4905,8 @@ const ppEnd=()=>{const d=ppDrag;if(!d)return;ppDrag=null;d.gh?.remove();d.src.cl
  if(!d.moved){d.ctx.sel=d.ctx.sel===d.k?null:d.k;ppRender(d.el,d.ctx);return}
  if(d.at==="none"){d.ctx.parts[d.k].start="";d.ctx.sel=null;d.ctx.onChange?.()}else if(d.at){d.ctx.parts[d.k].start=d.at;d.ctx.sel=null;d.ctx.onChange?.()}else ppRender(d.el,d.ctx)};
 document.addEventListener("pointerup",ppEnd);document.addEventListener("pointercancel",()=>{if(ppDrag){ppDrag.moved=false;ppDrag.at=null;ppEnd()}});
-document.addEventListener("click",e=>{const bar=e.target.closest?.(".pplan .dbar[data-ppday]");if(!bar||e.target.closest("[data-pbi]"))return;const el=bar.closest(".pplan"),ctx=el?._pp;if(!ctx||ctx.sel==null)return;
+document.addEventListener("click",e=>{const more=e.target.closest?.(".pplan [data-plmore]");if(more){const el=more.closest(".pplan");ppMore(el,el._pp,+more.dataset.plmore);return}
+ const bar=e.target.closest?.(".pplan .dbar[data-ppday]");if(!bar||e.target.closest("[data-pbi]"))return;const el=bar.closest(".pplan"),ctx=el?._pp;if(!ctx||ctx.sel==null)return;
  const p=ctx.parts[ctx.sel],r=bar.getBoundingClientRect(),span=(PH1-PH0)*60,m=p.min||60;let mins=PH0*60+(e.clientX-r.left)/r.width*span-m/2;mins=Math.max(PH0*60,Math.min(PH1*60-Math.min(m,span),Math.round(mins/15)*15));
  p.start=bar.dataset.ppday+"T"+hm(new Date(2000,0,1,0,mins));ctx.sel=null;ctx.onChange?.()});
 
@@ -4871,9 +4917,14 @@ async function openParts(pid,keys,obj){
  spCtx={pid,obj:it,rows:rows.map(r=>{const x={...r,on:keys?keys.includes(r.key):true,min:partDur(it,r,n),start:""};if(r.c?.plan?.start){x.start=r.c.plan.start;x.min=Math.max(1,Math.round((parseDT(r.c.plan.end)-parseDT(r.c.plan.start))/6e4));x.had=x.start}return x})};
  $("spTitle").textContent="Schedule parts: "+it.title;
  $("spSub").innerHTML=`<span class="dot d-${esc(it.cat)}"></span> ${esc(it.cat)}${it.due?" · due "+esc(dueTxt(it)):""}`;
- spCtx.pp={parts:[],busy:[],from:new Date(),until:it.due?dlEnd(it):addDays(today(),21),due:it.due||"",sel:null,onChange:()=>spRender()};
+ const feed=busyFeed(rows.filter(r=>r.c?.plan?.eventId).map(r=>r.c.plan.eventId)),me=spCtx;
+ spCtx.pp={parts:[],busy:feed.list,feed,step:0,from:new Date(),until:it.due?dlEnd(it):addDays(today(),21),
+  due:it.due||"",sel:null,onChange:()=>spRender()};
  spRender("Looking at your calendar …");if(!$("spdlg").open)$("spdlg").showModal();
- try{spCtx.pp.busy=await busyBetween(addDays(today(),-1),addDays(spCtx.pp.until,15),rows.filter(r=>r.c?.plan?.eventId).map(r=>r.c.plan.eventId))}catch(e){spCtx.err=true}
+ const need=new Date(Math.max(+addMonths(today(),1),+addDays(spCtx.pp.until,15)));
+ try{await feed.load(need)}catch(e){console.error(e);me.err=true}
+ if(spCtx!==me)return;
+ feed.load(addMonths(today(),2)).catch(e=>console.error(e));
  spCtx.pp.parts=spCtx.rows.filter(r=>r.on);ppSuggest(spCtx.pp,false);spRender(spCtx.err?"Couldn't read the calendar, so busy times aren't shown.":"");
 }
 function spRender(msg){const _d=$("spdlg"),_sc=[..._d.querySelectorAll("*")].filter(x=>x.scrollTop>0).map(x=>[x.id||x.className,x.scrollTop]),_ds=_d.scrollTop;requestAnimationFrame(()=>{_d.scrollTop=_ds;for(const [k,v] of _sc){const x=_d.querySelector("#"+CSS.escape(k))||_d.querySelector("."+String(k).split(" ").filter(Boolean).map(c=>CSS.escape(c)).join("."));if(x)x.scrollTop=v}});
