@@ -36,6 +36,7 @@ const PARTS = {
       "app-state.js",
       "core-time.js",
       "helpers.js",
+      "form-checks.js",
       "tasks-filter.js",
       "tasks-list.js",
       "tasks-row.js",

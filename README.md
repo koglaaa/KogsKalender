@@ -57,6 +57,7 @@ To use the app you only need `index.html` (and `icon-512.png`); you can skip thi
 | `src/index.template.html` | page structure and dialogs, with a mark where the styles and the script go |
 | `src/styles/*.css` | styles |
 | `src/js/core-time.js` | pure time calculations, without page or database access |
+| `src/js/form-checks.js` | checks of what the forms hold, without page access |
 | `src/js/store.js`, `google*.js` | saving, undo and settings; Google Calendar |
 | `src/js/tasks-*.js`, `calendar*.js`, `planner*.js` | task lists and form; week and month view; slot finder and parts |
 | `src/js/timer*.js`, `time-*.js`, `archive*.js` | timer and log; Time tab and time fields; reports, CSV and files on the computer |

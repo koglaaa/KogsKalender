@@ -10106,6 +10106,16 @@ function bucket(it) {
   const n = days(it.due);
   return n < 0 ? "over" : n === 0 ? "today" : n <= 7 ? "week" : "later";
 }
+/* ---- What the forms hold is checked here: plain data in, a list of problems out, no page access ----
+   A problem is {field, message}; an empty list means it can be saved. */
+/* form: {title, eventOnly, wantBlock, block}; block is what the block's time row reads */
+function taskProblems(form) {
+  if (!form.title) return [{ field: "title", message: "Please enter a title" }];
+  if (!(form.eventOnly || form.wantBlock) || !form.block.error) return [];
+  const what = form.eventOnly ? "" : " for the calendar block",
+    error = form.block.error;
+  return [{ field: "block", message: error + (/^Please (pick|enter)/.test(error) ? what : "") + "." }];
+}
 const BK = [
   ["over", "Overdue"],
   ["today", "Today"],
@@ -16400,42 +16410,57 @@ const fLock = (on) => {
   fBusy = on;
   $("fSave").disabled = on;
 };
-/* the block fields of the form: {bs,be}, or null after saying what is missing */
-function fBlockTimes(what) {
-  const v = fbFields.read();
-  if (v.error) {
-    fErr(v.error + (/^Please (pick|enter)/.test(v.error) ? what : "") + ".");
-    return null;
-  }
-  return { bs: new Date(v.startMs), be: new Date(v.endMs), min: v.dur };
+/* what the form holds, as plain data */
+function readTaskForm() {
+  return {
+    title: $("fTitle").value.trim(),
+    eventOnly: fKind === "event" && !editId,
+    cat: fCat,
+    due: $("fDue").value || "",
+    time: $("fTime").value || "",
+    effort: +$("fEff").value || 0,
+    repeat: $("fRep").value || "",
+    flexible: $("fFlex").checked,
+    note: $("fNote").value.trim(),
+    subs: $("fSubs").value,
+    wantBlock: $("fBlock").checked,
+    block: fbFields.read(),
+  };
 }
-/* "Event" only: the form closes once Google has the event */
-async function fSaveEvent(title) {
-  const tm = fBlockTimes("");
-  if (!tm) return;
-  const { bs, be } = tm;
-  fLock(true);
+/* "Event" only: {ok, eventId} once Google has the event, else {ok: false, error} */
+async function saveNewEvent({ title, cat, note }, bs, be) {
   try {
-    const ids = await getCalIds(),
-      cal = calFor(ids, fCat),
-      note = $("fNote").value.trim();
-    const r0 = await mcp.callTool(GC, "create_event", {
+    const ids = await getCalIds();
+    const r = await mcp.callTool(GC, "create_event", {
       summary: title,
-      calendarId: cal,
+      calendarId: calFor(ids, cat),
       startTime: iso(bs),
       endTime: iso(be),
       ...(note ? { description: note } : {}),
     });
+    return { ok: true, eventId: evIdOf(r) };
+  } catch (err) {
+    const why = err && err.code ? errText(err) : (err && err.message) || "please try again.";
+    return { ok: false, error: "Adding the event failed: " + why };
+  }
+}
+/* the form closes once Google has the event */
+async function fSaveEvent(form) {
+  const bs = new Date(form.block.startMs),
+    be = new Date(form.block.endMs),
+    { title, cat } = form;
+  fLock(true);
+  try {
+    const r = await saveNewEvent(form, bs, be);
+    if (!r.ok) return fErr(r.error);
     $("dlg").close();
-    afterPlace(bs, be, title, [evIdOf(r0)]);
+    afterPlace(bs, be, title, [r.eventId]);
     try {
       await mcp.invalidate(GC, "list_events");
     } catch (x) {
       console.error(x);
     }
-    toast("Added to " + fCat + " calendar: " + dshort(bs) + " " + hm(bs) + "–" + hm(be));
-  } catch (err) {
-    fErr("Adding the event failed: " + (err && err.code ? errText(err) : (err && err.message) || "please try again."));
+    toast("Added to " + cat + " calendar: " + dshort(bs) + " " + hm(bs) + "–" + hm(be));
   } finally {
     fLock(false);
   }
@@ -16465,92 +16490,94 @@ function formSubs(text, old, warn) {
     );
   return [...subs, ...lost];
 }
-function fData(title, old, warn) {
-  const subs = formSubs($("fSubs").value, old, warn);
-  return {
+/* the task document for what the form holds; old is the task being edited. A ticked block is added later. */
+function taskDoc(form, old, warn) {
+  const subs = formSubs(form.subs, old, warn);
+  const doc = {
     ...(old ? bare(old) : {}),
-    title,
-    cat: fCat,
-    due: $("fDue").value || "",
-    time: $("fDue").value ? $("fTime").value || "" : "",
-    effort: +$("fEff").value || 0,
-    repeat: $("fRep").value || "",
-    flexible: $("fFlex").checked,
-    note: $("fNote").value.trim(),
+    title: form.title,
+    cat: form.cat,
+    due: form.due,
+    time: form.due ? form.time : "",
+    effort: form.effort || (form.wantBlock ? form.block.dur : 0),
+    repeat: form.repeat,
+    flexible: form.flexible,
+    note: form.note,
     subs,
     done: old ? !!old.done : false,
     created: old?.created || Date.now(),
   };
+  if (!form.wantBlock && old?.plan) delete doc.plan;
+  return doc;
 }
-/* create or move the block of a task that is already saved */
-async function fSaveBlock(id, data, old, bs, be, warn = []) {
+/* {ok} once the task is in the database, else {ok: false, error} */
+async function saveTask(id, data) {
+  if (await put(id, data)) return { ok: true };
+  return { ok: false, error: "Saving failed. Nothing was changed; please try again." };
+}
+/* create or move the block of a task that is already saved. ok with no plan: nothing had to change */
+async function saveTaskBlock(id, data, old, bs, be, warn) {
   const had = !!old?.plan,
     title = data.title;
-  const same = had && old.plan.start === pKey(bs) && old.plan.end === pKey(be);
-  if (same && old.title === title && old.cat === data.cat)
-    return warn.length ? toast(warn.join(" "), null, 10000) : undefined;
+  if (had && old.plan.start === pKey(bs) && old.plan.end === pKey(be) && old.title === title && old.cat === data.cat)
+    return { ok: true };
   try {
-    await fPlaceBlock(id, data, old, bs, be, warn);
-  } catch (err) {
-    toast(
-      "Task saved, but the calendar block failed: " +
-        (err && err.code ? errText(err) : (err && err.message) || "please try Schedule."),
-      null,
-      10000,
+    const before = had ? old.plan : null;
+    const plan = await placeBlock(
+      { ...data, id, plan: before },
+      bs,
+      be,
+      !had || old.title !== title ? title : "",
+      warn,
     );
+    const doc = { ...data, plan };
+    delete doc.planGone;
+    delete doc.lastPlan;
+    if (!(await put(id, doc))) return { ok: false, error: await dropBlock(plan, before) };
+    return { ok: true, plan };
+  } catch (err) {
+    const why = err && err.code ? errText(err) : (err && err.message) || "please try Schedule.";
+    return { ok: false, error: "Task saved, but the calendar block failed: " + why };
   }
 }
-async function fPlaceBlock(id, data, old, bs, be, warn) {
-  const had = !!old?.plan,
-    title = data.title,
-    before = had ? old.plan : null;
-  const plan = await placeBlock({ ...data, id, plan: before }, bs, be, !had || old.title !== title ? title : "", warn);
-  const doc = { ...data, plan };
-  delete doc.planGone;
-  delete doc.lastPlan;
-  if (!(await put(id, doc))) return toast(await dropBlock(plan, before), null, 10000);
+/* save the block and say how it went */
+async function fSaveBlock(id, data, old, block, warn) {
+  const bs = new Date(block.startMs),
+    be = new Date(block.endMs);
+  const r = await saveTaskBlock(id, data, old, bs, be, warn);
+  if (!r.ok) return toast(r.error, null, 10000);
+  if (!r.plan) return warn.length ? toast(warn.join(" "), null, 10000) : undefined;
   toast(
-    (had ? "Block moved: " : "Blocked in calendar: ") + dshort(bs) + " " + hm(bs) + "–" + hm(be) + warnTxt(warn),
+    (old?.plan ? "Block moved: " : "Blocked in calendar: ") + dshort(bs) + " " + hm(bs) + "–" + hm(be) + warnTxt(warn),
     null,
     warn.length ? 10000 : 6000,
   );
-  afterPlace(bs, be, title, [plan.eventId]);
+  afterPlace(bs, be, data.title, [r.plan.eventId]);
 }
-/* the block ticked in the form: {bs,be}, null for none, false when its fields are not complete */
-function fWantedBlock(data, old) {
-  if (!$("fBlock").checked) {
-    if (old?.plan) delete data.plan;
-    return null;
-  }
-  const tm = fBlockTimes(" for the calendar block");
-  if (!tm) return false;
-  if (!data.effort) data.effort = tm.min;
-  return tm;
+function fShowProblem({ field, message }) {
+  if (field !== "title") return fErr(message);
+  $("fTitle").focus();
+  $("fTitle").setCustomValidity(message);
+  $("fTitle").reportValidity();
 }
 async function fSubmit() {
-  const title = $("fTitle").value.trim();
-  if (!title) {
-    $("fTitle").focus();
-    $("fTitle").setCustomValidity("Please enter a title");
-    $("fTitle").reportValidity();
-    return;
-  }
-  if (fKind === "event" && !editId) return fSaveEvent(title);
+  const form = readTaskForm(),
+    [problem] = taskProblems(form);
+  if (problem) return fShowProblem(problem);
+  if (form.eventOnly) return fSaveEvent(form);
   const old = editId ? items.get(editId) : null,
     warn = [],
-    data = fData(title, old, warn),
+    data = taskDoc(form, old, warn),
     id = editId || col?.doc().id;
-  const want = $("fBlock").checked,
-    tm = fWantedBlock(data, old);
-  if (tm === false) return;
   if (!id) return fErr("No connection to storage.");
   fLock(true);
-  const ok = await put(id, data);
+  const r = await saveTask(id, data);
   fLock(false);
-  if (!ok) return dlgErr("dlg", "Saving failed. Nothing was changed; please try again.");
+  if (!r.ok) return dlgErr("dlg", r.error);
   $("dlg").close();
-  if (!old && !want && !data.done && data.subs.length >= 2) setTimeout(() => openParts(id, null, { ...data, id }), 250);
-  if (want) await fSaveBlock(id, data, old, tm.bs, tm.be, warn);
+  if (!old && !form.wantBlock && !data.done && data.subs.length >= 2)
+    setTimeout(() => openParts(id, null, { ...data, id }), 250);
+  if (form.wantBlock) await fSaveBlock(id, data, old, form.block, warn);
   else if (warn.length) toast(warn.join(" "), null, 10000);
 }
 $("f").addEventListener("submit", (e) => {
