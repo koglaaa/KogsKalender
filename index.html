@@ -1025,6 +1025,7 @@ h1,.todaybox .tbh b{color:var(--ink)}
 .lList{display:flex;flex-direction:column;gap:4px;margin:0;max-height:22vh;overflow:auto}
 .lList:empty{display:none}.lList p{margin:0 0 2px;font-size:13px}
 #logdlg{width:min(600px,calc(100vw - 24px))}
+.lPz{margin:-4px 0 0;font-size:13px;color:var(--mute)}
 #lf{gap:12px}
 .lDay{display:flex;gap:10px;align-items:end}.lDay label{flex:1}
 .lQd{display:flex;gap:6px;padding-bottom:4px}
@@ -1402,6 +1403,7 @@ body.tlOn{padding-bottom:72px}
 <label>Task or part<select id="lTaskSel"></select></label>
 <div class="lDay"><label>Date<input type="date" id="lDate" required></label><span class="lQd"><button type="button" class="lq" data-lday="0">Today</button><button type="button" class="lq" data-lday="-1">Yesterday</button></span></div>
 <div class="lTimes tri" data-tribox data-trilive><label>Start<input id="lStart" data-tri="s" inputmode="numeric" placeholder="09:00" maxlength="5" autocomplete="off" required></label><label>Duration<input id="lDur" data-tri="d" data-fmt="hm" placeholder="1h30, 90" autocomplete="off" required></label><label>End<input id="lEnd" data-tri="e" inputmode="numeric" placeholder="10:30" maxlength="5" autocomplete="off"></label></div>
+<p id="lPz" class="lPz" hidden></p>
 <div class="two"><label>Course or part<input id="lCourse" list="lCourseL" autocomplete="off" placeholder="e.g. Course 1"><datalist id="lCourseL"></datalist></label><label>Activity<select id="lAct"></select></label></div>
 <label>Note<input id="lNote" autocomplete="off" placeholder="optional"></label>
 <p id="lWarn" class="warn" hidden></p>
@@ -1549,6 +1551,13 @@ function tlGaps(list,minMin,maxMin){const a=[...list].sort((x,y)=>x.startMs-y.st
 function tlOverlapMin(ivs,list){let t=0;for(const iv of ivs)for(const e of list)for(const sg of tlSegments(e)){const a=Math.max(iv.s,sg.s),b=Math.min(iv.e,sg.e);if(b>a)t+=b-a}return Math.round(t/6e4)}
 function tlAssign(blocks,list){const m=new Map(blocks.map(b=>[b.key,[]]));for(const e of list){const c=blocks.filter(b=>(b.taskId&&b.taskId===e.taskId)||(e.eventKey&&b.key===e.eventKey));if(!c.length)continue;const d=b=>e.startMs<b.s?b.s-e.startMs:e.startMs>b.e?e.startMs-b.e:0;c.sort((x,y)=>d(x)-d(y));m.get(c[0].key).push(e)}return m}
 const TL_LATE_MIN=5;
+/* editing a logged entry: untouched times keep their seconds, pauses are clipped to the new range */
+function tlEditTimes(prev,cand){
+ const min=ms=>Math.floor(ms/6e4),len=e=>Math.round((e.endMs-e.startMs)/6e4);
+ const t=min(prev.startMs)===min(cand.startMs)&&len(prev)===len(cand)?prev:cand,startMs=t.startMs,endMs=t.endMs;
+ const clip=p=>({from:Math.max(p.from,startMs),to:Math.min(p.to,endMs)});
+ return {startMs,endMs,pauses:(prev.pauses||[]).map(clip).filter(p=>p.to>p.from)};
+}
 /* plan vs actual per planned block (raw record for the archive). blocks: plan items of ONE day
    {key,taskId,title,cat,s,e,os,oe,moved,extra,done}; list: that day's work sessions. */
 function tlBlockRecs(blocks,list,now){
@@ -2188,15 +2197,25 @@ function openLog(taskId,entryId,pre){
  $("lTaskSel").innerHTML=tlTaskOpts(logTask,e?new Date(e.startMs):pre?.start?parseDT(pre.start):null);
  const now=new Date();
  let date=ymd(now),start="",mins=0,course="",act=TL_ACTS[0],note="";
- if(e){const sd=new Date(e.startMs);date=ymd(sd);start=hm(sd);mins=tlMinutes(e);course=e.course||"";act=e.activity||"";note=e.note||""}
+ if(e){const sd=new Date(e.startMs);date=ymd(sd);start=hm(sd);course=e.course||"";act=e.activity||"";note=e.note||"";mins=Math.round((e.endMs-e.startMs)/6e4)}
  else if(pre){if(pre.minutes)mins=pre.minutes;if(pre.start){date=pre.start.slice(0,10);start=pre.start.slice(11,16)}if(pre.course)course=pre.course;if(pre.activity)act=pre.activity}
  if(!e&&!pre?.activity){const last=logTask?tlFor(logTask)[0]:null,it0=items.get(logTask),p0=it0?.parent?items.get(it0.parent):null;act=tlActFor((p0?.title||"")+" "+(it0?.title||""));if(last?.activity&&last.activity!==TL_ACTS[0])act=last.activity;if(!course&&last?.course&&!pre?.start)course=last.course}
  $("lDate").value=date;$("lStart").value=start;$("lDur").value=mins?tlFmt(mins):"";$("lEnd").value="";$("lCourse").value=course;$("lNote").value=note;triReset(document.querySelector("#logdlg .lTimes"),"e");
  $("lAct").innerHTML=TL_ACTS.map(a=>'<option'+(a===act?" selected":"")+">"+a+"</option>").join("");
  $("lDel").style.display=e?"":"none";$("lMore").style.display=e?"none":"";$("lWarn").hidden=true;
- tlCourseSugg(logTask);tlPaint();if(!$("logdlg").open)$("logdlg").showModal();
+ tlCourseSugg(logTask);tlPaint();tlPzPaint();if(!$("logdlg").open)$("logdlg").showModal();
  (logTask?$("lStart"):$("lTaskSel")).focus();
 }
+/* "Pauses 0:15 · net 1:45" under the times; keeps its space while another listed entry has pauses */
+function tlPzPaint(){
+ const el=$("lPz"),prev=logEdit?tlMap.get(logEdit):null,has=e=>!!e&&tlPauseMin(e)>0;
+ el.hidden=!(has(prev)||(logTask?tlFor(logTask).slice(0,12).some(has):false));
+ el.style.visibility=has(prev)?"":"hidden";
+ if(!has(prev)){el.textContent="\u00a0";return}
+ const cand=tlFormCand(),t=cand?tlEditTimes(prev,cand):prev;
+ el.textContent="Pauses "+tlFmt(tlPauseMin(t))+" · net "+tlFmt(tlMinutes(t));
+}
+for(const ev of ["input","change"])document.addEventListener(ev,e=>{if(e.target.closest?.("#lf"))tlPzPaint()});
 function tlFormCand(){
  const a=tlParseHM($("lStart").value),mins=parseDur($("lDur").value),d=$("lDate").value;
  if(!a||!mins||!/^\d{4}-\d{2}-\d{2}$/.test(d))return null;
@@ -2227,7 +2246,8 @@ $("lf").addEventListener("submit",async e=>{
  const course=$("lCourse").value.trim()||(par?it.title||"":"");
  const data={startMs:cand.startMs,endMs:cand.endMs,taskId:ev?"":logTask,title:ev?(ev.title||"Event"):it.title?(par?par.title+" › "+it.title:it.title):(course||$("lNote").value.trim()||"General work"),course,activity:$("lAct").value,note:$("lNote").value.trim(),source:"manual",edited:Date.now(),eventKey:ev?logTask:"",cat:ev?(ev.cat||""):""};
  try{
-  if(logEdit){const prev=tlMap.get(logEdit);const {id:_,...old}=prev;await col.doc("_tl_"+logEdit).update(data);
+  if(logEdit){const prev=tlMap.get(logEdit);const {id:_,...old}=prev;
+   Object.assign(data,tlEditTimes(prev,cand),{source:prev.source||"manual"});await col.doc("_tl_"+logEdit).update(data);
    $("logdlg").close();toast("Saved "+tlWhen({...data}),async()=>{await col.doc("_tl_"+logEdit).update(old)},8000);}
   else{data.created=Date.now();const nid=col.doc().id;await col.doc("_tl_"+nid).set(data);
    toast("Logged "+tlWhen(data),async()=>{await col.doc("_tl_"+nid).delete()},8000);
