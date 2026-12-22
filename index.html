@@ -4336,14 +4336,15 @@ async function busyBetween(a,b,ignore=[]){
 }
 function findSlot(busy,from,until,min,opts={}){
  const B=15*6e4;
- for(const pass of opts.day?[0,1,2]:[0,1,2]){
+ for(const pass of [0,1,2]){
   for(let d=new Date(from.getFullYear(),from.getMonth(),from.getDate());d<until;d=addDays(d,1)){
    if(opts.day&&ymd(d)!==opts.day)continue;
    const w=dayWindow(d),off=!w.work;
-   if(pass===0&&off)continue;if(pass>0&&!off)continue;if(pass===1&&min>WH.wmax)continue;if(pass===2&&!opts.day)continue;
+   /* a day the user chose is searched in its own hours, whatever kind of day it is */
+   if(!opts.day&&(pass===0?off:!off))continue;
+   if(!opts.day&&(pass===2||(pass===1&&min>WH.wmax)))continue;
    const ws=w.a,we=w.b;
-   let cur=new Date(Math.max(ws,from));cur.setMinutes(Math.ceil(cur.getMinutes()/15)*15,0,0);
-   if(opts.after&&cur<opts.after)cur=new Date(opts.after);
+   let cur=new Date(Math.max(ws,from,opts.after||0));cur=new Date(Math.ceil(cur/9e5)*9e5);
    const end=new Date(Math.min(we,until));
    for(const [a,b] of busy){if(+b+B<=cur||a>=end)continue;if(a-B-cur>=min*6e4)break;cur=new Date(Math.max(cur,+b+B));cur.setMinutes(Math.ceil(cur.getMinutes()/15)*15,0,0)}
    if(end-cur>=min*6e4)return[cur,new Date(+cur+min*6e4)];
