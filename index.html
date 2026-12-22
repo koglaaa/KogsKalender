@@ -3648,8 +3648,10 @@ async function saveQA(){
  const {day,startMin,dur,cat,kind}=qa;const bs=parse(day);bs.setHours(0,startMin,0,0);const be=new Date(+bs+dur*6e4);closeQA();
  try{const ids=await getCalIds(),cal=ids[cat]||ids.Privat;toast("Adding …");
   const r=await mcp.callTool(GC,"create_event",{summary:t,calendarId:cal,startTime:iso(bs),endTime:iso(be),...(kind==="task"?{description:APPMARK}:{})});
-  if(kind==="task"&&col){const eid=evIdOf(r);if(eid){const id=col.doc().id,plan={eventId:eid,calId:cal,start:pKey(bs),end:pKey(be)};
-    if(!await put(id,{title:t,cat,due:day,time:"",effort:dur,flexible:true,note:"",done:false,created:Date.now(),repeat:"",subs:[],plan}))return toast(await dropBlock(plan,null),null,10000)}}
+  if(kind==="task"&&col){const eid=evIdOf(r),id=col.doc().id,plan=eid?{eventId:eid,calId:cal,start:pKey(bs),end:pKey(be)}:null;
+   if(!await put(id,{title:t,cat,due:day,time:"",effort:dur,flexible:true,note:"",done:false,created:Date.now(),repeat:"",subs:[],...(plan?{plan}:{})}))
+    return toast(plan?await dropBlock(plan,null):"Saving failed. The event is in Google Calendar, but no task was created.",null,10000);
+   if(!plan)return toast("Task saved without its block: the event is in Google Calendar but could not be linked.",null,10000)}
   try{await mcp.invalidate(GC,"list_events")}catch(x){}
   const ov=overlapTxt(bs,be,evIdOf(r));toast((kind==="task"?"Task added with its block in ":"Added to ")+cat+": "+dshort(bs)+" "+hm(bs)+"–"+hm(be)+(ov?" · "+ov:""),null,ov?9000:6000);afterPlace(bs,be,t,[evIdOf(r)]);
  }catch(err){toast(err&&err.code?errText(err):"Couldn't add the event. Nothing was changed.")}
@@ -4296,7 +4298,7 @@ function pvHtml(p,i){
  let k,d;
  if(p.kind==="event"){k="Event · Google Calendar "+p.cat;d=p.allDay?(p.date===p.lastDate?dshort(parse(p.date))+" all day":dshort(parse(p.date))+" to "+dshort(parse(p.lastDate))+" all day"):fmtDT(p.start)+" – "+hm(parseDT(p.end));if(p.location)d+=" · "+p.location}
  else{k=(pvMode(p)==="both"?((p.subs||[]).length&&!p.block?"Task with a block per part · ":"Task with time block · "):"Task · ")+p.cat;d=[p.due?"due "+dueTxt({due:p.due,time:p.time}):"no deadline",p.effort?effTxt(p.effort):"",p.repeat?REP[p.repeat]:"",p.subs.length?p.subs.length+" parts":""].filter(Boolean).join(" · ")}
- const stLine=!p.state&&p.err?`<div class="err">${esc(p.err)}</div>`:p.state==="ok"?`<div class="ok">Added${p.kind==="event"?" to Google Calendar":""}</div>`:p.state==="err"?`<div class="err">${esc(p.err)}</div>`:p.state==="busy"?`<div class="k">Adding …</div>`:"";
+ const stLine=!p.state&&p.err?`<div class="err">${esc(p.err)}</div>`:p.state==="ok"?`<div class="ok">${esc(p.okMsg||"Added"+(p.kind==="event"?" to Google Calendar":""))}</div>`:p.state==="err"?`<div class="err">${esc(p.err)}</div>`:p.state==="busy"?`<div class="k">Adding …</div>`:"";
  const clash=(p.clash||[]).length&&!p.state?`<div class="cxin"><div class="w">Overlaps with ${p.clash.length===1?"1 entry":p.clash.length+" entries"}${p.clash.some(c=>c.movable&&!c.done)?". Task blocks can make room:":""}</div><ul class="cxl">${p.clash.map(cxRow).join("")}</ul></div>`:"";
 const DUR=[15,30,45,60,90,120,180,240,360,480];
 function partsEd(p,i){const subs=p.subs||[];if(!subs.length)return"";
@@ -4509,10 +4511,7 @@ $("aiOut").addEventListener("click",async e=>{
     if(!p.savedId){await ref.set(doc);p.savedId=ref.id}
     const timed=(p.subs||[]).map((s,k)=>s.start?{key:"sub:"+p.savedId+":"+k,a:parseDT(s.start),b:new Date(+parseDT(s.start)+(s.min||60)*6e4)}:null).filter(Boolean);
     if(timed.length&&!p.partsBooked){p.partsBooked=true;await bookParts(p.savedId,timed,{...doc,id:p.savedId});evAdded=true}
-    if(p.block){try{const ids=await getCalIds(),cal=ids[p.cat]||ids.Privat;
-      const r=await mcp.callTool(GC,"create_event",{summary:p.title,calendarId:cal,startTime:p.block.start+":00",endTime:p.block.end+":00",description:APPMARK});evAdded=true;const nid=evIdOf(r);
-      if(!nid)throw{message:"Block created in Google, but it could not be linked. Check Google Calendar before retrying."};
-      if(!await patch(p.savedId,{plan:{eventId:nid,calId:cal,start:p.block.start,end:p.block.end}}))throw{message:"it was created in Google, but could not be linked to the task."}}
+    if(p.block){try{evAdded=true;await aiBlock(p)}
      catch(be){p.state="";p.err="Task saved. The calendar block failed: "+(be&&be.code?errText(be):(be&&be.message)||"error")+" Press Add to retry only the block.";renderPending();continue}}
    }else{
     const ids=await getCalIds();if(!ids[p.cat])throw{message:"Calendar “"+p.cat+"” not found."};
@@ -4529,6 +4528,19 @@ $("aiOut").addEventListener("click",async e=>{
  if(evAdded&&mcp){try{await mcp.invalidate(GC,"list_events")}catch(e){}}
 });
 
+/* the block of an "Add with AI" task. p.blockPlan remembers the event once it exists, so that
+   trying again only moves or links it and never creates a second one. */
+async function aiBlock(p){
+ const {start,end}=p.block,sig=[p.cat,p.title,start,end].join("|");
+ if(!p.blockPlan){
+  const ids=await getCalIds(),cal=ids[p.cat]||ids.Privat;
+  const r=await mcp.callTool(GC,"create_event",{summary:p.title,calendarId:cal,startTime:start+":00",endTime:end+":00",description:APPMARK}),nid=evIdOf(r);
+  if(!nid){p.okMsg="Task added without its block: the event is in Google Calendar but could not be linked.";return}
+  p.blockPlan={eventId:nid,calId:cal,start,end};
+ }else if(p.blockSig!==sig)p.blockPlan=await placeBlock({title:p.title,cat:p.cat,plan:p.blockPlan,id:p.savedId},parseDT(start),parseDT(end),p.title);
+ p.blockSig=sig;
+ if(!await patch(p.savedId,{plan:p.blockPlan}))throw new Error("it is in Google Calendar, but could not be linked to the task.");
+}
 async function aiSaveTime(p){
  if(!col){p.state="err";p.err="No connection to storage.";return}
  if(p.kind==="timer"){const t=tlTimer;

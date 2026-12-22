@@ -9,6 +9,7 @@
 - A failed update no longer overwrites a task with the copy this device has in memory, so changes made elsewhere survive.
 - A failed save is no longer reported as success: task and event forms stay open with your text, no calendar block is created for an unsaved task (or it is removed again), and bulk actions say how many failed.
 - Changing a category retries deleting the old event and says if it is still there; in the bulk action the category stays unchanged when the block cannot move.
+- A calendar block is never created without its task, and trying again in "Add with AI" never creates a second Google event.
 
 ### Removed
 - The outdated `ToDo-app.zip` is gone from the repository; use GitHub's **Code → Download ZIP** as described in `SETUP.md`.

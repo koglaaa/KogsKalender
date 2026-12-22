@@ -19,4 +19,15 @@ const failNthWrite = (page, n) => page.evaluate(k => {
   window.__dbFail = () => ++i === k;
 }, n);
 
-module.exports = { reset, failNthWrite };
+
+/* A card as "Add with AI" would have it, put into the dialog without asking the AI. */
+const todo = (title, extra = {}) => {
+  const { block, ...rest } = extra;
+  return { kind: 'todo', title, cat: 'Uni', due: '2026-12-30', time: '', effort: 60, repeat: '', note: '', subs: [],
+    ...(block ? { block: { start: block[0], end: block[1] } } : {}), ...rest };
+};
+const aiAdd = async (page, T, go, cards) => {
+  await page.evaluate(c => { window.T(`pending=${JSON.stringify(c)};aiOpen('');renderPending()`); }, cards);
+  await go(500);
+};
+module.exports = { reset, failNthWrite, todo, aiAdd };
