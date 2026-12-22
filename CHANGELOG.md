@@ -30,6 +30,7 @@
 - A block that is moved back and forth in Google Calendar is followed every time, not only the first.
 - "Mark done" for several tasks now has one Undo, which also brings back their calendar blocks and removes the next copies of repeating tasks.
 - On the Time tab, the left and right arrow keys and "t" now move the visible day instead of the hidden calendar week.
+- After midnight, also when the computer was asleep, the app now moves to the new day: today's events, the Time tab and the Overview week.
 
 ### Removed
 - The outdated `ToDo-app.zip` is gone from the repository; use GitHub's **Code → Download ZIP** as described in `SETUP.md`.

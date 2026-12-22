@@ -5102,7 +5102,17 @@ async function aiSaveTime(p){
 }
 
 // re-evaluate "heute/überfällig" when the date rolls over
-let lastDay=ymd(new Date());setInterval(()=>{if(ymd(new Date())!==lastDay){lastDay=ymd(new Date());refresh()}},60000);
+/* a new day: read today's events again and move on whatever showed the old today */
+let lastDay=ymd(new Date());
+function dayCheck(){
+ const now=ymd(new Date());if(now===lastDay)return;const was=lastDay;lastDay=now;
+ if(tlDayD&&ymd(tlDayD)===was)tlDayD=today();
+ if(ymd(anchor)===was)anchor=today();
+ watchRange();refresh();
+}
+setInterval(dayCheck,60000);
+/* laptops sleep through midnight */
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)dayCheck()});
 
 // ---------- Design (Auto/Hell/Dunkel) ----------
 let theme="auto";try{const s=JSON.parse(localStorage.getItem("todo-ui")||"null");if(["light","dark"].includes(s?.theme))theme=s.theme}catch(e){}
