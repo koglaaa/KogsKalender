@@ -1881,7 +1881,8 @@ const bulkTxt=(ok,bad,good)=>bad?ok+" updated · "+bad+" failed":good;
 async function dkBulkCat(list,c){
  let ok=0,bad=0,moved=0;const warn=[];
  for(const it of list){if(it.cat===c)continue;let plan=it.plan||null;
-  if(plan?.start&&parseDT(plan.end)>new Date()){try{plan=await placeBlock({...it,cat:c},parseDT(plan.start),parseDT(plan.end),undefined,warn);moved++}catch(e){console.error(e)}}
+  if(plan?.start&&parseDT(plan.end)>new Date()){try{plan=await placeBlock({...it,cat:c},parseDT(plan.start),parseDT(plan.end),undefined,warn);moved++}
+   catch(e){console.error(e);bad++;warn.push(e&&e.code?errText(e):(e&&e.message)||"A block could not be moved.");continue}}
   if(await put(it.id,{...bare(it),cat:c,...(plan?{plan}:{})}))ok++;
   else{bad++;if(plan&&plan!==it.plan)warn.push(await dropBlock(plan,it.plan))}}
  toast(bulkTxt(ok,bad,"Category set to "+c+(moved?" · "+moved+" block"+(moved>1?"s":"")+" moved":""))+warnTxt([...new Set(warn)]),null,bad||warn.length?10000:6000);
@@ -2029,6 +2030,13 @@ async function dropBlock(plan,old){
  catch(x){return unlinked}
 }
 const evIdOf=r=>r?.payload?.id||r?.payload?.event?.id||"";
+const goneErr=e=>/not.?found|404|410|deleted|gone/i.test(String((e&&(e.message||e.code))||""));
+/* delete the event a block moved away from, with one retry; false when it is still there */
+async function deleteOld(eventId,calendarId){
+ for(let n=0;n<2;n++){try{await mcp.callTool(GC,"delete_event",{eventId,calendarId,notificationLevel:"NONE"});return true}
+  catch(x){if(goneErr(x))return true;console.error(x)}}
+ return false;
+}
 /* one place that creates or moves a task's block; keeps tasks sharing the block in step and never leaves a second copy behind.
    warn collects what went wrong besides the block itself, for the caller's message. */
 async function placeBlock(it,a,b,title,warn=[]){
@@ -2037,7 +2045,7 @@ async function placeBlock(it,a,b,title,warn=[]){
  else{
   const r=await mcp.callTool(GC,"create_event",{summary:title||it.title,calendarId:cal,startTime:iso(a),endTime:iso(b),description:APPMARK});const nid=evIdOf(r);
   if(!nid)throw{message:"The block was created in Google Calendar, but the app could not link it. Please check Google Calendar before trying again."};
-  if(eventId&&old.calId){try{await mcp.callTool(GC,"delete_event",{eventId,calendarId:old.calId,notificationLevel:"NONE"})}catch(x){}}
+  if(eventId&&old.calId&&!await deleteOld(eventId,old.calId))warn.push("The old event is still in Google Calendar ("+planTxt(old)+"). Please delete it there.");
   eventId=nid}
  const plan={eventId,calId:cal,start:pKey(a),end:pKey(b)};
  if(old)for(const o of items.values())if(o.id!==it.id&&o.plan?.eventId===old.eventId)
@@ -3303,9 +3311,13 @@ function applyLive(it,ev){
 }
 function markGone(it){if(recDone.has(it.id+"gone"))return;recDone.add(it.id+"gone");const d=bare(it);d.lastPlan=d.plan;delete d.plan;d.planGone=true;put(it.id,d).then(ok=>{if(!ok)recDone.delete(it.id+"gone")})}
 async function checkOne(it){
- const p=it.plan;try{const r=await mcp.callTool(GC,"get_event",{eventId:p.eventId,calendarId:p.calId},{cache:{staleTime:60000,gcTime:300000}});const ev=r?.payload?.event||r?.payload;
-  if(ev&&ev.id)applyLive(it,ev);else markGone(it)}
- catch(e){const m=String((e&&(e.message||e.code))||"");if(/not.?found|404|410|deleted|gone/i.test(m))markGone(it)}
+ const p=it.plan;
+ /* the app may have moved the block while Google was answering: then the answer is about an old event */
+ const current=()=>{const c=items.get(it.id);return c?.plan?.eventId===p.eventId&&c.plan.calId===p.calId?c:null};
+ try{const r=await mcp.callTool(GC,"get_event",{eventId:p.eventId,calendarId:p.calId},{cache:{staleTime:60000,gcTime:300000}});const ev=r?.payload?.event||r?.payload,now=current();
+  if(!now)return;
+  if(ev&&ev.id)applyLive(now,ev);else markGone(now)}
+ catch(e){const now=current();if(now&&goneErr(e))markGone(now)}
 }
 function reconcile(){
  if(!loaded||!calIds||!mcp||calErr)return;
