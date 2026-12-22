@@ -22,7 +22,7 @@ let theme = "auto";
 try {
   const s = JSON.parse(localStorage.getItem("todo-ui") || "null");
   if (["light", "dark"].includes(s?.theme)) theme = s.theme;
-} catch (e) {}
+} catch {}
 const TH = { auto: "Auto", light: "Light", dark: "Dark" };
 /* ---- Settings: working hours ---- */
 const WH_WEEK = [1, 2, 3, 4, 5, 6, 0],

@@ -103,7 +103,7 @@ async function afterPlace(a, b, label, skip = []) {
     cxCur = { list, label: label || "New entry", a, b };
     $("cxdlg").showModal();
     cxRender();
-  } catch (e) {}
+  } catch {}
 }
 async function cxMove(c) {
   if (!c.slot || c.busy) return;
@@ -121,7 +121,7 @@ async function cxMove(c) {
     c.done = "Moved to " + slotTxt(c.slot) + (linked ? "" : " · task not updated");
     try {
       await mcp.invalidate(GC, "list_events");
-    } catch (x) {}
+    } catch {}
     toast(
       "Moved “" +
         (c.tasks[0]?.title || c.ev.summary || "Block") +
@@ -141,8 +141,8 @@ async function cxMove(c) {
           cxRender();
           try {
             await mcp.invalidate(GC, "list_events");
-          } catch (x) {}
-        } catch (x) {
+          } catch {}
+        } catch {
           toast("Moving back failed.");
         }
       },
@@ -208,6 +208,6 @@ async function checkClash(p) {
     if (p.cxTag !== tag) return;
     p.clash = list;
     renderPending();
-  } catch (e) {}
+  } catch {}
 }
 $("aiSlot").appendChild($("aiOut"));

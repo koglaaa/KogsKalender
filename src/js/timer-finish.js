@@ -273,7 +273,6 @@ async function tlFinish(op, t, blk, res, endMs) {
     tlNoOffer = false;
   }
   if (!it.done && !u) {
-    tlNotDone = true;
     return name + ": time logged, but not marked done";
   }
   if (u) {

@@ -91,7 +91,7 @@
     b.addEventListener("click", () => {
       try {
         o.showPicker();
-      } catch (x) {
+      } catch {
         t.focus();
       }
     });

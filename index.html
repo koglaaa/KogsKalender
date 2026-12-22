@@ -8639,7 +8639,7 @@ try {
     st = { ...st, ...s, q: "" };
     if (!("ovc" in s)) st.compact = null;
   }
-} catch (e) {}
+} catch {}
 let items = new Map(),
   db = null,
   col = null,
@@ -9576,7 +9576,7 @@ function save() {
         theme,
       }),
     );
-  } catch (e) {}
+  } catch {}
 }
 
 function bucket(it) {
@@ -9734,7 +9734,7 @@ function cmpWork(a, b) {
 let FOLD = new Set();
 try {
   FOLD = new Set(JSON.parse(localStorage.getItem("todo-fold") || "[]"));
-} catch (e) {}
+} catch {}
 document.addEventListener(
   "click",
   (e) => {
@@ -9747,7 +9747,7 @@ document.addEventListener(
     on ? FOLD.add(id) : FOLD.delete(id);
     try {
       localStorage.setItem("todo-fold", JSON.stringify([...FOLD]));
-    } catch (x) {}
+    } catch {}
     document.querySelectorAll(`li.item[data-id="${CSS.escape(id)}"]`).forEach((li) => {
       li.classList.toggle("folded", on);
       li.querySelectorAll("[data-fold]").forEach((f) => {
@@ -9809,7 +9809,7 @@ function renderTop() {
   if (over) M.push([over, "overdue", "Open tasks past their deadline"]);
   const go = !isPhone();
   $("sum").innerHTML = M.map(
-    ([v, l, t], i) =>
+    ([v, l, t]) =>
       `<${go ? 'button type="button" data-sumgo' : "span"} class="sm${l === "overdue" ? " red" : ""}" title="${esc(t)}${go ? " · open Tasks" : ""}"><b>${esc(v)}</b> ${esc(l)}</${go ? "button" : "span"}>`,
   ).join('<i class="smd">·</i>');
   $("cats").innerHTML = [["all", "All"], ...CATS.map((c) => [c, c])]
@@ -10049,7 +10049,7 @@ const toggling = new Set();
 let laterOpen = false;
 try {
   laterOpen = localStorage.getItem("todo-later") === "1";
-} catch (e) {}
+} catch {}
 document.addEventListener("click", (e) => {
   if (e.target.closest?.("[data-alltasks]")) {
     if (st.view === "done") st.view = "open";
@@ -10061,7 +10061,7 @@ document.addEventListener("click", (e) => {
   laterOpen = !laterOpen;
   try {
     localStorage.setItem("todo-later", laterOpen ? "1" : "0");
-  } catch (x) {}
+  } catch {}
   const w = h.parentElement;
   w.classList.toggle("shut", !laterOpen);
   h.setAttribute("aria-expanded", String(laterOpen));
@@ -10282,11 +10282,11 @@ try {
   const x = JSON.parse(localStorage.getItem("todo-desk") || "{}");
   if (x.sort) dkSort = x.sort;
   if (x.group) dkGroup = x.group;
-} catch (e) {}
+} catch {}
 const dkSave = () => {
   try {
     localStorage.setItem("todo-desk", JSON.stringify({ sort: dkSort, group: dkGroup }));
-  } catch (e) {}
+  } catch {}
 };
 const pDur = (x) =>
   x?.plan?.start && x.plan.end ? Math.max(0, (parseDT(x.plan.end) - parseDT(x.plan.start)) / 6e4) : 0;
@@ -10296,8 +10296,7 @@ function tlNextPlaced(list) {
   return b ? pKey(new Date(b.s)) : "";
 }
 function workOf(it) {
-  const kids = kidDocs(it),
-    now = new Date();
+  const kids = kidDocs(it);
   if (kids.length) {
     const open = kids.filter((k) => !k.done);
     const eff = open.reduce((m, k) => m + (+k.effort || pDur(k)), 0);
@@ -10715,7 +10714,7 @@ async function dkBulk(act) {
       }
       try {
         await mcp.invalidate(GC, "list_events");
-      } catch (x) {}
+      } catch {}
       toast(
         n +
           " block" +
@@ -11246,7 +11245,7 @@ async function dropBlock(plan, old) {
       console.error(x);
     }
     return "Saving failed. The new calendar block was removed again.";
-  } catch (x) {
+  } catch {
     return unlinked;
   }
 }
@@ -11305,7 +11304,7 @@ async function placeBlock(it, a, b, title, warn = []) {
         if (!(await patch(o.id, { plan: { ...plan } }))) warn.push("A task sharing this block could not be updated.");
   try {
     await mcp.invalidate(GC, "list_events");
-  } catch (x) {}
+  } catch {}
   return plan;
 }
 /* Finishing or deleting a task: remove its future block if the app created it (description "Scheduled from ToDo") and no other open task shares it. Past blocks and blocks made by hand stay. */
@@ -11323,7 +11322,7 @@ async function releaseBlock(it, gone) {
     await mcp.callTool(GC, "delete_event", { eventId: p.eventId, calendarId: p.calId, notificationLevel: "NONE" });
     try {
       await mcp.invalidate(GC, "list_events");
-    } catch (x) {}
+    } catch {}
     return {
       plan: p,
       summary: ev.summary || it.title,
@@ -11338,11 +11337,11 @@ async function releaseBlock(it, gone) {
         const nid = evIdOf(r2);
         try {
           await mcp.invalidate(GC, "list_events");
-        } catch (x) {}
+        } catch {}
         return nid ? { ...p, eventId: nid } : null;
       },
     };
-  } catch (e) {
+  } catch {
     return null;
   }
 }
@@ -12341,7 +12340,7 @@ function tlTaskOpts(sel, day) {
     let pl = [];
     try {
       pl = tlPlanItems(d);
-    } catch (e) {}
+    } catch {}
     for (const x of pl)
       if (x.kind === "event" && !x.muted && !seen.has(x.key)) {
         seen.add(x.key);
@@ -12809,7 +12808,7 @@ function tlPlannedStart(t) {
     d.setHours(0, 0, 0, 0);
     const b = tlPlanItems(d).find((x) => x.key === t.blockKey) || null;
     return b && b.s < t.startMs && t.startMs - b.s <= 4 * 36e5 ? b.s : null;
-  } catch (e) {
+  } catch {
     return null;
   }
 }
@@ -12909,7 +12908,7 @@ function tlNextBlock() {
         .filter((x) => x.kind === "task" && !x.done && x.taskId !== t.taskId && x.key !== t.blockKey && x.e > now)
         .sort((a, b) => a.s - b.s)[0] || null
     );
-  } catch (e) {
+  } catch {
     return null;
   }
 }
@@ -12942,7 +12941,7 @@ function tlEvFind(key) {
         tlEvKnown.set(key, x);
         return x;
       }
-    } catch (e) {}
+    } catch {}
   }
   return null;
 }
@@ -13034,8 +13033,7 @@ async function tlResume() {
     return false;
   }
 }
-let tlStopping = false,
-  tlNotDone = false;
+let tlStopping = false;
 /* store the session and end the timer. The logged session ({nid,data}) or null when nothing was logged */
 async function tlLogTimer(op, t, endMs, blockKey, silent) {
   const data = {
@@ -13077,12 +13075,11 @@ function tlEndMsg(mode, op, t, blk, res, endMs) {
 }
 /* stop the timer. mode: "later" (task stays open, the rest is planned), "end" (task done), else only log.
    Returns the logged session ({nid,data}), null when nothing was logged, false when stopping failed.
-   hold: the caller shows the message itself (tlLastOp). tlNotDone: logged, but could not be marked done. */
+   hold: the caller shows the message itself (tlLastOp). */
 async function tlStop(silent, mode, hold) {
   const t = tlTimer;
   if (!t || !col) return null;
   if (tlStopping) return false;
-  tlNotDone = false;
   tlLastOp = null;
   const now = Date.now(),
     endMs = t.pausedAt && now - t.pausedAt >= TL_MIN_MS ? t.pausedAt : now;
@@ -13154,7 +13151,7 @@ function tlPlanItems(day) {
   let all = [];
   try {
     all = dayEvents(allEvents(false), day);
-  } catch (e) {}
+  } catch {}
   for (const x of all) {
     if (x.allDay) continue;
     const id = x.ev?.id;
@@ -13494,7 +13491,6 @@ async function tlFinish(op, t, blk, res, endMs) {
     tlNoOffer = false;
   }
   if (!it.done && !u) {
-    tlNotDone = true;
     return name + ": time logged, but not marked done";
   }
   if (u) {
@@ -13701,7 +13697,7 @@ $("tlChipA").addEventListener("change", async () => {
     let bk = "";
     try {
       bk = (tlPlanItems(today()).find((x) => x.kind === "task" && x.taskId === v && !x.done) || {}).key || "";
-    } catch (e) {}
+    } catch {}
     upd = {
       taskId: v,
       blockKey: bk,
@@ -14159,7 +14155,7 @@ let tlDisk = { dk: null, state: "none", root: TL_DISK_DEFAULT, last: 0, err: "",
 function tlDiskStale() {
   try {
     return new Set(JSON.parse(localStorage.getItem("todo-arch-stale") || "[]"));
-  } catch (x) {
+  } catch {
     return new Set();
   }
 }
@@ -14239,7 +14235,7 @@ async function diskEnsure(spec) {
   let old = "";
   try {
     old = localStorage.getItem(key) || "";
-  } catch (x) {}
+  } catch {}
   const newFmt = old !== String(spec.fmt);
   let d = 0,
     f = 0;
@@ -14260,7 +14256,7 @@ async function diskEnsure(spec) {
   tlDiskKeepStale();
   try {
     localStorage.setItem(key, String(spec.fmt));
-  } catch (x) {}
+  } catch {}
   return { dirs: d, files: f };
 }
 async function diskEnsureAll() {
@@ -14376,7 +14372,7 @@ async function tlDiskSetRoot(text) {
   try {
     if (root) localStorage.setItem("todo-arch-root", root);
     else localStorage.removeItem("todo-arch-root");
-  } catch (x) {
+  } catch {
     return "The folder could not be remembered on this computer.";
   }
   try {
@@ -14415,7 +14411,7 @@ async function tlDiskSetup() {
     let gi = "";
     try {
       gi = await fs.readFile(base + "/.gitignore", "utf8");
-    } catch (x) {}
+    } catch {}
     if (!/^\/?Hours archive\/?$/m.test(gi))
       await fs.writeFile(
         base + "/.gitignore",
@@ -14426,7 +14422,7 @@ async function tlDiskSetup() {
   tlDisk.state = "ready";
   try {
     localStorage.setItem("todo-arch-disk", "1");
-  } catch (x) {}
+  } catch {}
   const r = await diskEnsureAll();
   tlDisk.last = Date.now();
   return r.files;
@@ -14436,7 +14432,7 @@ async function tlDiskInit(dk) {
     let i = "";
     try {
       i = await dk?.install?.state();
-    } catch (x) {}
+    } catch {}
     if (i === "available" || i === "installed") {
       tlDisk.state = "install";
       if (tab === "time") renderTime();
@@ -14447,7 +14443,7 @@ async function tlDiskInit(dk) {
   let st = "unavailable";
   try {
     st = await dk.permissions.state("full-access");
-  } catch (x) {}
+  } catch {}
   if (st === "granted") {
     try {
       tlDisk.state = "busy";
@@ -14461,7 +14457,7 @@ async function tlDiskInit(dk) {
     (() => {
       try {
         return localStorage.getItem("todo-arch-disk") === "1";
-      } catch (x) {
+      } catch {
         return false;
       }
     })()
@@ -15102,7 +15098,7 @@ addEventListener("resize", () => {
 let tlFull = false;
 try {
   tlFull = localStorage.getItem("todo-tlfull") === "1";
-} catch (e) {}
+} catch {}
 function tlViewSeg() {
   return `<div class="dkgrp tlVs"><button type="button" class="chip" data-tlgo="view" data-v="day" aria-pressed="${tlView === "day"}">Day</button><button type="button" class="chip" data-tlgo="view" data-v="archive" aria-pressed="${tlView === "archive"}">Archive</button></div>`;
 }
@@ -15328,7 +15324,7 @@ $("time").addEventListener("pointermove", (e) => {
   g.style.width = ((e0 - s0) / d.len) * 100 + "%";
   g.textContent = hm(new Date(s0)) + "–" + hm(new Date(e0)) + " · " + tlFmt(Math.round((e0 - s0) / 6e4));
 });
-$("time").addEventListener("pointerup", (e) => {
+$("time").addEventListener("pointerup", () => {
   const d = tlDragSt;
   if (!d) return;
   tlDragSt = null;
@@ -15393,7 +15389,7 @@ $("time").addEventListener("click", async (e) => {
         tlFull = !tlFull;
         try {
           localStorage.setItem("todo-tlfull", tlFull ? "1" : "0");
-        } catch (x) {}
+        } catch {}
         renderTime();
         return;
       }
@@ -15450,7 +15446,7 @@ $("time").addEventListener("click", async (e) => {
         document.body.classList.add("printArch");
         try {
           window.print();
-        } catch (x) {
+        } catch {
           toast("Printing is not available here");
         }
         setTimeout(() => document.body.classList.remove("printArch"), 500);
@@ -16319,7 +16315,7 @@ function holdStart(b) {
       hold = null;
       try {
         navigator.vibrate && navigator.vibrate(15);
-      } catch (e) {}
+      } catch {}
       b.classList.add("pulse");
       const lb = b.querySelector("b");
       if (lb && !b.closest("li.item")?.classList.contains("done")) lb.textContent = "✓ Done";
@@ -16525,7 +16521,7 @@ try {
   const s = JSON.parse(localStorage.getItem("todo-ui") || "null");
   if (["month", "agenda"].includes(s?.calMode)) calMode = s.calMode;
   if (!location.hash && TABMAP[s?.tab]) tab = TABMAP[s.tab];
-} catch (e) {}
+} catch {}
 function renderTabs() {
   document.body.dataset.tab = tab;
   $("tabs").innerHTML = (
@@ -16585,7 +16581,7 @@ function setTab(t) {
       "",
       "#" + ({ plan: "overview", aufgaben: "tasks", kalender: "calendar", time: "time" }[t] || t),
     );
-  } catch (e) {}
+  } catch {}
   save();
   renderTabs();
   if (t !== "aufgaben") startCal();
@@ -17271,14 +17267,14 @@ let selId = null;
 let zoomF = 1;
 try {
   zoomF = +JSON.parse(localStorage.getItem("todo-zoom") || "1") || 1;
-} catch (e) {}
+} catch {}
 const PXH = () => Math.round((matchMedia("(max-width:700px)").matches ? 40 : 52) * zoomF);
 let zRaf = 0;
 function setZoom(z) {
   zoomF = Math.min(2.6, Math.max(0.55, z));
   try {
     localStorage.setItem("todo-zoom", JSON.stringify(zoomF));
-  } catch (e) {}
+  } catch {}
   if (!zRaf)
     zRaf = requestAnimationFrame(() => {
       zRaf = 0;
@@ -17661,7 +17657,7 @@ function evDown(e) {
           evDrag.touch = true;
           try {
             navigator.vibrate && navigator.vibrate(12);
-          } catch (x) {}
+          } catch {}
           a.classList.add("lpready");
         }
       }, 420),
@@ -17731,7 +17727,7 @@ document.addEventListener("touchend", (e) => {
     evUp({ target: t ? document.elementFromPoint(t.clientX, t.clientY) : null });
   }
 });
-document.addEventListener("pointercancel", (e) => {
+document.addEventListener("pointercancel", () => {
   if (evDrag && evDrag.touch) return;
   if (lp) {
     clearTimeout(lp.t);
@@ -17805,7 +17801,7 @@ async function moveEv(cat, ev, st, en, silent) {
     }
     try {
       await mcp.invalidate(GC, "list_events");
-    } catch (x) {}
+    } catch {}
   } catch (err) {
     ev.start = { ...ev.start, dateTime: old[0].toISOString() };
     ev.end = { ...ev.end, dateTime: old[1].toISOString() };
@@ -17817,7 +17813,7 @@ document.addEventListener("pointerup", (e) => {
   if (evDrag && evDrag.touch && e.pointerType === "touch" && evDrag.on) return;
   evUp(e);
 });
-function evUp(e) {
+function evUp() {
   setTimeout(() => {
     if (needRender && !evDrag) render();
   }, 0);
@@ -17941,7 +17937,7 @@ document.addEventListener("pointermove", (e) => {
     d1 = new Date(0, 0, 1, 0, crt.m1);
   crt.box.textContent = hm(d0) + "–" + hm(d1);
 });
-document.addEventListener("pointerup", (e) => {
+document.addEventListener("pointerup", () => {
   if (!crt) return;
   const c = crt;
   crt = null;
@@ -18196,7 +18192,7 @@ document.addEventListener(
       p.el.querySelector("span").textContent = "Refreshing …";
       try {
         await mcp.invalidate(GC, "list_events");
-      } catch (x) {}
+      } catch {}
       rangeKey = "";
       watchRange();
       setTimeout(() => {
@@ -18321,7 +18317,7 @@ async function saveQA() {
     }
     try {
       await mcp.invalidate(GC, "list_events");
-    } catch (x) {}
+    } catch {}
     const ov = overlapTxt(bs, be, evIdOf(r));
     toast(
       (kind === "task" ? "Task added with its block in " : "Added to ") +
@@ -18384,7 +18380,7 @@ document.addEventListener(
       if (typeof setCat === "function")
         try {
           setCat(cat);
-        } catch (x) {}
+        } catch {}
       return;
     }
     if (!e.target.closest?.(".qa") && Date.now() - qa.t > 350) closeQA();
@@ -18490,7 +18486,7 @@ document.addEventListener(
     e.stopPropagation();
     try {
       h.setPointerCapture(e.pointerId);
-    } catch (x) {}
+    } catch {}
     rzDrag = { edge: h.dataset.rh || h.dataset.eg, col: rz.a.closest("[data-pday]"), ns: rz.s, ne: rz.en };
   },
   true,
@@ -18525,7 +18521,7 @@ document.addEventListener(
 );
 document.addEventListener(
   "pointerup",
-  (e) => {
+  () => {
     if (!rzDrag || !rz) return;
     const d = rzDrag;
     rzDrag = null;
@@ -18683,7 +18679,7 @@ $("dTask").addEventListener("click", async () => {
   toast("Task added · due " + dshort(last) + (d.time ? " " + d.time : ""), async () => {
     try {
       await col.doc(id).delete();
-    } catch (x) {}
+    } catch {}
   });
 });
 $("dBlk").addEventListener("click", async () => {
@@ -18703,7 +18699,7 @@ $("dBlk").addEventListener("click", async () => {
   try {
     await mcp.callTool(GC, "update_event", { eventId: ev.id, calendarId: calIds[cat], description: d });
     toast(on ? "Shown as multi-day" : "Shown as a normal event");
-  } catch (x) {
+  } catch {
     ev.description = old;
     render();
     toast("That didn't work");
@@ -18829,7 +18825,7 @@ $("dDel").addEventListener("click", async () => {
           }
           try {
             await mcp.invalidate(GC, "list_events");
-          } catch (x) {}
+          } catch {}
           toast("Restored: " + (ev.summary || "Event") + (lost ? " · it could not be linked to its task again" : ""));
         } catch (x) {
           toast(x && x.code ? errText(x) : "Restoring failed. Please re-create it in Google Calendar.");
@@ -18839,7 +18835,7 @@ $("dDel").addEventListener("click", async () => {
     );
     try {
       await mcp.invalidate(GC, "list_events");
-    } catch (x) {}
+    } catch {}
   } catch (err) {
     b.disabled = false;
     b.textContent = "Delete";
@@ -18970,7 +18966,7 @@ $("ef").addEventListener("submit", async (e) => {
     if (st) afterPlace(st, en, title, [ev.id]);
     try {
       await mcp.invalidate(GC, "list_events");
-    } catch (x) {}
+    } catch {}
   } catch (x) {
     $("eSave").disabled = false;
     $("eSave").textContent = "Save";
@@ -20795,7 +20791,7 @@ async function ctxEvents() {
       .slice(0, 120)
       .map((x) => x[1])
       .join("\n");
-  } catch (e) {
+  } catch {
     return "";
   }
 }
@@ -20880,7 +20876,7 @@ function aiTimeCtx() {
     let pl = [];
     try {
       pl = tlPlanItems(d);
-    } catch (e) {}
+    } catch {}
     for (const x of pl)
       if (x.kind === "event" && !x.muted) {
         tlEvKnown.set(x.key, x);
@@ -21779,7 +21775,7 @@ async function afterPlace(a, b, label, skip = []) {
     cxCur = { list, label: label || "New entry", a, b };
     $("cxdlg").showModal();
     cxRender();
-  } catch (e) {}
+  } catch {}
 }
 async function cxMove(c) {
   if (!c.slot || c.busy) return;
@@ -21797,7 +21793,7 @@ async function cxMove(c) {
     c.done = "Moved to " + slotTxt(c.slot) + (linked ? "" : " · task not updated");
     try {
       await mcp.invalidate(GC, "list_events");
-    } catch (x) {}
+    } catch {}
     toast(
       "Moved “" +
         (c.tasks[0]?.title || c.ev.summary || "Block") +
@@ -21817,8 +21813,8 @@ async function cxMove(c) {
           cxRender();
           try {
             await mcp.invalidate(GC, "list_events");
-          } catch (x) {}
-        } catch (x) {
+          } catch {}
+        } catch {
           toast("Moving back failed.");
         }
       },
@@ -21884,7 +21880,7 @@ async function checkClash(p) {
     if (p.cxTag !== tag) return;
     p.clash = list;
     renderPending();
-  } catch (e) {}
+  } catch {}
 }
 $("aiSlot").appendChild($("aiOut"));
 function aiOpen(text) {
@@ -22294,7 +22290,7 @@ $("aiOut").addEventListener("click", async (e) => {
   if (evAdded && mcp) {
     try {
       await mcp.invalidate(GC, "list_events");
-    } catch (e) {}
+    } catch {}
   }
 });
 
@@ -22438,7 +22434,7 @@ async function aiSaveTime(p) {
         if (!ev && r) {
           try {
             bk = (tlPlanItems(today()).find((x) => x.kind === "task" && x.taskId === r && !x.done) || {}).key || "";
-          } catch (e) {}
+          } catch {}
         }
         if (!(await tlStart(ev ? "" : r, ev ? r : bk, false, since || undefined)))
           throw new Error("the timer could not be started.");
@@ -22564,7 +22560,7 @@ let theme = "auto";
 try {
   const s = JSON.parse(localStorage.getItem("todo-ui") || "null");
   if (["light", "dark"].includes(s?.theme)) theme = s.theme;
-} catch (e) {}
+} catch {}
 const TH = { auto: "Auto", light: "Light", dark: "Dark" };
 /* ---- Settings: working hours ---- */
 const WH_WEEK = [1, 2, 3, 4, 5, 6, 0],
@@ -22752,7 +22748,7 @@ if (SR) {
       rec.start();
       $("mic").classList.add("on");
       $("mic").setAttribute("aria-label", "Stop dictation");
-    } catch (e) {
+    } catch {
       rec = null;
       renderPending("Dictation is not available here.");
     }
@@ -22770,7 +22766,7 @@ const timer = setTimeout(() => {
 (async () => {
   try {
     db = await window.claude?.use?.("db");
-  } catch (e) {
+  } catch {
     db = null;
   }
   if (!db) {
@@ -22839,7 +22835,7 @@ const timer = setTimeout(() => {
       }
       refresh();
     },
-    (err) => {
+    () => {
       clearTimeout(timer);
       loaded = true;
       $("status").textContent = "Lost connection to storage. Reload the page.";
@@ -22871,7 +22867,7 @@ const timer = setTimeout(() => {
         };
       }
     }
-  } catch (e) {}
+  } catch {}
 })();
 // ---- desktop chrome placement: tabs in header row, week controls on the calendar
 (function () {
@@ -23042,7 +23038,7 @@ const timer = setTimeout(() => {
     b.addEventListener("click", () => {
       try {
         o.showPicker();
-      } catch (x) {
+      } catch {
         t.focus();
       }
     });

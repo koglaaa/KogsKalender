@@ -53,7 +53,7 @@ async function placeBlock(it, a, b, title, warn = []) {
         if (!(await patch(o.id, { plan: { ...plan } }))) warn.push("A task sharing this block could not be updated.");
   try {
     await mcp.invalidate(GC, "list_events");
-  } catch (x) {}
+  } catch {}
   return plan;
 }
 /* Finishing or deleting a task: remove its future block if the app created it (description "Scheduled from ToDo") and no other open task shares it. Past blocks and blocks made by hand stay. */
@@ -71,7 +71,7 @@ async function releaseBlock(it, gone) {
     await mcp.callTool(GC, "delete_event", { eventId: p.eventId, calendarId: p.calId, notificationLevel: "NONE" });
     try {
       await mcp.invalidate(GC, "list_events");
-    } catch (x) {}
+    } catch {}
     return {
       plan: p,
       summary: ev.summary || it.title,
@@ -86,11 +86,11 @@ async function releaseBlock(it, gone) {
         const nid = evIdOf(r2);
         try {
           await mcp.invalidate(GC, "list_events");
-        } catch (x) {}
+        } catch {}
         return nid ? { ...p, eventId: nid } : null;
       },
     };
-  } catch (e) {
+  } catch {
     return null;
   }
 }

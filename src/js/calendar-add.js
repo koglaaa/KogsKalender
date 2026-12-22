@@ -63,7 +63,7 @@ async function saveQA() {
     }
     try {
       await mcp.invalidate(GC, "list_events");
-    } catch (x) {}
+    } catch {}
     const ov = overlapTxt(bs, be, evIdOf(r));
     toast(
       (kind === "task" ? "Task added with its block in " : "Added to ") +
@@ -126,7 +126,7 @@ document.addEventListener(
       if (typeof setCat === "function")
         try {
           setCat(cat);
-        } catch (x) {}
+        } catch {}
       return;
     }
     if (!e.target.closest?.(".qa") && Date.now() - qa.t > 350) closeQA();
@@ -232,7 +232,7 @@ document.addEventListener(
     e.stopPropagation();
     try {
       h.setPointerCapture(e.pointerId);
-    } catch (x) {}
+    } catch {}
     rzDrag = { edge: h.dataset.rh || h.dataset.eg, col: rz.a.closest("[data-pday]"), ns: rz.s, ne: rz.en };
   },
   true,
@@ -267,7 +267,7 @@ document.addEventListener(
 );
 document.addEventListener(
   "pointerup",
-  (e) => {
+  () => {
     if (!rzDrag || !rz) return;
     const d = rzDrag;
     rzDrag = null;

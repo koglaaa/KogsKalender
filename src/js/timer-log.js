@@ -44,7 +44,7 @@ function tlTaskOpts(sel, day) {
     let pl = [];
     try {
       pl = tlPlanItems(d);
-    } catch (e) {}
+    } catch {}
     for (const x of pl)
       if (x.kind === "event" && !x.muted && !seen.has(x.key)) {
         seen.add(x.key);

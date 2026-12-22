@@ -124,7 +124,7 @@ function holdStart(b) {
       hold = null;
       try {
         navigator.vibrate && navigator.vibrate(15);
-      } catch (e) {}
+      } catch {}
       b.classList.add("pulse");
       const lb = b.querySelector("b");
       if (lb && !b.closest("li.item")?.classList.contains("done")) lb.textContent = "✓ Done";
@@ -330,7 +330,7 @@ try {
   const s = JSON.parse(localStorage.getItem("todo-ui") || "null");
   if (["month", "agenda"].includes(s?.calMode)) calMode = s.calMode;
   if (!location.hash && TABMAP[s?.tab]) tab = TABMAP[s.tab];
-} catch (e) {}
+} catch {}
 function renderTabs() {
   document.body.dataset.tab = tab;
   $("tabs").innerHTML = (
@@ -390,7 +390,7 @@ function setTab(t) {
       "",
       "#" + ({ plan: "overview", aufgaben: "tasks", kalender: "calendar", time: "time" }[t] || t),
     );
-  } catch (e) {}
+  } catch {}
   save();
   renderTabs();
   if (t !== "aufgaben") startCal();

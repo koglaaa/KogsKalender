@@ -31,7 +31,7 @@ if (SR) {
       rec.start();
       $("mic").classList.add("on");
       $("mic").setAttribute("aria-label", "Stop dictation");
-    } catch (e) {
+    } catch {
       rec = null;
       renderPending("Dictation is not available here.");
     }
@@ -49,7 +49,7 @@ const timer = setTimeout(() => {
 (async () => {
   try {
     db = await window.claude?.use?.("db");
-  } catch (e) {
+  } catch {
     db = null;
   }
   if (!db) {
@@ -118,7 +118,7 @@ const timer = setTimeout(() => {
       }
       refresh();
     },
-    (err) => {
+    () => {
       clearTimeout(timer);
       loaded = true;
       $("status").textContent = "Lost connection to storage. Reload the page.";
@@ -150,7 +150,7 @@ const timer = setTimeout(() => {
         };
       }
     }
-  } catch (e) {}
+  } catch {}
 })();
 // ---- desktop chrome placement: tabs in header row, week controls on the calendar
 (function () {

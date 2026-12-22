@@ -34,7 +34,7 @@ function tlPlanItems(day) {
   let all = [];
   try {
     all = dayEvents(allEvents(false), day);
-  } catch (e) {}
+  } catch {}
   for (const x of all) {
     if (x.allDay) continue;
     const id = x.ev?.id;

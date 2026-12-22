@@ -6,7 +6,7 @@ let tlDisk = { dk: null, state: "none", root: TL_DISK_DEFAULT, last: 0, err: "",
 function tlDiskStale() {
   try {
     return new Set(JSON.parse(localStorage.getItem("todo-arch-stale") || "[]"));
-  } catch (x) {
+  } catch {
     return new Set();
   }
 }
@@ -86,7 +86,7 @@ async function diskEnsure(spec) {
   let old = "";
   try {
     old = localStorage.getItem(key) || "";
-  } catch (x) {}
+  } catch {}
   const newFmt = old !== String(spec.fmt);
   let d = 0,
     f = 0;
@@ -107,7 +107,7 @@ async function diskEnsure(spec) {
   tlDiskKeepStale();
   try {
     localStorage.setItem(key, String(spec.fmt));
-  } catch (x) {}
+  } catch {}
   return { dirs: d, files: f };
 }
 async function diskEnsureAll() {
@@ -223,7 +223,7 @@ async function tlDiskSetRoot(text) {
   try {
     if (root) localStorage.setItem("todo-arch-root", root);
     else localStorage.removeItem("todo-arch-root");
-  } catch (x) {
+  } catch {
     return "The folder could not be remembered on this computer.";
   }
   try {
@@ -262,7 +262,7 @@ async function tlDiskSetup() {
     let gi = "";
     try {
       gi = await fs.readFile(base + "/.gitignore", "utf8");
-    } catch (x) {}
+    } catch {}
     if (!/^\/?Hours archive\/?$/m.test(gi))
       await fs.writeFile(
         base + "/.gitignore",
@@ -273,7 +273,7 @@ async function tlDiskSetup() {
   tlDisk.state = "ready";
   try {
     localStorage.setItem("todo-arch-disk", "1");
-  } catch (x) {}
+  } catch {}
   const r = await diskEnsureAll();
   tlDisk.last = Date.now();
   return r.files;
@@ -283,7 +283,7 @@ async function tlDiskInit(dk) {
     let i = "";
     try {
       i = await dk?.install?.state();
-    } catch (x) {}
+    } catch {}
     if (i === "available" || i === "installed") {
       tlDisk.state = "install";
       if (tab === "time") renderTime();
@@ -294,7 +294,7 @@ async function tlDiskInit(dk) {
   let st = "unavailable";
   try {
     st = await dk.permissions.state("full-access");
-  } catch (x) {}
+  } catch {}
   if (st === "granted") {
     try {
       tlDisk.state = "busy";
@@ -308,7 +308,7 @@ async function tlDiskInit(dk) {
     (() => {
       try {
         return localStorage.getItem("todo-arch-disk") === "1";
-      } catch (x) {
+      } catch {
         return false;
       }
     })()

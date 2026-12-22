@@ -10,11 +10,11 @@ try {
   const x = JSON.parse(localStorage.getItem("todo-desk") || "{}");
   if (x.sort) dkSort = x.sort;
   if (x.group) dkGroup = x.group;
-} catch (e) {}
+} catch {}
 const dkSave = () => {
   try {
     localStorage.setItem("todo-desk", JSON.stringify({ sort: dkSort, group: dkGroup }));
-  } catch (e) {}
+  } catch {}
 };
 const pDur = (x) =>
   x?.plan?.start && x.plan.end ? Math.max(0, (parseDT(x.plan.end) - parseDT(x.plan.start)) / 6e4) : 0;
@@ -24,8 +24,7 @@ function tlNextPlaced(list) {
   return b ? pKey(new Date(b.s)) : "";
 }
 function workOf(it) {
-  const kids = kidDocs(it),
-    now = new Date();
+  const kids = kidDocs(it);
   if (kids.length) {
     const open = kids.filter((k) => !k.done);
     const eff = open.reduce((m, k) => m + (+k.effort || pDur(k)), 0);
@@ -443,7 +442,7 @@ async function dkBulk(act) {
       }
       try {
         await mcp.invalidate(GC, "list_events");
-      } catch (x) {}
+      } catch {}
       toast(
         n +
           " block" +

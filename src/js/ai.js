@@ -34,7 +34,7 @@ async function ctxEvents() {
       .slice(0, 120)
       .map((x) => x[1])
       .join("\n");
-  } catch (e) {
+  } catch {
     return "";
   }
 }
@@ -119,7 +119,7 @@ function aiTimeCtx() {
     let pl = [];
     try {
       pl = tlPlanItems(d);
-    } catch (e) {}
+    } catch {}
     for (const x of pl)
       if (x.kind === "event" && !x.muted) {
         tlEvKnown.set(x.key, x);

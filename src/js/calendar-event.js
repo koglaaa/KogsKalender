@@ -134,7 +134,7 @@ $("dTask").addEventListener("click", async () => {
   toast("Task added · due " + dshort(last) + (d.time ? " " + d.time : ""), async () => {
     try {
       await col.doc(id).delete();
-    } catch (x) {}
+    } catch {}
   });
 });
 $("dBlk").addEventListener("click", async () => {
@@ -154,7 +154,7 @@ $("dBlk").addEventListener("click", async () => {
   try {
     await mcp.callTool(GC, "update_event", { eventId: ev.id, calendarId: calIds[cat], description: d });
     toast(on ? "Shown as multi-day" : "Shown as a normal event");
-  } catch (x) {
+  } catch {
     ev.description = old;
     render();
     toast("That didn't work");
@@ -280,7 +280,7 @@ $("dDel").addEventListener("click", async () => {
           }
           try {
             await mcp.invalidate(GC, "list_events");
-          } catch (x) {}
+          } catch {}
           toast("Restored: " + (ev.summary || "Event") + (lost ? " · it could not be linked to its task again" : ""));
         } catch (x) {
           toast(x && x.code ? errText(x) : "Restoring failed. Please re-create it in Google Calendar.");
@@ -290,7 +290,7 @@ $("dDel").addEventListener("click", async () => {
     );
     try {
       await mcp.invalidate(GC, "list_events");
-    } catch (x) {}
+    } catch {}
   } catch (err) {
     b.disabled = false;
     b.textContent = "Delete";
@@ -421,7 +421,7 @@ $("ef").addEventListener("submit", async (e) => {
     if (st) afterPlace(st, en, title, [ev.id]);
     try {
       await mcp.invalidate(GC, "list_events");
-    } catch (x) {}
+    } catch {}
   } catch (x) {
     $("eSave").disabled = false;
     $("eSave").textContent = "Save";

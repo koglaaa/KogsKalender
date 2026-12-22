@@ -52,7 +52,7 @@ $("tlChipA").addEventListener("change", async () => {
     let bk = "";
     try {
       bk = (tlPlanItems(today()).find((x) => x.kind === "task" && x.taskId === v && !x.done) || {}).key || "";
-    } catch (e) {}
+    } catch {}
     upd = {
       taskId: v,
       blockKey: bk,

@@ -187,7 +187,7 @@ document.addEventListener(
       p.el.querySelector("span").textContent = "Refreshing …";
       try {
         await mcp.invalidate(GC, "list_events");
-      } catch (x) {}
+      } catch {}
       rangeKey = "";
       watchRange();
       setTimeout(() => {

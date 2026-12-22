@@ -2,7 +2,7 @@
 let FOLD = new Set();
 try {
   FOLD = new Set(JSON.parse(localStorage.getItem("todo-fold") || "[]"));
-} catch (e) {}
+} catch {}
 document.addEventListener(
   "click",
   (e) => {
@@ -15,7 +15,7 @@ document.addEventListener(
     on ? FOLD.add(id) : FOLD.delete(id);
     try {
       localStorage.setItem("todo-fold", JSON.stringify([...FOLD]));
-    } catch (x) {}
+    } catch {}
     document.querySelectorAll(`li.item[data-id="${CSS.escape(id)}"]`).forEach((li) => {
       li.classList.toggle("folded", on);
       li.querySelectorAll("[data-fold]").forEach((f) => {
@@ -77,7 +77,7 @@ function renderTop() {
   if (over) M.push([over, "overdue", "Open tasks past their deadline"]);
   const go = !isPhone();
   $("sum").innerHTML = M.map(
-    ([v, l, t], i) =>
+    ([v, l, t]) =>
       `<${go ? 'button type="button" data-sumgo' : "span"} class="sm${l === "overdue" ? " red" : ""}" title="${esc(t)}${go ? " · open Tasks" : ""}"><b>${esc(v)}</b> ${esc(l)}</${go ? "button" : "span"}>`,
   ).join('<i class="smd">·</i>');
   $("cats").innerHTML = [["all", "All"], ...CATS.map((c) => [c, c])]
@@ -317,7 +317,7 @@ const toggling = new Set();
 let laterOpen = false;
 try {
   laterOpen = localStorage.getItem("todo-later") === "1";
-} catch (e) {}
+} catch {}
 document.addEventListener("click", (e) => {
   if (e.target.closest?.("[data-alltasks]")) {
     if (st.view === "done") st.view = "open";
@@ -329,7 +329,7 @@ document.addEventListener("click", (e) => {
   laterOpen = !laterOpen;
   try {
     localStorage.setItem("todo-later", laterOpen ? "1" : "0");
-  } catch (x) {}
+  } catch {}
   const w = h.parentElement;
   w.classList.toggle("shut", !laterOpen);
   h.setAttribute("aria-expanded", String(laterOpen));

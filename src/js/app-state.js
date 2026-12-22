@@ -24,7 +24,7 @@ try {
     st = { ...st, ...s, q: "" };
     if (!("ovc" in s)) st.compact = null;
   }
-} catch (e) {}
+} catch {}
 let items = new Map(),
   db = null,
   col = null,

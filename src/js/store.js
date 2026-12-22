@@ -211,7 +211,7 @@ async function dropBlock(plan, old) {
       console.error(x);
     }
     return "Saving failed. The new calendar block was removed again.";
-  } catch (x) {
+  } catch {
     return unlinked;
   }
 }

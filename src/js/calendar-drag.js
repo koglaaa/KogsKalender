@@ -35,7 +35,7 @@ function evDown(e) {
           evDrag.touch = true;
           try {
             navigator.vibrate && navigator.vibrate(12);
-          } catch (x) {}
+          } catch {}
           a.classList.add("lpready");
         }
       }, 420),
@@ -105,7 +105,7 @@ document.addEventListener("touchend", (e) => {
     evUp({ target: t ? document.elementFromPoint(t.clientX, t.clientY) : null });
   }
 });
-document.addEventListener("pointercancel", (e) => {
+document.addEventListener("pointercancel", () => {
   if (evDrag && evDrag.touch) return;
   if (lp) {
     clearTimeout(lp.t);
@@ -179,7 +179,7 @@ async function moveEv(cat, ev, st, en, silent) {
     }
     try {
       await mcp.invalidate(GC, "list_events");
-    } catch (x) {}
+    } catch {}
   } catch (err) {
     ev.start = { ...ev.start, dateTime: old[0].toISOString() };
     ev.end = { ...ev.end, dateTime: old[1].toISOString() };
@@ -191,7 +191,7 @@ document.addEventListener("pointerup", (e) => {
   if (evDrag && evDrag.touch && e.pointerType === "touch" && evDrag.on) return;
   evUp(e);
 });
-function evUp(e) {
+function evUp() {
   setTimeout(() => {
     if (needRender && !evDrag) render();
   }, 0);
@@ -315,7 +315,7 @@ document.addEventListener("pointermove", (e) => {
     d1 = new Date(0, 0, 1, 0, crt.m1);
   crt.box.textContent = hm(d0) + "–" + hm(d1);
 });
-document.addEventListener("pointerup", (e) => {
+document.addEventListener("pointerup", () => {
   if (!crt) return;
   const c = crt;
   crt = null;

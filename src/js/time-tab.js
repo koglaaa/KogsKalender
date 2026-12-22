@@ -429,7 +429,7 @@ addEventListener("resize", () => {
 let tlFull = false;
 try {
   tlFull = localStorage.getItem("todo-tlfull") === "1";
-} catch (e) {}
+} catch {}
 function tlViewSeg() {
   return `<div class="dkgrp tlVs"><button type="button" class="chip" data-tlgo="view" data-v="day" aria-pressed="${tlView === "day"}">Day</button><button type="button" class="chip" data-tlgo="view" data-v="archive" aria-pressed="${tlView === "archive"}">Archive</button></div>`;
 }
@@ -655,7 +655,7 @@ $("time").addEventListener("pointermove", (e) => {
   g.style.width = ((e0 - s0) / d.len) * 100 + "%";
   g.textContent = hm(new Date(s0)) + "–" + hm(new Date(e0)) + " · " + tlFmt(Math.round((e0 - s0) / 6e4));
 });
-$("time").addEventListener("pointerup", (e) => {
+$("time").addEventListener("pointerup", () => {
   const d = tlDragSt;
   if (!d) return;
   tlDragSt = null;
@@ -720,7 +720,7 @@ $("time").addEventListener("click", async (e) => {
         tlFull = !tlFull;
         try {
           localStorage.setItem("todo-tlfull", tlFull ? "1" : "0");
-        } catch (x) {}
+        } catch {}
         renderTime();
         return;
       }
@@ -777,7 +777,7 @@ $("time").addEventListener("click", async (e) => {
         document.body.classList.add("printArch");
         try {
           window.print();
-        } catch (x) {
+        } catch {
           toast("Printing is not available here");
         }
         setTimeout(() => document.body.classList.remove("printArch"), 500);

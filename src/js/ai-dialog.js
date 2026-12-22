@@ -405,7 +405,7 @@ $("aiOut").addEventListener("click", async (e) => {
   if (evAdded && mcp) {
     try {
       await mcp.invalidate(GC, "list_events");
-    } catch (e) {}
+    } catch {}
   }
 });
 
@@ -549,7 +549,7 @@ async function aiSaveTime(p) {
         if (!ev && r) {
           try {
             bk = (tlPlanItems(today()).find((x) => x.kind === "task" && x.taskId === r && !x.done) || {}).key || "";
-          } catch (e) {}
+          } catch {}
         }
         if (!(await tlStart(ev ? "" : r, ev ? r : bk, false, since || undefined)))
           throw new Error("the timer could not be started.");

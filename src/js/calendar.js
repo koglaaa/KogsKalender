@@ -229,14 +229,14 @@ let selId = null;
 let zoomF = 1;
 try {
   zoomF = +JSON.parse(localStorage.getItem("todo-zoom") || "1") || 1;
-} catch (e) {}
+} catch {}
 const PXH = () => Math.round((matchMedia("(max-width:700px)").matches ? 40 : 52) * zoomF);
 let zRaf = 0;
 function setZoom(z) {
   zoomF = Math.min(2.6, Math.max(0.55, z));
   try {
     localStorage.setItem("todo-zoom", JSON.stringify(zoomF));
-  } catch (e) {}
+  } catch {}
   if (!zRaf)
     zRaf = requestAnimationFrame(() => {
       zRaf = 0;

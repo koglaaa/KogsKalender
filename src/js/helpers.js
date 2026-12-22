@@ -76,7 +76,7 @@ function save() {
         theme,
       }),
     );
-  } catch (e) {}
+  } catch {}
 }
 
 function bucket(it) {

@@ -136,7 +136,7 @@ function tlPlannedStart(t) {
     d.setHours(0, 0, 0, 0);
     const b = tlPlanItems(d).find((x) => x.key === t.blockKey) || null;
     return b && b.s < t.startMs && t.startMs - b.s <= 4 * 36e5 ? b.s : null;
-  } catch (e) {
+  } catch {
     return null;
   }
 }
@@ -236,7 +236,7 @@ function tlNextBlock() {
         .filter((x) => x.kind === "task" && !x.done && x.taskId !== t.taskId && x.key !== t.blockKey && x.e > now)
         .sort((a, b) => a.s - b.s)[0] || null
     );
-  } catch (e) {
+  } catch {
     return null;
   }
 }
@@ -269,7 +269,7 @@ function tlEvFind(key) {
         tlEvKnown.set(key, x);
         return x;
       }
-    } catch (e) {}
+    } catch {}
   }
   return null;
 }
@@ -361,8 +361,7 @@ async function tlResume() {
     return false;
   }
 }
-let tlStopping = false,
-  tlNotDone = false;
+let tlStopping = false;
 /* store the session and end the timer. The logged session ({nid,data}) or null when nothing was logged */
 async function tlLogTimer(op, t, endMs, blockKey, silent) {
   const data = {
@@ -404,12 +403,11 @@ function tlEndMsg(mode, op, t, blk, res, endMs) {
 }
 /* stop the timer. mode: "later" (task stays open, the rest is planned), "end" (task done), else only log.
    Returns the logged session ({nid,data}), null when nothing was logged, false when stopping failed.
-   hold: the caller shows the message itself (tlLastOp). tlNotDone: logged, but could not be marked done. */
+   hold: the caller shows the message itself (tlLastOp). */
 async function tlStop(silent, mode, hold) {
   const t = tlTimer;
   if (!t || !col) return null;
   if (tlStopping) return false;
-  tlNotDone = false;
   tlLastOp = null;
   const now = Date.now(),
     endMs = t.pausedAt && now - t.pausedAt >= TL_MIN_MS ? t.pausedAt : now;
