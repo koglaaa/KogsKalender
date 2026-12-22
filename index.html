@@ -15981,208 +15981,206 @@ function tlGoDay(n) {
   watchRange();
   renderTime();
 }
-$("time").addEventListener("click", async (e) => {
-  const dy = e.target.closest("[data-tlday]");
-  if (dy) return tlGoDay(+dy.dataset.tlday);
-  const go = e.target.closest("[data-tlgo]");
-  if (go) {
-    const a = go.dataset.tlgo,
-      k = go.dataset.k,
-      t = go.dataset.t;
-    try {
-      if (a === "start") return tlStart(t, k);
-      if (a === "since") return tlPopOpen();
-      if (a === "disk") return tlDiskAsk();
-      if (a === "diskroot") return tlDiskRootOpen();
-      if (a === "diskopen")
-        return tlDisk.dk?.shell
-          ?.openPath(tlDisk.root)
-          .catch((x) => toast("Couldn't open the folder: " + (x.message || x)));
-      if (a === "full") {
-        tlFull = !tlFull;
-        try {
-          localStorage.setItem("todo-tlfull", tlFull ? "1" : "0");
-        } catch {}
-        renderTime();
-        return;
-      }
-      if (a === "pause") return tlPause();
-      if (a === "resume") return tlResume();
-      if (a === "mvrest") return tlMoveBlock(k);
-      if (a === "report") {
-        tlView = "archive";
-        tlArchSel = "w:" + tlWeekKey(tlDayD ? +tlDayD : Date.now());
-        tlArchSync().finally(renderTime);
-        return;
-      }
-      if (a === "save") {
-        go.disabled = true;
-        go.textContent = "Saving …";
-        await tlSaveLogs();
-        renderTime();
-        return;
-      }
-      if (a === "view") {
-        tlView = go.dataset.v;
-        if (tlView === "archive") tlArchSync().finally(renderTime);
-        else renderTime();
-        return;
-      }
-      if (a === "atog") {
-        e.stopPropagation();
-        const v = go.dataset.v;
-        if (tlArchOpen.has(v)) tlArchOpen.delete(v);
-        else tlArchOpen.add(v);
-        renderTime();
-        return;
-      }
-      if (a === "asel") {
-        tlArchSel = go.dataset.v;
-        tlArchOpen.add(go.dataset.v);
-        renderTime();
-        return;
-      }
-      if (a === "acsv") {
-        const data = tlArchCsv(tlSelRange(tlArchSel)),
-          dl = await (window.claude?.use?.("downloads") ?? null);
-        if (!dl) return toast("Export is not available in this view");
-        const name = "work-log-" + tlArchSel.replace(":", "-") + (tlArchNeedle() ? "-filtered" : "") + ".csv";
-        try {
-          await dl.save({ filename: name, data });
-          toast("CSV saved");
-        } catch (x) {
-          toast(x && x.code === "declined" ? "Export cancelled" : "Export is not available in this view");
-        }
-        return;
-      }
-      if (a === "aprint") {
-        document.body.classList.add("printArch");
-        try {
-          window.print();
-        } catch {
-          toast("Printing is not available here");
-        }
-        setTimeout(() => document.body.classList.remove("printArch"), 500);
-        return;
-      }
-      if (a === "arestore") {
-        const r = tlArchAll().find((x) => x.id === k && x.removed);
-        if (!r) return;
-        const it = items.get(r.taskId);
-        if (tlMap.has(r.id)) return toast("This entry still exists");
-        const link = {
-          ...(r.eventKey ? { eventKey: r.eventKey, cat: r.cat } : {}),
-          ...(r.blockKey ? { blockKey: r.blockKey } : {}),
-        };
-        await col.doc("_tl_" + r.id).set({
-          startMs: r.startMs,
-          endMs: r.endMs,
-          pauses: r.pauses || [],
-          taskId: r.taskId,
-          title: it?.title || r.task,
-          course: r.part || "",
-          activity: r.activity,
-          note: r.note,
-          source: r.source,
-          ...link,
-          created: r.created || Date.now(),
-          edited: Date.now(),
-        });
-        toast("Entry restored");
-        return;
-      }
-      if (a === "log") return openLog(null, null, {});
-      if (a === "logfor") return openLog(t, null, {});
-      if (a === "logplan") {
-        const day = new Date(tlDayD || today());
-        day.setHours(0, 0, 0, 0);
-        const b = tlPlanItems(day).find((x) => x.key === k);
-        if (!b) return;
-        const data = {
-          startMs: b.s,
-          endMs: b.e,
-          taskId: b.taskId || "",
-          title: b.title,
-          course: "",
-          activity: b.kind === "event" ? tlActFor(b.title) : TL_ACTS[0],
-          note: "",
-          source: "plan",
-          blockKey: b.key,
-          created: Date.now(),
-          edited: Date.now(),
-        };
-        if (b.kind === "event") {
-          data.eventKey = b.key;
-          data.cat = b.cat || "";
-        }
-        const bad = tlValidate(data, Date.now());
-        if (bad) return toast(bad);
-        const nid = col.doc().id;
-        await col.doc("_tl_" + nid).set(data);
-        toast(
-          "Logged planned " + tlWhen(data),
-          async () => {
-            await col.doc("_tl_" + nid).delete();
-          },
-          8000,
-        );
-        return;
-      }
-      if (a === "rlog") {
-        const c = tlRevCache.find((x) => x.key === k);
-        if (!c) return;
-        const data = {
-          startMs: c.startMs,
-          endMs: c.endMs,
-          taskId: c.id,
-          title: c.title,
-          course: "",
-          activity: TL_ACTS[0],
-          note: "",
-          source: "plan",
-          blockKey: "t:" + c.key,
-          created: Date.now(),
-          edited: Date.now(),
-        };
-        const bad = tlValidate(data, Date.now());
-        if (bad) return toast(bad);
-        const nid = col.doc().id;
-        await col.doc("_tl_" + nid).set(data);
-        toast(
-          "Logged planned " + tlWhen(data),
-          async () => {
-            await col.doc("_tl_" + nid).delete();
-          },
-          8000,
-        );
-        return;
-      }
-      if (a === "rno") {
-        await tlReviewSet(k, true);
-        toast(
-          "Marked not worked",
-          async () => {
-            await tlReviewSet(k, false);
-          },
-          6000,
-        );
-        return;
-      }
-    } catch (x) {
-      toast("Could not save: " + (x.message || x));
-    }
-    return;
+/* ---- Time tab: what every button does. A button names its action in data-tlgo, its arguments in data-k, -t, -v ---- */
+/* log a block's planned time as worked, with Undo */
+async function tlLogPlanned(data) {
+  const bad = tlValidate(data, Date.now());
+  if (bad) return toast(bad);
+  const nid = col.doc().id;
+  await col.doc("_tl_" + nid).set(data);
+  toast(
+    "Logged planned " + tlWhen(data),
+    async () => {
+      await col.doc("_tl_" + nid).delete();
+    },
+    8000,
+  );
+}
+/* the entry "Log as planned" stores, for a block of the day and for one to review */
+const tlPlannedEntry = (startMs, endMs, taskId, title, activity, blockKey) => ({
+  startMs,
+  endMs,
+  taskId,
+  title,
+  course: "",
+  activity,
+  note: "",
+  source: "plan",
+  blockKey,
+  created: Date.now(),
+  edited: Date.now(),
+});
+function tlLogBlock(key) {
+  const day = new Date(tlDayD || today());
+  day.setHours(0, 0, 0, 0);
+  const b = tlPlanItems(day).find((x) => x.key === key);
+  if (!b) return;
+  const activity = b.kind === "event" ? tlActFor(b.title) : TL_ACTS[0];
+  const data = tlPlannedEntry(b.s, b.e, b.taskId || "", b.title, activity, b.key);
+  if (b.kind === "event") {
+    data.eventKey = b.key;
+    data.cat = b.cat || "";
   }
-  const sb = e.target.closest("[data-tlsel]");
-  if (sb) {
-    tlSel = tlSel === sb.dataset.tlsel ? null : sb.dataset.tlsel;
-    renderTime();
-    return;
+  return tlLogPlanned(data);
+}
+function tlLogReview(key) {
+  const c = tlRevCache.find((x) => x.key === key);
+  if (!c) return;
+  return tlLogPlanned(tlPlannedEntry(c.startMs, c.endMs, c.id, c.title, TL_ACTS[0], "t:" + c.key));
+}
+async function tlSkipReview(key) {
+  await tlReviewSet(key, true);
+  toast(
+    "Marked not worked",
+    async () => {
+      await tlReviewSet(key, false);
+    },
+    6000,
+  );
+}
+/* bring a deleted entry back from the archive */
+async function tlRestoreEntry(id) {
+  const r = tlArchAll().find((x) => x.id === id && x.removed);
+  if (!r) return;
+  const it = items.get(r.taskId);
+  if (tlMap.has(r.id)) return toast("This entry still exists");
+  const link = {
+    ...(r.eventKey ? { eventKey: r.eventKey, cat: r.cat } : {}),
+    ...(r.blockKey ? { blockKey: r.blockKey } : {}),
+  };
+  await col.doc("_tl_" + r.id).set({
+    startMs: r.startMs,
+    endMs: r.endMs,
+    pauses: r.pauses || [],
+    taskId: r.taskId,
+    title: it?.title || r.task,
+    course: r.part || "",
+    activity: r.activity,
+    note: r.note,
+    source: r.source,
+    ...link,
+    created: r.created || Date.now(),
+    edited: Date.now(),
+  });
+  toast("Entry restored");
+}
+async function tlDownloadCsv() {
+  const data = tlArchCsv(tlSelRange(tlArchSel)),
+    dl = await (window.claude?.use?.("downloads") ?? null);
+  if (!dl) return toast("Export is not available in this view");
+  const name = "work-log-" + tlArchSel.replace(":", "-") + (tlArchNeedle() ? "-filtered" : "") + ".csv";
+  try {
+    await dl.save({ filename: name, data });
+    toast("CSV saved");
+  } catch (x) {
+    toast(x && x.code === "declined" ? "Export cancelled" : "Export is not available in this view");
   }
-  const ed = e.target.closest("[data-tledit]");
-  if (ed && ed.dataset.tledit !== "_run") {
-    const en = tlMap.get(ed.dataset.tledit);
-    if (en) openLog(en.taskId, en.id);
+}
+function tlPrintArch() {
+  document.body.classList.add("printArch");
+  try {
+    window.print();
+  } catch {
+    toast("Printing is not available here");
+  }
+  setTimeout(() => document.body.classList.remove("printArch"), 500);
+}
+function tlOpenFolder() {
+  return tlDisk.dk?.shell
+    ?.openPath(tlDisk.root)
+    .catch((x) => toast("Couldn't open the folder: " + (x.message || x)));
+}
+function tlToggleFull() {
+  tlFull = !tlFull;
+  try {
+    localStorage.setItem("todo-tlfull", tlFull ? "1" : "0");
+  } catch {
+    /* no storage: the choice lasts until the reload */
+  }
+  renderTime();
+}
+function tlShowReport() {
+  tlView = "archive";
+  tlArchSel = "w:" + tlWeekKey(tlDayD ? +tlDayD : Date.now());
+  tlArchSync().finally(renderTime);
+}
+function tlShowView(view) {
+  tlView = view;
+  if (tlView === "archive") tlArchSync().finally(renderTime);
+  else renderTime();
+}
+async function tlSaveFromButton(btn) {
+  btn.disabled = true;
+  btn.textContent = "Saving …";
+  await tlSaveLogs();
+  renderTime();
+}
+/* open or close a folder of the archive */
+function tlToggleFolder(v) {
+  if (tlArchOpen.has(v)) tlArchOpen.delete(v);
+  else tlArchOpen.add(v);
+  renderTime();
+}
+function tlSelectFolder(v) {
+  tlArchSel = v;
+  tlArchOpen.add(v);
+  renderTime();
+}
+/* each gets the button's data attributes, the button and the click */
+const timeActions = {
+  start: (d) => tlStart(d.t, d.k),
+  since: () => tlPopOpen(),
+  pause: () => tlPause(),
+  resume: () => tlResume(),
+  mvrest: (d) => tlMoveBlock(d.k),
+  log: () => openLog(null, null, {}),
+  logfor: (d) => openLog(d.t, null, {}),
+  logplan: (d) => tlLogBlock(d.k),
+  rlog: (d) => tlLogReview(d.k),
+  rno: (d) => tlSkipReview(d.k),
+  full: () => tlToggleFull(),
+  report: () => tlShowReport(),
+  view: (d) => tlShowView(d.v),
+  save: (d, btn) => tlSaveFromButton(btn),
+  atog: (d, btn, e) => {
+    e.stopPropagation();
+    tlToggleFolder(d.v);
+  },
+  asel: (d) => tlSelectFolder(d.v),
+  arestore: (d) => tlRestoreEntry(d.k),
+  acsv: () => tlDownloadCsv(),
+  aprint: () => tlPrintArch(),
+  disk: () => tlDiskAsk(),
+  diskroot: () => tlDiskRootOpen(),
+  diskopen: () => tlOpenFolder(),
+};
+async function tlRunAction(btn, e) {
+  try {
+    await timeActions[btn.dataset.tlgo]?.(btn.dataset, btn, e);
+  } catch (x) {
+    toast("Could not save: " + (x.message || x));
+  }
+}
+/* a click on a bar or card of the timeline opens its details, a second one closes them */
+function tlSelectBlock(key) {
+  tlSel = tlSel === key ? null : key;
+  renderTime();
+}
+function tlEditSession(id) {
+  const en = id !== "_run" && tlMap.get(id);
+  if (en) openLog(en.taskId, en.id);
+}
+/* the first of these attributes around the click decides */
+const timeTargets = [
+  ["[data-tlday]", (el) => tlGoDay(+el.dataset.tlday)],
+  ["[data-tlgo]", tlRunAction],
+  ["[data-tlsel]", (el) => tlSelectBlock(el.dataset.tlsel)],
+  ["[data-tledit]", (el) => tlEditSession(el.dataset.tledit)],
+];
+$("time").addEventListener("click", (e) => {
+  for (const [selector, run] of timeTargets) {
+    const el = e.target.closest(selector);
+    if (el) return run(el, e);
   }
 });
 function openForm(id) {
