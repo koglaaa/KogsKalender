@@ -8,6 +8,7 @@
 - **Hours archive on this PC** (installed desktop app): on first start the app creates (CSV files only, no README) `C:\GitHub\KogsKalender\Hours archive\<Year>\<Year-Qn>\<Year-MM Month>\` with one CSV per ISO week (kept up to date automatically) and the month, quarter and year CSVs (copied by Save logs). All quarter and month folders of the running year are created at the start and checked again on every Save logs. Needs the app's file access once ("Create archive folders"); afterwards it runs silently. "Open folder" in the Archive view. The app folder is a Git repo, so `Hours archive/` is in `.gitignore` (the app adds it there too if missing); other systems fall back to `Documents\KogsKalender\Hours archive`. In the browser the archive stays in the app's storage.
 
 ### Changed
+- **Day timeline: the two marker rows are labelled** "Start" (late / carried over / early start) and "End" (ran longer than planned), with a tooltip on each.
 - Activity guess recognises "korrigieren" as Correction.
 - **Archive start-up check (rule for all archives)**: on start and on the first load after an app update, every archive on the PC checks that its required folders and files exist and creates only what is missing. Existing files are only rewritten when their data changes or the archive's file format version changes. New archives register once with `diskArchive({id, fmt, dirs(), files()})`. The hours archive is the first one (format 3).
 - **Tasks: Workload as 2 × 2** cards instead of 1 × 4.

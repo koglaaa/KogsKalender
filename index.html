@@ -1164,6 +1164,7 @@ body.tlOn{padding-bottom:72px}
 .tlLbls{border-right:1px solid var(--line);background:var(--card)}
 .tlLbls div{display:flex;align-items:center;padding:0 12px;font-size:12px;font-weight:600;color:var(--mute);border-bottom:1px solid var(--line);box-sizing:border-box}
 .tlLbls div:first-child,.tlLbls div:nth-child(3){border-bottom-color:transparent}
+.tlLbls .tlMkL{flex-direction:column;align-items:stretch;justify-content:flex-start;padding-top:4px;font-weight:500}.tlMkL span{height:25px;line-height:25px;margin-bottom:3px;font-size:11.5px}
 .tlScroll{overflow-x:auto;overflow-y:hidden}
 .tlIn{position:relative;width:calc(100% * 24 / 15);min-width:1100px;background-image:repeating-linear-gradient(to right,var(--line) 0 1px,transparent 1px calc(100% / 24))}
 .tlIn.full{width:100%;min-width:900px}
@@ -2803,7 +2804,7 @@ function renderTime(){
  ${kpis}
  <div class="tlGrid" data-fit><div class="tlMain">
   <section class="pn"><div class="pnh">Day timeline${leg}<span class="pnr"><button type="button" class="tb${tlFull?" on":""}" data-tlgo="full" aria-pressed="${tlFull}">${tlFull?"Whole day":"07–22"}</button></span></div>
-  <div class="tlWrap"><div class="tlLbls"><div style="height:29px"></div><div style="height:${hEv}px">Plan</div><div style="height:${hMk}px"></div><div style="height:${hAc}px">Worked</div></div>
+  <div class="tlWrap"><div class="tlLbls"><div style="height:29px"></div><div style="height:${hEv}px">Plan</div><div class="tlMkL" style="height:${hMk}px"><span title="Start: how far the first session started from the planned start (late, carried over, early)">Start</span><span title="End: how much longer than planned the block ran">End</span></div><div style="height:${hAc}px">Worked</div></div>
   <div class="tlScroll"><div class="tlIn${tlFull?" full":""}"><div class="tlAxis">${axis}</div>
    <div class="tlLane ev" style="height:${hEv}px">${evHtml}</div>
    <div class="tlMk" style="height:${hMk}px">${mk}</div>
