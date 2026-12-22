@@ -1982,7 +1982,7 @@ async function put(id,data){if(!col)return toast("No connection to storage.");
   /* only the changed fields: a parallel edit of other fields survives */
   await col.doc(id).update(ch)}catch(e){fail(e)}}
 const bare=it=>{const d={...it};delete d.id;return d};
-async function patch(id,fields){if(!col)return;try{await col.doc(id).update(fields)}catch(e){try{const it=items.get(id);if(it)await col.doc(id).set({...bare(it),...fields})}catch(x){fail(x)}}}
+async function patch(id,fields){if(!col)return false;try{await col.doc(id).update(fields);return true}catch(e){fail(e);return false}}
 const APPMARK="Scheduled from ToDo";
 /* working hours (Settings): used by the slot finder, part planner and the shaded window in the grid */
 const WH0={d0:8,d1:20,w0:10,w1:18,wmax:180,daycap:180};let WH={...WH0};
@@ -2039,7 +2039,12 @@ function nextDue(it){
 async function reopenDoc(id,rel){const x=items.get(id);if(!x)return;const b=bare(x);b.done=false;delete b.doneAt;delete b.nextMade;if(rel){const np=await rel.restore().catch(()=>null);if(np){b.plan=np;delete b.lastPlan;delete b.planGone}}await put(id,b)}
 async function closeDoc(id){const x=items.get(id);if(!x||x.done)return null;const b=bare(x);b.done=true;b.doneAt=Date.now();let rel=null;if(x.plan){rel=await releaseBlock(x);if(rel){b.lastPlan=rel.plan;delete b.plan}}await put(id,b);return rel}
 async function toggle(id){
- const it=items.get(id);if(!it||!col)return;if(toggling.has(id))return;toggling.add(id);setTimeout(()=>toggling.delete(id),700);
+ if(!items.get(id)||!col||toggling.has(id))return false;
+ toggling.add(id);
+ try{return await toggleTask(id)}finally{toggling.delete(id)}
+}
+async function toggleTask(id){
+ const it=items.get(id);
  const par=partOf(it);
  if(it.done){
   const data=bare(it);data.done=false;delete data.doneAt;await put(id,data);

@@ -6,6 +6,7 @@
 - Undo after editing an entry restores that entry even if another one was opened since; Undo for timer changes no longer touches a timer started later.
 - A logged entry moved to another week no longer shows as deleted in the old week, and Restore keeps the link to its calendar event.
 - "Save logs" saves merged sessions before deleting the originals, so a failed save loses no time, and pressing it again gives the correct total.
+- A failed update no longer overwrites a task with the copy this device has in memory, so changes made elsewhere survive.
 
 ### Removed
 - The outdated `ToDo-app.zip` is gone from the repository; use GitHub's **Code → Download ZIP** as described in `SETUP.md`.
