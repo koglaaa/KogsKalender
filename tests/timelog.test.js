@@ -198,5 +198,15 @@ ok(T.tlFrozen([saved], [], '2026-12-22', '2026-12-22').length === 0, 'B27: today
 const extraLive = { key: 'e:new', s: hm(11), e: hm(12) };
 ok(T.tlFrozen([saved], [extraLive], '2026-12-21', '2026-12-22').length === 2, 'B27: new blocks are added');
 
+// B8: "Save logs" only joins the same kind of work, and keeps every note
+const piece = (id, s, e, extra) => ({ id, taskId: 't', course: 'A', startMs: s, endMs: e, activity: 'Preparation', ...extra });
+const kinds = T.tlClean([piece('a', hm(9), hm(10), { note: 'one' }), piece('b', hm(10), hm(11), { activity: 'Correction', note: 'two' })]);
+ok(kinds.merged.length === 0 && kinds.keep.length === 2, 'B8: another activity is not merged');
+ok(T.tlClean([piece('a', hm(9), hm(10), { eventKey: 'e:1' }), piece('b', hm(10), hm(11), { eventKey: 'e:2' })]).merged.length === 0,
+  'B8: another calendar event is not merged');
+const joined = T.tlClean([piece('a', hm(9), hm(10), { note: 'one' }), piece('b', hm(10), hm(11), { note: 'two' }),
+  piece('c', hm(11), hm(12), { note: 'two' })]);
+ok(joined.keep.length === 1 && joined.keep[0].note === 'one · two', 'B8: notes are joined, repeats once');
+
 console.log(fail ? 'FAILURES ' + fail : 'ALL PASS');
 process.exit(fail ? 1 : 0);
