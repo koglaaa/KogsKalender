@@ -378,6 +378,7 @@ function renderTabs() {
     )
     .join("");
   if (!$("calMode").hidden) slideInd($("calMode"));
+  placeChrome();
 }
 function setTab(t) {
   tab = TABMAP[t] || t;

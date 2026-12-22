@@ -153,76 +153,56 @@ const timer = setTimeout(() => {
   } catch {}
 })();
 // ---- desktop chrome placement: tabs in header row, week controls on the calendar
-(function () {
+// render() and renderTabs() call these; on a phone everything stays in the bar
+function parkCalCtl() {
   const home = $("barRow"),
-    fl = document.querySelector(".filters");
-  const park = () => {
-    const c = $("calCtl");
-    if (c.parentElement !== home) home.appendChild(c);
-  };
-  function place() {
-    const desk = !isPhone();
-    document.body.classList.toggle("deskchrome", desk);
-    const ht = document.querySelector(".htop"),
-      h1 = ht.querySelector("h1");
-    if (!desk) {
-      if ($("tabs").parentElement !== home) home.prepend($("tabs"));
-      if ($("ai").parentElement === ht) ht.after($("ai"));
-      if ($("sum").parentElement !== ht) h1.after($("sum"));
-      park();
-      return;
-    }
-    if ($("tabs").parentElement !== fl) fl.prepend($("tabs"));
-    if ($("ai").parentElement !== ht) h1.after($("ai"));
-    if ($("sum").parentElement !== fl) $("tabs").after($("sum"));
-    const host = tab === "plan" ? $("plan") : tab === "kalender" ? $("cal") : null;
-    if (!host) {
-      park();
-      return;
-    }
-    let sl = host.querySelector(":scope>.calslot");
-    if (!sl && tab === "plan") sl = host.querySelector(".pwrap.ov>.calslot");
-    if (!sl) {
-      sl = document.createElement("div");
-      sl.className = "calslot";
-      const ov = host.querySelector(":scope>.pwrap.ov");
-      if (ov) ov.prepend(sl);
-      else {
-        const pw = host.querySelector(":scope>.pwrap,:scope>.calwrap,:scope>.month");
-        host.insertBefore(sl, pw || host.firstChild);
-      }
-    }
-    if ($("calCtl").parentElement !== sl) {
-      sl.appendChild($("calCtl"));
-      requestAnimationFrame(() => {
-        if (!$("calMode").hidden) slideInd($("calMode"));
-      });
+    c = $("calCtl");
+  if (c.parentElement !== home) home.appendChild(c);
+}
+function placeChrome() {
+  const home = $("barRow"),
+    fl = document.querySelector(".filters"),
+    desk = !isPhone();
+  document.body.classList.toggle("deskchrome", desk);
+  const ht = document.querySelector(".htop"),
+    h1 = ht.querySelector("h1");
+  if (!desk) {
+    if ($("tabs").parentElement !== home) home.prepend($("tabs"));
+    if ($("ai").parentElement === ht) ht.after($("ai"));
+    if ($("sum").parentElement !== ht) h1.after($("sum"));
+    parkCalCtl();
+    return;
+  }
+  if ($("tabs").parentElement !== fl) fl.prepend($("tabs"));
+  if ($("ai").parentElement !== ht) h1.after($("ai"));
+  if ($("sum").parentElement !== fl) $("tabs").after($("sum"));
+  const host = tab === "plan" ? $("plan") : tab === "kalender" ? $("cal") : null;
+  if (!host) {
+    parkCalCtl();
+    return;
+  }
+  let sl = host.querySelector(":scope>.calslot");
+  if (!sl && tab === "plan") sl = host.querySelector(".pwrap.ov>.calslot");
+  if (!sl) {
+    sl = document.createElement("div");
+    sl.className = "calslot";
+    const ov = host.querySelector(":scope>.pwrap.ov");
+    if (ov) ov.prepend(sl);
+    else {
+      const pw = host.querySelector(":scope>.pwrap,:scope>.calwrap,:scope>.month");
+      host.insertBefore(sl, pw || host.firstChild);
     }
   }
-  const r0 = render;
-  render = function () {
-    const pg = document.querySelector("#plan .pwrap.ov>.pgrid"),
-      st0 = pg ? pg.scrollTop : 0;
-    park();
-    const o = r0.apply(this, arguments);
-    place();
-    if (tab === "plan" && !isPhone()) {
-      fitOv();
-      const g = document.querySelector("#plan .pwrap.ov>.pgrid");
-      if (g && pg && g !== pg) g.scrollTop = st0;
-    }
-    return o;
-  };
-  const t0 = renderTabs;
-  renderTabs = function () {
-    const o = t0.apply(this, arguments);
-    place();
-    return o;
-  };
-  addEventListener("resize", () => {
-    park();
-    place();
-  });
-  place();
-  render();
-})();
+  if ($("calCtl").parentElement !== sl) {
+    sl.appendChild($("calCtl"));
+    requestAnimationFrame(() => {
+      if (!$("calMode").hidden) slideInd($("calMode"));
+    });
+  }
+}
+addEventListener("resize", () => {
+  parkCalCtl();
+  placeChrome();
+});
+placeChrome();
+render();

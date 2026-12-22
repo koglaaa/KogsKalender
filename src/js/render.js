@@ -68,7 +68,20 @@ function flushRender() {
 document.addEventListener("focusout", () => {
   if (heldRender) afterClick(() => setTimeout(flushRender, 0));
 });
+/* Draws the page for the current tab. The week controls sit inside what gets redrawn, so they are taken out
+   first and put back afterwards; the Overview's day grid keeps its scroll position. */
 function render() {
+  const grid = document.querySelector("#plan .pwrap.ov>.pgrid"),
+    top = grid ? grid.scrollTop : 0;
+  parkCalCtl();
+  drawPage();
+  placeChrome();
+  if (tab !== "plan" || isPhone()) return;
+  fitOv();
+  const drawn = document.querySelector("#plan .pwrap.ov>.pgrid");
+  if (drawn && grid && drawn !== grid) drawn.scrollTop = top;
+}
+function drawPage() {
   heldRender = false;
   if (
     (typeof evDrag !== "undefined" && evDrag && evDrag.on) ||
