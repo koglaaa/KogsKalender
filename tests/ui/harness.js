@@ -133,7 +133,10 @@ async function app(seed, fn, {
     const page = await context.newPage(), errs = [];
     page.on('pageerror', e => errs.push(String(e.stack || e)));
     page.setDefaultTimeout(10000);
-    await page.clock.install({ time: new Date(now) });
+    /* time stands still except in go(): otherwise it also runs in real time, so on a busy machine the app's
+       background timers (the archive save after 3 s) fire in the middle of a test */
+    await page.clock.install({ time: new Date(+new Date(now) - 1000) });
+    await page.clock.pauseAt(new Date(now));
     await page.addInitScript(mock, { seed, events, calendars, pageSize, dbHold });
     const go = (ms = 300) => page.clock.runFor(ms);
     await page.goto('file://' + file + hash);

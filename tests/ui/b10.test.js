@@ -52,13 +52,15 @@ const seed = {
     assert.ok((await docs()).c1);
 
     // a failed write while deleting a part changes nothing
+    // the app's own weekly archive is saved in the background and is not part of the delete
+    const own = async () => Object.fromEntries(Object.entries(await docs()).filter(([id]) => !id.startsWith('_ar_')));
     for (const k of [1, 2]) {
-      const before = await docs();
+      const before = await own();
       await page.evaluate(n => { let i = 0; window.__dbFail = () => ++i === n; }, k);
       await T("openForm('c1')"); await go();
       await page.click('#fDel'); await go(1000);
       assert.match(await page.locator('#tMsg').innerText(), /failed/i);
-      assert.deepEqual(await docs(), before, 'write ' + k);
+      assert.deepEqual(await own(), before, 'write ' + k);
       await page.evaluate(() => { window.__dbFail = () => false; });
     }
   });
