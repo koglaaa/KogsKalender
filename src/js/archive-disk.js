@@ -194,7 +194,7 @@ diskArchive({
       }),
 });
 /* Where the files go. Chosen under "Change folder" (kept on this computer), else the folder a private copy
-   used before (PRIVATE_DISK_ROOT) if it is there, else the standard one. The app never removes files. */
+   used before (PRIVATE.diskRoot) if it is there, else the standard one. The app never removes files. */
 function tlDiskChosen() {
   try {
     return localStorage.getItem("todo-arch-root") || "";
@@ -207,14 +207,14 @@ const tlDiskBase = (root) => root.replace(/\/Hours archive$/, "");
 async function tlDiskRoot() {
   const own = tlDiskChosen();
   if (own) return own;
-  if (!PRIVATE_DISK_ROOT) return TL_DISK_DEFAULT;
+  if (!PRIVATE.diskRoot) return TL_DISK_DEFAULT;
   let there = false;
   try {
-    there = await tlDisk.dk.fs.exists(tlDiskBase(PRIVATE_DISK_ROOT));
+    there = await tlDisk.dk.fs.exists(tlDiskBase(PRIVATE.diskRoot));
   } catch (x) {
     console.error(x);
   }
-  return there ? PRIVATE_DISK_ROOT : TL_DISK_DEFAULT;
+  return there ? PRIVATE.diskRoot : TL_DISK_DEFAULT;
 }
 /* save the chosen folder ("" = automatic) and write the files there; returns why not, or "" */
 async function tlDiskSetRoot(text) {
@@ -367,5 +367,5 @@ function tlDiskBar() {
   if (st === "busy") return `<div class="tlDisk">Creating the hours archive on this PC …</div>`;
   if (st === "error")
     return `<div class="tlDisk warn">Couldn't write the hours archive: ${esc(tlDisk.err)} <button type="button" class="tb" data-tlgo="disk">Try again</button>${move}</div>`;
-  return `<div class="tlDisk warn"><span>The hours archive isn't on this PC yet. It goes to <code>${esc(tlDiskShow(tlDiskChosen() || PRIVATE_DISK_ROOT || TL_DISK_DEFAULT))}</code> with folders per year, quarter and month.</span><button type="button" class="tb pri" data-tlgo="disk">${st === "denied" ? "Allow file access" : "Create archive folders"}</button></div>`;
+  return `<div class="tlDisk warn"><span>The hours archive isn't on this PC yet. It goes to <code>${esc(tlDiskShow(tlDiskChosen() || PRIVATE.diskRoot || TL_DISK_DEFAULT))}</code> with folders per year, quarter and month.</span><button type="button" class="tb pri" data-tlgo="disk">${st === "denied" ? "Allow file access" : "Create archive folders"}</button></div>`;
 }

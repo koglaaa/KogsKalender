@@ -6,8 +6,8 @@ const { fakeDisk, files } = require('./util.js');
 
 const DEF = '~/Documents/KogsKalender/Hours archive', OLD = 'D:/work/repo/Hours archive';
 const seed = { _tl_1: entry(21, 9, 0, 10, 0, '', 'Sample task') };
-const EMPTY_ROOT = 'const PRIVATE_DISK_ROOT = "";';
-const asPrivate = html => html.replace(EMPTY_ROOT, `const PRIVATE_DISK_ROOT = "${OLD}";`);
+const EMPTY_ROOT = 'diskRoot: "",';
+const asPrivate = html => html.replace(EMPTY_ROOT, `diskRoot: "${OLD}",`);
 const WEEK = '/2026/2026-Q4/2026-12 December/2026-W52 (21.12.-27.12.).csv';
 const setup = async (T, go) => { await T('tlDiskSetup()'); await go(5000); };
 const trashed = page => page.evaluate(() => window.__trashed);

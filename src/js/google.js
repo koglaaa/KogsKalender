@@ -63,10 +63,6 @@ function errText(e) {
     return "Calendar is not available in this view. Open the page in Claude.";
   return "Calendar error: " + ((e && e.message) || "unknown");
 }
-/* For a private copy only: the folder where this installation kept its hours archive so far, written with "/"
-   and ending in the archive folder itself, e.g. "D:/…/Hours archive". It stays in use while the folder above
-   it exists on the computer. Empty in the public code. */
-const PRIVATE_DISK_ROOT = "";
 async function getCalIds() {
   if (calIds) return calIds;
   mcp = mcp || (await (window.claude?.use?.("mcp") ?? null));
@@ -78,9 +74,8 @@ async function getCalIds() {
     const k = CATS.find((x) => x.toLowerCase() === n.toLowerCase());
     if (k && typeof c.id === "string") ids[k] = c.id;
   }
-  const KNOWN = {
-    Privat: "primary",
-  }; /* optional: fallback calendar IDs per category, e.g. Uni:"…@group.calendar.google.com" */
+  /* fallback calendar IDs per category; a private copy adds its own in private.js */
+  const KNOWN = { Privat: "primary", ...PRIVATE.calendars };
   for (const k of CATS) if (!ids[k] && KNOWN[k]) ids[k] = KNOWN[k];
   calIds = ids;
   return ids; /* a calendar that was not found is not in the list */

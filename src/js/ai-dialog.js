@@ -227,8 +227,8 @@ async function refine(i) {
     const out = await sample.json(
       aiRules(await ctxEvents()) +
         `Bestehender Eintrag (JSON): ${JSON.stringify(cur)}
-Der Nutzer ergänzt/korrigiert dazu: """${q.slice(0, 1000)}"""
-Gib den korrigierten Eintrag zurück (alle Felder, Unverändertes beibehalten). Falls die Ergänzung klar mehrere Einträge verlangt, mehrere. Ein Termin kann zur Aufgabe werden und umgekehrt, wenn der Nutzer das sagt.`,
+${aiWho("Der")} ergänzt/korrigiert dazu: """${q.slice(0, 1000)}"""
+Gib den korrigierten Eintrag zurück (alle Felder, Unverändertes beibehalten). Falls die Ergänzung klar mehrere Einträge verlangt, mehrere. Ein Termin kann zur Aufgabe werden und umgekehrt, wenn ${aiWho("der")} das sagt.`,
     );
     const list = resolveRefs((Array.isArray(out?.items) ? out.items : []).map(clean).filter(Boolean)).slice(0, 10);
     if (!list.length) {

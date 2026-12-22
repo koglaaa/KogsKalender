@@ -1,6 +1,6 @@
 /* ---- templates for recurring work (stored in todos/_templates) */
-const TPL0 = []; /* recurring-work templates are created in the app ("Save as template") */
-const tplList = () => (Array.isArray(dkTpl) ? dkTpl : TPL0);
+/* own templates ("Save as template"); until some are saved, those of private.js */
+const tplList = () => (Array.isArray(dkTpl) ? dkTpl : PRIVATE.templates);
 function dkTplHtml() {
   const L = tplList();
   const val = (i, k, std) => esc(dkTplVals?.i === i ? dkTplVals[k] : std);
