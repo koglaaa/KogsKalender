@@ -149,5 +149,12 @@ ok(pcsv.includes('x2;Total (1 session);;;;;0;1:30;1,50'), 'task totals unchanged
 const moved = T.tlArchMerge([{ id: 'a', startMs: 1 }, { id: 'b', startMs: 2 }], [], 99, null, new Set(['a']));
 ok(moved.length === 1 && moved[0].id === 'b' && moved[0].removed === 99, 'moved entry dropped, deleted one kept');
 
+// B23: a session already merged by an interrupted run is removed, not counted again
+const sess = (id, h1, h2, extra = {}) => ({ id, startMs: at(21, h1, 0), endMs: at(21, h2, 0), taskId: 't', ...extra });
+const first = T.tlClean([sess('p', 9, 10), sess('q', 10, 11)]);
+ok(first.keep.length === 1 && first.keep[0].mergedFrom.join() === 'q', 'merge remembers the merged id');
+const again = T.tlClean([first.keep[0], sess('q', 10, 11)]);
+ok(again.keep.length === 1 && again.del.has('q') && again.keep[0].endMs === at(21, 11, 0), 'not counted twice');
+
 console.log(fail ? 'FAILURES ' + fail : 'ALL PASS');
 process.exit(fail ? 1 : 0);
