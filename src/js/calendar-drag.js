@@ -35,7 +35,9 @@ function evDown(e) {
           evDrag.touch = true;
           try {
             navigator.vibrate && navigator.vibrate(12);
-          } catch {}
+          } catch {
+            /* the device cannot vibrate */
+          }
           a.classList.add("lpready");
         }
       }, 420),

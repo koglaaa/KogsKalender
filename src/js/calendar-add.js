@@ -124,7 +124,9 @@ document.addEventListener(
       if (typeof setCat === "function")
         try {
           setCat(cat);
-        } catch {}
+        } catch {
+          /* the category stays as the form had it, and the form shows it */
+        }
       return;
     }
     if (!e.target.closest?.(".qa") && Date.now() - qa.t > 350) closeQA();
@@ -230,7 +232,9 @@ document.addEventListener(
     e.stopPropagation();
     try {
       h.setPointerCapture(e.pointerId);
-    } catch {}
+    } catch {
+      /* without pointer capture, resizing still works while the pointer stays on the block */
+    }
     rzDrag = { edge: h.dataset.rh || h.dataset.eg, col: rz.a.closest("[data-pday]"), ns: rz.s, ne: rz.en };
   },
   true,

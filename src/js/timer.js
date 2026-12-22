@@ -269,7 +269,9 @@ function tlEvFind(key) {
         tlEvKnown.set(key, x);
         return x;
       }
-    } catch {}
+    } catch {
+      /* that day cannot be read: try the next one */
+    }
   }
   return null;
 }

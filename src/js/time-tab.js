@@ -122,7 +122,9 @@ addEventListener("resize", () => {
 let tlFull = false;
 try {
   tlFull = localStorage.getItem("todo-tlfull") === "1";
-} catch {}
+} catch {
+  /* no stored width setting (storage blocked or not readable): the default stays */
+}
 function tlViewSeg() {
   return `<div class="dkgrp tlVs"><button type="button" class="chip" data-tlgo="view" data-v="day" aria-pressed="${tlView === "day"}">Day</button><button type="button" class="chip" data-tlgo="view" data-v="archive" aria-pressed="${tlView === "archive"}">Archive</button></div>`;
 }

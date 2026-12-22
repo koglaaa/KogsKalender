@@ -2,6 +2,8 @@ const pad = (n) => String(n).padStart(2, "0");
 const ymd = (d) => d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
 const hm = (d) => pad(d.getHours()) + ":" + pad(d.getMinutes());
 const hmMs = (x) => hm(new Date(x));
+/* for a step whose failure may be ignored: it only goes to the console */
+const quiet = (promise, why) => promise.catch((e) => console.warn(why, e));
 const parse = (s) => {
   const [y, m, d] = s.slice(0, 10).split("-").map(Number);
   return new Date(y, m - 1, d);
@@ -77,7 +79,9 @@ function save() {
         theme,
       }),
     );
-  } catch {}
+  } catch {
+    /* view and filters are not remembered on this device: nothing else is lost */
+  }
 }
 
 function bucket(it) {

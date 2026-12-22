@@ -10,11 +10,15 @@ try {
   const x = JSON.parse(localStorage.getItem("todo-desk") || "{}");
   if (x.sort) dkSort = x.sort;
   if (x.group) dkGroup = x.group;
-} catch {}
+} catch {
+  /* no stored sorting (storage blocked or not readable): the default stays */
+}
 const dkSave = () => {
   try {
     localStorage.setItem("todo-desk", JSON.stringify({ sort: dkSort, group: dkGroup }));
-  } catch {}
+  } catch {
+    /* not remembered on this device: nothing else is lost */
+  }
 };
 const pDur = (x) =>
   x?.plan?.start && x.plan.end ? Math.max(0, (parseDT(x.plan.end) - parseDT(x.plan.start)) / 6e4) : 0;

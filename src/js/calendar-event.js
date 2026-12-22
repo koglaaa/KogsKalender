@@ -134,7 +134,9 @@ $("dTask").addEventListener("click", async () => {
   toast("Task added · due " + dshort(last) + (d.time ? " " + d.time : ""), async () => {
     try {
       await col.doc(id).delete();
-    } catch {}
+    } catch {
+      /* Note: silent today. When Undo fails, the added task stays in the list */
+    }
   });
 });
 $("dBlk").addEventListener("click", async () => {

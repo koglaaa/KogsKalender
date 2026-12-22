@@ -119,7 +119,9 @@ function aiTimeCtx() {
     let pl = [];
     try {
       pl = tlPlanItems(d);
-    } catch {}
+    } catch {
+      /* the AI is asked without that day's events */
+    }
     for (const x of pl)
       if (x.kind === "event" && !x.muted) {
         tlEvKnown.set(x.key, x);

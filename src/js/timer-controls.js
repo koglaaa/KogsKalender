@@ -52,7 +52,9 @@ $("tlChipA").addEventListener("change", async () => {
     let bk = "";
     try {
       bk = (tlPlanItems(today()).find((x) => x.kind === "task" && x.taskId === v && !x.done) || {}).key || "";
-    } catch {}
+    } catch {
+      /* Note: silent today. The timer then is not linked to today's block of the task */
+    }
     upd = {
       taskId: v,
       blockKey: bk,

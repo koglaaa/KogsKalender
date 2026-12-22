@@ -2,7 +2,9 @@
 let FOLD = new Set();
 try {
   FOLD = new Set(JSON.parse(localStorage.getItem("todo-fold") || "[]"));
-} catch {}
+} catch {
+  /* no stored folding (storage blocked or not readable): the default stays */
+}
 document.addEventListener(
   "click",
   (e) => {
@@ -15,7 +17,9 @@ document.addEventListener(
     on ? FOLD.add(id) : FOLD.delete(id);
     try {
       localStorage.setItem("todo-fold", JSON.stringify([...FOLD]));
-    } catch {}
+    } catch {
+      /* not remembered on this device: nothing else is lost */
+    }
     document.querySelectorAll(`li.item[data-id="${CSS.escape(id)}"]`).forEach((li) => {
       li.classList.toggle("folded", on);
       li.querySelectorAll("[data-fold]").forEach((f) => {
@@ -185,7 +189,9 @@ const toggling = new Set();
 let laterOpen = false;
 try {
   laterOpen = localStorage.getItem("todo-later") === "1";
-} catch {}
+} catch {
+  /* no stored state of "Later" (storage blocked or not readable): the default stays */
+}
 document.addEventListener("click", (e) => {
   if (e.target.closest?.("[data-alltasks]")) {
     if (st.view === "done") st.view = "open";
@@ -197,7 +203,9 @@ document.addEventListener("click", (e) => {
   laterOpen = !laterOpen;
   try {
     localStorage.setItem("todo-later", laterOpen ? "1" : "0");
-  } catch {}
+  } catch {
+    /* not remembered on this device: nothing else is lost */
+  }
   const w = h.parentElement;
   w.classList.toggle("shut", !laterOpen);
   h.setAttribute("aria-expanded", String(laterOpen));

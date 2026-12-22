@@ -103,7 +103,9 @@ async function afterPlace(a, b, label, skip = []) {
     cxCur = { list, label: label || "New entry", a, b };
     $("cxdlg").showModal();
     cxRender();
-  } catch {}
+  } catch {
+    /* Note: silent today. The entry is saved, only the offer to move covered blocks is missing */
+  }
 }
 async function cxMove(c) {
   if (!c.slot || c.busy) return;
@@ -204,6 +206,8 @@ async function checkClash(p) {
     if (p.cxTag !== tag) return;
     p.clash = list;
     renderPending();
-  } catch {}
+  } catch {
+    /* Note: silent today. The card only lacks its overlap hint */
+  }
 }
 $("aiSlot").appendChild($("aiOut"));

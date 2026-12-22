@@ -86,7 +86,9 @@ async function diskEnsure(spec) {
   let old = "";
   try {
     old = localStorage.getItem(key) || "";
-  } catch {}
+  } catch {
+    /* no stored format number: the files are checked and written again */
+  }
   const newFmt = old !== String(spec.fmt);
   let d = 0,
     f = 0;
@@ -107,7 +109,9 @@ async function diskEnsure(spec) {
   tlDiskKeepStale();
   try {
     localStorage.setItem(key, String(spec.fmt));
-  } catch {}
+  } catch {
+    /* not remembered: the next start checks and writes the files again */
+  }
   return { dirs: d, files: f };
 }
 async function diskEnsureAll() {
@@ -262,7 +266,9 @@ async function tlDiskSetup() {
     let gi = "";
     try {
       gi = await fs.readFile(base + "/.gitignore", "utf8");
-    } catch {}
+    } catch {
+      /* no .gitignore yet. Note: one that exists but cannot be read is written anew */
+    }
     if (!/^\/?Hours archive\/?$/m.test(gi))
       await fs.writeFile(
         base + "/.gitignore",
@@ -273,7 +279,9 @@ async function tlDiskSetup() {
   tlDisk.state = "ready";
   try {
     localStorage.setItem("todo-arch-disk", "1");
-  } catch {}
+  } catch {
+    /* not remembered: after an app update the archive banner shows again instead of asking on the first click */
+  }
   const r = await diskEnsureAll();
   tlDisk.last = Date.now();
   return r.files;
@@ -283,7 +291,9 @@ async function tlDiskInit(dk) {
     let i = "";
     try {
       i = await dk?.install?.state();
-    } catch {}
+    } catch {
+      /* no install state: no install hint is shown */
+    }
     if (i === "available" || i === "installed") {
       tlDisk.state = "install";
       if (tab === "time") renderTime();
@@ -294,7 +304,9 @@ async function tlDiskInit(dk) {
   let st = "unavailable";
   try {
     st = await dk.permissions.state("full-access");
-  } catch {}
+  } catch {
+    /* no permission state: handled like a device without file access */
+  }
   if (st === "granted") {
     try {
       tlDisk.state = "busy";

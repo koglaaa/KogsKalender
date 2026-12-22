@@ -25,6 +25,7 @@ function busyFeed(ignore) {
   const feed = { to: today(), list: [], seen: new Set(), version: 0, chain: Promise.resolve(), index: null };
   feed.load = (to) => {
     const next = feed.chain.then(() => feedRead(feed, to, ignore));
+    /* the next load starts after this one, also when it failed; the caller gets the failure */
     feed.chain = next.catch(() => {});
     return next;
   };

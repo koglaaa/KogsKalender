@@ -24,7 +24,9 @@ try {
     st = { ...st, ...s, q: "" };
     if (!("ovc" in s)) st.compact = null;
   }
-} catch {}
+} catch {
+  /* no stored view (storage blocked or not readable): the default stays */
+}
 let items = new Map(),
   db = null,
   col = null,
