@@ -2306,7 +2306,7 @@ function tlNextBlock(){
 async function tlFinishNext(){
  const t=tlTimer;if(!t)return;const nx=tlNextBlock();
  if(!nx)return tlStop(true,"end");
- const res=await tlStop(true,"end");
+ const res=await tlStop(true,"end");if(tlTimer)return;
  await tlStart(nx.taskId,nx.key,true);
  toast("✓ "+(t.title||"Task")+" done"+(res?" · "+tlFmt(tlMinutes(res.data)):"")+" · now: "+nx.title,async()=>{try{await col.doc("_timer").delete()}catch(e){}if(res)await col.doc("_tl_"+res.nid).delete();if(items.get(t.taskId)?.done)await toggle(t.taskId);await col.doc("_timer").set(t)},10000);
 }
@@ -2317,11 +2317,12 @@ function tlEvFind(key){if(!key||!key.startsWith("e:"))return null;if(tlEvKnown.h
 async function tlStart(taskId,blockKey,quiet,since){
  if(!col)return toast("No connection to storage.");
  if(tlTimer)await tlStop(true);
+ if(tlTimer)return toast("The running timer could not be saved, so the new one was not started.");
  const ev=!taskId&&blockKey?tlEvFind(blockKey):null;
  const it=items.get(taskId)||{};
  try{const par=it.parent?items.get(it.parent):null;
-  const doc=ev?{taskId:"",eventKey:ev.key,cat:ev.cat||"",blockKey:ev.key,title:ev.title||"Event",course:"",activity:tlActFor(ev.title),startMs:since||Date.now(),pauses:[],pausedAt:null}
-   :{taskId,blockKey:blockKey||"",title:it.title||"",course:"",activity:tlActFor((par?.title||"")+" "+(it.title||"")),startMs:since||Date.now(),pauses:[],pausedAt:null};
+  const doc=ev?{taskId:"",eventKey:ev.key,cat:ev.cat||"",blockKey:ev.key,title:ev.title||"Event",course:"",activity:tlActFor(ev.title),startMs:since||Date.now(),pauses:[],pausedAt:null,entryId:col.doc().id}
+   :{taskId,blockKey:blockKey||"",title:it.title||"",course:"",activity:tlActFor((par?.title||"")+" "+(it.title||"")),startMs:since||Date.now(),pauses:[],pausedAt:null,entryId:col.doc().id};
   await col.doc("_timer").set(doc);if(since)quiet=true;
   let ps=null;if(blockKey){const d=new Date();d.setHours(0,0,0,0);const b=tlPlanItems(d).find(x=>x.key===blockKey);if(b&&Date.now()-b.s>=TL_LATE_MIN*6e4&&Date.now()-b.s<=4*36e5)ps=b.s}
   if(ev)it.title=ev.title;
@@ -2336,10 +2337,12 @@ async function tlStop(silent,mode){
  const t=tlTimer;if(!t||!col||tlStopping)return null;
  const now=Date.now(),endMs=t.pausedAt&&now-t.pausedAt>=TL_MIN_MS?t.pausedAt:now;let res=null;tlStopping=true;
  try{
-  await col.doc("_timer").delete();tlTimer=null;tlPaintChip();
+  if(!(await col.doc("_timer").get()).exists){tlTimer=null;tlPaintChip();return null}
   const data={startMs:t.startMs,endMs,pauses:(t.pauses||[]).filter(p=>p.to-p.from>=TL_MIN_MS),taskId:t.taskId,title:t.title||"General work",course:t.course||"",activity:t.activity||TL_ACTS[0],note:"",source:"timer",blockKey:t.blockKey||"",created:Date.now(),edited:Date.now()};if(t.eventKey){data.eventKey=t.eventKey;data.cat=t.cat||""}
-  if(tlKeep(data)){const nid=col.doc().id;await col.doc("_tl_"+nid).set(data);res={nid,data}}
+  if(tlKeep(data)){const nid=t.entryId||"t"+t.startMs;   // fallback: timer started before entryId existed
+   await col.doc("_tl_"+nid).set(data);res={nid,data}}
   else if(!silent)toast("Under 1 minute of work · nothing logged",null,5000);
+  await col.doc("_timer").delete();tlTimer=null;tlPaintChip();
   if(mode==="end"){
    const it=items.get(t.taskId);
    if(it&&!it.done){tlNoOffer=true;try{await toggle(t.taskId)}finally{tlNoOffer=false}}

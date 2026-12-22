@@ -1,5 +1,8 @@
 ## Unreleased: experimental (Save logs, delay split)
 
+### Fixed
+- Stopping the timer no longer loses the session when a save fails: the timer keeps running until the time is stored, and stopping twice logs it only once.
+
 ### Removed
 - The outdated `ToDo-app.zip` is gone from the repository; use GitHub's **Code → Download ZIP** as described in `SETUP.md`.
 
