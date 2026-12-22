@@ -81,27 +81,18 @@ function render() {
   const drawn = document.querySelector("#plan .pwrap.ov>.pgrid");
   if (drawn && grid && drawn !== grid) drawn.scrollTop = top;
 }
-function drawPage() {
-  heldRender = false;
-  if (
-    (typeof evDrag !== "undefined" && evDrag && evDrag.on) ||
-    (typeof rzDrag !== "undefined" && rzDrag) ||
-    (typeof crt !== "undefined" && crt && crt.on)
-  ) {
-    needRender = true;
-    return;
-  }
-  needRender = false;
-  renderTop();
-  if (tab === "aufgaben" && isPhone()) {
-    tab = "plan";
-    renderTabs();
-  }
+/* an event is being moved, resized or drawn on the grid: no redraw under the pointer */
+const gridDragging = () =>
+  (typeof evDrag !== "undefined" && evDrag && evDrag.on) ||
+  (typeof rzDrag !== "undefined" && rzDrag) ||
+  (typeof crt !== "undefined" && crt && crt.on);
+/* which of the four areas the current tab shows; a phone has no Tasks or Time tab */
+function showAreas() {
   if (isPhone()) {
     $("time").hidden = true;
-    const srch = tab === "plan" && !!st.q.trim();
-    $("list").hidden = !srch;
-    $("plan").hidden = tab !== "plan" || srch;
+    const search = tab === "plan" && !!st.q.trim();
+    $("list").hidden = !search;
+    $("plan").hidden = tab !== "plan" || search;
     $("views").hidden = true;
   } else {
     $("list").hidden = tab !== "aufgaben";
@@ -109,54 +100,73 @@ function drawPage() {
     $("views").hidden = tab !== "aufgaben";
     $("time").hidden = tab !== "time";
   }
-  if (tab === "kalender") renderCal();
-  if (tab === "plan") renderPlan();
-  if (tab === "time" && !isPhone()) {
-    renderTime();
-    return;
-  }
-  const fid = document.activeElement?.dataset?.ck;
-  if (!loaded) {
-    $("list").innerHTML = `<p class="empty">Loading …</p>`;
-    return;
-  }
-  if (!isPhone() && tab === "aufgaben") {
-    if (st.view === "done") {
-      renderArchive();
-      return;
-    }
-    renderDesk();
-    return;
-  }
+}
+/* why the list is empty: the search, category and filters that are on */
+function filterReason() {
+  const view = (VIEWS.find((x) => x[0] === st.view) || [, ""])[1];
+  return [
+    st.q.trim() ? `matching “${esc(st.q.trim())}”` : "",
+    st.cat !== "all" ? `in ${esc(st.cat)}` : "",
+    ["sched", "due", "kind"].some((k) => fv(k) !== "any") ? "with the current filters" : "",
+    st.view !== "all" ? `under “${esc(view)}”` : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
+}
+function emptyListHtml() {
+  if (!items.size)
+    return `<div class="empty"><b>No tasks yet.</b><span>Create the first one with “New task” or type it into the AI field.</span></div>`;
+  const why = filterReason();
+  return `<div class="empty"><b>No tasks ${why || "here"}.</b>${why ? `<span>Try a different filter, or show everything.</span><button type="button" class="aib sec" data-clearf="1">Clear filters</button>` : ""}</div>`;
+}
+function bucketHtml(list, [k, l]) {
+  const g = list.filter((i) => bucket(i) === k);
+  if (!g.length) return "";
+  const m = g.reduce((s, i) => s + (+i.effort || 0), 0);
+  return `<section class="grp"><h2 class="${k === "over" ? "over" : ""}"><span>${l} (${g.length})</span><span>${k !== "done" && m ? esc(effTxt(m)) : ""}</span></h2><ul>${rowsHtml(g)}</ul></section>`;
+}
+/* the list below the Overview on a phone (search results) and behind the other tabs */
+function drawList() {
+  const focused = document.activeElement?.dataset?.ck;
   $("list").classList.remove("desk");
   const v = visible()
     .filter((it) => !isPart(it))
     .sort(cmpWork);
   if (!v.length) {
-    const why = [
-      st.q.trim() ? `matching “${esc(st.q.trim())}”` : "",
-      st.cat !== "all" ? `in ${esc(st.cat)}` : "",
-      ["sched", "due", "kind"].some((k) => fv(k) !== "any") ? "with the current filters" : "",
-      st.view !== "all" ? `under “${esc((VIEWS.find((x) => x[0] === st.view) || [, ""])[1])}”` : "",
-    ]
-      .filter(Boolean)
-      .join(" ");
-    $("list").innerHTML = items.size
-      ? `<div class="empty"><b>No tasks ${why || "here"}.</b>${why ? `<span>Try a different filter, or show everything.</span><button type="button" class="aib sec" data-clearf="1">Clear filters</button>` : ""}</div>`
-      : `<div class="empty"><b>No tasks yet.</b><span>Create the first one with “New task” or type it into the AI field.</span></div>`;
+    $("list").innerHTML = emptyListHtml();
     return;
   }
   $("list").classList.toggle("compact", listCompact());
   $("list").classList.toggle("cmp", listCompact());
   $("list").innerHTML =
-    BK.map(([k, l]) => {
-      const g = v.filter((i) => bucket(i) === k);
-      if (!g.length) return "";
-      const m = g.reduce((s, i) => s + (+i.effort || 0), 0);
-      return `<section class="grp"><h2 class="${k === "over" ? "over" : ""}"><span>${l} (${g.length})</span><span>${k !== "done" && m ? esc(effTxt(m)) : ""}</span></h2><ul>${rowsHtml(g)}</ul></section>`;
-    }).join("") + `<p class="hint">On your phone: swipe right to tick off, swipe left to reschedule.</p>`;
-  if (fid) {
-    const b = document.querySelector(`#list [data-ck="${CSS.escape(fid)}"]`);
+    BK.map((b) => bucketHtml(v, b)).join("") +
+    `<p class="hint">On your phone: swipe right to tick off, swipe left to reschedule.</p>`;
+  if (focused) {
+    const b = document.querySelector(`#list [data-ck="${CSS.escape(focused)}"]`);
     b && b.focus();
   }
+}
+function drawTasks() {
+  if (!loaded) {
+    $("list").innerHTML = `<p class="empty">Loading …</p>`;
+    return;
+  }
+  if (isPhone() || tab !== "aufgaben") return drawList();
+  if (st.view === "done") renderArchive();
+  else renderDesk();
+}
+function drawPage() {
+  heldRender = false;
+  needRender = !!gridDragging();
+  if (needRender) return;
+  renderTop();
+  if (tab === "aufgaben" && isPhone()) {
+    tab = "plan";
+    renderTabs();
+  }
+  showAreas();
+  if (tab === "kalender") renderCal();
+  if (tab === "plan") renderPlan();
+  if (tab === "time" && !isPhone()) return renderTime();
+  drawTasks();
 }

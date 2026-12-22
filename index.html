@@ -10790,27 +10790,18 @@ function render() {
   const drawn = document.querySelector("#plan .pwrap.ov>.pgrid");
   if (drawn && grid && drawn !== grid) drawn.scrollTop = top;
 }
-function drawPage() {
-  heldRender = false;
-  if (
-    (typeof evDrag !== "undefined" && evDrag && evDrag.on) ||
-    (typeof rzDrag !== "undefined" && rzDrag) ||
-    (typeof crt !== "undefined" && crt && crt.on)
-  ) {
-    needRender = true;
-    return;
-  }
-  needRender = false;
-  renderTop();
-  if (tab === "aufgaben" && isPhone()) {
-    tab = "plan";
-    renderTabs();
-  }
+/* an event is being moved, resized or drawn on the grid: no redraw under the pointer */
+const gridDragging = () =>
+  (typeof evDrag !== "undefined" && evDrag && evDrag.on) ||
+  (typeof rzDrag !== "undefined" && rzDrag) ||
+  (typeof crt !== "undefined" && crt && crt.on);
+/* which of the four areas the current tab shows; a phone has no Tasks or Time tab */
+function showAreas() {
   if (isPhone()) {
     $("time").hidden = true;
-    const srch = tab === "plan" && !!st.q.trim();
-    $("list").hidden = !srch;
-    $("plan").hidden = tab !== "plan" || srch;
+    const search = tab === "plan" && !!st.q.trim();
+    $("list").hidden = !search;
+    $("plan").hidden = tab !== "plan" || search;
     $("views").hidden = true;
   } else {
     $("list").hidden = tab !== "aufgaben";
@@ -10818,56 +10809,75 @@ function drawPage() {
     $("views").hidden = tab !== "aufgaben";
     $("time").hidden = tab !== "time";
   }
-  if (tab === "kalender") renderCal();
-  if (tab === "plan") renderPlan();
-  if (tab === "time" && !isPhone()) {
-    renderTime();
-    return;
-  }
-  const fid = document.activeElement?.dataset?.ck;
-  if (!loaded) {
-    $("list").innerHTML = `<p class="empty">Loading …</p>`;
-    return;
-  }
-  if (!isPhone() && tab === "aufgaben") {
-    if (st.view === "done") {
-      renderArchive();
-      return;
-    }
-    renderDesk();
-    return;
-  }
+}
+/* why the list is empty: the search, category and filters that are on */
+function filterReason() {
+  const view = (VIEWS.find((x) => x[0] === st.view) || [, ""])[1];
+  return [
+    st.q.trim() ? `matching “${esc(st.q.trim())}”` : "",
+    st.cat !== "all" ? `in ${esc(st.cat)}` : "",
+    ["sched", "due", "kind"].some((k) => fv(k) !== "any") ? "with the current filters" : "",
+    st.view !== "all" ? `under “${esc(view)}”` : "",
+  ]
+    .filter(Boolean)
+    .join(" ");
+}
+function emptyListHtml() {
+  if (!items.size)
+    return `<div class="empty"><b>No tasks yet.</b><span>Create the first one with “New task” or type it into the AI field.</span></div>`;
+  const why = filterReason();
+  return `<div class="empty"><b>No tasks ${why || "here"}.</b>${why ? `<span>Try a different filter, or show everything.</span><button type="button" class="aib sec" data-clearf="1">Clear filters</button>` : ""}</div>`;
+}
+function bucketHtml(list, [k, l]) {
+  const g = list.filter((i) => bucket(i) === k);
+  if (!g.length) return "";
+  const m = g.reduce((s, i) => s + (+i.effort || 0), 0);
+  return `<section class="grp"><h2 class="${k === "over" ? "over" : ""}"><span>${l} (${g.length})</span><span>${k !== "done" && m ? esc(effTxt(m)) : ""}</span></h2><ul>${rowsHtml(g)}</ul></section>`;
+}
+/* the list below the Overview on a phone (search results) and behind the other tabs */
+function drawList() {
+  const focused = document.activeElement?.dataset?.ck;
   $("list").classList.remove("desk");
   const v = visible()
     .filter((it) => !isPart(it))
     .sort(cmpWork);
   if (!v.length) {
-    const why = [
-      st.q.trim() ? `matching “${esc(st.q.trim())}”` : "",
-      st.cat !== "all" ? `in ${esc(st.cat)}` : "",
-      ["sched", "due", "kind"].some((k) => fv(k) !== "any") ? "with the current filters" : "",
-      st.view !== "all" ? `under “${esc((VIEWS.find((x) => x[0] === st.view) || [, ""])[1])}”` : "",
-    ]
-      .filter(Boolean)
-      .join(" ");
-    $("list").innerHTML = items.size
-      ? `<div class="empty"><b>No tasks ${why || "here"}.</b>${why ? `<span>Try a different filter, or show everything.</span><button type="button" class="aib sec" data-clearf="1">Clear filters</button>` : ""}</div>`
-      : `<div class="empty"><b>No tasks yet.</b><span>Create the first one with “New task” or type it into the AI field.</span></div>`;
+    $("list").innerHTML = emptyListHtml();
     return;
   }
   $("list").classList.toggle("compact", listCompact());
   $("list").classList.toggle("cmp", listCompact());
   $("list").innerHTML =
-    BK.map(([k, l]) => {
-      const g = v.filter((i) => bucket(i) === k);
-      if (!g.length) return "";
-      const m = g.reduce((s, i) => s + (+i.effort || 0), 0);
-      return `<section class="grp"><h2 class="${k === "over" ? "over" : ""}"><span>${l} (${g.length})</span><span>${k !== "done" && m ? esc(effTxt(m)) : ""}</span></h2><ul>${rowsHtml(g)}</ul></section>`;
-    }).join("") + `<p class="hint">On your phone: swipe right to tick off, swipe left to reschedule.</p>`;
-  if (fid) {
-    const b = document.querySelector(`#list [data-ck="${CSS.escape(fid)}"]`);
+    BK.map((b) => bucketHtml(v, b)).join("") +
+    `<p class="hint">On your phone: swipe right to tick off, swipe left to reschedule.</p>`;
+  if (focused) {
+    const b = document.querySelector(`#list [data-ck="${CSS.escape(focused)}"]`);
     b && b.focus();
   }
+}
+function drawTasks() {
+  if (!loaded) {
+    $("list").innerHTML = `<p class="empty">Loading …</p>`;
+    return;
+  }
+  if (isPhone() || tab !== "aufgaben") return drawList();
+  if (st.view === "done") renderArchive();
+  else renderDesk();
+}
+function drawPage() {
+  heldRender = false;
+  needRender = !!gridDragging();
+  if (needRender) return;
+  renderTop();
+  if (tab === "aufgaben" && isPhone()) {
+    tab = "plan";
+    renderTabs();
+  }
+  showAreas();
+  if (tab === "kalender") renderCal();
+  if (tab === "plan") renderPlan();
+  if (tab === "time" && !isPhone()) return renderTime();
+  drawTasks();
 }
 /* ---------- Tasks tab: planning desk (PC) ---------- */
 let dkSel = null,
@@ -11038,78 +11048,110 @@ function dkVal(it, w, k) {
       return workKey(it);
   }
 }
-function renderDesk() {
-  const L = $("list");
-  L.classList.remove("compact", "cmp");
-  L.classList.add("desk");
-  const all = visible().filter((it) => !isPart(it) && !it.done);
-  const open = [...items.values()].filter((it) => !it.done && !isPart(it) && (st.cat === "all" || it.cat === st.cat));
-  const W = dkWeeks(open),
-    mx = Math.max(60, ...W.map((w) => Math.max(w.pl, w.due)));
-  const wk = W.map((w, i) => {
-    const bad = w.un > 0 && i < 2,
-      lab = i === 0 ? "This week" : i === 1 ? "Next week" : "Week " + isoWeek(w.a);
-    return `<button type="button" class="dkw${bad ? " bad" : ""}${dkWeek === w.ka ? " on" : ""}" data-dkweek="${w.ka}" title="Show tasks due ${esc(dshort(w.a))}–${esc(dshort(addDays(w.b, -1)))}"><span class="dkwl"><b>${esc(lab)}</b><small>${esc(w.a.getDate() + "." + (w.a.getMonth() + 1) + ".–" + addDays(w.b, -1).getDate() + "." + (addDays(w.b, -1).getMonth() + 1) + ".")}</small></span>
+/* ----- the parts of the desk ----- */
+const dkDayMonth = (d) => d.getDate() + "." + (d.getMonth() + 1) + ".";
+/* workload of one of the next four weeks; mx: the bar of full length */
+function dkWeekHtml(w, i, mx) {
+  const bad = w.un > 0 && i < 2,
+    lab = i === 0 ? "This week" : i === 1 ? "Next week" : "Week " + isoWeek(w.a);
+  return `<button type="button" class="dkw${bad ? " bad" : ""}${dkWeek === w.ka ? " on" : ""}" data-dkweek="${w.ka}" title="Show tasks due ${esc(dshort(w.a))}–${esc(dshort(addDays(w.b, -1)))}"><span class="dkwl"><b>${esc(lab)}</b><small>${esc(dkDayMonth(w.a) + "–" + dkDayMonth(addDays(w.b, -1)))}</small></span>
    <span class="dkbars"><i class="pl" style="width:${((w.pl / mx) * 100).toFixed(1)}%"></i><i class="du" style="width:${((w.due / mx) * 100).toFixed(1)}%"></i></span>
    <span class="dkwn"><span>${esc(hTxt(w.pl))} planned</span><span>${esc(hTxt(w.due))} due</span>${w.un ? `<em>${esc(hTxt(w.un))} not scheduled</em>` : ""}</span></button>`;
-  }).join("");
-  const att = dkAttention(open),
-    attH = att.length
-      ? `<ul class="dkatt">${att
-          .slice(0, 8)
-          .map(
-            ([it, why, c]) =>
-              `<li class="${c}" data-dsel="${esc(it.id)}"><span class="dot d-${esc(it.cat)}"></span><b>${esc(it.title)}</b><span>${esc(why)}</span></li>`,
-          )
-          .join("")}${att.length > 8 ? `<li class="mute more">+${att.length - 8} more</li>` : ""}</ul>`
-      : `<p class="dkok">Nothing needs attention. Every task due soon has its blocks.</p>`;
-  let rows = all.map((it) => ({ it, w: workOf(it) }));
+}
+function dkLoadHtml(open) {
+  const W = dkWeeks(open),
+    mx = Math.max(60, ...W.map((w) => Math.max(w.pl, w.due)));
+  return `<section class="dkload"><h2><span>Workload</span><small><i class="pl"></i>planned <i class="du"></i>due</small></h2><div class="dkws">${W.map((w, i) => dkWeekHtml(w, i, mx)).join("")}</div>${dkWeek ? `<button type="button" class="linkb" data-dkweek="">Show all weeks</button>` : ""}</section>`;
+}
+const dkAttRow = ([it, why, c]) =>
+  `<li class="${c}" data-dsel="${esc(it.id)}"><span class="dot d-${esc(it.cat)}"></span><b>${esc(it.title)}</b><span>${esc(why)}</span></li>`;
+function dkAttnHtml(open) {
+  const att = dkAttention(open);
+  const more = att.length > 8 ? `<li class="mute more">+${att.length - 8} more</li>` : "";
+  const body = att.length
+    ? `<ul class="dkatt">${att.slice(0, 8).map(dkAttRow).join("")}${more}</ul>`
+    : `<p class="dkok">Nothing needs attention. Every task due soon has its blocks.</p>`;
+  return `<section class="dkattn"><h2><span>Needs attention</span><small>${att.length || ""}</small></h2>${body}</section>`;
+}
+/* the open tasks of the table, filtered to the chosen week and sorted */
+function dkRows() {
+  let rows = visible()
+    .filter((it) => !isPart(it) && !it.done)
+    .map((it) => ({ it, w: workOf(it) }));
   if (dkWeek) {
     const kb = ymd(addDays(parse(dkWeek), 7));
     rows = rows.filter((r) => r.it.due && r.it.due >= dkWeek && r.it.due < kb);
   }
-  rows.sort((x, y) => {
+  return rows.sort((x, y) => {
     const a = dkVal(x.it, x.w, dkSort.k),
       b = dkVal(y.it, y.w, dkSort.k);
     return (a < b ? -1 : a > b ? 1 : cmpWork(x.it, y.it)) * dkSort.d;
   });
+}
+/* forget picked tasks that are gone and select one */
+function dkKeepSelection(rows) {
   for (const id of [...dkPick]) if (!items.get(id) || items.get(id).done) dkPick.delete(id);
   if (!dkSel || !items.get(dkSel) || items.get(dkSel).done) dkSel = rows[0]?.it.id || null;
-  const nb = (x) => {
-    if (!x) return "";
-    const d = parseDT(x);
-    return WD[d.getDay()] + " " + d.getDate() + "." + (d.getMonth() + 1) + ". " + hm(d);
-  };
-  const row = ({ it, w }) => {
-    const l = dkLeft(it);
-    return `<tr class="${dkSel === it.id ? "on" : ""}" data-dsel="${esc(it.id)}" tabindex="0">
+}
+const DK_DASH = "<span class=mute>–</span>";
+function dkDueCell(it) {
+  if (!it.due) return DK_DASH;
+  const l = dkLeft(it);
+  return (
+    esc(dshort(parse(it.due)) + (it.time ? " " + it.time : "")) +
+    `<small class="dkrel ${l < 0 ? "red" : l <= 3 ? "warn" : ""}"> · ${esc(relDue(l))}</small>`
+  );
+}
+function dkEffortCell(it) {
+  const e = estOf(it);
+  return e ? esc(effTxt(e)) : `<span class="mute" title="No estimate yet">?</span>`;
+}
+function dkUnplannedCell(w) {
+  if (w.un) return esc(effTxt(w.un));
+  return w.pl ? `<span class="dkok" title="Planned time covers the estimate">✓ planned</span>` : DK_DASH;
+}
+const dkPartsCell = ({ parts }) =>
+  parts
+    ? `<span class="dkp"><i><b style="width:${Math.round((parts[0] / parts[1]) * 100)}%"></b></i>${parts[0]}/${parts[1]}</span>`
+    : "";
+function dkNextCell(it, w) {
+  if (w.next) {
+    const d = parseDT(w.next);
+    return esc(WD[d.getDay()] + " " + dkDayMonth(d) + " " + hm(d));
+  }
+  if (!w.un) return "";
+  const what = kidDocs(it).length || liveSubs(it).length > 1 ? "sparts" : "plan";
+  return `<button type="button" class="pact" data-${what}="${esc(it.id)}">Schedule</button>`;
+}
+function dkRowHtml({ it, w }) {
+  return `<tr class="${dkSel === it.id ? "on" : ""}" data-dsel="${esc(it.id)}" tabindex="0">
   <td class="dkpk"><input type="checkbox" data-dkpick="${esc(it.id)}" aria-label="Select ${esc(it.title)}" ${dkPick.has(it.id) ? "checked" : ""}></td>
   <td class="dkt"><span class="dkti"><span class="dot d-${esc(it.cat)}"></span><span class="dktt">${esc(it.title)}</span>${progHtml(it)}</span></td>
-  <td>${it.due ? esc(dshort(parse(it.due)) + (it.time ? " " + it.time : "")) + `<small class="dkrel ${l < 0 ? "red" : l <= 3 ? "warn" : ""}"> · ${esc(relDue(l))}</small>` : "<span class=mute>–</span>"}</td>
-  <td class="num">${(() => {
-    const e = estOf(it);
-    return e ? esc(effTxt(e)) : `<span class="mute" title="No estimate yet">?</span>`;
-  })()}</td><td class="num">${w.pl ? esc(effTxt(w.pl)) : "<span class=mute>–</span>"}</td>
-  <td class="num ${w.un ? "warn" : ""}">${w.un ? esc(effTxt(w.un)) : w.pl ? `<span class="dkok" title="Planned time covers the estimate">✓ planned</span>` : "<span class=mute>–</span>"}</td>
-  <td>${w.parts ? `<span class="dkp"><i><b style="width:${Math.round((w.parts[0] / w.parts[1]) * 100)}%"></b></i>${w.parts[0]}/${w.parts[1]}</span>` : ""}</td>
-  <td class="${w.late ? "red" : ""}">${w.next ? esc(nb(w.next)) : w.un ? `<button type="button" class="pact" data-${kidDocs(it).length || liveSubs(it).length > 1 ? "sparts" : "plan"}="${esc(it.id)}">Schedule</button>` : ""}</td></tr>`;
-  };
-  const groups = DKG[dkGroup]
-    .map((g) => {
-      const gr = rows.filter((r) => dkGroupOf(r.it, r.w) === g);
-      if (!gr.length) return "";
-      const sum = gr.reduce((m, r) => m + r.w.un, 0);
-      return `<tbody><tr class="dkg"><th colspan="8"><span>${esc(g)} <small>${gr.length}</small></span>${sum ? `<small>${esc(effTxt(sum))} not scheduled</small>` : ""}</th></tr>${gr.map(row).join("")}</tbody>`;
-    })
-    .join("");
-  const head = `<thead><tr>${DKC.map(([k, l]) => (k === "pick" ? `<th class="dkpk"><input type="checkbox" data-dkall aria-label="Select all" ${rows.length && rows.every((r) => dkPick.has(r.it.id)) ? "checked" : ""}></th>` : `<th data-dksort="${k}" class="${["eff", "pl", "un"].includes(k) ? "num" : ""}${dkSort.k === k ? " on" : ""}" aria-sort="${dkSort.k === k ? (dkSort.d > 0 ? "ascending" : "descending") : "none"}">${l}${dkSort.k === k ? (dkSort.d > 0 ? " ↑" : " ↓") : ""}</th>`)).join("")}</tr></thead>`;
-  const sel = dkSel && items.get(dkSel),
-    det = sel ? dkDetail(sel) : `<p class="calnote">Pick a task to see its details.</p>`;
-  const keepScroll = L.querySelector(".dktbl")?.scrollTop || 0,
-    keepDet = L.querySelector(".dkdet")?.scrollTop || 0;
-  L.innerHTML = `<div class="dktop"><section class="dkload"><h2><span>Workload</span><small><i class="pl"></i>planned <i class="du"></i>due</small></h2><div class="dkws">${wk}</div>${dkWeek ? `<button type="button" class="linkb" data-dkweek="">Show all weeks</button>` : ""}</section>
-  <section class="dkattn"><h2><span>Needs attention</span><small>${att.length || ""}</small></h2>${attH}</section>${dkTplHtml()}</div>
-  <div class="dkmain"><section class="dkl" data-fit><div class="dkbar"><span>Group by</span><div class="segc dkgrp">${[
+  <td>${dkDueCell(it)}</td>
+  <td class="num">${dkEffortCell(it)}</td><td class="num">${w.pl ? esc(effTxt(w.pl)) : DK_DASH}</td>
+  <td class="num ${w.un ? "warn" : ""}">${dkUnplannedCell(w)}</td>
+  <td>${dkPartsCell(w)}</td>
+  <td class="${w.late ? "red" : ""}">${dkNextCell(it, w)}</td></tr>`;
+}
+function dkGroupHtml(rows, g) {
+  const list = rows.filter((r) => dkGroupOf(r.it, r.w) === g);
+  if (!list.length) return "";
+  const sum = list.reduce((m, r) => m + r.w.un, 0);
+  return `<tbody><tr class="dkg"><th colspan="8"><span>${esc(g)} <small>${list.length}</small></span>${sum ? `<small>${esc(effTxt(sum))} not scheduled</small>` : ""}</th></tr>${list.map(dkRowHtml).join("")}</tbody>`;
+}
+function dkHeadCell([k, l], rows) {
+  if (k === "pick")
+    return `<th class="dkpk"><input type="checkbox" data-dkall aria-label="Select all" ${rows.length && rows.every((r) => dkPick.has(r.it.id)) ? "checked" : ""}></th>`;
+  const on = dkSort.k === k,
+    up = dkSort.d > 0;
+  const cls = `${["eff", "pl", "un"].includes(k) ? "num" : ""}${on ? " on" : ""}`,
+    order = on ? (up ? "ascending" : "descending") : "none";
+  return `<th data-dksort="${k}" class="${cls}" aria-sort="${order}">${l}${on ? (up ? " ↑" : " ↓") : ""}</th>`;
+}
+const dkTableHtml = (rows) =>
+  `<div class="dktbl"><table><thead><tr>${DKC.map((c) => dkHeadCell(c, rows)).join("")}</tr></thead>${DKG[dkGroup].map((g) => dkGroupHtml(rows, g)).join("")}</table></div>`;
+const dkGroupChips = () =>
+  [
     ["due", "Deadline"],
     ["cat", "Category"],
     ["sched", "Scheduling"],
@@ -11118,10 +11160,24 @@ function renderDesk() {
       ([k, l]) =>
         `<button type="button" class="chip" data-dkgroup="${k}" aria-pressed="${dkGroup === k}">${l}</button>`,
     )
-    .join(
-      "",
-    )}</div><span class="dkcnt">${rows.length} open task${rows.length === 1 ? "" : "s"}</span></div>${dkBulkBar()}
-  ${rows.length ? `<div class="dktbl"><table>${head}${groups}</table></div>` : `<p class="empty">No open tasks here.</p>`}</section>
+    .join("");
+function renderDesk() {
+  const L = $("list");
+  L.classList.remove("compact", "cmp");
+  L.classList.add("desk");
+  const open = [...items.values()].filter((it) => !it.done && !isPart(it) && inCat(it));
+  const load = dkLoadHtml(open),
+    attention = dkAttnHtml(open),
+    rows = dkRows();
+  dkKeepSelection(rows);
+  const sel = dkSel && items.get(dkSel),
+    det = sel ? dkDetail(sel) : `<p class="calnote">Pick a task to see its details.</p>`;
+  const keepScroll = L.querySelector(".dktbl")?.scrollTop || 0,
+    keepDet = L.querySelector(".dkdet")?.scrollTop || 0;
+  L.innerHTML = `<div class="dktop">${load}
+  ${attention}${dkTplHtml()}</div>
+  <div class="dkmain"><section class="dkl" data-fit><div class="dkbar"><span>Group by</span><div class="segc dkgrp">${dkGroupChips()}</div><span class="dkcnt">${rows.length} open task${rows.length === 1 ? "" : "s"}</span></div>${dkBulkBar()}
+  ${rows.length ? dkTableHtml(rows) : `<p class="empty">No open tasks here.</p>`}</section>
   <aside class="dkdet" data-fit>${det}</aside></div>`;
   fitPanes(L);
   const t = L.querySelector(".dktbl");
@@ -11221,116 +11277,114 @@ async function dkBulkDone(list) {
   );
   render();
 }
+async function dkBulkDue(list) {
+  const v = $("dkBDue").value;
+  if (!v) return $("dkBDue").focus();
+  let ok = 0,
+    bad = 0;
+  for (const it of list) {
+    if (await put(it.id, { ...bare(it), due: v })) ok++;
+    else bad++;
+  }
+  toast(bulkTxt(ok, bad, "Deadline set to " + dshort(parse(v)) + " for " + ok + " task" + (ok === 1 ? "" : "s")));
+}
+/* what gets a block: open parts without one, or the task itself */
+function dkBlockTargets(list) {
+  return list.flatMap((it) => {
+    const kids = kidDocs(it);
+    if (kids.length) return kids.filter((k) => !k.done && !k.plan);
+    return it.plan ? [] : [it];
+  });
+}
+/* a part without a deadline takes its parent's */
+const dkDueOf = (t) => t.due || items.get(t.parent)?.due || "";
+/* free slots are searched up to this day */
+const dkUntil = (t) => (dkDueOf(t) ? addDays(parse(dkDueOf(t)), 1) : addDays(today(), 21));
+/* book one task into a free slot and store it. false: it could not be booked, run.warn says why */
+async function dkBookOne(t, slot, run) {
+  let plan;
+  try {
+    const title = partOf(t) ? partOf(t).title + " – " + partName(t) : t.title;
+    plan = await placeBlock(t, slot[0], slot[1], title, run.warn);
+  } catch (e) {
+    if (e?.code) throw e;
+    run.warn.push((e && e.message) || "A block could not be booked.");
+    return false;
+  }
+  const doc = { ...bare(t), plan };
+  delete doc.planGone;
+  delete doc.lastPlan;
+  if (await put(t.id, doc)) return true;
+  run.warn.push(await dropBlock(plan, t.plan));
+  return false;
+}
+/* earliest deadline first, each in the first free slot before its deadline */
+async function dkBookAll(targets) {
+  const far = targets.reduce((m, t) => (dkUntil(t) > m ? dkUntil(t) : m), addDays(today(), 1));
+  const busy = (await busyBetween(new Date(), addDays(far, 1))).map((x) => [x[0], x[1]]);
+  const run = { taken: [], warn: [], n: 0, bad: 0, miss: [] };
+  targets.sort((a, b) => (dkDueOf(a) || "9").localeCompare(dkDueOf(b) || "9"));
+  for (const t of targets) {
+    const sl = findSlot(
+      [...busy, ...run.taken].sort((x, y) => x[0] - y[0]),
+      new Date(),
+      dkUntil(t),
+      Math.max(15, +t.effort || 60),
+    );
+    if (!sl) run.miss.push(t.title);
+    else if (await dkBookOne(t, sl, run)) {
+      run.taken.push(sl);
+      run.n++;
+    } else run.bad++;
+  }
+  return run;
+}
+function dkBookedToast({ n, bad, miss, warn }) {
+  toast(
+    n +
+      " block" +
+      (n === 1 ? "" : "s") +
+      " booked" +
+      (bad ? " · " + bad + " failed" : "") +
+      (miss.length ? " · no free slot before the deadline for " + miss.join(", ") : "") +
+      warnTxt([...new Set(warn)]),
+    null,
+    miss.length || bad ? 10000 : 6000,
+  );
+}
+async function dkBulkSched(list) {
+  const targets = dkBlockTargets(list);
+  if (!targets.length) return toast("All selected tasks already have blocks.");
+  toast("Finding free slots …");
+  try {
+    const run = await dkBookAll(targets);
+    try {
+      await mcp.invalidate(GC, "list_events");
+    } catch {
+      /* the next refresh of the calendar shows the blocks */
+    }
+    dkBookedToast(run);
+    dkPick.clear();
+    render();
+  } catch (e) {
+    toast(e && e.code ? errText(e) : "Scheduling failed. Nothing more was booked.");
+  }
+}
+function dkBulkClear() {
+  dkPick.clear();
+  renderDesk();
+}
+/* what the buttons of the bulk bar do with the selected open tasks */
+const dkBulkActions = {
+  clear: () => dkBulkClear(),
+  done: (list) => dkBulkDone(list),
+  due: (list) => dkBulkDue(list),
+  cat: (list) => dkBulkCat(list, $("dkBCat").value),
+  sched: (list) => dkBulkSched(list),
+};
 async function dkBulk(act) {
   const list = [...dkPick].map((id) => items.get(id)).filter((it) => it && !it.done);
-  if (!list.length) return;
-  if (act === "clear") {
-    dkPick.clear();
-    renderDesk();
-    return;
-  }
-  if (act === "done") return dkBulkDone(list);
-  if (act === "due") {
-    const v = $("dkBDue").value;
-    if (!v) {
-      $("dkBDue").focus();
-      return;
-    }
-    let ok = 0,
-      bad = 0;
-    for (const it of list) {
-      if (await put(it.id, { ...bare(it), due: v })) ok++;
-      else bad++;
-    }
-    toast(bulkTxt(ok, bad, "Deadline set to " + dshort(parse(v)) + " for " + ok + " task" + (ok === 1 ? "" : "s")));
-    return;
-  }
-  if (act === "cat") return dkBulkCat(list, $("dkBCat").value);
-  if (act === "sched") {
-    const targets = [];
-    for (const it of list) {
-      const kids = kidDocs(it);
-      if (kids.length) {
-        for (const k of kids) if (!k.done && !k.plan) targets.push(k);
-      } else if (!it.plan) targets.push(it);
-    }
-    if (!targets.length) {
-      toast("All selected tasks already have blocks.");
-      return;
-    }
-    toast("Finding free slots …");
-    try {
-      const far = targets.reduce(
-        (m, t) => {
-          const d = t.due || items.get(t.parent)?.due || "";
-          const u = d ? addDays(parse(d), 1) : addDays(today(), 21);
-          return u > m ? u : m;
-        },
-        addDays(today(), 1),
-      );
-      const busy = (await busyBetween(new Date(), addDays(far, 1))).map((x) => [x[0], x[1]]);
-      const taken = [],
-        warn = [];
-      let n = 0,
-        bad = 0,
-        miss = [];
-      targets.sort((a, b) =>
-        (a.due || items.get(a.parent)?.due || "9").localeCompare(b.due || items.get(b.parent)?.due || "9"),
-      );
-      for (const t of targets) {
-        const d = t.due || items.get(t.parent)?.due || "",
-          until = d ? addDays(parse(d), 1) : addDays(today(), 21),
-          min = Math.max(15, +t.effort || 60);
-        const sl = findSlot(
-          [...busy, ...taken].sort((x, y) => x[0] - y[0]),
-          new Date(),
-          until,
-          min,
-        );
-        if (!sl) {
-          miss.push(t.title);
-          continue;
-        }
-        let plan;
-        try {
-          plan = await placeBlock(t, sl[0], sl[1], partOf(t) ? partOf(t).title + " – " + partName(t) : t.title, warn);
-        } catch (e) {
-          if (e?.code) throw e;
-          bad++;
-          warn.push((e && e.message) || "A block could not be booked.");
-          continue;
-        }
-        const dd = { ...bare(t), plan };
-        delete dd.planGone;
-        delete dd.lastPlan;
-        if (!(await put(t.id, dd))) {
-          bad++;
-          warn.push(await dropBlock(plan, t.plan));
-          continue;
-        }
-        taken.push(sl);
-        n++;
-      }
-      try {
-        await mcp.invalidate(GC, "list_events");
-      } catch {}
-      toast(
-        n +
-          " block" +
-          (n === 1 ? "" : "s") +
-          " booked" +
-          (bad ? " · " + bad + " failed" : "") +
-          (miss.length ? " · no free slot before the deadline for " + miss.join(", ") : "") +
-          warnTxt([...new Set(warn)]),
-        null,
-        miss.length || bad ? 10000 : 6000,
-      );
-      dkPick.clear();
-      render();
-    } catch (e) {
-      toast(e && e.code ? errText(e) : "Scheduling failed. Nothing more was booked.");
-    }
-  }
+  if (list.length) await dkBulkActions[act]?.(list);
 }
 /* ---- templates for recurring work (stored in todos/_templates) */
 /* own templates ("Save as template"); until some are saved, those of private.js */
@@ -17699,6 +17753,118 @@ function tzNote() {
     "and can be off in Google Calendar.</p>"
   );
 }
+/* ---- Calendar tab: the month, the phone's time grid and its agenda ---- */
+let mDay = null;
+const openTasks = () => [...items.values()].filter((it) => !it.done && inCat(it));
+function monthEntryHtml(x) {
+  if (x.allDay) return `<div class="e bar c-${esc(x.cat)}"><span>${esc(x.ev.summary || "Event")}</span></div>`;
+  return `<div class="e"><span class="dot d-${esc(x.cat)}"></span><b>${hm(x.s)}</b><span>${esc(x.ev.summary || "Event")}</span></div>`;
+}
+const monthDueHtml = (it) =>
+  `<div class="e due"><span class="dot" style="background:var(--red)"></span><span>Due: ${esc(it.title)}</span></div>`;
+function monthLoadHtml(load) {
+  if (!load) return "";
+  return `<div class="ld${load > 360 ? " hi" : ""}" title="${esc(hTxt(load))} booked"><i style="width:${Math.min(100, Math.round((load / 480) * 100))}%"></i><span>${esc(hTxt(load))}</span></div>`;
+}
+function monthCellClass(d) {
+  const wd = d.getDay();
+  return `mc${d.getMonth() !== anchor.getMonth() ? " out" : ""}${wd === 0 || wd === 6 ? " we" : ""}${ymd(d) === ymd(today()) ? " today" : ""}`;
+}
+/* one day of the month: at most four lines, the last one says how many more there are */
+function monthCellHtml(d, all) {
+  const k = ymd(d),
+    load = dayLoad(all, d);
+  const lines = [
+    ...dayEvents(all, d).map(monthEntryHtml),
+    ...openTasks()
+      .filter((it) => it.due === k)
+      .map(monthDueHtml),
+  ];
+  const N = 4,
+    shown = lines.length > N ? lines.slice(0, N - 1) : lines,
+    more = lines.length - shown.length;
+  return `<button type="button" class="${monthCellClass(d)}" data-day="${k}" aria-label="${esc(dshort(d))}: ${lines.length} entries"><span class="n">${d.getDate()}</span>${d.getDay() === 1 ? `<span class="cwm">Week ${isoWeek(d)}</span>` : ""}${shown.join("")}${more > 0 ? `<div class="e more">+${more} more</div>` : ""}${monthLoadHtml(load)}</button>`;
+}
+/* the chosen day, listed under the month */
+function monthDayListHtml(all) {
+  const d = parse(mDay),
+    de = dayEvents(all, d),
+    tk = openTasks()
+      .filter((it) => it.due === mDay)
+      .sort(cmp);
+  const body =
+    de.length || tk.length
+      ? `<ul>${de.map(evHtml).join("")}${tk.map(rowHtml).join("")}</ul>`
+      : `<p class="calnote">Nothing on this day.</p>`;
+  return `<section class="mdlist"><h2><span>${esc(dshort(d))}${mDay === ymd(today()) ? " · today" : ""}</span><button type="button" class="linkb" data-openweek="${mDay}">Open week</button></h2>${body}</section>`;
+}
+function renderMonth(s, all) {
+  $("wLbl").textContent = anchor.toLocaleDateString("en-GB", { month: "long", year: "numeric" });
+  const cells = Array.from({ length: 42 }, (_, i) => addDays(s, i));
+  const heads = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((w) => `<div class="wd">${w}</div>`).join("");
+  $("cal").innerHTML =
+    calTop() + `<div class="month">${heads}${cells.map((d) => monthCellHtml(d, all)).join("")}</div>`;
+  if (!mDay || !cells.some((d) => ymd(d) === mDay)) return;
+  $("cal").insertAdjacentHTML("beforeend", monthDayListHtml(all));
+  const c = $("cal").querySelector(`.mc[data-day="${mDay}"]`);
+  c && c.classList.add("picked");
+}
+/* hours of the other calendar events in the shown days, per category */
+function catSumHtml(label, from, to) {
+  const sum = {};
+  const counts = (x) => !x.allDay && !x.dld && x.ev.transparency !== "transparent" && !isBlk(x.ev);
+  for (const x of allEvents(false))
+    if (counts(x) && x.s >= from && x.s < to) sum[x.cat] = (sum[x.cat] || 0) + (x.end - x.s) / 6e4;
+  return `<div class="catsum"><span>${label} in the calendar:</span>${CATS.map((c) => `<span><span class="dot d-${c}"></span> ${c} <b>${hTxt(sum[c] || 0)}</b></span>`).join("")}</div>`;
+}
+/* "Not scheduled yet": a task to drag onto the calendar; pick: it can also be chosen by a tap */
+function poolChipHtml(it, pick, sel) {
+  const cls = pick && sel && sel.id === it.id ? " on" : "",
+    attrs = pick ? ` data-pick="${esc(it.id)}"` : "";
+  return `<div class="chipt${cls}" draggable="true" data-drag="${esc(it.id)}"${attrs}>${esc(it.title)}<small>${esc([it.cat, it.due ? "due " + dshort(parse(it.due)) : "", effTxt(+it.effort)].filter(Boolean).join(" · "))}</small></div>`;
+}
+function poolHtml(hint, pick, sel) {
+  const pool = openTasks()
+    .filter((it) => !it.plan)
+    .sort(cmp)
+    .slice(0, 30);
+  const chips = pool.map((it) => poolChipHtml(it, pick, sel)).join("");
+  return `<aside class="pool"><h2><span>Not scheduled yet</span></h2><p class="calnote" style="padding:0 0 8px">${hint}</p>${chips || `<p class="calnote">Everything is scheduled.</p>`}</aside>`;
+}
+function renderPhoneGrid(s, e, all) {
+  const sel = selId && items.get(selId) && !items.get(selId).done ? items.get(selId) : null;
+  const catsum = catSumHtml(isPhone() ? "These days" : "This week", s, e);
+  $("cal").innerHTML =
+    calTop() +
+    catsum +
+    `<div class="calwrap dnd gw"><div>${gridHtml(gridDays(s), sel, openTasks(), all)}</div>${poolHtml("Drag onto the grid to find a free slot.", true, sel)}</div>`;
+  scrollToToday($("cal"));
+}
+function agendaDayHtml(d, all) {
+  const k = ymd(d),
+    t0 = ymd(today()),
+    load = dayLoad(all, d);
+  const tasks = openTasks()
+    .filter((it) => it.due === k)
+    .sort(cmp);
+  return `<section class="day${k === t0 ? " today" : ""}" data-dropday="${k}"><h2><span>${dshort(d)}${k === t0 ? " · today" : ""}</span><span class="load${load > 360 ? " hi" : ""}">${load ? hTxt(load) + " booked" : ""}</span></h2><ul>${dayEvents(all, d).map(evHtml).join("")}${tasks.map(rowHtml).join("")}</ul></section>`;
+}
+function renderAgenda(s, all) {
+  const html = Array.from({ length: 7 }, (_, i) => agendaDayHtml(addDays(s, i), all)).join("");
+  const catsum = catSumHtml("This week", s, addDays(s, 7));
+  $("cal").innerHTML =
+    calTop() +
+    catsum +
+    `<div class="calwrap dnd"><div>${html}<p class="calnote">Events come straight from your Google calendars Privat, Uni and Tutoring. Hours count events plus the effort of tasks due. Over 6 h is highlighted.</p></div>${poolHtml("Drag onto a day to find a free slot.", false, null)}</div>`;
+}
+function renderCal() {
+  const [s, e] = rangeNow(),
+    all = allEvents();
+  if (calMode === "month") return renderMonth(s, all);
+  wkLabel(s);
+  if (calMode === "week") return renderPhoneGrid(s, e, all);
+  renderAgenda(s, all);
+}
 function calTop() {
   return tzNote() + calState();
 }
@@ -17708,104 +17874,6 @@ function calState() {
     return `<p class="calnote">${esc(calErr)} <button class="ghost" type="button" data-retry="1">Try again</button></p>`;
   if (calBusy) return `<p class="calnote">Loading events from Google Calendar …</p>`;
   return "";
-}
-let mDay = null;
-function renderCal() {
-  const [s, e] = rangeNow(),
-    all = allEvents(),
-    t0 = ymd(today());
-  if (calMode === "month") {
-    $("wLbl").textContent = anchor.toLocaleDateString("en-GB", { month: "long", year: "numeric" });
-    const cells = Array.from({ length: 42 }, (_, i) => addDays(s, i));
-    $("cal").innerHTML =
-      calTop() +
-      `<div class="month">${["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((w) => `<div class="wd">${w}</div>`).join("")}${cells
-        .map((d) => {
-          const de = dayEvents(all, d),
-            load = dayLoad(all, d),
-            tasks = [...items.values()].filter(
-              (it) => !it.done && it.due === ymd(d) && (st.cat === "all" || it.cat === st.cat),
-            );
-          const N = 4,
-            ents = [
-              ...de.map((x) =>
-                x.allDay
-                  ? `<div class="e bar c-${esc(x.cat)}"><span>${esc(x.ev.summary || "Event")}</span></div>`
-                  : `<div class="e"><span class="dot d-${esc(x.cat)}"></span><b>${hm(x.s)}</b><span>${esc(x.ev.summary || "Event")}</span></div>`,
-              ),
-              ...tasks.map(
-                (it) =>
-                  `<div class="e due"><span class="dot" style="background:var(--red)"></span><span>Due: ${esc(it.title)}</span></div>`,
-              ),
-            ];
-          const shown = ents.length > N ? ents.slice(0, N - 1) : ents,
-            more = ents.length - shown.length,
-            wd = d.getDay();
-          return `<button type="button" class="mc${d.getMonth() !== anchor.getMonth() ? " out" : ""}${wd === 0 || wd === 6 ? " we" : ""}${ymd(d) === t0 ? " today" : ""}" data-day="${ymd(d)}" aria-label="${esc(dshort(d))}: ${ents.length} entries"><span class="n">${d.getDate()}</span>${wd === 1 ? `<span class="cwm">Week ${isoWeek(d)}</span>` : ""}${shown.join("")}${more > 0 ? `<div class="e more">+${more} more</div>` : ""}${load ? `<div class="ld${load > 360 ? " hi" : ""}" title="${esc(hTxt(load))} booked"><i style="width:${Math.min(100, Math.round((load / 480) * 100))}%"></i><span>${esc(hTxt(load))}</span></div>` : ""}</button>`;
-        })
-        .join("")}</div>`;
-    if (mDay && cells.some((d) => ymd(d) === mDay)) {
-      const d = parse(mDay),
-        de = dayEvents(all, d),
-        tk = [...items.values()]
-          .filter((it) => !it.done && it.due === mDay && (st.cat === "all" || it.cat === st.cat))
-          .sort(cmp);
-      $("cal").insertAdjacentHTML(
-        "beforeend",
-        `<section class="mdlist"><h2><span>${esc(dshort(d))}${mDay === t0 ? " · today" : ""}</span><button type="button" class="linkb" data-openweek="${mDay}">Open week</button></h2>${de.length || tk.length ? `<ul>${de.map(evHtml).join("")}${tk.map(rowHtml).join("")}</ul>` : `<p class="calnote">Nothing on this day.</p>`}</section>`,
-      );
-      const c = $("cal").querySelector(`.mc[data-day="${mDay}"]`);
-      c && c.classList.add("picked");
-    }
-    return;
-  }
-  wkLabel(s);
-  if (calMode === "week") {
-    const sel = selId && items.get(selId) && !items.get(selId).done ? items.get(selId) : null,
-      open = [...items.values()].filter((it) => !it.done && (st.cat === "all" || it.cat === st.cat));
-    const pool = open
-      .filter((it) => !it.plan)
-      .sort(cmp)
-      .slice(0, 30);
-    const cs = {};
-    for (const x of allEvents(false))
-      if (!x.allDay && !x.dld && x.ev.transparency !== "transparent" && !isBlk(x.ev) && x.s >= s && x.s < e)
-        cs[x.cat] = (cs[x.cat] || 0) + (x.end - x.s) / 6e4;
-    const catsum = `<div class="catsum"><span>${isPhone() ? "These days" : "This week"} in the calendar:</span>${CATS.map((c) => `<span><span class="dot d-${c}"></span> ${c} <b>${hTxt(cs[c] || 0)}</b></span>`).join("")}</div>`;
-    $("cal").innerHTML =
-      calTop() +
-      catsum +
-      `<div class="calwrap dnd gw"><div>${gridHtml(gridDays(s), sel, open, all)}</div><aside class="pool"><h2><span>Not scheduled yet</span></h2><p class="calnote" style="padding:0 0 8px">Drag onto the grid to find a free slot.</p>${pool.map((it) => `<div class="chipt${sel && sel.id === it.id ? " on" : ""}" draggable="true" data-drag="${esc(it.id)}" data-pick="${esc(it.id)}">${esc(it.title)}<small>${esc([it.cat, it.due ? "due " + dshort(parse(it.due)) : "", effTxt(+it.effort)].filter(Boolean).join(" · "))}</small></div>`).join("") || `<p class="calnote">Everything is scheduled.</p>`}</aside></div>`;
-    const g = $("cal").querySelector(".pgrid"),
-      tc = g && g.querySelector(".pcol.today");
-    if (g && tc && g.scrollWidth > g.clientWidth) g.scrollLeft = tc.offsetLeft - 52;
-    return;
-  }
-  const ds = Array.from({ length: 7 }, (_, i) => addDays(s, i));
-  const html = ds
-    .map((d) => {
-      const k = ymd(d),
-        de = dayEvents(all, d),
-        load = dayLoad(all, d);
-      const dayTasks = [...items.values()]
-        .filter((it) => !it.done && it.due === k && (st.cat === "all" || it.cat === st.cat))
-        .sort(cmp);
-      return `<section class="day${k === t0 ? " today" : ""}" data-dropday="${k}"><h2><span>${dshort(d)}${k === t0 ? " · today" : ""}</span><span class="load${load > 360 ? " hi" : ""}">${load ? hTxt(load) + " booked" : ""}</span></h2><ul>${de.map(evHtml).join("")}${dayTasks.map(rowHtml).join("")}</ul></section>`;
-    })
-    .join("");
-  const pool = [...items.values()]
-    .filter((it) => !it.done && !it.plan && (st.cat === "all" || it.cat === st.cat))
-    .sort(cmp)
-    .slice(0, 30);
-  const cs = {};
-  for (const x of allEvents(false))
-    if (!x.allDay && !x.dld && x.ev.transparency !== "transparent" && !isBlk(x.ev) && x.s >= s && x.s < addDays(s, 7))
-      cs[x.cat] = (cs[x.cat] || 0) + (x.end - x.s) / 6e4;
-  const catsum = `<div class="catsum"><span>This week in the calendar:</span>${CATS.map((c) => `<span><span class="dot d-${c}"></span> ${c} <b>${hTxt(cs[c] || 0)}</b></span>`).join("")}</div>`;
-  $("cal").innerHTML =
-    calTop() +
-    catsum +
-    `<div class="calwrap dnd"><div>${html}<p class="calnote">Events come straight from your Google calendars Privat, Uni and Tutoring. Hours count events plus the effort of tasks due. Over 6 h is highlighted.</p></div><aside class="pool"><h2><span>Not scheduled yet</span></h2><p class="calnote" style="padding:0 0 8px">Drag onto a day to find a free slot.</p>${pool.map((it) => `<div class="chipt" draggable="true" data-drag="${esc(it.id)}">${esc(it.title)}<small>${esc([it.cat, it.due ? "due " + dshort(parse(it.due)) : "", effTxt(+it.effort)].filter(Boolean).join(" · "))}</small></div>`).join("") || `<p class="calnote">Everything is scheduled.</p>`}</aside></div>`;
 }
 $("cal").addEventListener("click", (e) => {
   if (e.target.closest("[data-retry]")) {
@@ -17944,273 +18012,361 @@ function setZoom(z) {
       render();
     });
 }
-function gridHtml(ds, sel, open, all) {
-  const px = PXH(),
-    t0 = ymd(today()),
+/* ---- the week / days time grid of the Overview and the Calendar ---- */
+/* the hours shown: 08-20, widened to the events of the days and to the current time */
+function gridHours(ds, all) {
+  let lo = 8,
+    hi = 20;
+  const k0 = ymd(ds[0]),
+    k1 = ymd(ds[ds.length - 1]),
     now = new Date();
-  {
-    let lo = 8,
-      hi = 20;
-    const k0 = ymd(ds[0]),
-      k1 = ymd(ds[ds.length - 1]);
-    for (const x of all)
-      if (!x.allDay && ymd(x.s) >= k0 && ymd(x.s) <= k1) {
-        const a = x.s.getHours(),
-          b = ymd(x.end) > ymd(x.s) ? 24 : x.end.getHours() + (x.end.getMinutes() ? 1 : 0);
-        if (a < lo) lo = a;
-        if (b > hi) hi = b;
-      }
-    if (ds.some((d) => ymd(d) === t0)) {
-      const h = now.getHours();
-      if (h < lo && h >= 6) lo = h;
-      if (h + 1 > hi) hi = Math.min(24, h + 1);
+  for (const x of all)
+    if (!x.allDay && ymd(x.s) >= k0 && ymd(x.s) <= k1) {
+      const a = x.s.getHours(),
+        b = ymd(x.end) > ymd(x.s) ? 24 : x.end.getHours() + (x.end.getMinutes() ? 1 : 0);
+      if (a < lo) lo = a;
+      if (b > hi) hi = b;
     }
-    PH0 = Math.max(0, lo);
-    PH1 = Math.min(24, Math.max(hi, PH0 + 6));
+  if (ds.some((d) => ymd(d) === ymd(today()))) {
+    const h = now.getHours();
+    if (h < lo && h >= 6) lo = h;
+    if (h + 1 > hi) hi = Math.min(24, h + 1);
   }
+  PH0 = Math.max(0, lo);
+  PH1 = Math.min(24, Math.max(hi, PH0 + 6));
+}
+/* overlapping events stand next to each other: for each its column i of n in its group */
+function gridColumns(group, lane) {
+  const ends = [];
+  for (const x of group) {
+    let i = ends.findIndex((t) => t <= x.s);
+    if (i < 0) {
+      i = ends.length;
+      ends.push(0);
+    }
+    ends[i] = +x.end;
+    lane.set(x, { i, n: 0 });
+  }
+  for (const x of group) lane.get(x).n = ends.length;
+}
+const gridBusy = (x) => x.ev.transparency !== "transparent";
+const gridClash = (x, o) => o !== x && o.s < x.end && o.end > x.s && gridBusy(o) && gridBusy(x);
+function gridLanes(timed) {
+  const lane = new Map();
+  let group = [],
+    end = 0;
+  for (const x of [...timed].sort((p, q) => p.s - q.s || q.end - p.end)) {
+    if (group.length && +x.s >= end) {
+      gridColumns(group, lane);
+      group = [];
+    }
+    group.push(x);
+    end = Math.max(end, +x.end);
+  }
+  if (group.length) gridColumns(group, lane);
+  for (const x of timed) {
+    const L = lane.get(x);
+    if (L.n > 1) L.ov = timed.some((o) => gridClash(x, o));
+  }
+  return lane;
+}
+/* share of the column's width to the right of a lane, in percent */
+const gridRight = (L) => (((L.n - L.i - 1) / L.n) * 100).toFixed(3);
+const gridLanePos = (L) =>
+  !L || L.n < 2
+    ? ""
+    : `left:calc(var(--bo,0px) + ${((L.i / L.n) * 100).toFixed(3)}% + 2px);right:calc(${gridRight(L)}% + 2px);`;
+/* distance of a time from the top of the grid */
+const gridY = (col, t) => (t.getHours() + t.getMinutes() / 60 - PH0) * col.px;
+/* the part of an event inside the shown hours of the column's day; null when nothing is */
+function gridClip(col, x) {
+  const a = new Date(Math.max(x.s, new Date(col.d).setHours(PH0, 0, 0, 0))),
+    b = new Date(Math.min(x.end, new Date(col.d).setHours(PH1, 0, 0, 0)));
+  return b <= a ? null : { a, b };
+}
+/* grey placeholders on a working day while the calendar loads */
+function gridSkeleton(col) {
+  if (!calBusy || calErr || col.timed.length || col.we) return "";
+  return [
+    [9, 1.5],
+    [13, 1],
+    [15.5, 2],
+  ]
+    .filter((_, j) => (col.d.getDate() + j) % 3 !== 0)
+    .map(([h, l]) => `<div class="pskel" style="top:${(h - PH0) * col.px}px;height:${l * col.px - 4}px"></div>`)
+    .join("");
+}
+/* what an event block has to do with a task: the selected one (or its parts), or the task it blocks time for */
+function gridLinks(sel, ev) {
+  const mine =
+    !!sel && (sel.plan?.eventId === ev.id || kidDocs(sel).some((k) => !k.done && k.plan?.eventId === ev.id));
+  const linked = [...items.values()].find((it) => !it.done && it.plan?.eventId && it.plan.eventId === ev.id);
+  return { mine, linked };
+}
+const endsSameDay = (x) => ymd(x.s) === ymd(new Date(+x.end - 1));
+function gridEventClass(x, L, height, mine, linked) {
+  return [
+    "pev c-" + esc(x.cat),
+    x.dld && "dld",
+    x.ev.transparency === "transparent" && "tr",
+    L?.ov && "ovl",
+    L?.n > 1 && "lane",
+    height < 34 && "sm",
+    mine && "mine",
+    linked && "linked",
+  ]
+    .filter(Boolean)
+    .join(" ");
+}
+function gridEventTip(x, L) {
+  const place = x.ev.location ? " · " + x.ev.location : "",
+    over = L?.ov ? " · overlaps another entry" : "";
+  return esc((x.ev.summary || "Event") + " · " + hm(x.s) + "–" + hm(x.end) + place + over);
+}
+/* a deadline event shows its subject with a tick, everything else its title */
+const gridEventName = (x) =>
+  x.dld
+    ? `<span class="dlck" aria-label="done">✓</span> ` +
+      esc(String(x.ev.summary || "").replace(/^\s*(?:deadline|frist|abgabe)\s*[:\-–]\s*/i, ""))
+    : esc(x.ev.summary || "Event");
+function gridEventText(x, height, linked) {
+  const place = height > 60 && x.ev.location ? `<small>${esc(x.ev.location)}</small>` : "";
+  const grips =
+    x.ev.id && endsSameDay(x) && height > 26
+      ? `<i class="eg t" data-eg="s"></i><i class="eg b" data-eg="e"></i>`
+      : "";
+  return `<b>${hm(x.s)}${height > 40 ? "–" + hm(x.end) : ""}</b> ${gridEventName(x)}${place}${linked ? `<i class="tk">task</i>` : ""}${grips}`;
+}
+function gridEditBtn(x, L, top) {
+  if (!x.ev.id) return "";
+  const side = L?.n > 1 ? `right:calc(${gridRight(L)}% + 4px)` : "";
+  return `<button type="button" class="pedit pe2" style="top:${top + 2}px;${side}" data-editev="${esc(x.ev.id)}" data-editcat="${esc(x.cat)}" aria-label="Edit ${esc(x.ev.summary || "event")}" title="Edit">✎</button>`;
+}
+function gridEventHtml(col, x) {
+  const clip = gridClip(col, x);
+  if (!clip) return "";
+  const { mine, linked } = gridLinks(col.sel, x.ev),
+    L = col.lane.get(x);
+  const top = gridY(col, clip.a),
+    height = gridY(col, clip.b) - top;
+  const cls = gridEventClass(x, L, height, mine, linked),
+    draggable = x.ev.id && endsSameDay(x) ? `data-evid="${esc(x.ev.id)}" data-evcat="${esc(x.cat)}" draggable="false"` : "";
+  return `<a data-e1="${esc(x.ev.id || "")}" data-c1="${esc(x.cat)}" class="${cls}" ${linked ? `data-evtask="${esc(linked.id)}"` : ""} ${draggable} role="button" tabindex="0" title="${gridEventTip(x, L)}" style="top:${top}px;height:${Math.max(18, height - 2)}px;${gridLanePos(L)}">${gridEventText(x, height, linked)}</a>${gridEditBtn(x, L, top)}`;
+}
+/* a multi-day entry is a narrow bar at the side: the day stays free to plan */
+function gridMultiHtml(col, x, j) {
+  const clip = gridClip(col, x);
+  if (!clip) return "";
+  const nm = x.ev.summary || "Event",
+    m = nm.match(/\s*\(Tag (\d+)\s*\/\s*(\d+)\)/i),
+    base = m ? nm.replace(m[0], "").trim() : nm;
+  const top = gridY(col, clip.a),
+    place = x.ev.location ? " · " + x.ev.location : "";
+  return `<a data-e1="${esc(x.ev.id || "")}" data-c1="${esc(x.cat)}" class="pev blk c-${esc(x.cat)}" role="button" tabindex="0" title="${esc(nm + " · " + hm(x.s) + "–" + hm(x.end) + place + " · multi-day: the day stays free to plan")}" style="top:${top}px;height:${Math.max(18, gridY(col, clip.b) - top - 2)}px;left:${2 + j * 10}px"><span class="mdh"><b>${hm(x.s)}–${hm(x.end)}</b> ${esc(base)}${m ? ` · ${m[1]}/${m[2]}` : ""}${x.ev.location && x.ev.location !== base ? `<small>${esc(x.ev.location)}</small>` : ""}</span><i class="mds"></i></a>`;
+}
+const gridDoneDue = (it) =>
+  `<div class="pdue dn" role="button" tabindex="0" data-open="${esc(it.id)}" title="Done: ${esc(it.title)}">✓ ${esc(it.title)}</div>`;
+function gridDue(col, it) {
+  const late = col.k < col.t0;
+  return `<div class="pdue${col.sel && col.sel.id === it.id ? " on" : ""}${late ? " late" : ""}" role="button" tabindex="0" data-open="${esc(it.id)}" title="${late ? "Overdue" : "Deadline"}: ${esc(it.title)} · click to open">⚑ ${esc(it.title)}</div>`;
+}
+function gridMoreDue(col, hidden, shown) {
+  const tip = esc(hidden.map((it) => it.title).join("\n"));
+  const text = shown ? "+" + hidden.length + " more due" : "⚑ " + hidden.length + " due";
+  return `<div class="pdue more${col.k < col.t0 ? " late" : ""}" title="${tip}">${text}</div>`;
+}
+/* deadlines in the column's head: done ones fill what the open ones leave free */
+function gridDues(col, open, allDayCount) {
+  const { k, sel } = col;
+  const due = open
+    .filter((it) => it.due === k && !(it.plan?.start && it.plan.start.slice(0, 10) === k))
+    .sort((x, y) => (sel && y.id === sel.id) - (sel && x.id === sel.id));
+  const cap = Math.max(1, 2 - allDayCount),
+    shown = due.length > cap ? due.slice(0, cap - 1) : due;
+  const done = [...items.values()]
+    .filter((it) => it.done && !isPart(it) && it.due === k && (st.cat === "all" || it.cat === st.cat))
+    .slice(0, Math.max(0, cap - shown.length));
+  const more = due.length > shown.length ? gridMoreDue(col, due.slice(shown.length), shown.length) : "";
+  return done.map(gridDoneDue).join("") + shown.map((it) => gridDue(col, it)).join("") + more;
+}
+function gridNowLine(col) {
+  const now = new Date();
+  const shown = col.k === col.t0 && now.getHours() >= PH0 && now.getHours() < PH1;
+  return shown ? `<div class="pnow" style="top:${gridY(col, now)}px"></div>` : "";
+}
+function gridColClass(col) {
+  const { k, t0, sel } = col;
+  return `pcol${col.we ? " we" : ""}${k === t0 ? " today" : ""}${k < t0 ? " past" : ""}${sel && sel.due === k ? " duecol" : ""}`;
+}
+/* one day */
+function gridColHtml(d, { px, sel, open, all }) {
+  const de = dayEvents(all, d),
+    blk = de.filter((x) => !x.allDay && isBlk(x.ev)),
+    timed = de.filter((x) => !x.allDay && !isBlk(x.ev));
+  const col = {
+    d,
+    k: ymd(d),
+    t0: ymd(today()),
+    we: d.getDay() === 0 || d.getDay() === 6,
+    px,
+    sel,
+    timed,
+    lane: gridLanes(timed),
+  };
+  const { a: ws, b: we } = dayWindow(d);
+  const evh = gridSkeleton(col) + timed.map((x) => gridEventHtml(col, x)).join(""),
+    bkh = blk.map((x, j) => gridMultiHtml(col, x, j)).join("");
+  const due = gridDues(col, open, de.filter((x) => x.allDay).length);
+  const allday = de
+    .filter((x) => x.allDay)
+    .map((x) => `<div class="pall c-${esc(x.cat)}">${esc(x.ev.summary || "Event")}</div>`)
+    .join("");
+  const winTop = gridY(col, ws),
+    winH = gridY(col, we) - winTop;
+  return `<div class="${gridColClass(col)}"><div class="phead"><b>${WD[d.getDay()]} ${d.getDate()}</b>${allday}${due}</div><div class="pbody${blk.length ? " hasblk" : ""}" data-pday="${col.k}" style="height:${(PH1 - PH0) * px}px;${blk.length ? `--bo:${blk.length * 10 + 2}px` : ""}"><div class="pwin" style="top:${winTop}px;height:${winH}px"></div>${bkh}${evh}${gridNowLine(col)}</div></div>`;
+}
+function gridHtml(ds, sel, open, all) {
+  const px = PXH();
+  gridHours(ds, all);
   const hours = Array.from(
     { length: PH1 - PH0 },
     (_, i) => `<div class="hl" style="top:${i * px}px"><span>${pad(PH0 + i)}:00</span></div>`,
   ).join("");
-  const cols = ds
-    .map((d) => {
-      const k = ymd(d),
-        wk = d.getDay() === 0 || d.getDay() === 6,
-        de = dayEvents(all, d),
-        y = (t) => (t.getHours() + t.getMinutes() / 60 - PH0) * px;
-      const { a: ws, b: we } = dayWindow(d);
-      const blk = de.filter((x) => !x.allDay && isBlk(x.ev)),
-        timed = de.filter((x) => !x.allDay && !isBlk(x.ev));
-      const lane = new Map();
-      {
-        const srt = [...timed].sort((p, q) => p.s - q.s || q.end - p.end);
-        let grp = [],
-          gEnd = 0;
-        const flush = () => {
-          const ends = [];
-          for (const x of grp) {
-            let i = ends.findIndex((t) => t <= x.s);
-            if (i < 0) {
-              i = ends.length;
-              ends.push(0);
-            }
-            ends[i] = +x.end;
-            lane.set(x, { i, n: 0 });
-          }
-          for (const x of grp) lane.get(x).n = ends.length;
-          grp = [];
-        };
-        for (const x of srt) {
-          if (grp.length && +x.s >= gEnd) flush();
-          grp.push(x);
-          gEnd = Math.max(gEnd, +x.end);
-        }
-        if (grp.length) flush();
-        for (const x of timed) {
-          const L = lane.get(x);
-          if (L.n > 1)
-            L.ov = timed.some(
-              (o) =>
-                o !== x &&
-                o.s < x.end &&
-                o.end > x.s &&
-                o.ev.transparency !== "transparent" &&
-                x.ev.transparency !== "transparent",
-            );
-        }
-      }
-      const lpos = (x) => {
-        const L = lane.get(x);
-        if (!L || L.n < 2) return "";
-        return `left:calc(var(--bo,0px) + ${((L.i / L.n) * 100).toFixed(3)}% + 2px);right:calc(${(((L.n - L.i - 1) / L.n) * 100).toFixed(3)}% + 2px);`;
-      };
-      const sk =
-        calBusy && !calErr && !timed.length && !wk
-          ? [
-              [9, 1.5],
-              [13, 1],
-              [15.5, 2],
-            ]
-              .filter((_, j) => (d.getDate() + j) % 3 !== 0)
-              .map(([h, l]) => `<div class="pskel" style="top:${(h - PH0) * px}px;height:${l * px - 4}px"></div>`)
-              .join("")
-          : "";
-      const evh =
-        sk +
-        timed
-          .map((x) => {
-            const a = new Date(Math.max(x.s, new Date(d).setHours(PH0, 0, 0, 0))),
-              b = new Date(Math.min(x.end, new Date(d).setHours(PH1, 0, 0, 0)));
-            if (b <= a) return "";
-            const mine =
-              !!sel &&
-              (sel.plan?.eventId === x.ev.id || kidDocs(sel).some((k) => !k.done && k.plan?.eventId === x.ev.id));
-            const lt = [...items.values()].find((it) => !it.done && it.plan?.eventId && it.plan.eventId === x.ev.id),
-              hh = y(b) - y(a);
-            return `<a data-e1="${esc(x.ev.id || "")}" data-c1="${esc(x.cat)}" class="pev c-${esc(x.cat)}${x.dld ? " dld" : ""}${x.ev.transparency === "transparent" ? " tr" : ""}${lane.get(x)?.ov ? " ovl" : ""}${lane.get(x)?.n > 1 ? " lane" : ""}${hh < 34 ? " sm" : ""}${mine ? " mine" : ""}${lt ? " linked" : ""}" ${lt ? `data-evtask="${esc(lt.id)}"` : ""} ${x.ev.id && ymd(x.s) === ymd(new Date(+x.end - 1)) ? `data-evid="${esc(x.ev.id)}" data-evcat="${esc(x.cat)}" draggable="false"` : ""} role="button" tabindex="0" title="${esc((x.ev.summary || "Event") + " · " + hm(x.s) + "–" + hm(x.end) + (x.ev.location ? " · " + x.ev.location : "") + (lane.get(x)?.ov ? " · overlaps another entry" : ""))}" style="top:${y(a)}px;height:${Math.max(18, hh - 2)}px;${lpos(x)}"><b>${hm(x.s)}${hh > 40 ? "–" + hm(x.end) : ""}</b> ${x.dld ? `<span class="dlck" aria-label="done">✓</span> ` + esc(String(x.ev.summary || "").replace(/^\s*(?:deadline|frist|abgabe)\s*[:\-–]\s*/i, "")) : esc(x.ev.summary || "Event")}${hh > 60 && x.ev.location ? `<small>${esc(x.ev.location)}</small>` : ""}${lt ? `<i class="tk">task</i>` : ""}${x.ev.id && ymd(x.s) === ymd(new Date(+x.end - 1)) && hh > 26 ? `<i class="eg t" data-eg="s"></i><i class="eg b" data-eg="e"></i>` : ""}</a>${x.ev.id ? `<button type="button" class="pedit pe2" style="top:${y(a) + 2}px;${lane.get(x)?.n > 1 ? `right:calc(${(((lane.get(x).n - lane.get(x).i - 1) / lane.get(x).n) * 100).toFixed(3)}% + 4px)` : ""}" data-editev="${esc(x.ev.id)}" data-editcat="${esc(x.cat)}" aria-label="Edit ${esc(x.ev.summary || "event")}" title="Edit">✎</button>` : ""}`;
-          })
-          .join("");
-      const bkh = blk
-        .map((x, j) => {
-          const a = new Date(Math.max(x.s, new Date(d).setHours(PH0, 0, 0, 0))),
-            b = new Date(Math.min(x.end, new Date(d).setHours(PH1, 0, 0, 0)));
-          if (b <= a) return "";
-          const nm = x.ev.summary || "Event",
-            m = nm.match(/\s*\(Tag (\d+)\s*\/\s*(\d+)\)/i),
-            base = m ? nm.replace(m[0], "").trim() : nm;
-          return `<a data-e1="${esc(x.ev.id || "")}" data-c1="${esc(x.cat)}" class="pev blk c-${esc(x.cat)}" role="button" tabindex="0" title="${esc(nm + " · " + hm(x.s) + "–" + hm(x.end) + (x.ev.location ? " · " + x.ev.location : "") + " · multi-day: the day stays free to plan")}" style="top:${y(a)}px;height:${Math.max(18, y(b) - y(a) - 2)}px;left:${2 + j * 10}px"><span class="mdh"><b>${hm(x.s)}–${hm(x.end)}</b> ${esc(base)}${m ? ` · ${m[1]}/${m[2]}` : ""}${x.ev.location && x.ev.location !== base ? `<small>${esc(x.ev.location)}</small>` : ""}</span><i class="mds"></i></a>`;
-        })
-        .join("");
-      const dl = open
-          .filter((it) => it.due === k && !(it.plan?.start && it.plan.start.slice(0, 10) === k))
-          .sort((x, y) => (sel && y.id === sel.id) - (sel && x.id === sel.id)),
-        nAll = de.filter((x) => x.allDay).length,
-        cap = Math.max(1, 2 - nAll),
-        shownD = dl.length > cap ? dl.slice(0, cap - 1) : dl,
-        restD = dl.length - shownD.length;
-      const dnD = [...items.values()]
-        .filter((it) => it.done && !isPart(it) && it.due === k && (st.cat === "all" || it.cat === st.cat))
-        .slice(0, Math.max(0, cap - shownD.length));
-      const due =
-        dnD
-          .map(
-            (it) =>
-              `<div class="pdue dn" role="button" tabindex="0" data-open="${esc(it.id)}" title="Done: ${esc(it.title)}">✓ ${esc(it.title)}</div>`,
-          )
-          .join("") +
-        shownD
-          .map(
-            (it) =>
-              `<div class="pdue${sel && sel.id === it.id ? " on" : ""}${k < t0 ? " late" : ""}" role="button" tabindex="0" data-open="${esc(it.id)}" title="${k < t0 ? "Overdue" : "Deadline"}: ${esc(it.title)} · click to open">⚑ ${esc(it.title)}</div>`,
-          )
-          .join("") +
-        (restD > 0
-          ? `<div class="pdue more${k < t0 ? " late" : ""}" title="${esc(
-              dl
-                .slice(shownD.length)
-                .map((it) => it.title)
-                .join("\n"),
-            )}">${shownD.length ? "+" + restD + " more due" : "⚑ " + restD + " due"}</div>`
-          : "");
-      const allday = de
-        .filter((x) => x.allDay)
-        .map((x) => `<div class="pall c-${esc(x.cat)}">${esc(x.ev.summary || "Event")}</div>`)
-        .join("");
-      const nowLine =
-        k === t0 && now.getHours() >= PH0 && now.getHours() < PH1
-          ? `<div class="pnow" style="top:${y(now)}px"></div>`
-          : "";
-      const winTop = y(ws),
-        winH = y(we) - y(ws);
-      return `<div class="pcol${wk ? " we" : ""}${k === t0 ? " today" : ""}${k < t0 ? " past" : ""}${sel && sel.due === k ? " duecol" : ""}"><div class="phead"><b>${WD[d.getDay()]} ${d.getDate()}</b>${allday}${due}</div><div class="pbody${blk.length ? " hasblk" : ""}" data-pday="${k}" style="height:${(PH1 - PH0) * px}px;${blk.length ? `--bo:${blk.length * 10 + 2}px` : ""}"><div class="pwin" style="top:${winTop}px;height:${winH}px"></div>${bkh}${evh}${nowLine}</div></div>`;
-    })
-    .join("");
+  const cols = ds.map((d) => gridColHtml(d, { px, sel, open, all })).join("");
   return `<div class="pgrid${ds.length < 7 ? " g" + ds.length : ""}"><div class="ptimes"><div class="phead"></div><div class="pbody" style="height:${(PH1 - PH0) * px}px">${hours}</div></div>${cols}</div>`;
 }
-function renderPlan() {
+/* ---- Overview: the week grid with today's box and the task lists beside it (stacked on a phone) ---- */
+/* the open tasks of the lists, split into due, scheduled today, next 7 days and later */
+function overviewSplit(openF) {
+  const t0 = ymd(today());
+  const due = openF.filter((it) => it.due && days(it.due) <= 0).sort(cmp);
+  const planToday = (x) => !x.done && x.plan && ymd(parseDT(x.plan.start)) === t0;
+  const scheduled = openF.filter((it) => !due.includes(it) && [it, ...kidDocs(it)].some(planToday));
+  const taken = new Set([...due, ...scheduled]);
+  const soon = openF.filter((it) => !taken.has(it) && it.due && days(it.due) <= 7).sort(cmp);
+  for (const it of soon) taken.add(it);
+  const later = openF.filter((it) => !taken.has(it)).sort(cmpWork);
+  return { due, scheduled, soon, later };
+}
+function overviewData() {
   const [s] = rangeNow(),
     all = allEvents(),
-    t0 = ymd(today()),
-    now = new Date();
-  wkLabel(s);
+    now = new Date(),
+    tt = today();
   const open = [...items.values()].filter((it) => !it.done && (st.cat === "all" || it.cat === st.cat)),
     openF = open.filter(fOK).filter((it) => !isPart(it));
   const sel = selId && items.get(selId) && !items.get(selId).done ? items.get(selId) : null,
-    tt = today(),
     tde = dayEvents(all, tt).filter((x) => !x.dld);
-  const due = openF.filter((it) => it.due && days(it.due) <= 0).sort(cmp);
-  const today2 = openF.filter(
-    (it) =>
-      !due.includes(it) && [it, ...kidDocs(it)].some((x) => !x.done && x.plan && ymd(parseDT(x.plan.start)) === t0),
-  );
-  const soonL = openF
-    .filter((it) => !due.includes(it) && !today2.includes(it) && it.due && days(it.due) <= 7)
-    .sort(cmp);
-  const rest = openF.filter((it) => !due.includes(it) && !today2.includes(it) && !soonL.includes(it)).sort(cmpWork);
-  const load = dayLoad(all, tt),
-    nx = tde.find((x) => !x.allDay && x.end > now);
-  const brief = `<p class="brief"><b>${due.length ? due.length + (due.length === 1 ? " task" : " tasks") + " due" : "No tasks due"}</b>, ${load ? hTxt(load) + " booked today" : "nothing booked today"}${nx ? `, ${nx.s <= now ? "now" : "next " + hm(nx.s)}: ${esc(nx.ev.summary || "Event")}` : ", no more events today"}.</p>`;
-  const warnL = open.filter(
-    (it) =>
-      !allSplit(it) &&
-      it.due &&
-      days(it.due) >= 0 &&
-      days(it.due) <= 3 &&
-      ((!it.plan && (!+it.effort || +it.effort >= 30)) || (it.plan?.end && parseDT(it.plan.end) > dlEnd(it))),
-  );
-  const alert = warnL.length
-    ? `<div class="alert" tabindex="0" title="${esc(warnL.map((it) => it.title).join(", "))}"><b>${warnL.length} due within 3 days without a block in time:</b> ${warnL.map((it) => esc(it.title)).join(", ")}</div>`
-    : "";
-  const sec = (t, l, empty) =>
-    l.length
-      ? `<h2><span>${t} (${l.length})</span><span title="Sum of task estimates">${esc(estLbl(l))}</span></h2><ul>${rowsHtml(l)}</ul>`
-      : empty
-        ? `<h2><span>${t}</span></h2><p class="calnote" style="padding:4px 0 8px">${empty}</p>`
-        : "";
-  const dayLbl = (k) => {
-    if (!k) return "No deadline";
-    const d = parse(k),
-      n = days(k);
-    const b = WD[d.getDay()] + " " + d.getDate() + "." + (d.getMonth() + 1) + ".";
-    return n === 1 ? "Tomorrow · " + b : n === 0 ? "Today · " + b : b;
+  return {
+    s,
+    all,
+    now,
+    tt,
+    open,
+    openF,
+    sel,
+    tde,
+    load: dayLoad(all, tt),
+    nx: tde.find((x) => !x.allDay && x.end > now),
+    ...overviewSplit(openF),
   };
-  const secG = (t, l, k) => {
-    if (vw(k) !== "inbox") return sec(t, l);
-    if (!l.length) return "";
-    const g = new Map();
-    for (const it of l) {
-      const k = it.due || "";
-      if (!g.has(k)) g.set(k, []);
-      g.get(k).push(it);
-    }
-    const keys = [...g.keys()].sort((a, b) => (!a ? 1 : !b ? -1 : a < b ? -1 : 1));
-    return (
-      `<h2><span>${t} (${l.length})</span><span title="Sum of task estimates">${esc(estLbl(l))}</span></h2>` +
-      keys
-        .map(
-          (k) =>
-            `<h3 class="dayh${k && days(k) <= 1 ? " soon" : ""}">${esc(dayLbl(k))}</h3><ul>${rowsHtml(g.get(k))}</ul>`,
-        )
-        .join("")
-    );
-  };
-  const tcount = due.length + today2.length;
-  const mn = nx ? Math.round((nx.s - now) / 6e4) : 0,
-    nxt = nx
-      ? `<div class="nextup"><span class="dot d-${esc(nx.cat)}"></span><span>${nx.s <= now ? "Now" : mn < 60 ? "In " + mn + " min" : "At " + hm(nx.s)}: <b>${esc(nx.ev.summary || "Event")}</b></span><span class="tm">${hm(nx.s)}–${hm(nx.end)}</span></div>${(() => {
-          if (nx.s > now) return "";
-          const n2 = tde.find(
-            (x) => !x.allDay && x !== nx && x.s >= nx.s && x.s > now && !(x.ev && isBlk && isBlk(x.ev)),
-          );
-          return n2
-            ? `<div class="nextup n2"><span class="dot d-${esc(n2.cat)}"></span><span>Next: <b>${esc(n2.ev.summary || "Event")}</b></span><span class="tm">${hm(n2.s)}–${hm(n2.end)}</span></div>`
-            : "";
-        })()}`
-      : `<p class="calnote" style="padding:4px 0 0">No more events today.</p>`;
-  const doneAll = isPhone(),
-    doneT = [...items.values()]
-      .filter(
-        (it) =>
-          it.done &&
-          !isPart(it) &&
-          (doneAll || (it.doneAt && ymd(new Date(it.doneAt)) === t0)) &&
-          (st.cat === "all" || it.cat === st.cat),
+}
+/* phone: one line that sums up the day */
+function briefHtml({ due, load, nx, now }) {
+  const tasks = due.length ? due.length + (due.length === 1 ? " task" : " tasks") + " due" : "No tasks due";
+  const next = nx
+    ? `, ${nx.s <= now ? "now" : "next " + hm(nx.s)}: ${esc(nx.ev.summary || "Event")}`
+    : ", no more events today";
+  return `<p class="brief"><b>${tasks}</b>, ${load ? hTxt(load) + " booked today" : "nothing booked today"}${next}.</p>`;
+}
+/* due within three days without a block that ends in time */
+function dueWithoutBlock(it) {
+  if (allSplit(it) || !it.due || !(days(it.due) >= 0 && days(it.due) <= 3)) return false;
+  const none = !it.plan && (!+it.effort || +it.effort >= 30);
+  return none || !!(it.plan?.end && parseDT(it.plan.end) > dlEnd(it));
+}
+function alertHtml(open) {
+  const list = open.filter(dueWithoutBlock);
+  if (!list.length) return "";
+  return `<div class="alert" tabindex="0" title="${esc(list.map((it) => it.title).join(", "))}"><b>${list.length} due within 3 days without a block in time:</b> ${list.map((it) => esc(it.title)).join(", ")}</div>`;
+}
+const listHead = (t, l) => `<h2><span>${t} (${l.length})</span><span title="Sum of task estimates">${esc(estLbl(l))}</span></h2>`;
+function listHtml(t, l, empty) {
+  if (l.length) return `${listHead(t, l)}<ul>${rowsHtml(l)}</ul>`;
+  return empty ? `<h2><span>${t}</span></h2><p class="calnote" style="padding:4px 0 8px">${empty}</p>` : "";
+}
+function dueDayLabel(k) {
+  if (!k) return "No deadline";
+  const d = parse(k),
+    n = days(k);
+  const b = WD[d.getDay()] + " " + d.getDate() + "." + (d.getMonth() + 1) + ".";
+  return n === 1 ? "Tomorrow · " + b : n === 0 ? "Today · " + b : b;
+}
+/* a list that the Inbox view groups by deadline day */
+function viewListHtml(t, l, view) {
+  if (vw(view) !== "inbox") return listHtml(t, l);
+  if (!l.length) return "";
+  const byDay = new Map();
+  for (const it of l) {
+    const k = it.due || "";
+    if (!byDay.has(k)) byDay.set(k, []);
+    byDay.get(k).push(it);
+  }
+  const keys = [...byDay.keys()].sort((a, b) => (!a ? 1 : !b ? -1 : a < b ? -1 : 1));
+  return (
+    listHead(t, l) +
+    keys
+      .map(
+        (k) =>
+          `<h3 class="dayh${k && days(k) <= 1 ? " soon" : ""}">${esc(dueDayLabel(k))}</h3><ul>${rowsHtml(byDay.get(k))}</ul>`,
       )
-      .sort((a, b) => (b.doneAt || 0) - (a.doneAt || 0))
-      .slice(0, 60);
-  const doneH = doneT.length
-    ? `<details class="donet"><summary>${doneAll ? "Completed" : "Done today"} (${doneT.length})</summary><ul>${doneT.map(rowHtml).join("")}</ul></details>`
-    : "";
-  const side = `<section class="oside"><div class="todaybox"><div class="tbh"><b>Today</b>${(() => {
-    const dn = [...items.values()].filter(
-        (it) => it.done && it.doneAt && ymd(new Date(it.doneAt)) === t0 && (st.cat === "all" || it.cat === st.cat),
-      ).length,
-      tot = dn + tcount;
-    if (!tot) return "";
-    const f = dn / tot,
-      C = 2 * Math.PI * 9;
-    return `<span class="tring" role="img" aria-label="${dn} of ${tot} done today"><svg viewBox="0 0 24 24" width="24" height="24"><circle cx="12" cy="12" r="9" class="tr0"/>${dn ? `<circle cx="12" cy="12" r="9" class="tr1" stroke-dasharray="${(f * C).toFixed(1)} ${C.toFixed(1)}"/>` : ""}</svg><em>${dn} of ${tot} done</em></span>`;
-  })()}<span>${esc(dshort(tt))}${load ? " · " + esc(hTxt(load)) + " booked" : ""}</span></div>${nxt}${tcount ? `<div class="${vwCls("today")}">` + sec("Due and overdue", due) + sec("Scheduled", today2) + `</div>` : `<p class="calnote" style="padding:6px 0 2px">No tasks due or scheduled today.</p>`}${doneH}</div><div class="ovtg"><span>Tasks</span><details class="vwm"><summary class="chip">View ▾</summary><div class="vwp">${[
+      .join("")
+  );
+}
+const nextEventRow = (cls, x, lead) =>
+  `<div class="nextup${cls}"><span class="dot d-${esc(x.cat)}"></span><span>${lead}: <b>${esc(x.ev.summary || "Event")}</b></span><span class="tm">${hm(x.s)}–${hm(x.end)}</span></div>`;
+/* what runs now or comes next; while something runs, also what follows it */
+function nextUpHtml({ nx, now, tde }) {
+  if (!nx) return `<p class="calnote" style="padding:4px 0 0">No more events today.</p>`;
+  const mn = Math.round((nx.s - now) / 6e4);
+  const first = nextEventRow("", nx, nx.s <= now ? "Now" : mn < 60 ? "In " + mn + " min" : "At " + hm(nx.s));
+  if (nx.s > now) return first;
+  const n2 = tde.find((x) => !x.allDay && x !== nx && x.s >= nx.s && x.s > now && !(x.ev && isBlk && isBlk(x.ev)));
+  return first + (n2 ? nextEventRow(" n2", n2, "Next") : "");
+}
+const doneOnDay = (it, k) => it.done && it.doneAt && ymd(new Date(it.doneAt)) === k;
+const inCat = (it) => st.cat === "all" || it.cat === st.cat;
+/* ring "n of m done today" */
+function todayRingHtml(openCount) {
+  const t0 = ymd(today());
+  const dn = [...items.values()].filter((it) => doneOnDay(it, t0) && inCat(it)).length,
+    tot = dn + openCount;
+  if (!tot) return "";
+  const f = dn / tot,
+    C = 2 * Math.PI * 9;
+  return `<span class="tring" role="img" aria-label="${dn} of ${tot} done today"><svg viewBox="0 0 24 24" width="24" height="24"><circle cx="12" cy="12" r="9" class="tr0"/>${dn ? `<circle cx="12" cy="12" r="9" class="tr1" stroke-dasharray="${(f * C).toFixed(1)} ${C.toFixed(1)}"/>` : ""}</svg><em>${dn} of ${tot} done</em></span>`;
+}
+/* finished today; the phone shows everything that is finished */
+function doneListHtml() {
+  const all = isPhone(),
+    t0 = ymd(today());
+  const list = [...items.values()]
+    .filter((it) => it.done && !isPart(it) && (all || doneOnDay(it, t0)) && inCat(it))
+    .sort((a, b) => (b.doneAt || 0) - (a.doneAt || 0))
+    .slice(0, 60);
+  if (!list.length) return "";
+  return `<details class="donet"><summary>${all ? "Completed" : "Done today"} (${list.length})</summary><ul>${list.map(rowHtml).join("")}</ul></details>`;
+}
+function todayBoxHtml(m) {
+  const count = m.due.length + m.scheduled.length;
+  const tasks = count
+    ? `<div class="${vwCls("today")}">` + listHtml("Due and overdue", m.due) + listHtml("Scheduled", m.scheduled) + `</div>`
+    : `<p class="calnote" style="padding:6px 0 2px">No tasks due or scheduled today.</p>`;
+  return `<div class="todaybox"><div class="tbh"><b>Today</b>${todayRingHtml(count)}<span>${esc(dshort(m.tt))}${m.load ? " · " + esc(hTxt(m.load)) + " booked" : ""}</span></div>${nextUpHtml(m)}${tasks}${doneListHtml()}</div>`;
+}
+/* "View ▾": how each list is drawn */
+function viewMenuHtml() {
+  const rows = [
     ["today", "Today"],
     ["soon", "Next 7 days"],
     ["later", "Later"],
@@ -18219,69 +18375,100 @@ function renderPlan() {
       ([k, l]) =>
         `<div class="vwr"><span>${l}</span><div class="segc mini" role="group" aria-label="${l} view">${VWS.map(([v, n]) => `<button class="chip" type="button" data-vwk="${k}" data-vwv="${v}" aria-pressed="${vw(k) === v}">${n}</button>`).join("")}</div></div>`,
     )
-    .join(
-      "",
-    )}<p class="vwh">Lines: one row per task · Inbox: title + dates, grouped by day · Cards: everything</p></div></details></div><div class="${vwCls("soon")}">${secG("Next 7 days", soonL, "soon")}</div><div class="${vwCls("later")} laterw${laterOpen ? "" : " shut"}">${secG("Later", rest, "later")}</div>${rest.length ? `<button type="button" class="linkb alltk" data-alltasks>All tasks in the Tasks tab →</button>` : ""}${fActive() && !openF.length ? `<div class="fempty"><b>No tasks match these filters.</b><button type="button" class="linkb" data-fclear>Clear filters</button></div>` : ""}<p class="hint">Drag a task onto the calendar or press Schedule to see free slots.</p></section>`;
-  const oldG = document.querySelector("#plan .pwrap.ov>.pgrid"),
-    oldS = document.querySelector("#plan .pwrap.ov>.oside"),
-    gT = oldG?.scrollTop || 0,
-    gL = oldG?.scrollLeft || 0,
-    sT = oldS?.scrollTop || 0;
-  $("plan").innerHTML =
-    calTop() +
-    (isPhone() ? brief + alert : "") +
-    `<div class="pwrap ov">${gridHtml(gridDays(s), sel, open, all)}${side.replace('<section class="oside">', '<section class="oside">' + (isPhone() ? "" : alert))}</div>`;
-  {
-    const m = document.querySelector("#plan .vwm");
-    if (m && vwOpen) {
-      m.open = true;
-      m.querySelectorAll(".segc").forEach((c) => slideInd(c));
+    .join("");
+  return `<div class="ovtg"><span>Tasks</span><details class="vwm"><summary class="chip">View ▾</summary><div class="vwp">${rows}<p class="vwh">Lines: one row per task · Inbox: title + dates, grouped by day · Cards: everything</p></div></details></div>`;
+}
+const noMatchHtml = () =>
+  `<div class="fempty"><b>No tasks match these filters.</b><button type="button" class="linkb" data-fclear>Clear filters</button></div>`;
+/* the column beside the grid; top: what stands above the today box */
+function overviewSideHtml(m, top) {
+  const all = m.later.length
+    ? `<button type="button" class="linkb alltk" data-alltasks>All tasks in the Tasks tab →</button>`
+    : "";
+  return `<section class="oside">${top}${todayBoxHtml(m)}${viewMenuHtml()}<div class="${vwCls("soon")}">${viewListHtml("Next 7 days", m.soon, "soon")}</div><div class="${vwCls("later")} laterw${laterOpen ? "" : " shut"}">${viewListHtml("Later", m.later, "later")}</div>${all}${fActive() && !m.openF.length ? noMatchHtml() : ""}<p class="hint">Drag a task onto the calendar or press Schedule to see free slots.</p></section>`;
+}
+const overviewWrap = (m, side) => `<div class="pwrap ov">${gridHtml(gridDays(m.s), m.sel, m.open, m.all)}${side}</div>`;
+/* desktop: the warning belongs to the side column */
+const overviewDesktopHtml = (m) => calTop() + overviewWrap(m, overviewSideHtml(m, alertHtml(m.open)));
+const overviewPhoneHtml = (m) => calTop() + briefHtml(m) + alertHtml(m.open) + overviewWrap(m, overviewSideHtml(m, ""));
+
+/* ----- around the drawing: what has to survive it ----- */
+function viewMenuRestore() {
+  const menu = document.querySelector("#plan .vwm");
+  if (!menu) return;
+  const slide = () => menu.querySelectorAll(".segc").forEach((c) => slideInd(c));
+  if (vwOpen) {
+    menu.open = true;
+    slide();
+  }
+  menu.addEventListener("toggle", () => {
+    if (menu.open) slide();
+  });
+}
+const overviewPanes = () => ({
+  g: document.querySelector("#plan .pwrap.ov>.pgrid"),
+  o: document.querySelector("#plan .pwrap.ov>.oside"),
+});
+/* the first grid of a visit is scrolled to the current time */
+function scrollToNow(g) {
+  window.__nowScrolled = 1;
+  const line = g.querySelector(".pnow");
+  if (line && g.scrollHeight > g.clientHeight + 20) g.scrollTop = Math.max(0, line.offsetTop - g.clientHeight * 0.3);
+}
+/* heights and scroll positions of the grid and the side column, as they were before */
+function restorePanes(old, was) {
+  const { g, o } = overviewPanes();
+  if (g && old.g) g.style.maxHeight = old.g.style.maxHeight;
+  if (o && old.o) o.style.maxHeight = old.o.style.maxHeight;
+  if (g) {
+    if (!old.g && !window.__nowScrolled) scrollToNow(g);
+    else {
+      g.scrollTop = was.top;
+      g.scrollLeft = was.left;
     }
-    if (m)
-      m.addEventListener("toggle", () => {
-        if (m.open) m.querySelectorAll(".segc").forEach((c) => slideInd(c));
-      });
   }
-  {
-    const g = document.querySelector("#plan .pwrap.ov>.pgrid"),
-      o = document.querySelector("#plan .pwrap.ov>.oside");
-    if (g && oldG) g.style.maxHeight = oldG.style.maxHeight;
-    if (o && oldS) o.style.maxHeight = oldS.style.maxHeight;
-    if (g) {
-      if (!oldG && !window.__nowScrolled) {
-        window.__nowScrolled = 1;
-        const nl = g.querySelector(".pnow");
-        if (nl && g.scrollHeight > g.clientHeight + 20) g.scrollTop = Math.max(0, nl.offsetTop - g.clientHeight * 0.3);
-      } else {
-        g.scrollTop = gT;
-        g.scrollLeft = gL;
-      }
-    }
-    if (o) o.scrollTop = sT;
-  }
-  if (sel) {
-    const r =
-      $("plan").querySelector(`li.item[data-id="${CSS.escape(sel.id)}"]`) ||
-      $("plan").querySelector(`li.part[data-part="${CSS.escape(sel.id)}"]`);
-    r && r.classList.add("selrow");
-  }
+  if (o) o.scrollTop = was.side;
+}
+function markSelected(sel) {
+  if (!sel) return;
+  const id = CSS.escape(sel.id),
+    row =
+      $("plan").querySelector(`li.item[data-id="${id}"]`) || $("plan").querySelector(`li.part[data-part="${id}"]`);
+  row && row.classList.add("selrow");
+}
+/* desktop: rows and parts can be dragged onto the grid */
+function makeRowsDraggable() {
+  if (isPhone()) return;
   $("plan")
     .querySelectorAll(".oside li.item")
     .forEach((li) => {
-      if (!isPhone() && !li.classList.contains("done")) {
+      if (!li.classList.contains("done")) {
         li.draggable = true;
         li.dataset.drag = li.dataset.id;
       }
     });
-  if (!isPhone())
-    $("plan")
-      .querySelectorAll(".oside li.part[data-pkey]")
-      .forEach((li) => (li.draggable = true));
-  const g = $("plan").querySelector(".pgrid"),
-    tc = g && g.querySelector(".pcol.today");
-  if (g && tc && g.scrollWidth > g.clientWidth) {
-    g.scrollLeft = tc.offsetLeft - 52;
-  }
+  $("plan")
+    .querySelectorAll(".oside li.part[data-pkey]")
+    .forEach((li) => (li.draggable = true));
+}
+/* a narrow grid starts at today's column */
+function scrollToToday(root) {
+  const g = root.querySelector(".pgrid"),
+    today = g && g.querySelector(".pcol.today");
+  if (g && today && g.scrollWidth > g.clientWidth) g.scrollLeft = today.offsetLeft - 52;
+}
+function renderPlan() {
+  const m = overviewData();
+  wkLabel(m.s);
+  const html = isPhone() ? overviewPhoneHtml(m) : overviewDesktopHtml(m);
+  const old = overviewPanes(),
+    was = { top: old.g?.scrollTop || 0, left: old.g?.scrollLeft || 0, side: old.o?.scrollTop || 0 };
+  $("plan").innerHTML = html;
+  viewMenuRestore();
+  restorePanes(old, was);
+  markSelected(m.sel);
+  makeRowsDraggable();
+  scrollToToday($("plan"));
 }
 /* drag calendar blocks to reschedule (mouse / pen) */
 let evDrag = null,

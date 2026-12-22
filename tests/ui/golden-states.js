@@ -41,6 +41,37 @@ async function desk(s) {
   await s.click('#views [data-view="done"]', 'done compact');
 }
 
+/* ---------- the bulk bar's buttons ---------- */
+async function bulk(s) {
+  await tab(s, 'aufgaben');
+  const pick = async ids => {
+    for (const id of ids) await s.click(`[data-dkpick="${id}"]`, 'pick ' + id);
+  };
+  await pick(['c', 'i']);
+  await s.click('[data-dkb="clear"]');
+  await pick(['c', 'i']);
+  await s.click('[data-dkb="due"]', 'set without a date');
+  await s.set('#dkBDue', '2027-01-05');
+  await s.click('[data-dkb="due"]', 'set deadline', 0, 1500);
+  await s.set('#dkBCat', 'Tutoring');
+  await s.click('[data-dkb="cat"]', 'set category', 0, 3000);
+  await pick(['a']);
+  await s.click('[data-dkb="sched"]', 'all have blocks', 0, 3000);
+  await s.T('dkPick.clear();render()');
+  await pick(['g', 'd', 'i', 'k']);
+  await s.click('[data-dkb="sched"]', 'schedule', 0, 12000);
+  await pick(['c', 'e']);
+  await s.click('[data-dkb="done"]', 'mark done', 0, 5000);
+  await s.click('#tUndo', 'undo done', 0, 5000);
+  await pick(['j', 'e']);
+  await s.T("window.__calFail=t=>t==='create_event';window.__dbFail=(op,id)=>id==='e'");
+  await s.click('[data-dkb="sched"]', 'schedule with failures', 0, 8000);
+  await s.T('dkPick.clear();render()');
+  await pick(['j', 'e']);
+  await s.set('#dkBDue', '2027-01-08');
+  await s.click('[data-dkb="due"]', 'deadline with failures', 0, 3000);
+}
+
 /* ---------- Time tab: drawing ---------- */
 async function timeDay(s) {
   await tab(s, 'time');
@@ -254,6 +285,7 @@ async function empty(s) {
 module.exports = {
   overview: { fn: overview },
   desk: { fn: desk },
+  bulk: { fn: bulk },
   timeDay: { fn: timeDay },
   timeDays: { fn: timeDays },
   timeActions: { fn: timeActions },
