@@ -20,6 +20,7 @@
 - The archive's work figures for past blocks follow your logged entries when you delete, edit or restore one; the planned times stay as saved.
 - "Save logs" no longer merges sessions with a different activity or calendar event, and keeps both notes when it merges.
 - Future work can no longer be logged: "Log as planned" appears once a block has ended, an end more than 5 minutes ahead is refused, and impossible dates or times are not accepted.
+- A new CSV format now reaches the files already on your PC, also when file access is ready before your data has loaded.
 
 ### Removed
 - The outdated `ToDo-app.zip` is gone from the repository; use GitHub's **Code → Download ZIP** as described in `SETUP.md`.

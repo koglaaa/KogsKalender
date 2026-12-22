@@ -2702,7 +2702,7 @@ async function tlArchWrite(entries,levels,purge){
  }
  return out;
 }
-async function tlArchSync(){if(!col||!loaded)return;const f=await tlArchWrite([...tlMap.values()],["w"]);await tlDiskWrite(f).catch(e=>console.error(e));if(tlDisk.state==="ready"&&!tlDisk.ensured){tlDisk.ensured=true;diskEnsureAll().catch(e=>console.error(e))}}
+async function tlArchSync(){if(!col||!loaded)return;const f=await tlArchWrite([...tlMap.values()],["w"]);await tlDiskWrite(f).catch(e=>console.error(e));if(tlDisk.state==="ready"&&archReady&&!tlDisk.ensured){tlDisk.ensured=true;diskEnsureAll().catch(e=>console.error(e))}}
 /* hours archive on this PC (installed desktop app only): the same files as folders
    <root>/YYYY/YYYY-Qn/YYYY-MM Month/ with one CSV per week, month, quarter and year */
 const TL_DISK_ROOT="C:/GitHub/KogsKalender/Hours archive",TL_DISK_ALT="~/Documents/KogsKalender/Hours archive";
@@ -2722,11 +2722,14 @@ function tlDiskRel(lv,key){
    A new archive registers once with diskArchive({id, fmt, root(), dirs(), files()}):
    dirs() -> folder paths that must exist, files() -> [{path, data()}] that must exist. */
 const DISK_ARCHIVES=[];
+/* true once the database has answered (not from the cache): before that the list of files is not known */
+let archReady=false;
 function diskArchive(spec){DISK_ARCHIVES.push(spec)}
 async function diskEnsure(spec){
  const fs=tlDisk.dk.fs,key="todo-arch-fmt-"+spec.id;let old="";try{old=localStorage.getItem(key)||""}catch(x){}
  const newFmt=old!==String(spec.fmt);let d=0,f=0;
  for(const dir of spec.dirs())if(!await fs.exists(dir)){await fs.mkdir(dir,{recursive:true});d++}
+ if(!archReady)return {dirs:d,files:f};
  for(const x of spec.files()){if(!newFmt&&await fs.exists(x.path))continue;const i=x.path.lastIndexOf("/");await fs.mkdir(x.path.slice(0,i),{recursive:true});await fs.writeFile(x.path,x.data(),"utf8");f++;if(x.after)await x.after()}
  try{localStorage.setItem(key,String(spec.fmt))}catch(x){}
  return {dirs:d,files:f};
@@ -4773,7 +4776,7 @@ const timer=setTimeout(()=>{$("status").textContent=loaded?"Slow connection, dat
  col.onSnapshot(snap=>{
   const m=new Map(),tm=new Map(),ar=new Map();let tt=null,rv=[],dp={};
   for(const d of snap.docs){const x=d.data();if(d.id.startsWith("_tl_")){if(x&&typeof x.startMs==="number")tm.set(d.id.slice(4),{...x,id:d.id.slice(4)});continue}if(d.id==="_timer"){tt=x&&typeof x.startMs==="number"?{...x}:null;continue}if(d.id.startsWith("_ar_")){ar.set(d.id,x||{});continue}if(d.id.startsWith("_dp_")){dp[d.id.slice(4)]=x||{};continue}if(d.id==="_review"){rv=Array.isArray(x?.dismissed)?x.dismissed:[];continue}if(d.id==="_settings"){if(x?.hours)setWH(x.hours);continue}if(d.id==="_templates"){if(Array.isArray(x?.list))dkTpl=x.list;continue}if(x&&typeof x.title==="string")m.set(d.id,{...x,id:d.id})}
-  items=m;tlMap=tm;tlTimer=tt;tlDismissed=new Set(rv);tlDayPlans=dp;tlArch=ar;tlPaintChip();loaded=true;if(!snap.metadata.fromCache)tlArchSoon();if(calIds)setTimeout(reconcile,50);
+  items=m;tlMap=tm;tlTimer=tt;tlDismissed=new Set(rv);tlDayPlans=dp;tlArch=ar;tlPaintChip();loaded=true;if(!snap.metadata.fromCache){archReady=true;tlArchSoon()}if(calIds)setTimeout(reconcile,50);
   if(!snap.metadata.fromCache){clearTimeout(timer);$("status").textContent="Saved in your Claude account, the same on all devices.";$("status").classList.add("ok")}
   render();
  },err=>{clearTimeout(timer);loaded=true;$("status").textContent="Lost connection to storage. Reload the page.";render()});

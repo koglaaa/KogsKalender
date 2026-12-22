@@ -30,4 +30,24 @@ const aiAdd = async (page, T, go, cards) => {
   await page.evaluate(c => { window.T(`pending=${JSON.stringify(c)};aiOpen('');renderPending()`); }, cards);
   await go(500);
 };
-module.exports = { reset, failNthWrite, todo, aiAdd };
+
+/* A file system as the desktop app gives it, in memory. window.__files: path -> text; a path in
+   window.__locked cannot be written (like a CSV that is open in Excel). The app uses it from now on. */
+const fakeDisk = (page, files = {}) => page.evaluate(f => {
+  const all = window.__files = new Map(Object.entries(f)), dirs = new Set();
+  window.__locked = new Set();
+  window.__disk = {
+    fs: {
+      exists: async p => all.has(p) || dirs.has(p),
+      mkdir: async p => { dirs.add(p); },
+      readFile: async p => all.get(p),
+      writeFile: async (p, t) => {
+        if (window.__locked.has(p)) throw new Error('mock: ' + p + ' is locked');
+        all.set(p, t);
+      } },
+    shell: { trashItem: async p => { all.delete(p); } },
+    os: { platform: async () => 'linux' } };
+  window.T('tlDisk.dk=window.__disk');
+}, files);
+const files = page => page.evaluate(() => Object.fromEntries(window.__files));
+module.exports = { reset, failNthWrite, todo, aiAdd, fakeDisk, files };

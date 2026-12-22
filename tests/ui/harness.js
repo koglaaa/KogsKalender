@@ -17,7 +17,7 @@ function loadPlaywright() {
 const { chromium } = loadPlaywright();
 
 /* Runs inside the page before the app. Everything it exposes starts with __ . */
-const mock = ({ seed, events, calendars, pageSize }) => {
+const mock = ({ seed, events, calendars, pageSize, dbHold }) => {
   const docs = new Map(Object.entries(seed)), subs = [], wait = ms => new Promise(r => setTimeout(r, ms));
   let n = 0;
   window.__docs = docs;
@@ -46,7 +46,7 @@ const mock = ({ seed, events, calendars, pageSize }) => {
       docs.set(id, { ...docs.get(id), ...structuredClone(v) });
     }),
     delete: () => write('delete', id, null, () => docs.delete(id)) });
-  const col = { doc, onSnapshot: f => { subs.push(f); emit(); } };
+  const col = { doc, onSnapshot: f => { subs.push(f); if (!dbHold) emit(); } };   // dbHold: until __emit()
 
   const ev = window.__events = { u: [], t: [], p: [], ...events }, watches = [];   // u Uni, t Tutoring, p Privat
   const cal = a => !a.calendarId || a.calendarId === 'primary' ? 'p' : a.calendarId;
@@ -122,7 +122,7 @@ async function launch() {
    Fails when the page throws an uncaught error. */
 async function app(seed, fn, {
   events = {}, now = '2026-12-22T14:00:00+01:00', tz = 'Europe/Vienna',
-  viewport = { width: 1440, height: 900 }, colorScheme = 'light', hash = '', calendars, pageSize
+  viewport = { width: 1440, height: 900 }, colorScheme = 'light', hash = '', calendars, pageSize, dbHold
 } = {}) {
   const { dir, file } = appCopy();
   let browser;
@@ -134,7 +134,7 @@ async function app(seed, fn, {
     page.on('pageerror', e => errs.push(String(e.stack || e)));
     page.setDefaultTimeout(10000);
     await page.clock.install({ time: new Date(now) });
-    await page.addInitScript(mock, { seed, events, calendars, pageSize });
+    await page.addInitScript(mock, { seed, events, calendars, pageSize, dbHold });
     const go = (ms = 300) => page.clock.runFor(ms);
     await page.goto('file://' + file + hash);
     await go(500);
