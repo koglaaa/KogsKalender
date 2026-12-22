@@ -55,7 +55,7 @@ function tlTaskOpts(sel, day) {
   const selEv = sel && sel.startsWith("e:") ? tlEvKnown.get(sel) || null : null;
   if (selEv && !seen.has(sel)) evs.unshift(selEv);
   const evOpt = (x) =>
-    `<option value="${esc(x.key)}"${x.key === sel ? " selected" : ""}>${esc(dshort(new Date(x.s)) + " " + hm(new Date(x.s)) + "–" + hm(new Date(x.e)) + " · " + (x.title || "Event"))}</option>`;
+    `<option value="${esc(x.key)}"${x.key === sel ? " selected" : ""}>${esc(dshort(new Date(x.s)) + " " + hmMs(x.s) + "–" + hmMs(x.e) + " · " + (x.title || "Event"))}</option>`;
   const evGroup = evs.length
     ? `<optgroup label="Calendar events">${evs
         .sort((a, b) => b.s - a.s)
@@ -129,9 +129,9 @@ function logMessage(v) {
       "Overlaps " +
       (hit.length === 1 ? "an entry" : hit.length + " entries") +
       " (" +
-      hm(new Date(c.startMs)) +
+      hmMs(c.startMs) +
       "–" +
-      hm(new Date(c.endMs)) +
+      hmMs(c.endMs) +
       (hit.length > 1 ? ", …" : "") +
       ").",
   };
@@ -306,7 +306,7 @@ function logOverlapAsked(cand) {
   const clash = tlConflicts([...tlMap.values()], cand, logEdit);
   if (!clash.length || logWarned) return false;
   logWarned = true;
-  const when = clash.map((c) => hm(new Date(c.startMs)) + "–" + hm(new Date(c.endMs))).join(", ");
+  const when = clash.map((c) => hmMs(c.startMs) + "–" + hmMs(c.endMs)).join(", ");
   logWarn(
     `Overlaps ${clash.length} other entr${clash.length === 1 ? "y" : "ies"} (${when}). Press Save again to keep both.`,
   );

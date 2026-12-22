@@ -283,7 +283,7 @@ document.addEventListener("pointermove", (e) => {
     g.style.left = ((mins - PH0 * 60) / span) * 100 + "%";
     g.style.width = (Math.min(m, span) / span) * 100 + "%";
     const st = new Date(2000, 0, 1, 0, mins);
-    g.textContent = hm(st) + "–" + hm(new Date(+st + m * 6e4));
+    g.textContent = hm(st) + "–" + hmMs(+st + m * 6e4);
     bar.appendChild(g);
     d.gh = g;
     d.at = bar.dataset.ppday + "T" + hm(st);
@@ -551,11 +551,7 @@ async function unbook(pid, before, placed, made, conv) {
   }
   if (conv && !(await put(pid, before))) return;
   await delDocs(made);
-  try {
-    await mcp.invalidate(GC, "list_events");
-  } catch (x) {
-    console.error(x);
-  }
+  await refreshCalendar();
 }
 async function bookParts(pid, list, obj, memo) {
   const it = items.get(pid) || obj;
@@ -591,11 +587,7 @@ async function bookParts(pid, list, obj, memo) {
     );
     return [];
   }
-  try {
-    await mcp.invalidate(GC, "list_events");
-  } catch (x) {
-    console.error(x);
-  }
+  await refreshCalendar();
   const undo = () => unbook(pid, before, placed, made, conv);
   partPick.delete(pid);
   render();

@@ -61,9 +61,7 @@ async function saveQA() {
           10000,
         );
     }
-    try {
-      await mcp.invalidate(GC, "list_events");
-    } catch {}
+    await refreshCalendar();
     const ov = overlapTxt(bs, be, evIdOf(r));
     toast(
       (kind === "task" ? "Task added with its block in " : "Added to ") +

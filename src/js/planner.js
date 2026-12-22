@@ -305,17 +305,17 @@ function plBlockHtml(d, b) {
   const cls = "plB" + (b.flex ? " fx" : "") + (b.moved ? " mv" : "") + (pl.hover === b.id ? " hov" : "");
   return (
     `<i class="${cls}" tabindex="0" role="button" data-ev="${esc(b.id)}" style="${plSpan(+d, b.s, b.e)}" ` +
-    `aria-label="${esc(name + ", " + hm(new Date(b.s)) + " to " + hm(new Date(b.e)) + ", " + kind)}">${esc(name)}</i>`
+    `aria-label="${esc(name + ", " + hmMs(b.s) + " to " + hmMs(b.e) + ", " + kind)}">${esc(name)}</i>`
   );
 }
 function plSelHtml(d) {
   const s = pl.slot,
     next = +addDays(d, 1);
   if (!s || s[0] >= next || s[1] <= +d) return "";
-  const t = hm(new Date(s[0])) + "–" + hm(new Date(s[1]));
+  const t = hmMs(s[0]) + "–" + hmMs(s[1]);
   return (
     `<i class="plSel" tabindex="0" role="button" data-sel="1" style="${plSpan(+d, s[0], s[1])}" ` +
-    `aria-label="New block, ${t}. Arrow keys move it.">${hm(new Date(s[0]))}</i>`
+    `aria-label="New block, ${t}. Arrow keys move it.">${hmMs(s[0])}</i>`
   );
 }
 function plBarHtml(d) {
@@ -673,7 +673,7 @@ function plOkLabel() {
 function plFoot(val) {
   const a = val.ready ? new Date(val.startMs) : null;
   const where = pl.onSave ? "in the planner only" : `Google calendar “${pl.task.cat}”`;
-  $("plSum").textContent = a ? `${plDate(a)}, ${hm(a)}–${hm(new Date(val.endMs))} · ${where}` : "No time chosen yet";
+  $("plSum").textContent = a ? `${plDate(a)}, ${hm(a)}–${hmMs(val.endMs)} · ${where}` : "No time chosen yet";
   $("pOk").disabled = !val.ready || pl.saving;
   $("pOk").textContent = pl.saving ? "Saving …" : plOkLabel();
 }
@@ -739,15 +739,11 @@ async function plUndo(booked, done) {
       left.push(plName(m.block.ev));
     }
   }
-  try {
-    await mcp.invalidate(GC, "list_events");
-  } catch (e) {
-    console.error(e);
-  }
+  await refreshCalendar();
   if (left.length) toast("Undo failed for “" + left.join("”, “") + "”. Please check Google Calendar.", null, 10000);
 }
 function plSavedText(booked, a, done, said, over) {
-  const moved = done.map((m) => `“${plName(m.block.ev)}” to ${plDmy(new Date(m.at))} ${hm(new Date(m.at))}`);
+  const moved = done.map((m) => `“${plName(m.block.ev)}” to ${plDmy(new Date(m.at))} ${hmMs(m.at)}`);
   return (
     "Scheduled: " +
     booked.it.title +
@@ -779,11 +775,7 @@ async function plSave() {
     }
     const booked = await plBook(it, a, b),
       { done, said } = await plMoveAll(moves);
-    try {
-      await mcp.invalidate(GC, "list_events");
-    } catch (e) {
-      console.error(e);
-    }
+    await refreshCalendar();
     $("pdlg").close();
     const text = plSavedText(booked, a, done, said, over && plName(over.ev));
     toast(text, () => plUndo(booked, done), said.length || booked.warn.length ? 12000 : 9000);

@@ -89,7 +89,7 @@ $("tpCancel").addEventListener("click", () => {
 $("tpQs").addEventListener("click", (e) => {
   const b = e.target.closest("[data-tq]");
   if (!b) return;
-  $("tpIn").value = hm(new Date(+b.dataset.tq));
+  $("tpIn").value = hmMs(+b.dataset.tq);
   tlPopCalc();
   $("tpIn").focus();
 });

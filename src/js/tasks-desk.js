@@ -477,11 +477,7 @@ async function dkBulkSched(list) {
   toast("Finding free slots …");
   try {
     const run = await dkBookAll(targets);
-    try {
-      await mcp.invalidate(GC, "list_events");
-    } catch {
-      /* the next refresh of the calendar shows the blocks */
-    }
+    await refreshCalendar();
     dkBookedToast(run);
     dkPick.clear();
     render();

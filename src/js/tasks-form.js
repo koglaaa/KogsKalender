@@ -119,11 +119,7 @@ async function fSaveEvent(form) {
     if (!r.ok) return fErr(r.error);
     $("dlg").close();
     afterPlace(bs, be, title, [r.eventId]);
-    try {
-      await mcp.invalidate(GC, "list_events");
-    } catch (x) {
-      console.error(x);
-    }
+    await refreshCalendar();
     toast("Added to " + cat + " calendar: " + dshort(bs) + " " + hm(bs) + "–" + hm(be));
   } finally {
     fLock(false);

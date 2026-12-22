@@ -1,6 +1,7 @@
 const pad = (n) => String(n).padStart(2, "0");
 const ymd = (d) => d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
 const hm = (d) => pad(d.getHours()) + ":" + pad(d.getMinutes());
+const hmMs = (x) => hm(new Date(x));
 const parse = (s) => {
   const [y, m, d] = s.slice(0, 10).split("-").map(Number);
   return new Date(y, m - 1, d);

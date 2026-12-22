@@ -6,7 +6,7 @@ const TL_ROW = 44,
 const tlPct = (m, ms) => (((Math.min(Math.max(ms, m.d0), m.d1) - m.d0) / (m.d1 - m.d0)) * 100).toFixed(3) + "%";
 const tlWid = (m, a, b) => (((Math.min(b, m.d1) - Math.max(a, m.d0)) / (m.d1 - m.d0)) * 100).toFixed(3) + "%";
 const tlPos = (m, a, b) => `left:${tlPct(m, a)};width:${tlWid(m, a, b)}`;
-const tlSpan = (a, b) => hm(new Date(a)) + "–" + hm(new Date(b));
+const tlSpan = (a, b) => hmMs(a) + "–" + hmMs(b);
 const tlHoursIn = (m) => Math.round((m.d1 - m.d0) / 36e5);
 const tlPlanHeight = (m) => m.lanes.n * TL_ROW + TL_TOP * 2 + (m.multi.length ? 8 : 0);
 const tlSigned = (v) => (v < 0 ? "−" : "+") + tlFmt(Math.abs(v));
@@ -16,7 +16,7 @@ function tlAxisHtml(m) {
   return [...Array(hours + 1).keys()]
     .map((h) => {
       const at = m.d0 + h * 36e5;
-      return `<span class="tlH" style="left:${tlPct(m, at)}">${h === hours ? "24:00" : hm(new Date(at))}</span>`;
+      return `<span class="tlH" style="left:${tlPct(m, at)}">${h === hours ? "24:00" : hmMs(at)}</span>`;
     })
     .join("");
 }
@@ -126,9 +126,7 @@ const TL_LEGEND = `<span class="tlLeg"><i class="lg ev"></i>Calendar event <i cl
 function timelineHtml(m) {
   const hEv = tlPlanHeight(m),
     hAc = TL_ROW + TL_TOP * 2,
-    nowL = m.isToday
-      ? `<div class="tlNow" style="left:${tlPct(m, m.now)}"><span>${hm(new Date(m.now))}</span></div>`
-      : "";
+    nowL = m.isToday ? `<div class="tlNow" style="left:${tlPct(m, m.now)}"><span>${hmMs(m.now)}</span></div>` : "";
   return `<section class="pn"><div class="pnh">Day timeline${TL_LEGEND}<span class="pnr"><button type="button" class="tb${tlFull ? " on" : ""}" data-tlgo="full" aria-pressed="${tlFull}">${tlFull ? "Whole day" : "07–22"}</button></span></div>
   <div class="tlWrap"><div class="tlLbls"><div style="height:29px"></div><div style="height:${hEv}px">Plan</div><div class="tlMkL" style="height:${TL_MARKS}px"><span title="Start: how far the first session started from the planned start (late, carried over, early)">Start</span><span title="End: how much longer than planned the block ran">End</span></div><div style="height:${hAc}px">Worked</div></div>
   <div class="tlScroll"><div class="tlIn${tlFull ? " full" : ""}" style="--hours:${tlHoursIn(m)}"><div class="tlAxis">${tlAxisHtml(m)}</div>
@@ -176,7 +174,7 @@ function tlRunningCardHtml(m) {
   const t = tlTimer,
     min = tlMinutes({ startMs: t.startMs, endMs: t.pausedAt || m.now, pauses: t.pauses || [] });
   return `<section class="pn"><div class="pnh">${t.pausedAt ? "Paused" : "Working on"}<span class="pnr"><span class="tlLive${t.pausedAt ? " off" : ""}"></span></span></div><div class="pnb"><div class="tlNowT">${esc(t.title || "General work")}</div><div class="tlBig">${tlFmt(min)}</div>
-  <div class="muted">since <button type="button" class="tlLink" data-tlgo="since" title="Change start time">${hm(new Date(t.startMs))} ✎</button> · pause or end it in the timer bar</div></div></section>`;
+  <div class="muted">since <button type="button" class="tlLink" data-tlgo="since" title="Change start time">${hmMs(t.startMs)} ✎</button> · pause or end it in the timer bar</div></div></section>`;
 }
 function tlNextCardHtml(m) {
   const nx = m.blocks.filter((b) => !b.done && b.e > m.now).sort((a, b) => a.s - b.s)[0];
@@ -256,7 +254,7 @@ function reviewHtml(list) {
   const rows = list
     .map(
       (c) =>
-        `<div class="tlRow"><span><b class="tnum">${hm(new Date(c.startMs))}</b> ${esc(c.title)}</span><span class="tlBtns" style="margin:0"><button type="button" data-tlgo="rlog" data-k="${esc(c.key)}" title="Log the planned time">Log</button><button type="button" data-tlgo="rno" data-k="${esc(c.key)}" title="I did not work on it">Skip</button></span></div>`,
+        `<div class="tlRow"><span><b class="tnum">${hmMs(c.startMs)}</b> ${esc(c.title)}</span><span class="tlBtns" style="margin:0"><button type="button" data-tlgo="rlog" data-k="${esc(c.key)}" title="Log the planned time">Log</button><button type="button" data-tlgo="rno" data-k="${esc(c.key)}" title="I did not work on it">Skip</button></span></div>`,
     )
     .join("");
   return `<section class="pn"><div class="pnh">To review<small>${list.length} block${list.length === 1 ? "" : "s"} without time</small></div><div class="pnb">${rows}</div></section>`;

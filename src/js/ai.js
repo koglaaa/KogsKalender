@@ -124,7 +124,7 @@ function aiTimeCtx() {
       if (x.kind === "event" && !x.muted) {
         tlEvKnown.set(x.key, x);
         E.push(
-          `${x.key} | ${ymd(new Date(x.s))} ${hm(new Date(x.s))}–${hm(new Date(x.e))} | ${String(x.title || "").slice(0, 80)} | ${x.cat || ""}`,
+          `${x.key} | ${ymd(new Date(x.s))} ${hmMs(x.s)}–${hmMs(x.e)} | ${String(x.title || "").slice(0, 80)} | ${x.cat || ""}`,
         );
       }
   }
@@ -133,7 +133,7 @@ function aiTimeCtx() {
     tasks: L.slice(0, 120).join("\n"),
     events: E.slice(0, 60).join("\n"),
     timer: t
-      ? `läuft seit ${hm(new Date(t.startMs))}${t.pausedAt ? " (pausiert)" : ""}: ${t.title || "ohne Aufgabe"}`
+      ? `läuft seit ${hmMs(t.startMs)}${t.pausedAt ? " (pausiert)" : ""}: ${t.title || "ohne Aufgabe"}`
       : "läuft nicht",
   };
 }

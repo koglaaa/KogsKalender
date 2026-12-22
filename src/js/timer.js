@@ -49,7 +49,7 @@ function tlPaintChip() {
     : long
       ? "Running for more than 3 hours. Still working?"
       : "Net working time";
-  $("tlChipSince").textContent = "since " + hm(new Date(tlTimer.startMs)) + " ✎";
+  $("tlChipSince").textContent = "since " + hmMs(tlTimer.startMs) + " ✎";
   const pb = $("tlChipP"),
     pl = tlTimer.pausedAt ? "▶ Resume" : "❚❚ Pause";
   if (pb.textContent !== pl) {
@@ -66,7 +66,7 @@ function tlPaintStop() {
   const nx = task ? tlNextBlock() : null;
   $("tlChipF").hidden = !task;
   $("tlMenu").querySelector('[data-tm="next"]').hidden = !nx;
-  if (nx) $("tmNext").textContent = "Then start “" + nx.title + "” (" + hm(new Date(nx.s)) + ")";
+  if (nx) $("tmNext").textContent = "Then start “" + nx.title + "” (" + hmMs(nx.s) + ")";
   if (s.textContent === text) return;
   const tip = task ? "Continue later: log the time, leave the task open and plan the rest" : "Stop and log the time";
   s.textContent = text;
@@ -100,7 +100,7 @@ function tlPopCalc() {
   if (ms > now + 6e4) {
     if (ms - now > 12 * 36e5) ms -= 864e5;
     else {
-      info.textContent = "That's later than now (" + hm(new Date(now)) + ").";
+      info.textContent = "That's later than now (" + hmMs(now) + ").";
       info.classList.add("warn");
       return null;
     }
@@ -111,7 +111,7 @@ function tlPopCalc() {
     return null;
   }
   if (t.pausedAt && ms > t.pausedAt) {
-    info.textContent = "The timer was paused at " + hm(new Date(t.pausedAt)) + ". Pick an earlier time.";
+    info.textContent = "The timer was paused at " + hmMs(t.pausedAt) + ". Pick an earlier time.";
     info.classList.add("warn");
     return null;
   }
@@ -125,7 +125,7 @@ function tlPopCalc() {
       : ms > t.startMs
         ? " (−" + tlFmt(Math.round((ms - t.startMs) / 6e4)) + ")"
         : "") +
-    (prev ? " · overlaps “" + (prev.title || "entry") + "” until " + hm(new Date(prev.endMs)) : "");
+    (prev ? " · overlaps “" + (prev.title || "entry") + "” until " + hmMs(prev.endMs) : "");
   if (prev) info.classList.add("warn");
   return ms;
 }
@@ -146,7 +146,7 @@ function tlPopOpen() {
   tlMenuClose();
   const ps = tlPlannedStart(t),
     qs = [];
-  if (ps) qs.push(`<button type="button" class="tpQ" data-tq="${ps}">Planned ${hm(new Date(ps))}</button>`);
+  if (ps) qs.push(`<button type="button" class="tpQ" data-tq="${ps}">Planned ${hmMs(ps)}</button>`);
   for (const m of [5, 15, 30])
     qs.push(`<button type="button" class="tpQ" data-tq="${t.startMs - m * 6e4}">−${m}′</button>`);
   const last = [...tlMap.values()]
@@ -154,10 +154,10 @@ function tlPopOpen() {
     .sort((a, b) => b.endMs - a.endMs)[0];
   if (last)
     qs.push(
-      `<button type="button" class="tpQ" data-tq="${last.endMs}" title="Right after “${esc(last.title || "")}”">After last ${hm(new Date(last.endMs))}</button>`,
+      `<button type="button" class="tpQ" data-tq="${last.endMs}" title="Right after “${esc(last.title || "")}”">After last ${hmMs(last.endMs)}</button>`,
     );
   $("tpQs").innerHTML = qs.join("");
-  $("tpIn").value = hm(new Date(t.startMs));
+  $("tpIn").value = hmMs(t.startMs);
   $("tlPop").hidden = false;
   $("tlChipSince").setAttribute("aria-expanded", "true");
   tlPopCalc();
@@ -196,7 +196,7 @@ async function tlPopSave() {
       pauses: (t.pauses || []).filter((p) => p.to > ms).map((p) => ({ from: Math.max(p.from, ms), to: p.to })),
     });
     tlPopClose();
-    toast("Start changed to " + hm(new Date(ms)), () => tlRestart(t, old), 8000);
+    toast("Start changed to " + hmMs(ms), () => tlRestart(t, old), 8000);
   } catch (x) {
     $("tpInfo").textContent = "Not saved: " + (x.message || x);
     $("tpInfo").classList.add("warn");
@@ -306,7 +306,7 @@ function tlMissedStart(blockKey) {
 /* "Timer started", offering the planned start when that was a while ago */
 function tlStartToast(doc, title, plannedStart) {
   if (plannedStart) {
-    const at = hm(new Date(plannedStart));
+    const at = hmMs(plannedStart);
     toast("Timer started · planned start was " + at, null, 10000, {
       label: "Started at " + at,
       fn: () => tlRestart(doc, { startMs: plannedStart }),

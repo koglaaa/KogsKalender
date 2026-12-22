@@ -31,7 +31,7 @@ function aiTimerNote(p) {
   const t = tlTimer;
   if (p.action === "start") return t ? "Stops the running timer (" + (t.title || "no task") + ") first." : "";
   if (!t) return "No timer is running.";
-  return (t.title || "No task") + " · running since " + hm(new Date(t.startMs)) + (t.pausedAt ? " · paused" : "");
+  return (t.title || "No task") + " · running since " + hmMs(t.startMs) + (t.pausedAt ? " · paused" : "");
 }
 function aiTimerCardHtml(p, i) {
   const a = `data-i="${i}"`,
@@ -58,9 +58,9 @@ function aiLogWhen(p) {
   return c
     ? dshort(new Date(c.startMs)) +
         " " +
-        hm(new Date(c.startMs)) +
+        hmMs(c.startMs) +
         "–" +
-        hm(new Date(c.endMs)) +
+        hmMs(c.endMs) +
         " · " +
         tlFmt(Math.round((c.endMs - c.startMs) / 6e4))
     : "Needs a start and a duration or end";

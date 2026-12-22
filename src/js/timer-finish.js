@@ -149,7 +149,7 @@ const tlWhere = (op, s) =>
   " " +
   tlSlotDay(s.s) +
   " " +
-  hm(new Date(s.s)) +
+  hmMs(s.s) +
   (tlLate(op.taskId, s.e) ? " · after the deadline" : "");
 /* move the rest of op to at={s,e}; at=null: decide later (no block, the task counts as "to plan") */
 async function tlPlaceRest(op, at) {
@@ -210,7 +210,7 @@ function tlRestOf(t, blk, res) {
     sum = (f) => tlSum(others.filter(f));
   const later = tlOpenBlocks([t.taskId]).filter((b) => b.key !== blk?.key && b.s > Date.now());
   if (!blk && later.length)
-    return { min: 0, why: "next block " + tlSlotDay(later[0].s) + " " + hm(new Date(later[0].s)) + " stays" };
+    return { min: 0, why: "next block " + tlSlotDay(later[0].s) + " " + hmMs(later[0].s) + " stays" };
   const planned = blk ? Math.round((blk.e - blk.s) / 6e4) : 0;
   const blockLogged = blk ? sum((e) => e.blockKey === blk.key) + mine : 0;
   const estimate = (+it.effort || 0) - later.reduce((m, b) => m + Math.round((b.e - b.s) / 6e4), 0);
@@ -283,7 +283,7 @@ async function tlFinish(op, t, blk, res, endMs) {
     released = !!d && d.exists && !d.data().plan;
   const removed = [...(await tlDropLater(op, id, released)), ...(released ? [cal] : [])].sort();
   await tlPushLater(op, blk, t, endMs, res?.nid);
-  const gone = removed.map((s) => tlSlotDay(s) + " " + hm(new Date(s))).join(", ");
+  const gone = removed.map((s) => tlSlotDay(s) + " " + hmMs(s)).join(", ");
   return (
     "✓ " +
     name +
@@ -348,7 +348,7 @@ async function tlChangeOpen(op, fromToast) {
     return;
   }
   const late = tlLate(op.taskId, me.tom.e);
-  note.textContent = hm(new Date(me.tom.s)) + "–" + hm(new Date(me.tom.e)) + (late ? " · after the deadline" : "");
+  note.textContent = hmMs(me.tom.s) + "–" + hmMs(me.tom.e) + (late ? " · after the deadline" : "");
   note.classList.toggle("warn", late);
   btn.disabled = false;
 }

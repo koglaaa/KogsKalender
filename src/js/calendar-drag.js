@@ -177,9 +177,7 @@ async function moveEv(cat, ev, st, en, silent) {
       askDeadlines(ev, old[1], en);
       afterPlace(st, en, ev.summary || "Event", [ev.id]);
     }
-    try {
-      await mcp.invalidate(GC, "list_events");
-    } catch {}
+    await refreshCalendar();
   } catch (err) {
     ev.start = { ...ev.start, dateTime: old[0].toISOString() };
     ev.end = { ...ev.end, dateTime: old[1].toISOString() };

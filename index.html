@@ -10022,6 +10022,7 @@ function timeModel(day, { now, plan, entries, timer, hours }) {
 const pad = (n) => String(n).padStart(2, "0");
 const ymd = (d) => d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
 const hm = (d) => pad(d.getHours()) + ":" + pad(d.getMinutes());
+const hmMs = (x) => hm(new Date(x));
 const parse = (s) => {
   const [y, m, d] = s.slice(0, 10).split("-").map(Number);
   return new Date(y, m - 1, d);
@@ -11412,11 +11413,7 @@ async function dkBulkSched(list) {
   toast("Finding free slots …");
   try {
     const run = await dkBookAll(targets);
-    try {
-      await mcp.invalidate(GC, "list_events");
-    } catch {
-      /* the next refresh of the calendar shows the blocks */
-    }
+    await refreshCalendar();
     dkBookedToast(run);
     dkPick.clear();
     render();
@@ -11946,11 +11943,7 @@ async function dropBlock(plan, old) {
       calendarId: plan.calId,
       notificationLevel: "NONE",
     });
-    try {
-      await mcp.invalidate(GC, "list_events");
-    } catch (x) {
-      console.error(x);
-    }
+    await refreshCalendar();
     return "Saving failed. The new calendar block was removed again.";
   } catch {
     return unlinked;
@@ -11958,6 +11951,14 @@ async function dropBlock(plan, old) {
 }
 const evIdOf = (r) => r?.payload?.id || r?.payload?.event?.id || "";
 const goneErr = (e) => /not.?found|404|410|deleted|gone/i.test(String((e && (e.message || e.code)) || ""));
+/* read the calendar again after a change; when that fails, the next refresh shows the change */
+async function refreshCalendar() {
+  try {
+    await mcp.invalidate(GC, "list_events");
+  } catch (x) {
+    console.error(x);
+  }
+}
 /* delete the event a block moved away from, with one retry; false when it is still there */
 async function deleteOld(eventId, calendarId) {
   for (let n = 0; n < 2; n++) {
@@ -12009,9 +12010,7 @@ async function placeBlock(it, a, b, title, warn = []) {
     for (const o of items.values())
       if (o.id !== it.id && o.plan?.eventId === old.eventId)
         if (!(await patch(o.id, { plan: { ...plan } }))) warn.push("A task sharing this block could not be updated.");
-  try {
-    await mcp.invalidate(GC, "list_events");
-  } catch {}
+  await refreshCalendar();
   return plan;
 }
 /* Finishing or deleting a task: remove its future block if the app created it (description "Scheduled from ToDo") and no other open task shares it. Past blocks and blocks made by hand stay. */
@@ -12027,9 +12026,7 @@ async function releaseBlock(it, gone) {
     const ev = r?.payload?.event || r?.payload;
     if (!ev || !ev.id || ev.status === "cancelled" || !String(ev.description || "").includes(APPMARK)) return null;
     await mcp.callTool(GC, "delete_event", { eventId: p.eventId, calendarId: p.calId, notificationLevel: "NONE" });
-    try {
-      await mcp.invalidate(GC, "list_events");
-    } catch {}
+    await refreshCalendar();
     return {
       plan: p,
       summary: ev.summary || it.title,
@@ -12042,9 +12039,7 @@ async function releaseBlock(it, gone) {
           description: APPMARK,
         });
         const nid = evIdOf(r2);
-        try {
-          await mcp.invalidate(GC, "list_events");
-        } catch {}
+        await refreshCalendar();
         return nid ? { ...p, eventId: nid } : null;
       },
     };
@@ -12071,9 +12066,9 @@ function overlapTxt(a, b, skipId) {
     " · " +
     effTxt(m) +
     " (" +
-    hm(new Date(h.s0)) +
+    hmMs(h.s0) +
     "–" +
-    hm(new Date(h.e0)) +
+    hmMs(h.e0) +
     ")" +
     (hits.length > 1 ? " and " + (hits.length - 1) + " more" : "")
   );
@@ -12194,11 +12189,7 @@ async function restoreBlock(id, it, data) {
     delete d3.lastPlan;
     delete d3.planGone;
     if (!(await put(id, d3))) return " · " + (await dropBlock(d3.plan, null));
-    try {
-      await mcp.invalidate(GC, "list_events");
-    } catch (x) {
-      console.error(x);
-    }
+    await refreshCalendar();
     return " · block " + planTxt(d3.plan) + " is back";
   } catch (x) {
     console.error(x);
@@ -13058,7 +13049,7 @@ function tlTaskOpts(sel, day) {
   const selEv = sel && sel.startsWith("e:") ? tlEvKnown.get(sel) || null : null;
   if (selEv && !seen.has(sel)) evs.unshift(selEv);
   const evOpt = (x) =>
-    `<option value="${esc(x.key)}"${x.key === sel ? " selected" : ""}>${esc(dshort(new Date(x.s)) + " " + hm(new Date(x.s)) + "–" + hm(new Date(x.e)) + " · " + (x.title || "Event"))}</option>`;
+    `<option value="${esc(x.key)}"${x.key === sel ? " selected" : ""}>${esc(dshort(new Date(x.s)) + " " + hmMs(x.s) + "–" + hmMs(x.e) + " · " + (x.title || "Event"))}</option>`;
   const evGroup = evs.length
     ? `<optgroup label="Calendar events">${evs
         .sort((a, b) => b.s - a.s)
@@ -13132,9 +13123,9 @@ function logMessage(v) {
       "Overlaps " +
       (hit.length === 1 ? "an entry" : hit.length + " entries") +
       " (" +
-      hm(new Date(c.startMs)) +
+      hmMs(c.startMs) +
       "–" +
-      hm(new Date(c.endMs)) +
+      hmMs(c.endMs) +
       (hit.length > 1 ? ", …" : "") +
       ").",
   };
@@ -13309,7 +13300,7 @@ function logOverlapAsked(cand) {
   const clash = tlConflicts([...tlMap.values()], cand, logEdit);
   if (!clash.length || logWarned) return false;
   logWarned = true;
-  const when = clash.map((c) => hm(new Date(c.startMs)) + "–" + hm(new Date(c.endMs))).join(", ");
+  const when = clash.map((c) => hmMs(c.startMs) + "–" + hmMs(c.endMs)).join(", ");
   logWarn(
     `Overlaps ${clash.length} other entr${clash.length === 1 ? "y" : "ies"} (${when}). Press Save again to keep both.`,
   );
@@ -13459,7 +13450,7 @@ function tlPaintChip() {
     : long
       ? "Running for more than 3 hours. Still working?"
       : "Net working time";
-  $("tlChipSince").textContent = "since " + hm(new Date(tlTimer.startMs)) + " ✎";
+  $("tlChipSince").textContent = "since " + hmMs(tlTimer.startMs) + " ✎";
   const pb = $("tlChipP"),
     pl = tlTimer.pausedAt ? "▶ Resume" : "❚❚ Pause";
   if (pb.textContent !== pl) {
@@ -13476,7 +13467,7 @@ function tlPaintStop() {
   const nx = task ? tlNextBlock() : null;
   $("tlChipF").hidden = !task;
   $("tlMenu").querySelector('[data-tm="next"]').hidden = !nx;
-  if (nx) $("tmNext").textContent = "Then start “" + nx.title + "” (" + hm(new Date(nx.s)) + ")";
+  if (nx) $("tmNext").textContent = "Then start “" + nx.title + "” (" + hmMs(nx.s) + ")";
   if (s.textContent === text) return;
   const tip = task ? "Continue later: log the time, leave the task open and plan the rest" : "Stop and log the time";
   s.textContent = text;
@@ -13510,7 +13501,7 @@ function tlPopCalc() {
   if (ms > now + 6e4) {
     if (ms - now > 12 * 36e5) ms -= 864e5;
     else {
-      info.textContent = "That's later than now (" + hm(new Date(now)) + ").";
+      info.textContent = "That's later than now (" + hmMs(now) + ").";
       info.classList.add("warn");
       return null;
     }
@@ -13521,7 +13512,7 @@ function tlPopCalc() {
     return null;
   }
   if (t.pausedAt && ms > t.pausedAt) {
-    info.textContent = "The timer was paused at " + hm(new Date(t.pausedAt)) + ". Pick an earlier time.";
+    info.textContent = "The timer was paused at " + hmMs(t.pausedAt) + ". Pick an earlier time.";
     info.classList.add("warn");
     return null;
   }
@@ -13535,7 +13526,7 @@ function tlPopCalc() {
       : ms > t.startMs
         ? " (−" + tlFmt(Math.round((ms - t.startMs) / 6e4)) + ")"
         : "") +
-    (prev ? " · overlaps “" + (prev.title || "entry") + "” until " + hm(new Date(prev.endMs)) : "");
+    (prev ? " · overlaps “" + (prev.title || "entry") + "” until " + hmMs(prev.endMs) : "");
   if (prev) info.classList.add("warn");
   return ms;
 }
@@ -13556,7 +13547,7 @@ function tlPopOpen() {
   tlMenuClose();
   const ps = tlPlannedStart(t),
     qs = [];
-  if (ps) qs.push(`<button type="button" class="tpQ" data-tq="${ps}">Planned ${hm(new Date(ps))}</button>`);
+  if (ps) qs.push(`<button type="button" class="tpQ" data-tq="${ps}">Planned ${hmMs(ps)}</button>`);
   for (const m of [5, 15, 30])
     qs.push(`<button type="button" class="tpQ" data-tq="${t.startMs - m * 6e4}">−${m}′</button>`);
   const last = [...tlMap.values()]
@@ -13564,10 +13555,10 @@ function tlPopOpen() {
     .sort((a, b) => b.endMs - a.endMs)[0];
   if (last)
     qs.push(
-      `<button type="button" class="tpQ" data-tq="${last.endMs}" title="Right after “${esc(last.title || "")}”">After last ${hm(new Date(last.endMs))}</button>`,
+      `<button type="button" class="tpQ" data-tq="${last.endMs}" title="Right after “${esc(last.title || "")}”">After last ${hmMs(last.endMs)}</button>`,
     );
   $("tpQs").innerHTML = qs.join("");
-  $("tpIn").value = hm(new Date(t.startMs));
+  $("tpIn").value = hmMs(t.startMs);
   $("tlPop").hidden = false;
   $("tlChipSince").setAttribute("aria-expanded", "true");
   tlPopCalc();
@@ -13606,7 +13597,7 @@ async function tlPopSave() {
       pauses: (t.pauses || []).filter((p) => p.to > ms).map((p) => ({ from: Math.max(p.from, ms), to: p.to })),
     });
     tlPopClose();
-    toast("Start changed to " + hm(new Date(ms)), () => tlRestart(t, old), 8000);
+    toast("Start changed to " + hmMs(ms), () => tlRestart(t, old), 8000);
   } catch (x) {
     $("tpInfo").textContent = "Not saved: " + (x.message || x);
     $("tpInfo").classList.add("warn");
@@ -13716,7 +13707,7 @@ function tlMissedStart(blockKey) {
 /* "Timer started", offering the planned start when that was a while ago */
 function tlStartToast(doc, title, plannedStart) {
   if (plannedStart) {
-    const at = hm(new Date(plannedStart));
+    const at = hmMs(plannedStart);
     toast("Timer started · planned start was " + at, null, 10000, {
       label: "Started at " + at,
       fn: () => tlRestart(doc, { startMs: plannedStart }),
@@ -14103,7 +14094,7 @@ const tlWhere = (op, s) =>
   " " +
   tlSlotDay(s.s) +
   " " +
-  hm(new Date(s.s)) +
+  hmMs(s.s) +
   (tlLate(op.taskId, s.e) ? " · after the deadline" : "");
 /* move the rest of op to at={s,e}; at=null: decide later (no block, the task counts as "to plan") */
 async function tlPlaceRest(op, at) {
@@ -14164,7 +14155,7 @@ function tlRestOf(t, blk, res) {
     sum = (f) => tlSum(others.filter(f));
   const later = tlOpenBlocks([t.taskId]).filter((b) => b.key !== blk?.key && b.s > Date.now());
   if (!blk && later.length)
-    return { min: 0, why: "next block " + tlSlotDay(later[0].s) + " " + hm(new Date(later[0].s)) + " stays" };
+    return { min: 0, why: "next block " + tlSlotDay(later[0].s) + " " + hmMs(later[0].s) + " stays" };
   const planned = blk ? Math.round((blk.e - blk.s) / 6e4) : 0;
   const blockLogged = blk ? sum((e) => e.blockKey === blk.key) + mine : 0;
   const estimate = (+it.effort || 0) - later.reduce((m, b) => m + Math.round((b.e - b.s) / 6e4), 0);
@@ -14237,7 +14228,7 @@ async function tlFinish(op, t, blk, res, endMs) {
     released = !!d && d.exists && !d.data().plan;
   const removed = [...(await tlDropLater(op, id, released)), ...(released ? [cal] : [])].sort();
   await tlPushLater(op, blk, t, endMs, res?.nid);
-  const gone = removed.map((s) => tlSlotDay(s) + " " + hm(new Date(s))).join(", ");
+  const gone = removed.map((s) => tlSlotDay(s) + " " + hmMs(s)).join(", ");
   return (
     "✓ " +
     name +
@@ -14302,7 +14293,7 @@ async function tlChangeOpen(op, fromToast) {
     return;
   }
   const late = tlLate(op.taskId, me.tom.e);
-  note.textContent = hm(new Date(me.tom.s)) + "–" + hm(new Date(me.tom.e)) + (late ? " · after the deadline" : "");
+  note.textContent = hmMs(me.tom.s) + "–" + hmMs(me.tom.e) + (late ? " · after the deadline" : "");
   note.classList.toggle("warn", late);
   btn.disabled = false;
 }
@@ -14470,7 +14461,7 @@ $("tpCancel").addEventListener("click", () => {
 $("tpQs").addEventListener("click", (e) => {
   const b = e.target.closest("[data-tq]");
   if (!b) return;
-  $("tpIn").value = hm(new Date(+b.dataset.tq));
+  $("tpIn").value = hmMs(+b.dataset.tq);
   tlPopCalc();
   $("tpIn").focus();
 });
@@ -15332,9 +15323,9 @@ function tlSaveShow(r, files, before) {
       esc(
         dshort(new Date(e.startMs)) +
           " " +
-          hm(new Date(e.startMs)) +
+          hmMs(e.startMs) +
           "–" +
-          hm(new Date(e.endMs)) +
+          hmMs(e.endMs) +
           " · " +
           (tlInfo(e).task || e.title || "") +
           (tlInfo(e).part ? " › " + tlInfo(e).part : ""),
@@ -15427,7 +15418,7 @@ const TL_ROW = 44,
 const tlPct = (m, ms) => (((Math.min(Math.max(ms, m.d0), m.d1) - m.d0) / (m.d1 - m.d0)) * 100).toFixed(3) + "%";
 const tlWid = (m, a, b) => (((Math.min(b, m.d1) - Math.max(a, m.d0)) / (m.d1 - m.d0)) * 100).toFixed(3) + "%";
 const tlPos = (m, a, b) => `left:${tlPct(m, a)};width:${tlWid(m, a, b)}`;
-const tlSpan = (a, b) => hm(new Date(a)) + "–" + hm(new Date(b));
+const tlSpan = (a, b) => hmMs(a) + "–" + hmMs(b);
 const tlHoursIn = (m) => Math.round((m.d1 - m.d0) / 36e5);
 const tlPlanHeight = (m) => m.lanes.n * TL_ROW + TL_TOP * 2 + (m.multi.length ? 8 : 0);
 const tlSigned = (v) => (v < 0 ? "−" : "+") + tlFmt(Math.abs(v));
@@ -15437,7 +15428,7 @@ function tlAxisHtml(m) {
   return [...Array(hours + 1).keys()]
     .map((h) => {
       const at = m.d0 + h * 36e5;
-      return `<span class="tlH" style="left:${tlPct(m, at)}">${h === hours ? "24:00" : hm(new Date(at))}</span>`;
+      return `<span class="tlH" style="left:${tlPct(m, at)}">${h === hours ? "24:00" : hmMs(at)}</span>`;
     })
     .join("");
 }
@@ -15547,9 +15538,7 @@ const TL_LEGEND = `<span class="tlLeg"><i class="lg ev"></i>Calendar event <i cl
 function timelineHtml(m) {
   const hEv = tlPlanHeight(m),
     hAc = TL_ROW + TL_TOP * 2,
-    nowL = m.isToday
-      ? `<div class="tlNow" style="left:${tlPct(m, m.now)}"><span>${hm(new Date(m.now))}</span></div>`
-      : "";
+    nowL = m.isToday ? `<div class="tlNow" style="left:${tlPct(m, m.now)}"><span>${hmMs(m.now)}</span></div>` : "";
   return `<section class="pn"><div class="pnh">Day timeline${TL_LEGEND}<span class="pnr"><button type="button" class="tb${tlFull ? " on" : ""}" data-tlgo="full" aria-pressed="${tlFull}">${tlFull ? "Whole day" : "07–22"}</button></span></div>
   <div class="tlWrap"><div class="tlLbls"><div style="height:29px"></div><div style="height:${hEv}px">Plan</div><div class="tlMkL" style="height:${TL_MARKS}px"><span title="Start: how far the first session started from the planned start (late, carried over, early)">Start</span><span title="End: how much longer than planned the block ran">End</span></div><div style="height:${hAc}px">Worked</div></div>
   <div class="tlScroll"><div class="tlIn${tlFull ? " full" : ""}" style="--hours:${tlHoursIn(m)}"><div class="tlAxis">${tlAxisHtml(m)}</div>
@@ -15597,7 +15586,7 @@ function tlRunningCardHtml(m) {
   const t = tlTimer,
     min = tlMinutes({ startMs: t.startMs, endMs: t.pausedAt || m.now, pauses: t.pauses || [] });
   return `<section class="pn"><div class="pnh">${t.pausedAt ? "Paused" : "Working on"}<span class="pnr"><span class="tlLive${t.pausedAt ? " off" : ""}"></span></span></div><div class="pnb"><div class="tlNowT">${esc(t.title || "General work")}</div><div class="tlBig">${tlFmt(min)}</div>
-  <div class="muted">since <button type="button" class="tlLink" data-tlgo="since" title="Change start time">${hm(new Date(t.startMs))} ✎</button> · pause or end it in the timer bar</div></div></section>`;
+  <div class="muted">since <button type="button" class="tlLink" data-tlgo="since" title="Change start time">${hmMs(t.startMs)} ✎</button> · pause or end it in the timer bar</div></div></section>`;
 }
 function tlNextCardHtml(m) {
   const nx = m.blocks.filter((b) => !b.done && b.e > m.now).sort((a, b) => a.s - b.s)[0];
@@ -15677,7 +15666,7 @@ function reviewHtml(list) {
   const rows = list
     .map(
       (c) =>
-        `<div class="tlRow"><span><b class="tnum">${hm(new Date(c.startMs))}</b> ${esc(c.title)}</span><span class="tlBtns" style="margin:0"><button type="button" data-tlgo="rlog" data-k="${esc(c.key)}" title="Log the planned time">Log</button><button type="button" data-tlgo="rno" data-k="${esc(c.key)}" title="I did not work on it">Skip</button></span></div>`,
+        `<div class="tlRow"><span><b class="tnum">${hmMs(c.startMs)}</b> ${esc(c.title)}</span><span class="tlBtns" style="margin:0"><button type="button" data-tlgo="rlog" data-k="${esc(c.key)}" title="Log the planned time">Log</button><button type="button" data-tlgo="rno" data-k="${esc(c.key)}" title="I did not work on it">Skip</button></span></div>`,
     )
     .join("");
   return `<section class="pn"><div class="pnh">To review<small>${list.length} block${list.length === 1 ? "" : "s"} without time</small></div><div class="pnb">${rows}</div></section>`;
@@ -15942,7 +15931,7 @@ const tlGoneHtml = (gone) =>
 function tlReportHtml(all, filtered) {
   const r = tlArchReport(all);
   const saved = r.saved?.updated
-    ? `<small>saved ${esc(dshort(new Date(r.saved.updated)))} ${hm(new Date(r.saved.updated))}</small>`
+    ? `<small>saved ${esc(dshort(new Date(r.saved.updated)))} ${hmMs(r.saved.updated)}</small>`
     : "";
   return `<section class="pn arRep" data-fit><div class="pnh">${esc(tlSelLabel(tlArchSel))}${saved}<span class="pnr noprint"><input type="search" id="arF" class="arF" value="${esc(tlArchFilter)}" placeholder="Course or part" aria-label="Course or part contains" autocomplete="off"><button type="button" class="tb" data-tlgo="aprint">Print</button><button type="button" class="tb pri" data-tlgo="acsv">CSV</button></span></div>
   <div class="pnb"><div class="kpis arK">${tlArchKpisHtml(r, filtered)}</div>
@@ -15969,7 +15958,7 @@ function renderArchiveView(el) {
 /* ---- Time tab: day timeline plan vs actual (web only) ---- */
 /* what a screen reader says for a bar of the day timeline */
 function tlBarLabel(kind, title, from, to, notes) {
-  return [kind, title, hm(new Date(from)) + " to " + hm(new Date(to)), ...(notes || []).filter(Boolean)].join(", ");
+  return [kind, title, hmMs(from) + " to " + hmMs(to), ...(notes || []).filter(Boolean)].join(", ");
 }
 function tlPlanNotes(x, z, prog) {
   const late = z && z.own >= TL_LATE_MIN ? z.own + " minutes late" : "",
@@ -16146,7 +16135,7 @@ $("time").addEventListener("pointermove", (e) => {
   g.hidden = false;
   g.style.left = ((s0 - t0) / d.len) * 100 + "%";
   g.style.width = ((e0 - s0) / d.len) * 100 + "%";
-  g.textContent = hm(new Date(s0)) + "–" + hm(new Date(e0)) + " · " + tlFmt(Math.round((e0 - s0) / 6e4));
+  g.textContent = hmMs(s0) + "–" + hmMs(e0) + " · " + tlFmt(Math.round((e0 - s0) / 6e4));
 });
 $("time").addEventListener("pointerup", () => {
   const d = tlDragSt;
@@ -16513,11 +16502,7 @@ async function fSaveEvent(form) {
     if (!r.ok) return fErr(r.error);
     $("dlg").close();
     afterPlace(bs, be, title, [r.eventId]);
-    try {
-      await mcp.invalidate(GC, "list_events");
-    } catch (x) {
-      console.error(x);
-    }
+    await refreshCalendar();
     toast("Added to " + cat + " calendar: " + dshort(bs) + " " + hm(bs) + "–" + hm(be));
   } finally {
     fLock(false);
@@ -18781,9 +18766,7 @@ async function moveEv(cat, ev, st, en, silent) {
       askDeadlines(ev, old[1], en);
       afterPlace(st, en, ev.summary || "Event", [ev.id]);
     }
-    try {
-      await mcp.invalidate(GC, "list_events");
-    } catch {}
+    await refreshCalendar();
   } catch (err) {
     ev.start = { ...ev.start, dateTime: old[0].toISOString() };
     ev.end = { ...ev.end, dateTime: old[1].toISOString() };
@@ -19172,9 +19155,7 @@ document.addEventListener(
     if (p.d >= 90 && mcp) {
       p.el.classList.add("spin");
       p.el.querySelector("span").textContent = "Refreshing …";
-      try {
-        await mcp.invalidate(GC, "list_events");
-      } catch {}
+      await refreshCalendar();
       rangeKey = "";
       watchRange();
       setTimeout(() => {
@@ -19297,9 +19278,7 @@ async function saveQA() {
           10000,
         );
     }
-    try {
-      await mcp.invalidate(GC, "list_events");
-    } catch {}
+    await refreshCalendar();
     const ov = overlapTxt(bs, be, evIdOf(r));
     toast(
       (kind === "task" ? "Task added with its block in " : "Added to ") +
@@ -19805,9 +19784,7 @@ $("dDel").addEventListener("click", async () => {
               if (!(await put(l.id, d))) lost++;
             }
           }
-          try {
-            await mcp.invalidate(GC, "list_events");
-          } catch {}
+          await refreshCalendar();
           toast("Restored: " + (ev.summary || "Event") + (lost ? " · it could not be linked to its task again" : ""));
         } catch (x) {
           toast(x && x.code ? errText(x) : "Restoring failed. Please re-create it in Google Calendar.");
@@ -19815,9 +19792,7 @@ $("dDel").addEventListener("click", async () => {
       },
       10000,
     );
-    try {
-      await mcp.invalidate(GC, "list_events");
-    } catch {}
+    await refreshCalendar();
   } catch (err) {
     b.disabled = false;
     b.textContent = "Delete";
@@ -19979,11 +19954,7 @@ $("ef").addEventListener("submit", async (e) => {
   render();
   toast("Saved: " + form.title);
   if (st) afterPlace(st, en, form.title, [ev.id]);
-  try {
-    await mcp.invalidate(GC, "list_events");
-  } catch {
-    /* the next refresh of the calendar shows the change */
-  }
+  await refreshCalendar();
 });
 function planAt(e) {
   const b = e.target.closest("[data-pday]");
@@ -20443,7 +20414,7 @@ document.addEventListener("pointermove", (e) => {
     g.style.left = ((mins - PH0 * 60) / span) * 100 + "%";
     g.style.width = (Math.min(m, span) / span) * 100 + "%";
     const st = new Date(2000, 0, 1, 0, mins);
-    g.textContent = hm(st) + "–" + hm(new Date(+st + m * 6e4));
+    g.textContent = hm(st) + "–" + hmMs(+st + m * 6e4);
     bar.appendChild(g);
     d.gh = g;
     d.at = bar.dataset.ppday + "T" + hm(st);
@@ -20711,11 +20682,7 @@ async function unbook(pid, before, placed, made, conv) {
   }
   if (conv && !(await put(pid, before))) return;
   await delDocs(made);
-  try {
-    await mcp.invalidate(GC, "list_events");
-  } catch (x) {
-    console.error(x);
-  }
+  await refreshCalendar();
 }
 async function bookParts(pid, list, obj, memo) {
   const it = items.get(pid) || obj;
@@ -20751,11 +20718,7 @@ async function bookParts(pid, list, obj, memo) {
     );
     return [];
   }
-  try {
-    await mcp.invalidate(GC, "list_events");
-  } catch (x) {
-    console.error(x);
-  }
+  await refreshCalendar();
   const undo = () => unbook(pid, before, placed, made, conv);
   partPick.delete(pid);
   render();
@@ -21129,17 +21092,17 @@ function plBlockHtml(d, b) {
   const cls = "plB" + (b.flex ? " fx" : "") + (b.moved ? " mv" : "") + (pl.hover === b.id ? " hov" : "");
   return (
     `<i class="${cls}" tabindex="0" role="button" data-ev="${esc(b.id)}" style="${plSpan(+d, b.s, b.e)}" ` +
-    `aria-label="${esc(name + ", " + hm(new Date(b.s)) + " to " + hm(new Date(b.e)) + ", " + kind)}">${esc(name)}</i>`
+    `aria-label="${esc(name + ", " + hmMs(b.s) + " to " + hmMs(b.e) + ", " + kind)}">${esc(name)}</i>`
   );
 }
 function plSelHtml(d) {
   const s = pl.slot,
     next = +addDays(d, 1);
   if (!s || s[0] >= next || s[1] <= +d) return "";
-  const t = hm(new Date(s[0])) + "–" + hm(new Date(s[1]));
+  const t = hmMs(s[0]) + "–" + hmMs(s[1]);
   return (
     `<i class="plSel" tabindex="0" role="button" data-sel="1" style="${plSpan(+d, s[0], s[1])}" ` +
-    `aria-label="New block, ${t}. Arrow keys move it.">${hm(new Date(s[0]))}</i>`
+    `aria-label="New block, ${t}. Arrow keys move it.">${hmMs(s[0])}</i>`
   );
 }
 function plBarHtml(d) {
@@ -21497,7 +21460,7 @@ function plOkLabel() {
 function plFoot(val) {
   const a = val.ready ? new Date(val.startMs) : null;
   const where = pl.onSave ? "in the planner only" : `Google calendar “${pl.task.cat}”`;
-  $("plSum").textContent = a ? `${plDate(a)}, ${hm(a)}–${hm(new Date(val.endMs))} · ${where}` : "No time chosen yet";
+  $("plSum").textContent = a ? `${plDate(a)}, ${hm(a)}–${hmMs(val.endMs)} · ${where}` : "No time chosen yet";
   $("pOk").disabled = !val.ready || pl.saving;
   $("pOk").textContent = pl.saving ? "Saving …" : plOkLabel();
 }
@@ -21563,15 +21526,11 @@ async function plUndo(booked, done) {
       left.push(plName(m.block.ev));
     }
   }
-  try {
-    await mcp.invalidate(GC, "list_events");
-  } catch (e) {
-    console.error(e);
-  }
+  await refreshCalendar();
   if (left.length) toast("Undo failed for “" + left.join("”, “") + "”. Please check Google Calendar.", null, 10000);
 }
 function plSavedText(booked, a, done, said, over) {
-  const moved = done.map((m) => `“${plName(m.block.ev)}” to ${plDmy(new Date(m.at))} ${hm(new Date(m.at))}`);
+  const moved = done.map((m) => `“${plName(m.block.ev)}” to ${plDmy(new Date(m.at))} ${hmMs(m.at)}`);
   return (
     "Scheduled: " +
     booked.it.title +
@@ -21603,11 +21562,7 @@ async function plSave() {
     }
     const booked = await plBook(it, a, b),
       { done, said } = await plMoveAll(moves);
-    try {
-      await mcp.invalidate(GC, "list_events");
-    } catch (e) {
-      console.error(e);
-    }
+    await refreshCalendar();
     $("pdlg").close();
     const text = plSavedText(booked, a, done, said, over && plName(over.ev));
     toast(text, () => plUndo(booked, done), said.length || booked.warn.length ? 12000 : 9000);
@@ -21886,7 +21841,7 @@ function aiTimeCtx() {
       if (x.kind === "event" && !x.muted) {
         tlEvKnown.set(x.key, x);
         E.push(
-          `${x.key} | ${ymd(new Date(x.s))} ${hm(new Date(x.s))}–${hm(new Date(x.e))} | ${String(x.title || "").slice(0, 80)} | ${x.cat || ""}`,
+          `${x.key} | ${ymd(new Date(x.s))} ${hmMs(x.s)}–${hmMs(x.e)} | ${String(x.title || "").slice(0, 80)} | ${x.cat || ""}`,
         );
       }
   }
@@ -21895,7 +21850,7 @@ function aiTimeCtx() {
     tasks: L.slice(0, 120).join("\n"),
     events: E.slice(0, 60).join("\n"),
     timer: t
-      ? `läuft seit ${hm(new Date(t.startMs))}${t.pausedAt ? " (pausiert)" : ""}: ${t.title || "ohne Aufgabe"}`
+      ? `läuft seit ${hmMs(t.startMs)}${t.pausedAt ? " (pausiert)" : ""}: ${t.title || "ohne Aufgabe"}`
       : "läuft nicht",
   };
 }
@@ -22342,7 +22297,7 @@ function aiTimerNote(p) {
   const t = tlTimer;
   if (p.action === "start") return t ? "Stops the running timer (" + (t.title || "no task") + ") first." : "";
   if (!t) return "No timer is running.";
-  return (t.title || "No task") + " · running since " + hm(new Date(t.startMs)) + (t.pausedAt ? " · paused" : "");
+  return (t.title || "No task") + " · running since " + hmMs(t.startMs) + (t.pausedAt ? " · paused" : "");
 }
 function aiTimerCardHtml(p, i) {
   const a = `data-i="${i}"`,
@@ -22369,9 +22324,9 @@ function aiLogWhen(p) {
   return c
     ? dshort(new Date(c.startMs)) +
         " " +
-        hm(new Date(c.startMs)) +
+        hmMs(c.startMs) +
         "–" +
-        hm(new Date(c.endMs)) +
+        hmMs(c.endMs) +
         " · " +
         tlFmt(Math.round((c.endMs - c.startMs) / 6e4))
     : "Needs a start and a duration or end";
@@ -22844,9 +22799,7 @@ async function cxMove(c) {
     const linked = await linkTimes(c.ev.id, s, e);
     c.busy = false;
     c.done = "Moved to " + slotTxt(c.slot) + (linked ? "" : " · task not updated");
-    try {
-      await mcp.invalidate(GC, "list_events");
-    } catch {}
+    await refreshCalendar();
     toast(
       "Moved “" +
         (c.tasks[0]?.title || c.ev.summary || "Block") +
@@ -22864,9 +22817,7 @@ async function cxMove(c) {
           const ok = await linkTimes(c.ev.id, os, oe);
           c.done = "Moved back" + (ok ? "" : " · task not updated");
           cxRender();
-          try {
-            await mcp.invalidate(GC, "list_events");
-          } catch {}
+          await refreshCalendar();
         } catch {
           toast("Moving back failed.");
         }
@@ -23352,11 +23303,7 @@ async function aiSaveAll(btn) {
     } else await aiSaveCard(p, run);
   }
   if (run.events && mcp) {
-    try {
-      await mcp.invalidate(GC, "list_events");
-    } catch {
-      /* the next refresh of the calendar shows the events */
-    }
+    await refreshCalendar();
   }
 }
 function aiError(p, err) {
@@ -23491,7 +23438,7 @@ async function aiTimerStart(p) {
   const block = !ev && r ? aiTodayBlock(r) : "";
   if (!(await tlStart(ev ? "" : r, ev ? r : block, false, since || undefined)))
     throw new Error("the timer could not be started.");
-  p.okMsg = "Timer started" + (since ? " at " + hm(new Date(since)) : "");
+  p.okMsg = "Timer started" + (since ? " at " + hmMs(since) : "");
   return true;
 }
 async function aiTimerPause(p, t) {
@@ -23531,7 +23478,7 @@ function aiOverlapAsked(p, cand) {
   if (!clash.length || p.warned) return false;
   p.warned = true;
   p.warn = true;
-  const when = clash.map((c) => hm(new Date(c.startMs)) + "–" + hm(new Date(c.endMs))).join(", ");
+  const when = clash.map((c) => hmMs(c.startMs) + "–" + hmMs(c.endMs)).join(", ");
   p.err = `Overlaps ${clash.length} logged entr${clash.length === 1 ? "y" : "ies"} (${when}). Press Add again to keep both.`;
   return true;
 }

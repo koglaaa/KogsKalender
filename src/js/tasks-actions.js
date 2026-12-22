@@ -114,11 +114,7 @@ async function restoreBlock(id, it, data) {
     delete d3.lastPlan;
     delete d3.planGone;
     if (!(await put(id, d3))) return " · " + (await dropBlock(d3.plan, null));
-    try {
-      await mcp.invalidate(GC, "list_events");
-    } catch (x) {
-      console.error(x);
-    }
+    await refreshCalendar();
     return " · block " + planTxt(d3.plan) + " is back";
   } catch (x) {
     console.error(x);

@@ -1,7 +1,7 @@
 /* ---- Time tab: day timeline plan vs actual (web only) ---- */
 /* what a screen reader says for a bar of the day timeline */
 function tlBarLabel(kind, title, from, to, notes) {
-  return [kind, title, hm(new Date(from)) + " to " + hm(new Date(to)), ...(notes || []).filter(Boolean)].join(", ");
+  return [kind, title, hmMs(from) + " to " + hmMs(to), ...(notes || []).filter(Boolean)].join(", ");
 }
 function tlPlanNotes(x, z, prog) {
   const late = z && z.own >= TL_LATE_MIN ? z.own + " minutes late" : "",
@@ -178,7 +178,7 @@ $("time").addEventListener("pointermove", (e) => {
   g.hidden = false;
   g.style.left = ((s0 - t0) / d.len) * 100 + "%";
   g.style.width = ((e0 - s0) / d.len) * 100 + "%";
-  g.textContent = hm(new Date(s0)) + "–" + hm(new Date(e0)) + " · " + tlFmt(Math.round((e0 - s0) / 6e4));
+  g.textContent = hmMs(s0) + "–" + hmMs(e0) + " · " + tlFmt(Math.round((e0 - s0) / 6e4));
 });
 $("time").addEventListener("pointerup", () => {
   const d = tlDragSt;

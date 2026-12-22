@@ -181,7 +181,7 @@ const tlGoneHtml = (gone) =>
 function tlReportHtml(all, filtered) {
   const r = tlArchReport(all);
   const saved = r.saved?.updated
-    ? `<small>saved ${esc(dshort(new Date(r.saved.updated)))} ${hm(new Date(r.saved.updated))}</small>`
+    ? `<small>saved ${esc(dshort(new Date(r.saved.updated)))} ${hmMs(r.saved.updated)}</small>`
     : "";
   return `<section class="pn arRep" data-fit><div class="pnh">${esc(tlSelLabel(tlArchSel))}${saved}<span class="pnr noprint"><input type="search" id="arF" class="arF" value="${esc(tlArchFilter)}" placeholder="Course or part" aria-label="Course or part contains" autocomplete="off"><button type="button" class="tb" data-tlgo="aprint">Print</button><button type="button" class="tb pri" data-tlgo="acsv">CSV</button></span></div>
   <div class="pnb"><div class="kpis arK">${tlArchKpisHtml(r, filtered)}</div>

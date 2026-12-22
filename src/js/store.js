@@ -205,11 +205,7 @@ async function dropBlock(plan, old) {
       calendarId: plan.calId,
       notificationLevel: "NONE",
     });
-    try {
-      await mcp.invalidate(GC, "list_events");
-    } catch (x) {
-      console.error(x);
-    }
+    await refreshCalendar();
     return "Saving failed. The new calendar block was removed again.";
   } catch {
     return unlinked;

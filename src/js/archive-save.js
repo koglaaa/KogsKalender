@@ -60,9 +60,9 @@ function tlSaveShow(r, files, before) {
       esc(
         dshort(new Date(e.startMs)) +
           " " +
-          hm(new Date(e.startMs)) +
+          hmMs(e.startMs) +
           "–" +
-          hm(new Date(e.endMs)) +
+          hmMs(e.endMs) +
           " · " +
           (tlInfo(e).task || e.title || "") +
           (tlInfo(e).part ? " › " + tlInfo(e).part : ""),

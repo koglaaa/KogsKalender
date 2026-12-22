@@ -119,9 +119,7 @@ async function cxMove(c) {
     const linked = await linkTimes(c.ev.id, s, e);
     c.busy = false;
     c.done = "Moved to " + slotTxt(c.slot) + (linked ? "" : " · task not updated");
-    try {
-      await mcp.invalidate(GC, "list_events");
-    } catch {}
+    await refreshCalendar();
     toast(
       "Moved “" +
         (c.tasks[0]?.title || c.ev.summary || "Block") +
@@ -139,9 +137,7 @@ async function cxMove(c) {
           const ok = await linkTimes(c.ev.id, os, oe);
           c.done = "Moved back" + (ok ? "" : " · task not updated");
           cxRender();
-          try {
-            await mcp.invalidate(GC, "list_events");
-          } catch {}
+          await refreshCalendar();
         } catch {
           toast("Moving back failed.");
         }

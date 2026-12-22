@@ -185,9 +185,7 @@ document.addEventListener(
     if (p.d >= 90 && mcp) {
       p.el.classList.add("spin");
       p.el.querySelector("span").textContent = "Refreshing …";
-      try {
-        await mcp.invalidate(GC, "list_events");
-      } catch {}
+      await refreshCalendar();
       rangeKey = "";
       watchRange();
       setTimeout(() => {

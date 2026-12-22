@@ -1,5 +1,13 @@
 const evIdOf = (r) => r?.payload?.id || r?.payload?.event?.id || "";
 const goneErr = (e) => /not.?found|404|410|deleted|gone/i.test(String((e && (e.message || e.code)) || ""));
+/* read the calendar again after a change; when that fails, the next refresh shows the change */
+async function refreshCalendar() {
+  try {
+    await mcp.invalidate(GC, "list_events");
+  } catch (x) {
+    console.error(x);
+  }
+}
 /* delete the event a block moved away from, with one retry; false when it is still there */
 async function deleteOld(eventId, calendarId) {
   for (let n = 0; n < 2; n++) {
@@ -51,9 +59,7 @@ async function placeBlock(it, a, b, title, warn = []) {
     for (const o of items.values())
       if (o.id !== it.id && o.plan?.eventId === old.eventId)
         if (!(await patch(o.id, { plan: { ...plan } }))) warn.push("A task sharing this block could not be updated.");
-  try {
-    await mcp.invalidate(GC, "list_events");
-  } catch {}
+  await refreshCalendar();
   return plan;
 }
 /* Finishing or deleting a task: remove its future block if the app created it (description "Scheduled from ToDo") and no other open task shares it. Past blocks and blocks made by hand stay. */
@@ -69,9 +75,7 @@ async function releaseBlock(it, gone) {
     const ev = r?.payload?.event || r?.payload;
     if (!ev || !ev.id || ev.status === "cancelled" || !String(ev.description || "").includes(APPMARK)) return null;
     await mcp.callTool(GC, "delete_event", { eventId: p.eventId, calendarId: p.calId, notificationLevel: "NONE" });
-    try {
-      await mcp.invalidate(GC, "list_events");
-    } catch {}
+    await refreshCalendar();
     return {
       plan: p,
       summary: ev.summary || it.title,
@@ -84,9 +88,7 @@ async function releaseBlock(it, gone) {
           description: APPMARK,
         });
         const nid = evIdOf(r2);
-        try {
-          await mcp.invalidate(GC, "list_events");
-        } catch {}
+        await refreshCalendar();
         return nid ? { ...p, eventId: nid } : null;
       },
     };
@@ -113,9 +115,9 @@ function overlapTxt(a, b, skipId) {
     " · " +
     effTxt(m) +
     " (" +
-    hm(new Date(h.s0)) +
+    hmMs(h.s0) +
     "–" +
-    hm(new Date(h.e0)) +
+    hmMs(h.e0) +
     ")" +
     (hits.length > 1 ? " and " + (hits.length - 1) + " more" : "")
   );

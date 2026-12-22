@@ -75,11 +75,7 @@ async function aiSaveAll(btn) {
     } else await aiSaveCard(p, run);
   }
   if (run.events && mcp) {
-    try {
-      await mcp.invalidate(GC, "list_events");
-    } catch {
-      /* the next refresh of the calendar shows the events */
-    }
+    await refreshCalendar();
   }
 }
 function aiError(p, err) {
@@ -214,7 +210,7 @@ async function aiTimerStart(p) {
   const block = !ev && r ? aiTodayBlock(r) : "";
   if (!(await tlStart(ev ? "" : r, ev ? r : block, false, since || undefined)))
     throw new Error("the timer could not be started.");
-  p.okMsg = "Timer started" + (since ? " at " + hm(new Date(since)) : "");
+  p.okMsg = "Timer started" + (since ? " at " + hmMs(since) : "");
   return true;
 }
 async function aiTimerPause(p, t) {
@@ -254,7 +250,7 @@ function aiOverlapAsked(p, cand) {
   if (!clash.length || p.warned) return false;
   p.warned = true;
   p.warn = true;
-  const when = clash.map((c) => hm(new Date(c.startMs)) + "–" + hm(new Date(c.endMs))).join(", ");
+  const when = clash.map((c) => hmMs(c.startMs) + "–" + hmMs(c.endMs)).join(", ");
   p.err = `Overlaps ${clash.length} logged entr${clash.length === 1 ? "y" : "ies"} (${when}). Press Add again to keep both.`;
   return true;
 }

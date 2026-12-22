@@ -278,9 +278,7 @@ $("dDel").addEventListener("click", async () => {
               if (!(await put(l.id, d))) lost++;
             }
           }
-          try {
-            await mcp.invalidate(GC, "list_events");
-          } catch {}
+          await refreshCalendar();
           toast("Restored: " + (ev.summary || "Event") + (lost ? " · it could not be linked to its task again" : ""));
         } catch (x) {
           toast(x && x.code ? errText(x) : "Restoring failed. Please re-create it in Google Calendar.");
@@ -288,9 +286,7 @@ $("dDel").addEventListener("click", async () => {
       },
       10000,
     );
-    try {
-      await mcp.invalidate(GC, "list_events");
-    } catch {}
+    await refreshCalendar();
   } catch (err) {
     b.disabled = false;
     b.textContent = "Delete";
@@ -452,11 +448,7 @@ $("ef").addEventListener("submit", async (e) => {
   render();
   toast("Saved: " + form.title);
   if (st) afterPlace(st, en, form.title, [ev.id]);
-  try {
-    await mcp.invalidate(GC, "list_events");
-  } catch {
-    /* the next refresh of the calendar shows the change */
-  }
+  await refreshCalendar();
 });
 function planAt(e) {
   const b = e.target.closest("[data-pday]");
