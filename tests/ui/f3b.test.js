@@ -128,7 +128,12 @@ tests.ai = () => run(async h => {
   assert.equal(label, 'Continue later · task stays open');
   assert.match(msg, /Logged 0:48 · rest 1:12 today 15:00/);
   assert.equal((await docs()).a.done, false);
-  await T("$('aidlg').close()"); await go(200);   // its close event clears the cards
+  /* the browser sends the close event, which clears the cards, in its own time: wait for it */
+  await page.evaluate(() => new Promise(done => {
+    document.getElementById('aidlg').addEventListener('close', done, { once: true });
+    window.T("$('aidlg').close()");
+  }));
+  assert.equal(await T('pending.length'), 0);
   await h.start('a', '', 5);
   assert.match((await say('finish'))[1], /Task one done/);
   assert.equal((await docs()).a.done, true);
