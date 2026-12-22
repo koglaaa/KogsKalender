@@ -11,6 +11,9 @@ async function overview(s) {
     for (const v of ['list', 'inbox', 'detail']) await s.click(`#plan [data-vwk="${k}"][data-vwv="${v}"]`);
   await s.click('.laterw>h2', 'later folded');
   await s.click('#plan .oside li.item [data-fold]', 'fold parts');
+  await s.click('#plan .oside li.item [data-fold]', 'open parts');
+  await s.T("partPick.set('g',new Set(['g3']));render()");
+  await s.snap('picked part');
   for (const c of ['Uni', 'Tutoring', 'Privat', 'all']) await s.click(`#cats [data-cat="${c}"]`);
   await s.set('#q', 'zzz', 'input');
   await s.set('#q', 'course', 'input');

@@ -38,6 +38,7 @@ const PARTS = {
       "helpers.js",
       "tasks-filter.js",
       "tasks-list.js",
+      "tasks-row.js",
       "render.js",
       "tasks-desk.js",
       "tasks-templates.js",
