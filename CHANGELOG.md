@@ -39,6 +39,9 @@
 - The outdated `ToDo-app.zip` is gone from the repository; use GitHub's **Code → Download ZIP** as described in `SETUP.md`.
 
 ### Added
+- The timer of a task has three buttons, Pause, Continue later and Finish; "Continue later" logs the time, keeps the task open and puts the rest into the next free time in the planner (never into Google Calendar, never past 22:00).
+- The message after it has "Change" (tomorrow, pick a time, decide later) and one "Undo" for everything; the same choices are on the new block's card, and a past block without logged time has "Move".
+- Work that runs longer than its block shows the block growing, and later task blocks it covers move back in the planner; "Finish" names the later blocks it removes.
 - A partly finished task shows its progress (for example `40% · session 1/2`) on its blocks in the Time tab and in the task row; click the percentage to set it by hand.
 - **Slot planner that reaches further**: "Schedule" and "Reschedule" now show the four next free times, a list of days with a date, start, length and end above it, and "More" to go on to 2, 5 and 12 months; a typed date is shown directly.
 - The planner shows fixed appointments in grey and flexible blocks dashed. A new block that lands on a flexible one moves it before its own deadline (only on screen until you save), you can drag flexible blocks yourself, and one Undo puts everything back.

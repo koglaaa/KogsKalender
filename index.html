@@ -1176,16 +1176,18 @@ h1,.todaybox .tbh b{color:var(--ink)}
 #tlChip.paused #tlChipE{color:var(--mute)}
 #tlChipSince{width:108px;flex:none}
 #tlChipP{width:104px;flex:none}
-#tlChipF{width:124px;flex:none}
 #tlChipSince{background:none;border:1px dashed var(--line);padding:0 8px;color:var(--mute);white-space:nowrap}
 #tlChipSince:hover,#tlChipSince[aria-expanded=true]{border-style:solid;border-color:var(--acc);color:var(--acc)}
 #tlChip .tcB{border:1px solid var(--line);background:none;padding:0 10px;white-space:nowrap}
 #tlGo{position:fixed;left:16px;bottom:16px;z-index:60;font:inherit;font-size:14px;font-weight:600;min-height:38px;padding:0 16px;border-radius:12px;border:1px solid var(--acc);background:var(--bg);color:var(--acc);cursor:pointer;box-shadow:0 4px 16px rgba(0,0,0,.12)}#tlGo:hover{background:var(--acc);color:#fff}@media (max-width:760px){#tlGo{display:none}}@media print{#tlGo{display:none}}
-#tlChipA{font:inherit;min-height:34px;max-width:280px;border:1px dashed var(--acc);border-radius:9px;background:none;color:inherit;padding:0 6px}
+#tlChipA{font:inherit;min-height:34px;width:220px;border:1px dashed var(--acc);border-radius:9px;background:none;color:inherit;padding:0 6px}
 #tlChip .tcB:hover{border-color:var(--acc)}
-#tlChipF{font-weight:600;color:var(--acc)!important;border-color:color-mix(in srgb,var(--acc) 45%,var(--line))!important}
+
 #tlChipF[hidden]{display:none}
-#tlChipS{background:var(--acc)!important;border-color:var(--acc)!important;color:var(--accink)!important;border-radius:9px 0 0 9px!important;font-weight:600}
+#tlChipS{width:132px;flex:none}
+#tlChipF{width:92px;flex:none}
+#tlChipF,#tlChipS.solo{background:var(--acc)!important;border-color:var(--acc)!important;color:var(--accink)!important;border-radius:9px 0 0 9px!important;font-weight:600}
+#tlChipS.solo{width:228px}
 #tlChipM{background:var(--acc)!important;border:0!important;border-left:1px solid rgba(255,255,255,.35)!important;color:var(--accink)!important;border-radius:0 9px 9px 0!important;padding:0 8px!important;margin-left:-4px}
 #tlPop,#tlMenu{position:absolute;left:0;bottom:calc(100% + 8px);background:var(--bg);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 28px rgba(0,0,0,.18);padding:12px;z-index:61}
 #tlMenu{left:auto;right:0;padding:6px;min-width:260px}
@@ -1210,10 +1212,20 @@ body.tlOn{padding-bottom:72px}
 .pgbtn:hover{background:var(--card)}
 .cmp .meta>span.prg:not(.cat):not(.duc):not(.plc){display:inline}.cmp.one .meta .prgs{display:none}
 .dkti .prg{flex:none;margin-left:6px;font-size:12px;color:var(--mute)}
-.tlB small.tlPg{flex:0 1 auto;opacity:.9;font-weight:600}
+.tlB{container-type:inline-size}.tlB small.tlPg{flex:none;opacity:.9;font-weight:600}
+@container (max-width:150px){.tlPg .pgS{display:none}}
+@container (max-width:64px){.tlPg{display:none}}
 #pgPop{position:fixed;z-index:70;width:210px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:12px;box-shadow:0 8px 28px rgba(0,0,0,.18);padding:10px 12px}
 #pgPop[hidden]{display:none}#pgPop label{display:block;font-size:13px;margin-bottom:4px}
-#pgIn{width:70px;min-width:0}
+#pgIn{width:70px;min-width:0;font:inherit;color:inherit;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:4px 8px;min-height:34px}
+#pgSave{font:inherit;font-weight:600;background:var(--acc);color:var(--accink);border:0;border-radius:8px;padding:0 14px;min-height:34px;cursor:pointer;margin-left:6px}
+#pgInfo{font-size:12px;color:var(--mute);margin-top:6px}#pgInfo.warn{color:var(--red)}
+#mvdlg{width:360px;max-width:calc(100vw - 24px)}.mvBox{padding:18px 20px}.mvBox h2{margin:0;font-size:18px}.mvBox p{margin:4px 0 12px}
+.mvList{display:grid;gap:8px}.mvList button{text-align:left;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:none;color:inherit;font:inherit;font-weight:600;cursor:pointer}
+.mvList button:hover:not(:disabled){border-color:var(--acc)}.mvList button:disabled{cursor:default;color:var(--mute)}
+.mvList small{display:block;font-weight:400;font-size:13px;color:var(--mute);min-height:1.4em}.mvList small.warn{color:var(--red)}
+.mvAct{display:flex;justify-content:flex-end;margin-top:14px}.mvAct button{border:1px solid var(--line);border-radius:10px;background:none;color:inherit;font:inherit;padding:0 16px;min-height:36px;cursor:pointer}
+.tlP.grown{border-right:3px dashed var(--c)}
 #time{padding-top:10px}
 /* shared panel system (Time + Tasks) */
 .pn{border:1px solid var(--line);border-radius:12px;background:var(--bg);display:flex;flex-direction:column;min-height:0;overflow:hidden}
@@ -1526,9 +1538,9 @@ body.tlOn{padding-bottom:72px}
 <div class="acts noprint"><button type="button" class="ghost" id="hrCsv">Export CSV</button><button type="button" class="ghost" id="hrPrint">Print</button><button type="button" class="ghost" id="hrX">Close</button></div>
 <p class="sig print-only">Signature: ______________________ &nbsp; Date: ____________</p>
 </div></dialog>
-<button id="tlGo" type="button" hidden title="Start the timer now and pick the task later (shortcut w)">▶ Start work</button><div id="tlChip" hidden role="region" aria-label="Running timer"><span class="tcDot" aria-hidden="true"></span><button id="tlChipT" type="button" title="Open the Time tab"></button><select id="tlChipA" hidden aria-label="What are you working on?" title="Pick the task or event now or later; until then it is logged as general work"></select><span id="tlChipE" aria-live="off"></span><button id="tlChipSince" type="button" aria-haspopup="dialog" aria-expanded="false" title="Forgot to press Start? Change when you started"></button><button id="tlChipP" class="tcB" type="button"></button><button id="tlChipF" class="tcB" type="button" title="Log the time, mark the task done and start the next planned block">✓ Finish · next</button><button id="tlChipS" class="tcB" type="button" title="Stop and log the time · task stays open">■ Stop</button><button id="tlChipM" class="tcB" type="button" aria-haspopup="menu" aria-expanded="false" aria-label="More ways to stop">▾</button>
+<button id="tlGo" type="button" hidden title="Start the timer now and pick the task later (shortcut w)">▶ Start work</button><div id="tlChip" hidden role="region" aria-label="Running timer"><span class="tcDot" aria-hidden="true"></span><button id="tlChipT" type="button" title="Open the Time tab"></button><select id="tlChipA" hidden aria-label="What are you working on?" title="Pick the task or event now or later; until then it is logged as general work"></select><span id="tlChipE" aria-live="off"></span><button id="tlChipSince" type="button" aria-haspopup="dialog" aria-expanded="false" title="Forgot to press Start? Change when you started"></button><button id="tlChipP" class="tcB" type="button"></button><button id="tlChipS" class="tcB" type="button"></button><button id="tlChipF" class="tcB" type="button" title="Log the time and mark the task done" aria-label="Finish: log the time and mark the task done">✓ Finish</button><button id="tlChipM" class="tcB" type="button" aria-haspopup="menu" aria-expanded="false" aria-label="More timer actions" title="More">▾</button>
 <div id="tlPop" hidden role="dialog" aria-label="Change start time"><label for="tpIn">Started at</label><div class="tpRow"><input id="tpIn" inputmode="numeric" autocomplete="off" placeholder="13:05" maxlength="5"><span id="tpQs" class="tpRow"></span></div><div id="tpInfo" class="tpInfo"></div><div class="tpAct"><button type="button" id="tpCancel">Cancel</button><button type="button" id="tpSave" class="pri">Save</button></div></div>
-<div id="tlMenu" hidden role="menu"><button type="button" role="menuitem" data-tm="stop">■ Stop<small>Log the time, task stays open</small></button><button type="button" role="menuitem" data-tm="end">✓ Finish<small>Log the time and mark the task done</small></button><button type="button" role="menuitem" data-tm="next">✓ Finish and start next<small id="tmNext">Mark done, start the next planned block</small></button><button type="button" role="menuitem" data-tm="interrupt">↷ Something came up<small>Log what you did, move the rest to later today (planner only)</small></button><button type="button" role="menuitem" data-tm="discard">✕ Discard timer<small>Nothing is logged</small></button></div></div>
+<div id="tlMenu" hidden role="menu"><button type="button" role="menuitem" data-tm="next">✓ Finish and start next<small id="tmNext">Mark done, start the next planned block</small></button><button type="button" role="menuitem" data-tm="discard">✕ Discard timer<small>Nothing is logged</small></button></div></div>
 <dialog id="logdlg" aria-labelledby="lh"><form id="lf" novalidate>
 <h3 id="lh">Log time</h3>
 <label>Task or part<select id="lTaskSel"></select></label>
@@ -1545,7 +1557,8 @@ body.tlOn{padding-bottom:72px}
 <button type="submit" class="add" id="lSave">Save</button>
 </div>
 </form></dialog>
-<div id="pgPop" hidden role="dialog" aria-label="Set progress by hand"><label for="pgIn">Done so far, in %</label><div class="tpRow"><input id="pgIn" inputmode="numeric" autocomplete="off" maxlength="3"><button type="button" id="pgSave" class="pri">Save</button></div><div id="pgInfo" class="tpInfo"></div></div>
+<dialog id="mvdlg" aria-labelledby="mvTitle"><div class="mvBox"><h2 id="mvTitle">Move the rest</h2><p id="mvSub" class="muted"></p><div class="mvList"><button type="button" data-mv="tom">Tomorrow<small id="mvTomTxt"></small></button><button type="button" data-mv="pick">Pick a time …<small>Choose day, start and length</small></button><button type="button" data-mv="later">Decide later<small>No block, the task shows under “To plan”</small></button></div><p id="mvErr" class="err" role="alert" hidden></p><div class="mvAct"><button type="button" data-mv="cancel">Cancel</button></div></div></dialog>
+<div id="pgPop" hidden role="dialog" aria-label="Set progress by hand"><label for="pgIn">Done so far, in %</label><div class="tpRow"><input id="pgIn" inputmode="numeric" autocomplete="off" maxlength="3"><button type="button" id="pgSave" class="pri">Save</button></div><div id="pgInfo"></div></div>
 <div id="toast" role="status"><span id="tMsg"></span><button id="tLog" type="button" style="display:none"></button><button id="tUndo" type="button">Undo</button></div>
 
 <script>
@@ -1733,11 +1746,38 @@ function tlProgText(p){
 const TL_WEEKEND_LIMIT=180, TL_LONG_RUN=180;
 function tlPauseMin(e){return Math.round(tlPauseMs(e)/6e4)}
 function tlSegments(e){const out=[];let cur=e.startMs;for(const p of [...tlPz(e)].sort((a,b)=>a.from-b.from)){const a=Math.max(p.from,e.startMs),b=Math.min(p.to,e.endMs);if(b<=a)continue;if(a>cur)out.push({s:cur,e:a});cur=Math.max(cur,b)}if(e.endMs>cur)out.push({s:cur,e:e.endMs});return out}
-function tlRipple(seq,fixed,cursor,dayEnd){
- const fx=[...fixed].sort((a,b)=>a.s-b.s),out=[];let cur=cursor;
- for(const it of seq){const dur=it.e-it.s;let t=Math.max(cur,it.minStart||0),moved=true;
-  while(moved){moved=false;for(const f of fx)if(f.s<t+dur&&t<f.e){t=f.e;moved=true}}
-  out.push({...it,s:t,e:t+dur,overflow:t+dur>dayEnd});cur=t+dur}
+/* minutes still to do after "Continue later": the planned block minus all time logged for it; when that is used
+   up, the estimate minus the time logged for the task. Under 5 minutes counts as nothing; 0 = not planned */
+function tlRestMin({planned,blockLogged,estimate,taskLogged}){
+ const block=planned-blockLogged;if(planned>0&&block>=5)return block;
+ const rest=estimate-taskLogged;return rest>=5?rest:0;
+}
+/* the first free slot of len minutes, from a quarter hour, inside the windows [{from,to}] (ms) in their order,
+   15 minutes away from anything busy [{s,e}]; null when there is none */
+function tlFreeSlot(busy,windows,len){
+ const B=15*6e4,Q=15*6e4,need=len*6e4,list=tlUnion(busy),up=t=>Math.ceil(t/Q)*Q;
+ for(const w of windows){
+  let t=up(w.from);
+  for(const x of list){
+   if(x.e+B<=t)continue;
+   if(x.s-B-t>=need)break;
+   t=Math.max(t,up(x.e+B));
+  }
+  if(t+need<=w.to)return {s:t,e:t+need};
+ }
+ return null;
+}
+/* the running block took until from: later blocks [{key,s,e}] that it overlaps move back, one after the other and
+   around fixed [{s,e}]. Returns the changed ones; stuck = no room before dayEnd, so it stays where it is */
+function tlPushBack(blocks,fixed,from,dayEnd){
+ const fx=[...fixed].sort((a,b)=>a.s-b.s),out=[],five=3e5;let cur=from;
+ for(const b of [...blocks].sort((a,b)=>a.s-b.s)){
+  if(b.s>=cur)continue;
+  const len=b.e-b.s;let t=Math.ceil(cur/five)*five;
+  for(const f of fx)if(f.s<t+len&&t<f.e)t=f.e;
+  if(t+len>dayEnd){out.push({...b,stuck:true});continue}
+  out.push({...b,s:t,e:t+len});cur=t+len;
+ }
  return out;
 }
 function tlGaps(list,minMin,maxMin){
@@ -2024,6 +2064,7 @@ function rowHtml(it,kids){
  if(it.plan&&it.plan.start){{const a=parseDT(it.plan.start),b=parseDT(it.plan.end);meta.push(`<span class="planned">◷ ${it.due&&ymd(a)===it.due?"":esc(dRel(a))+" "}${hm(a)}–${hm(b)}</span>`)}const pd=parseDT(it.plan.start);meta.push(`<span class="plc">Scheduled ${WD[pd.getDay()]} ${pd.getDate()}.${pd.getMonth()+1}. ${hm(pd)}</span>`)}
  if(it.effort)meta.push(`<span class="ef">${esc(effTxt(+it.effort))}</span>`);
  const prg=progHtml(it);if(prg)meta.push(prg);
+ if(tlUnplaced(it))meta.push(`<span class="tag warn">${tlFmt(tlUnplaced(it))} to plan</span>`);
  if(it.repeat&&REP[it.repeat])meta.push(`<span class="tag">${REP[it.repeat]}</span>`);
  if(it.flexible)meta.push(`<span class="tag">flexible</span>`);
  if(!it.done&&it.due&&it.plan?.end){const dl=it.time?parseDT(it.due+"T"+it.time):addDays(parse(it.due),1),over=Math.round((parseDT(it.plan.end)-dl)/6e4);if(over>0)meta.push(`<button type="button" class="tag late tagb" data-plan="${esc(it.id)}" title="Move the block before the deadline">ends ${esc(over>=1440?Math.round(over/1440)+" d":effTxt(over))} after deadline · Move</button>`)}
@@ -2142,16 +2183,22 @@ let dkSel=null,dkSort={k:"work",d:1},dkGroup="due",dkWeek=null,dkPick=new Set(),
 try{const x=JSON.parse(localStorage.getItem("todo-desk")||"{}");if(x.sort)dkSort=x.sort;if(x.group)dkGroup=x.group}catch(e){}
 const dkSave=()=>{try{localStorage.setItem("todo-desk",JSON.stringify({sort:dkSort,group:dkGroup}))}catch(e){}};
 const pDur=x=>x?.plan?.start&&x.plan.end?Math.max(0,(parseDT(x.plan.end)-parseDT(x.plan.start))/6e4):0;
+/* start of the next block of these tasks, from the calendar or the planner, as in a plan: "yyyy-mm-ddThh:mm" */
+function tlNextPlaced(list){
+ const b=tlOpenBlocks(list.map(x=>x.id))[0];
+ return b?pKey(new Date(b.s)):"";
+}
 function workOf(it){
  const kids=kidDocs(it),now=new Date();
  if(kids.length){const open=kids.filter(k=>!k.done);const eff=open.reduce((m,k)=>m+(+k.effort||pDur(k)),0);
   const pl=open.reduce((m,k)=>m+pDur(k),0)+pDur(it);
-  const nx=open.filter(k=>k.plan?.start&&parseDT(k.plan.end)>now).map(k=>k.plan.start).sort()[0]||(it.plan?.start&&parseDT(it.plan.end)>now?it.plan.start:"");
+  const nx=tlNextPlaced([it,...open]);
   const late=it.due?[it,...open].some(k=>k.plan?.end&&k.plan.end.slice(0,10)>it.due):false;
-  const ss=liveSubs(it);return{eff,pl,un:Math.max(0,eff-pl),parts:[ss.filter(subDone).length,ss.length],next:nx,late}}
+  const ss=liveSubs(it),un=Math.max(0,eff-pl,[it,...open].reduce((m,k)=>m+tlUnplaced(k),0));
+  return{eff,pl,un,parts:[ss.filter(subDone).length,ss.length],next:nx,late}}
  const subs=liveSubs(it);
  const eff=+it.effort||pDur(it),pl=pDur(it);
- return{eff,pl,un:Math.max(0,eff-pl),parts:subs.length?[subs.filter(subDone).length,subs.length]:null,next:it.plan?.start&&parseDT(it.plan.end)>now?it.plan.start:"",late:!!(it.due&&it.plan?.end&&it.plan.end.slice(0,10)>it.due)}}
+ return{eff,pl,un:Math.max(0,eff-pl,tlUnplaced(it)),parts:subs.length?[subs.filter(subDone).length,subs.length]:null,next:tlNextPlaced([it]),late:!!(it.due&&it.plan?.end&&it.plan.end.slice(0,10)>it.due)}}
 function dkLeft(it){if(!it.due)return null;return days(it.due)}
 function dkWeeks(open){
  const m0=mondayOf(today()),W=[];
@@ -3064,10 +3111,18 @@ function tlPaintChip(){
  $("tlChipE").textContent=tlHms(ms);$("tlChipE").title=tlTimer.pausedAt?"Paused":long?"Running for more than 3 hours. Still working?":"Net working time";
  $("tlChipSince").textContent="since "+hm(new Date(tlTimer.startMs))+" ✎";
  const pb=$("tlChipP"),pl=tlTimer.pausedAt?"▶ Resume":"❚❚ Pause";if(pb.textContent!==pl){pb.textContent=pl;pb.setAttribute("aria-label",tlTimer.pausedAt?"Resume timer":"Pause timer")}
- $("tlMenu").querySelector('[data-tm="end"]').hidden=!tlTimer.taskId;
- const nx=tlNextBlock();$("tlChipF").hidden=!tlTimer.taskId;$("tlChipF").textContent=nx?"✓ Finish · next":"✓ Finish";
- $("tlChipF").title=nx?"Log the time, mark the task done and start “"+nx.title+"” ("+hm(new Date(nx.s))+")":"Log the time and mark the task done";
- $("tlMenu").querySelector('[data-tm="next"]').hidden=!tlTimer.taskId||!nx;if(nx)$("tmNext").textContent="Then start “"+nx.title+"” ("+hm(new Date(nx.s))+")";
+ tlPaintStop();
+}
+/* a task has "Continue later" and "Finish"; a timer without a task, or for an event, only "Stop" */
+function tlPaintStop(){
+ const task=items.has(tlTimer.taskId),s=$("tlChipS"),text=task?"→ Continue later":"■ Stop";
+ const nx=task?tlNextBlock():null;
+ $("tlChipF").hidden=!task;
+ $("tlMenu").querySelector('[data-tm="next"]').hidden=!nx;
+ if(nx)$("tmNext").textContent="Then start “"+nx.title+"” ("+hm(new Date(nx.s))+")";
+ if(s.textContent===text)return;
+ const tip=task?"Continue later: log the time, leave the task open and plan the rest":"Stop and log the time";
+ s.textContent=text;s.title=tip;s.setAttribute("aria-label",tip);s.classList.toggle("solo",!task);
 }
 setInterval(()=>{if(tlTimer&&!document.hidden)tlPaintChip()},1000);
 /* start-time editor: for when Start was pressed late */
@@ -3125,11 +3180,11 @@ function tlNextBlock(){
 async function tlFinishNext(){
  const t=tlTimer;if(!t)return;const nx=tlNextBlock();
  if(!nx)return tlStop(true,"end");
- const res=await tlStop(true,"end");if(tlTimer)return;
- const notDone=tlNotDone,started=await tlStart(nx.taskId,nx.key,true);
- toast((notDone?(t.title||"Task")+": time logged, but not marked done":"✓ "+(t.title||"Task")+" done")+(res?" · "+tlFmt(tlMinutes(res.data)):"")+(started?" · now: "+nx.title:" · the next timer could not be started"),async()=>{
-  if(tlTimer&&!(started&&tlIsTimer(started)))return toast("Another timer is running now. Nothing was undone.");
-  try{await col.doc("_timer").delete()}catch(e){}if(res)await col.doc("_tl_"+res.nid).delete();if(items.get(t.taskId)?.done)await toggle(t.taskId,true);await col.doc("_timer").set(t)},10000);
+ await tlStop(true,"end",true);const op=tlLastOp;if(tlTimer||!op)return;
+ const started=await tlStart(nx.taskId,nx.key,true);
+ if(started){op.expect=started;op.log.push({id:"_timer",prev:null,next:started})}
+ op.said.push(started?"now: "+nx.title:"the next timer could not be started");
+ tlSay(op);
 }
 /* a calendar event as a time-tracking target: plan key "e:<event id>" */
 const tlEvKnown=new Map();
@@ -3155,29 +3210,51 @@ async function tlStart(taskId,blockKey,quiet,since){
 async function tlPause(){const t=tlTimer;if(!t||t.pausedAt||!col)return false;try{await col.doc("_timer").update({pausedAt:Date.now()});return true}catch(x){toast("Could not pause: "+(x.message||x));return false}}
 async function tlResume(){const t=tlTimer;if(!t||!t.pausedAt||!col)return false;const now=Date.now(),short=now-t.pausedAt<TL_MIN_MS;try{await col.doc("_timer").update({pauses:short?(t.pauses||[]):[...(t.pauses||[]),{from:t.pausedAt,to:now}],pausedAt:null});return true}catch(x){toast("Could not resume: "+(x.message||x));return false}}
 let tlStopping=false,tlNotDone=false;
-/* the logged session ({nid,data}), null when nothing was logged, false when stopping failed.
-   tlNotDone: "end" logged the time but could not mark the task done. */
-async function tlStop(silent,mode){
+/* store the session and end the timer. The logged session ({nid,data}) or null when nothing was logged */
+async function tlLogTimer(op,t,endMs,blockKey,silent){
+ const data={startMs:t.startMs,endMs,pauses:(t.pauses||[]).filter(p=>p.to-p.from>=TL_MIN_MS),taskId:t.taskId,
+  title:t.title||"General work",course:t.course||"",activity:t.activity||TL_ACTS[0],note:"",source:"timer",
+  blockKey,created:Date.now(),edited:Date.now()};
+ if(t.eventKey){data.eventKey=t.eventKey;data.cat=t.cat||""}
+ let res=null;
+ if(tlKeep(data)){
+  const nid=t.entryId||"t"+t.startMs;                     // fallback: timer started before entryId existed
+  const old=await col.doc("_tl_"+nid).get();
+  await col.doc("_tl_"+nid).set(data);res={nid,data};
+  op.log.push({id:"_tl_"+nid,prev:old.exists?old.data():null,next:data});
+ }else if(!silent)toast("Under 1 minute of work · nothing logged",null,5000);
+ await col.doc("_timer").delete();tlTimer=null;tlPaintChip();
+ op.log.push({id:"_timer",prev:t,next:null});
+ return res;
+}
+function tlEndMsg(mode,op,t,blk,res,endMs){
+ if(mode==="end")return tlFinish(op,t,blk,res,endMs);
+ if(mode==="later")return tlLater(op,t,blk,res,endMs);
+ return res?"Stopped · logged "+tlWhen(res.data):"";
+}
+/* stop the timer. mode: "later" (task stays open, the rest is planned), "end" (task done), else only log.
+   Returns the logged session ({nid,data}), null when nothing was logged, false when stopping failed.
+   hold: the caller shows the message itself (tlLastOp). tlNotDone: logged, but could not be marked done. */
+async function tlStop(silent,mode,hold){
  const t=tlTimer;if(!t||!col)return null;if(tlStopping)return false;
- tlNotDone=false;
- const now=Date.now(),endMs=t.pausedAt&&now-t.pausedAt>=TL_MIN_MS?t.pausedAt:now;let res=null;tlStopping=true;
+ tlNotDone=false;tlLastOp=null;
+ const now=Date.now(),endMs=t.pausedAt&&now-t.pausedAt>=TL_MIN_MS?t.pausedAt:now;
+ const op=tlNewOp({timer:{...t},taskId:t.taskId||""});
+ let res=null,blk=null;tlStopping=true;
  try{
   if(!(await col.doc("_timer").get()).exists){tlTimer=null;tlPaintChip();return null}
-  const data={startMs:t.startMs,endMs,pauses:(t.pauses||[]).filter(p=>p.to-p.from>=TL_MIN_MS),taskId:t.taskId,title:t.title||"General work",course:t.course||"",activity:t.activity||TL_ACTS[0],note:"",source:"timer",blockKey:t.blockKey||"",created:Date.now(),edited:Date.now()};if(t.eventKey){data.eventKey=t.eventKey;data.cat=t.cat||""}
-  if(tlKeep(data)){const nid=t.entryId||"t"+t.startMs;   // fallback: timer started before entryId existed
-   await col.doc("_tl_"+nid).set(data);res={nid,data}}
-  else if(!silent)toast("Under 1 minute of work · nothing logged",null,5000);
-  await col.doc("_timer").delete();tlTimer=null;tlPaintChip();
-  if(mode==="end"){
-   const it=items.get(t.taskId);
-   if(it&&!it.done){tlNoOffer=true;try{tlNotDone=!await toggle(t.taskId)}finally{tlNoOffer=false}}
-   toast("Block ended"+(res?" · logged "+tlFmt(tlMinutes(res.data)):"")+(tlNotDone?" · the task could not be marked done":" · task done"),async()=>{if(res)await col.doc("_tl_"+res.nid).delete();if(items.get(t.taskId)?.done)await toggle(t.taskId,true)},8000);
-   return res;
-  }
-  if(mode==="interrupt"){await tlShiftRest(t,res?tlMinutes(res.data):0,res);return res}
-  if(!silent&&res)toast("Stopped · logged "+tlWhen(res.data),async()=>{await col.doc("_tl_"+res.nid).delete()},8000);
- }catch(x){toast("Could not stop the timer: "+(x.message||x));res=false}
- finally{tlStopping=false}
+  const task=items.has(t.taskId);
+  if(task)blk=tlBlockOf(t,endMs);
+  res=await tlLogTimer(op,t,endMs,t.blockKey||blk?.key||"",silent);
+  if(!task)mode=undefined;
+  op.msg=await tlEndMsg(mode,op,t,blk,res,endMs);
+  tlLastOp=op;
+  if(!hold&&op.msg&&(mode||!silent))tlSay(op);
+ }catch(x){
+  console.error(x);
+  if(tlTimer){toast("Could not stop the timer: "+(x.message||x));res=false}
+  else{tlLastOp=op;op.msg=tlLogged(res)+" · the rest could not be handled: saving failed";tlSay(op)}
+ }finally{tlStopping=false}
  return res;
 }
 /* planner-only day plan: shifts never touch Google Calendar */
@@ -3189,6 +3266,7 @@ function tlPlanItems(day){
   if(!p?.start||!p?.end||p.start.slice(0,10)!==k)continue;
   if(p.eventId)linked.add(p.eventId);
   const key="t:"+it.id+"|"+p.start,s0=parseDT(p.start).getTime(),e0=parseDT(p.end).getTime(),mv=moves[key];
+  if(mv?.gone)continue;
   out.push({key,kind:"task",taskId:it.id,title:it.title||"",cat:it.cat||"",s:mv?mv.s:s0,e:mv?mv.e:e0,os:s0,oe:e0,moved:!!mv,done:!!it.done});
  }
  for(const x of dp.extras||[])out.push({...x,kind:"task",extra:true,moved:true,os:x.s,oe:x.e,done:!!items.get(x.taskId)?.done});
@@ -3202,13 +3280,14 @@ function tlOpenBlocks(ids){
  const now=Date.now(),out=[];
  for(const id of ids){
   const p=items.get(id)?.plan;if(!p?.start||!p?.end)continue;
-  const key="t:"+id+"|"+p.start,mv=tlDayPlans[p.start.slice(0,10)]?.moves?.[key];
-  if(!mv?.gone&&(mv?mv.e:+parseDT(p.end))>now)out.push({key});
+  const day=p.start.slice(0,10),key="t:"+id+"|"+p.start,mv=tlDayPlans[day]?.moves?.[key];
+  const s=mv?mv.s:+parseDT(p.start),e=mv?mv.e:+parseDT(p.end);
+  if(!mv?.gone&&e>now)out.push({key,day,s,e,cal:true,moved:!!mv});
  }
  const from=ymd(today());
- for(const [k,dp] of Object.entries(tlDayPlans))if(k>=from)
-  for(const x of dp.extras||[])if(ids.includes(x.taskId)&&x.e>now)out.push({key:x.key});
- return out;
+ for(const [day,dp] of Object.entries(tlDayPlans))if(day>=from)
+  for(const x of dp.extras||[])if(ids.includes(x.taskId)&&x.e>now)out.push({key:x.key,day,s:x.s,e:x.e});
+ return out.sort((a,b)=>a.s-b.s);
 }
 /* progress of an open task with logged time or a start set by hand, else null. A parent adds up its parts */
 function tlProgOf(it){
@@ -3227,33 +3306,295 @@ function progHtml(it){
  const rest=tlProgText({...p,pct:null});
  return `<span class="prg">${pct}${rest?`<span class="prgs">${pct?" · ":""}${rest}</span>`:""}</span>`;
 }
-async function tlShiftRest(t,workedMin,res){
- const now=Date.now(),day=new Date(now);day.setHours(0,0,0,0);const k=ymd(day);
- const plan=tlPlanItems(day);
- const blk=plan.find(x=>x.key===t.blockKey)||plan.find(x=>x.kind==="task"&&x.taskId===t.taskId&&x.s<=now&&x.e>=now-36e5);
- const msg0=res?"Logged "+tlFmt(tlMinutes(res.data)):"Stopped";
- if(!blk){toast(msg0+" · no planned block to move");return}
- const rest=Math.round((blk.e-blk.s)/6e4)-workedMin;
- if(rest<5){toast(msg0+" · nothing left of this block");return}
- const before=JSON.stringify(tlDayPlans[k]||{}),dp=JSON.parse(before);dp.moves=dp.moves||{};dp.extras=dp.extras||[];
- if(blk.extra){const x=dp.extras.find(z=>z.key===blk.key);if(x)x.e=Math.max(x.s,now)}else dp.moves[blk.key]={s:blk.s,e:Math.max(blk.s,now)};
- const restItem={key:"x:"+t.taskId+"|"+now,taskId:t.taskId,title:blk.title,cat:blk.cat,s:0,e:rest*6e4};
- const later=plan.filter(x=>x.kind==="task"&&x.key!==blk.key&&!x.done&&x.s>=now).sort((a,b)=>a.s-b.s);
- const fixed=plan.filter(x=>x.kind==="event"&&!x.muted).map(x=>({s:x.s,e:x.e}));
- const placed=tlRipple([restItem,...later.map(x=>({...x,minStart:x.s}))],fixed,Math.max(now,blk.e),day.getTime()+22*36e5);
- let pushed=0,over=false,restAt=null;
- for(const p of placed){
-  if(p.overflow)over=true;
-  if(p.key===restItem.key){dp.extras.push({key:p.key,taskId:p.taskId,title:p.title,cat:p.cat,s:p.s,e:p.e});restAt=p.s;continue}
-  if(p.s===p.minStart)continue;pushed++;
-  if(p.extra){const x=dp.extras.find(z=>z.key===p.key);if(x){x.s=p.s;x.e=p.e}}else dp.moves[p.key]={s:p.s,e:p.e};
- }
- try{await col.doc("_dp_"+k).set(dp);
-  toast(msg0+" · rest "+tlFmt(rest)+" moved to "+hm(new Date(restAt))+(pushed?" · "+pushed+" block"+(pushed===1?"":"s")+" pushed":"")+(over?" · doesn't fit before 22:00":""),async()=>{await col.doc("_dp_"+k).set(JSON.parse(before));if(res)await col.doc("_tl_"+res.nid).delete()},10000);
- }catch(x){toast("Could not move the rest: "+(x.message||x))}
+/* ---------- ending work (F3): Continue later, Finish, and moving what is left ----------
+   Planner places live in "_dp_<date>" only; Google Calendar is never written for them.
+   An "op" is one press of a button: {timer, expect, log, taskId, title, rest, msg}. log holds every stored step, so
+   that one Undo takes all of it back; rest = {min, from:{key,day,extra}|null} is what can still be moved. */
+const TL_DAY_END=22,TL_LOOK_DAYS=[14,63];
+let tlLastOp=null;
+const tlNewOp=fields=>({timer:null,expect:null,log:[],taskId:"",title:"",cat:"",rest:null,msg:"",said:[],...fields});
+/* collects changes of planner days, read fresh from storage */
+function dpEdit(){
+ const docs=new Map();
+ return {
+  async day(k){
+   if(!docs.has(k)){
+    const d=await col.doc("_dp_"+k).get(),prev=d.exists?d.data():null,next=structuredClone(prev||{});
+    next.moves=next.moves||{};next.extras=next.extras||[];
+    docs.set(k,{prev,next,was:JSON.stringify(next)});
+   }
+   return docs.get(k).next;
+  },
+  steps(){
+   return [...docs].filter(([,v])=>JSON.stringify(v.next)!==v.was)
+    .map(([k,v])=>({id:"_dp_"+k,prev:v.prev,next:v.next}));
+  }
+ };
 }
-$("tlChipS").addEventListener("click",()=>tlStop(false));
-$("tlChipF").addEventListener("click",()=>tlFinishNext());
+/* store all steps or none of them */
+async function tlApply(steps,op){
+ const done=[];
+ if(!await runSteps(steps,done)){
+  if(await revertSteps(done))op.said.push("Part of the planner change could not be taken back.");
+  return false;
+ }
+ op.log.push(...done);
+ for(const s of done)if(s.id.startsWith("_dp_"))tlDayPlans[s.id.slice(4)]=s.next||{};
+ return true;
+}
+/* put the block {key,day,extra} where at={s,e} says, or take it out of the planner (at.gone) */
+async function tlSetBlock(edit,blk,at){
+ const dp=await edit.day(blk.day);
+ if(!blk.extra){dp.moves[blk.key]={s:at.s,e:at.e,...(at.gone?{gone:true}:{})};return}
+ const i=dp.extras.findIndex(x=>x.key===blk.key);
+ if(i<0)return;
+ if(at.gone)dp.extras.splice(i,1);else dp.extras[i]={...dp.extras[i],s:at.s,e:at.e};
+}
+const tlDayOfKey=(key,fallback)=>{
+ const m=/\|(\d{4}-\d{2}-\d{2})T/.exec(key||"");if(m)return m[1];
+ const hit=Object.entries(tlDayPlans).find(([,dp])=>(dp.extras||[]).some(x=>x.key===key));
+ return hit?hit[0]:fallback;
+};
+/* the planned block a timer belongs to, on the day of the block (also after midnight), or null */
+function tlBlockOf(t,endMs){
+ const day=tlDayOfKey(t.blockKey,ymd(new Date(t.startMs))),plan=tlPlanItems(parse(day));
+ const b=plan.find(x=>x.key===t.blockKey)
+  ||plan.find(x=>x.kind==="task"&&x.taskId===t.taskId&&x.s<=endMs&&x.e>=t.startMs);
+ return b?{...b,day,extra:!!b.extra}:null;
+}
+/* what the planner shows: blocks of open tasks at their places, and the calendar events they stand for */
+function tlPlanBusy(skipKey){
+ const linked=new Set(),blocks=[];
+ const add=(key,s,e,title,cat)=>{if(key!==skipKey&&e>s)blocks.push({key,s,e,title,cat})};
+ for(const it of items.values()){
+  const p=it.plan;if(it.done||!p?.start||!p?.end)continue;
+  if(p.eventId)linked.add(p.eventId);
+  const key="t:"+it.id+"|"+p.start,mv=tlDayPlans[p.start.slice(0,10)]?.moves?.[key];
+  if(!mv?.gone)add(key,mv?mv.s:+parseDT(p.start),mv?mv.e:+parseDT(p.end),it.title,it.cat);
+ }
+ for(const dp of Object.values(tlDayPlans))
+  for(const x of dp.extras||[])if(!items.get(x.taskId)?.done)add(x.key,x.s,x.e,x.title,x.cat);
+ return {linked,blocks};
+}
+/* busy times until n days from today; multi-day appointments count. Throws when the calendar cannot be read */
+async function tlBusyFor(n,skipKey){
+ const cal=await busyBetween(today(),addDays(today(),n),[],true),{linked,blocks}=tlPlanBusy(skipKey);
+ return [...cal.filter(x=>!linked.has(x[2].id)).map(x=>({s:+x[0],e:+x[1]})),...blocks];
+}
+/* today from now (after midnight: from the start of the day's hours), later working days; never past 22:00 */
+function tlRestWindows(n){
+ const now=new Date(),out=[];
+ for(let i=0;i<n;i++){
+  const d=addDays(today(),i),w=dayWindow(d),end=+atH(d,TL_DAY_END);
+  if(i===0)out.push({from:now.getHours()<6?Math.max(+now,+w.a):+now,to:end});
+  else if(w.work)out.push({from:+w.a,to:Math.min(+w.b,end)});
+ }
+ return out;
+}
+async function tlNextFree(len,skipKey){
+ for(const n of TL_LOOK_DAYS){
+  const slot=tlFreeSlot(await tlBusyFor(n,skipKey),tlRestWindows(n),len);
+  if(slot)return slot;
+ }
+ return null;
+}
+/* a day the user asked for: its own hours, whatever kind of day it is */
+async function tlTomorrow(len,skipKey){
+ const d=addDays(today(),1),w=dayWindow(d),win={from:+w.a,to:Math.min(+w.b,+atH(d,TL_DAY_END))};
+ return tlFreeSlot(await tlBusyFor(2,skipKey),[win],len);
+}
+const tlSlotDay=ms=>{
+ const d=new Date(ms),n=Math.round((new Date(ms).setHours(0,0,0,0)-today())/864e5);
+ return n===0?"today":n===1?"tomorrow":WD[d.getDay()]+" "+pad(d.getDate())+"."+pad(d.getMonth()+1)+".";
+};
+const tlLate=(taskId,end)=>{const it=items.get(taskId),due=it&&dlEnd(it);return !!due&&end>+due};
+const tlWhere=(op,s)=>"rest "+tlFmt(op.rest.min)+" "+tlSlotDay(s.s)+" "+hm(new Date(s.s))
+ +(tlLate(op.taskId,s.e)?" · after the deadline":"");
+/* move the rest of op to at={s,e}; at=null: decide later (no block, the task counts as "to plan") */
+async function tlPlaceRest(op,at){
+ const edit=dpEdit(),from=op.rest.from,it=items.get(op.taskId);let to=null;
+ if(from)await tlSetBlock(edit,from,{...from,gone:true});
+ if(at){
+  const day=ymd(new Date(at.s)),key="x:"+op.taskId+"|"+Date.now();
+  (await edit.day(day)).extras.push({key,taskId:op.taskId,title:op.title,cat:op.cat,s:at.s,e:at.e});
+  to={key,day,extra:true,s:at.s,e:at.e};
+ }
+ const steps=edit.steps();
+ if(it){
+  const next=bare(it);
+  if(at)delete next.rest;else next.rest={min:op.rest.min,plan:it.plan?.start||""};
+  if(JSON.stringify(next)!==JSON.stringify(bare(it)))steps.push({id:op.taskId,prev:bare(it),next});
+ }
+ if(!await tlApply(steps,op))return false;
+ op.rest.from=to;
+ return true;
+}
+/* later task blocks move back when work that was running over the end of its block covered them; written once */
+async function tlPushLater(op,blk,t,endMs,nid){
+ if(!blk||endMs<=blk.e||t.startMs>=blk.e)return;
+ const plan=tlPlanItems(parse(blk.day)),worked=new Set([...tlMap.values()].filter(e=>e.id!==nid).map(e=>e.blockKey));
+ const later=plan.filter(x=>x.kind==="task"&&x.key!==blk.key&&x.taskId!==op.taskId&&!x.done&&x.s>=blk.e
+  &&!worked.has(x.key));
+ const fixed=plan.filter(x=>x.kind!=="task"&&!x.muted);
+ const moved=tlPushBack(later,fixed,endMs,+atH(parse(blk.day),TL_DAY_END));
+ if(!moved.length)return;
+ const edit=dpEdit(),ok=moved.filter(m=>!m.stuck);
+ for(const m of ok)await tlSetBlock(edit,{key:m.key,day:blk.day,extra:!!m.extra},m);
+ if(!await tlApply(edit.steps(),op))return op.said.push("Later blocks could not be moved.");
+ if(ok.length)op.said.push(ok.length+" later block"+(ok.length===1?"":"s")+" moved back");
+ for(const m of moved)if(m.stuck)op.said.push("“"+m.title+"” stays: no room before 22:00");
+}
+/* the block's time after now is free again. A block without logged time, or one that has not begun, leaves */
+async function tlCutBlock(op,blk,endMs,worked){
+ if(!blk||endMs>=blk.e)return true;
+ const edit=dpEdit();
+ const at=!worked||endMs<=blk.s?{s:blk.s,e:blk.e,gone:true}:{s:blk.s,e:endMs};
+ await tlSetBlock(edit,blk,at);
+ return tlApply(edit.steps(),op);
+}
+/* how long the rest is, and why there is none */
+function tlRestOf(t,blk,res){
+ const it=items.get(t.taskId),others=[...tlMap.values()].filter(e=>e.id!==res?.nid);
+ const mine=res?tlMinutes(res.data):0,sum=f=>tlSum(others.filter(f));
+ const later=tlOpenBlocks([t.taskId]).filter(b=>b.key!==blk?.key&&b.s>Date.now());
+ if(!blk&&later.length)return {min:0,why:"next block "+tlSlotDay(later[0].s)+" "+hm(new Date(later[0].s))+" stays"};
+ const planned=blk?Math.round((blk.e-blk.s)/6e4):0;
+ const blockLogged=blk?sum(e=>e.blockKey===blk.key)+mine:0;
+ const estimate=(+it.effort||0)-later.reduce((m,b)=>m+Math.round((b.e-b.s)/6e4),0);
+ const min=tlRestMin({planned,blockLogged,estimate,taskLogged:sum(e=>e.taskId===t.taskId)+mine});
+ return {min,blockLogged,why:"Rest not planned"};
+}
+const tlLogged=res=>res?"Logged "+tlFmt(tlMinutes(res.data)):"Nothing logged (under 1 minute)";
+/* "Continue later": the task stays open, what is left goes into the next free slot */
+async function tlLater(op,t,blk,res,endMs){
+ const it=items.get(t.taskId),rest=tlRestOf(t,blk,res),worked=rest.blockLogged??1;
+ Object.assign(op,{title:blk?.title||it.title,cat:blk?.cat||it.cat});
+ if(!await tlCutBlock(op,blk,endMs,worked)){
+  if(rest.min)op.rest={min:rest.min,from:null};
+  return tlLogged(res)+" · the planner could not be saved, nothing was moved";
+ }
+ await tlPushLater(op,blk,t,endMs,res?.nid);
+ if(!rest.min)return tlLogged(res)+" · "+rest.why;
+ op.rest={min:rest.min,from:null};
+ const fail=why=>tlLogged(res)+" · rest "+tlFmt(rest.min)+" not planned: "+why;
+ let slot;
+ try{slot=await tlNextFree(rest.min,blk?.key)}
+ catch(e){console.error(e);return fail("the calendar could not be read")}
+ if(!slot)return fail("no free time found");
+ if(!await tlPlaceRest(op,slot))return fail("saving failed");
+ return tlLogged(res)+" · "+tlWhere(op,slot);
+}
+/* take the task's planner blocks that start after now out of the planner; returns their times */
+async function tlDropLater(op,taskId,released){
+ const edit=dpEdit(),now=Date.now(),out=[];
+ for(const b of tlOpenBlocks([taskId]).filter(b=>b.s>now)){
+  if(b.cal&&!b.moved)continue;                              // the calendar block itself: finishing releases it
+  await tlSetBlock(edit,{key:b.key,day:b.day,extra:!b.cal},{s:b.s,e:b.e,gone:true});
+  if(!(b.cal&&released))out.push(b.s);
+ }
+ if(!await tlApply(edit.steps(),op)){op.said.push("Its later planner blocks could not be removed.");return []}
+ return out;
+}
+/* "Finish": done, later blocks of the task go, the message names them */
+async function tlFinish(op,t,blk,res,endMs){
+ const id=t.taskId,it=items.get(id),name=t.title||it.title;
+ const cal=it.plan?.start&&parseDT(it.plan.start)>new Date()?+parseDT(it.plan.start):0;
+ tlNoOffer=true;let u=false;
+ try{if(!it.done)u=await toggle(id,false,true)}finally{tlNoOffer=false}
+ if(!it.done&&!u){tlNotDone=true;return name+": time logged, but not marked done"}
+ if(u){op.log.push({run:u.undo});op.said.push(...new Set(u.warn))}
+ const d=cal&&await col.doc(id).get(),released=!!d&&d.exists&&!d.data().plan;
+ const removed=[...await tlDropLater(op,id,released),...(released?[cal]:[])].sort();
+ await tlPushLater(op,blk,t,endMs,res?.nid);
+ const gone=removed.map(s=>tlSlotDay(s)+" "+hm(new Date(s))).join(", ");
+ return "✓ "+name+" done · "+tlLogged(res).toLowerCase()
+  +(gone?" · removed later block"+(removed.length===1?"":"s")+": "+gone:"");
+}
+/* the message of an op with "Change" and "Undo"; shown again after each change */
+function tlSay(op){
+ const text=[op.msg,...op.said].join(" · ");
+ const act=op.rest?{label:"Change",fn:()=>tlChangeOpen(op,true)}:null;
+ toast(text,op.log.length?()=>tlUndo(op):null,12000,act);
+}
+/* one Undo for everything the op stored, newest first */
+async function tlUndo(op){
+ const mine=[op.timer,op.expect].filter(Boolean);
+ if(mine.length&&tlTimer&&!mine.some(tlIsTimer))
+  return toast("Another timer is running, so nothing was undone. Stop it first, then undo by hand.",null,10000);
+ while(op.log.length){
+  const s=op.log[op.log.length-1];
+  let ok=false;
+  try{ok=s.run?await s.run():await stepWrite({id:s.id,prev:s.next,next:s.prev})}catch(e){console.error(e)}
+  if(!ok)return toast("Undo could not be finished because saving failed. Press Undo to try again.",
+   ()=>tlUndo(op),15000);
+  op.log.pop();
+  if(s.id?.startsWith("_dp_"))tlDayPlans[s.id.slice(4)]=s.prev||{};
+ }
+ toast("Undone",null,4000);
+}
+/* ----- "Change": tomorrow, another time, or later ----- */
+let mv=null;
+async function tlChangeOpen(op,fromToast){
+ const me=mv={op,fromToast,tom:null,kept:false};
+ $("mvTitle").textContent="Move “"+op.title+"”";
+ $("mvSub").textContent=tlFmt(op.rest.min)+" to plan";
+ $("mvErr").hidden=true;
+ const note=$("mvTomTxt"),btn=$("mvdlg").querySelector('[data-mv="tom"]');
+ note.textContent="Looking at your calendar …";note.classList.remove("warn");btn.disabled=true;
+ $("mvdlg").showModal();
+ try{me.tom=await tlTomorrow(op.rest.min,op.rest.from?.key)}
+ catch(e){console.error(e);if(mv===me)note.textContent="The calendar could not be read.";return}
+ if(mv!==me)return;
+ if(!me.tom){note.textContent="No free time tomorrow";return}
+ const late=tlLate(op.taskId,me.tom.e);
+ note.textContent=hm(new Date(me.tom.s))+"–"+hm(new Date(me.tom.e))+(late?" · after the deadline":"");
+ note.classList.toggle("warn",late);btn.disabled=false;
+}
+/* store the new place, then say it, with the same Undo */
+async function tlChangeTo(op,at){
+ op.said=[];
+ if(!await tlPlaceRest(op,at))return false;
+ op.msg=at?tlWhere(op,at).replace(/^rest/,"Rest"):"Rest "+tlFmt(op.rest.min)+" left to plan";
+ tlSay(op);
+ return true;
+}
+async function tlPick(op,fromToast){
+ const it=items.get(op.taskId);if(!it)return;
+ const {linked,blocks}=tlPlanBusy(op.rest.from?.key);
+ let saved=false;
+ $("pdlg").addEventListener("close",()=>{if(!saved&&fromToast)tlSay(op)},{once:true});
+ await openPlanner({task:it,minutes:op.rest.min,after:new Date(),title:"Move the rest of “"+op.title+"”",
+  planner:{hide:linked,blocks:blocks.map(b=>[new Date(b.s),new Date(b.e),{id:"dp:"+b.key,summary:b.title},b.cat])},
+  onSave:async({start,end})=>{
+   saved=true;
+   if(!await tlChangeTo(op,{s:+start,e:+end})){saved=false;throw new Error("Saving failed, nothing was moved.")}
+  }});
+}
+$("mvdlg").addEventListener("click",async e=>{
+ const b=e.target.closest("[data-mv]");if(!b||!mv)return;
+ const {op,fromToast,tom}=mv,a=b.dataset.mv;
+ if(a==="cancel")return $("mvdlg").close();
+ mv.kept=true;
+ if(a==="pick"){$("mvdlg").close();return tlPick(op,fromToast)}
+ if(!await tlChangeTo(op,a==="tom"?tom:null)){
+  $("mvErr").textContent="Saving failed, nothing was moved.";$("mvErr").hidden=false;return;
+ }
+ $("mvdlg").close();
+});
+$("mvdlg").addEventListener("close",()=>{if(mv&&!mv.kept&&mv.fromToast)tlSay(mv.op);mv=null});
+/* "Change" or "Move" on the card of a block in the Time tab */
+function tlCanMove(b,worked){
+ return b.kind==="task"&&!b.done&&!worked&&(b.extra||b.e<=Date.now())&&tlTimer?.blockKey!==b.key;
+}
+function tlMoveBlock(key){
+ const day=ymd(tlDayD||today()),b=tlPlanItems(parse(day)).find(x=>x.key===key);if(!b)return;
+ const rest={min:Math.round((b.e-b.s)/6e4),from:{key,day,extra:!!b.extra,s:b.s,e:b.e}};
+ tlChangeOpen(tlNewOp({taskId:b.taskId,title:b.title,cat:b.cat,rest}),false);
+}
+/* minutes of a task's rest that have no block ("decide later"), while its calendar block is still the same */
+const tlUnplaced=it=>!it.done&&it.rest&&it.rest.plan===(it.plan?.start||"")?it.rest.min:0;
+$("tlChipS").addEventListener("click",()=>tlStop(false,items.has(tlTimer?.taskId)?"later":undefined));
+$("tlChipF").addEventListener("click",()=>tlStop(false,"end"));
 $("svUndo").addEventListener("click",async()=>{const f=tlSaveUndo;tlSaveUndo=null;$("savedlg").close();if(f)await f()});
 $("svBody").addEventListener("click",e=>{const b=e.target.closest("[data-svedit]");if(!b)return;const en=tlMap.get(b.dataset.svedit);$("savedlg").close();if(en)openLog(en.taskId,en.id)});
 $("tlChipP").addEventListener("click",()=>tlTimer?.pausedAt?tlResume():tlPause());
@@ -3276,7 +3617,7 @@ $("tpIn").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();
 $("tpSave").addEventListener("click",tlPopSave);$("tpCancel").addEventListener("click",()=>{tlPopClose();$("tlChipSince").focus()});
 $("tpQs").addEventListener("click",e=>{const b=e.target.closest("[data-tq]");if(!b)return;$("tpIn").value=hm(new Date(+b.dataset.tq));tlPopCalc();$("tpIn").focus()});
 $("tlMenu").addEventListener("click",async e=>{const b=e.target.closest("[data-tm]");if(!b)return;tlMenuClose();const a=b.dataset.tm;
- if(a==="stop")return tlStop(false);if(a==="next")return tlFinishNext();if(a==="end")return tlStop(true,"end");if(a==="interrupt")return tlStop(true,"interrupt");
+ if(a==="next")return tlFinishNext();
  if(a==="discard"&&tlTimer&&col){const old={...tlTimer};try{await col.doc("_timer").delete();toast("Timer discarded",async()=>{
    if(tlTimer)return toast("Another timer is running. The discarded one was not restored.");
    await col.doc("_timer").set(old)},8000)}catch(x){toast("Could not discard: "+(x.message||x))}}});
@@ -3292,10 +3633,15 @@ function openProgress(anchor,id){
  const it=items.get(id);if(!it)return;
  pgId=id;const p=tlProgOf(it),r=anchor.getBoundingClientRect(),pop=$("pgPop");
  $("pgIn").value=p&&p.pct!==null?p.pct:"";pgSay("Empty: count from the logged time",false);
- pop.hidden=false;
- pop.style.left=Math.max(8,Math.min(r.left,innerWidth-pop.offsetWidth-8))+"px";
- pop.style.top=(r.bottom+pop.offsetHeight+8<innerHeight?r.bottom+4:Math.max(8,r.top-pop.offsetHeight-4))+"px";
+ pop.hidden=false;pgPlace(pop,r);
  $("pgIn").focus();$("pgIn").select();
+}
+/* under the percentage, or above it near the lower edge. k: the page may be shown scaled */
+function pgPlace(pop,r){
+ const own=pop.getBoundingClientRect(),k=own.width?pop.offsetWidth/own.width:1;
+ const top=r.bottom+own.height+8<innerHeight?r.bottom+4:Math.max(8,r.top-own.height-4);
+ pop.style.left=Math.max(8,Math.min(r.left,document.documentElement.clientWidth-own.width-8))*k+"px";
+ pop.style.top=top*k+"px";
 }
 function pgSay(text,warn){$("pgInfo").textContent=text;$("pgInfo").classList.toggle("warn",warn)}
 function pgClose(){pgId=null;$("pgPop").hidden=true}
@@ -3653,7 +3999,9 @@ function renderTime(){
  /* progress on an ended block with logged time, and on later blocks of the same task */
  const prog=x=>{const z=st_.get(x.key),it=x.kind==="task"&&items.get(x.taskId);
   return it&&(z?.first!=null||x.e>now)?tlProgText(tlProgOf(it)):""};
- const bar=(x,cls,extra)=>{const pg=prog(x);return `<div class="tlB ${cls}" data-tlsel="${esc(x.key)}" style="left:${pct(x.s)};width:${wid(x.s,x.e)};top:${x.row*H+TOP}px;--c:var(${tlCatVar(x.cat)})" title="${tip(x)}${pg?" · "+pg:""}">${extra||""}<span>${esc(x.title)}</span>${pg?`<small class="tlPg">${pg}</small>`:""}<small>${hm(new Date(x.s))}–${hm(new Date(x.e))}</small></div>`};
+ /* a running block that takes longer grows until now (or until it was paused) */
+ const grown=x=>x.kind==="task"&&run&&x.key===tlTimer.blockKey&&run.startMs<x.e&&run.endMs>x.e?run.endMs:x.e;
+ const bar=(x0,cls,extra)=>{const x={...x0,e:grown(x0)},pg=prog(x0);if(x.e>x0.e)cls+=" grown";return `<div class="tlB ${cls}" data-tlsel="${esc(x.key)}" style="left:${pct(x.s)};width:${wid(x.s,x.e)};top:${x.row*H+TOP}px;--c:var(${tlCatVar(x.cat)})" title="${tip(x)}${pg?" · "+pg:""}">${extra||""}<span>${esc(x.title)}</span>${pg?`<small class="tlPg">${pg.replace(/( · )?(session.*)$/,(m,dot,s)=>dot?`<span class="pgS"> · ${s}</span>`:s)}</small>`:""}<small>${hm(new Date(x.s))}–${hm(new Date(x.e))}</small></div>`};
  const evHtml=evL.items.map(x=>{if(x.kind==="task"){const z=st_.get(x.key);return bar(x,`tlP task${x.done?" done":""}${x.moved?" moved":""}${z?.missed?" missed":""}${tlSel===x.key?" sel":""}`,x.done?"<b>✓</b>":"")}return bar(x,`tlP event${x.muted?" muted":""}${tlSel===x.key?" sel":""}`)}).join("")
   +multi.map(x=>`<div class="tlMulti" style="left:${pct(x.s)};width:${wid(x.s,x.e)};top:${evL.n*H+TOP+2}px;--c:var(${tlCatVar(x.cat)})" title="${tip(x)}"></div>`).join("");
  const actHtml=acts.map(e=>{const c=tlCatVar(items.get(e.taskId)?.cat||e.cat||(e.taskId?"":"x"));const segs=tlSegments(e);
@@ -3684,13 +4032,14 @@ function renderTime(){
  let nowCard;
  if(tlTimer){const tm=tlMinutes({startMs:tlTimer.startMs,endMs:tlTimer.pausedAt||now,pauses:tlTimer.pauses||[]});
   nowCard=`<section class="pn"><div class="pnh">${tlTimer.pausedAt?"Paused":"Working on"}<span class="pnr"><span class="tlLive${tlTimer.pausedAt?" off":""}"></span></span></div><div class="pnb"><div class="tlNowT">${esc(tlTimer.title||"General work")}</div><div class="tlBig">${tlFmt(tm)}</div>
-  <div class="muted">since <button type="button" class="tlLink" data-tlgo="since" title="Change start time">${hm(new Date(tlTimer.startMs))} ✎</button> · pause and stop in the timer bar</div></div></section>`}
+  <div class="muted">since <button type="button" class="tlLink" data-tlgo="since" title="Change start time">${hm(new Date(tlTimer.startMs))} ✎</button> · pause or end it in the timer bar</div></div></section>`}
  else{const nx=tasks.filter(b=>!b.done&&b.e>now).sort((a,b)=>a.s-b.s)[0];
   nowCard=`<section class="pn"><div class="pnh">Next up</div><div class="pnb">${nx?`<div class="tlNowT">${esc(nx.title)}</div><div class="muted">${hm(new Date(nx.s))}–${hm(new Date(nx.e))}${nx.moved?" · moved":""}</div><div class="tlBtns"><button type="button" class="pri" data-tlgo="start" data-k="${esc(nx.key)}" data-t="${esc(nx.taskId)}">▶ Start</button></div>`:`<div class="muted">No more planned blocks ${isToday?"today":"this day"}.</div>`}</div></section>`}
  const sel=plan.find(x=>x.key===tlSel);let selCard="";
  if(sel){const z=st_.get(sel.key),row=(l,v,c)=>`<span>${l}</span><b${c?` class="${c}"`:""}>${v}</b>`;
-  selCard=`<section class="pn tlSelP"><div class="pnh"><span class="dot" style="background:var(${tlCatVar(sel.cat)})"></span>${sel.kind==="task"?"Planned block":"Calendar event"}<span class="pnr"><button type="button" class="x" data-tlsel="${esc(sel.key)}" aria-label="Close">×</button></span></div><div class="pnb"><div class="tlNowT">${esc(sel.title)}</div><div class="tlNums">${row("Planned",hm(new Date(sel.s))+"–"+hm(new Date(sel.e))+(sel.moved?" · moved":""))}${sel.moved?row("In calendar",hm(new Date(sel.os))+"–"+hm(new Date(sel.oe))):""}${z?row("Worked",z.first!=null?hm(new Date(z.first))+"–"+hm(new Date(z.last))+" · "+tlFmt(z.act):"–"):""}${z&&z.delay!=null?row("Start",(z.delay>0?"+":z.delay<0?"−":"")+Math.abs(z.delay)+" min"+(z.inh?" = "+z.inh+" carried + "+z.own+" own":""),z.own>=TL_LATE_MIN?"over":""):""}${z&&z.inh?row("Carried from",esc(tasks.find(x=>x.key===z.from)?.title||"previous block")):""}${z&&z.first!=null?row("vs planned",fmtD(z.act-bMin(sel)),z.act>bMin(sel)+5?"over":""):""}${sel.kind==="task"&&progHtml(items.get(sel.taskId)||{})?row("Progress",progHtml(items.get(sel.taskId))):""}</div>`
-  +(sel.kind==="task"?`<div class="tlBtns">${!sel.done&&(!tlTimer||tlTimer.taskId!==sel.taskId)?`<button type="button" class="pri" data-tlgo="start" data-k="${esc(sel.key)}" data-t="${esc(sel.taskId)}">▶ Start</button>`:""}${!z?.es.length&&sel.e<=now?`<button type="button" data-tlgo="logplan" data-k="${esc(sel.key)}">Log as planned</button>`:""}<button type="button" data-tlgo="logfor" data-t="${esc(sel.taskId)}">Log other time …</button></div>`:sel.kind==="event"?`<div class="tlBtns">${!tlTimer||tlTimer.eventKey!==sel.key?`<button type="button" class="pri" data-tlgo="start" data-k="${esc(sel.key)}" data-t="">▶ Start</button>`:""}${!z?.es.length&&sel.e<=now?`<button type="button" data-tlgo="logplan" data-k="${esc(sel.key)}">Log as planned</button>`:""}<button type="button" data-tlgo="logfor" data-t="${esc(sel.key)}">Log other time …</button></div>`:"")+`</div></section>`}
+  const mvBtn=tlCanMove(sel,!!z?.es.length)?`<button type="button" data-tlgo="mvrest" data-k="${esc(sel.key)}">${sel.e>now?"Change …":"Move …"}</button>`:"";
+  selCard=`<section class="pn tlSelP"><div class="pnh"><span class="dot" style="background:var(${tlCatVar(sel.cat)})"></span>${sel.kind==="task"?"Planned block":"Calendar event"}<span class="pnr"><button type="button" class="x" data-tlsel="${esc(sel.key)}" aria-label="Close">×</button></span></div><div class="pnb"><div class="tlNowT">${esc(sel.title)}</div><div class="tlNums">${row("Planned",hm(new Date(sel.s))+"–"+hm(new Date(sel.e))+(sel.moved?" · moved":""))}${sel.extra?row("In calendar","not in Google, planner only"):sel.moved?row("In calendar",hm(new Date(sel.os))+"–"+hm(new Date(sel.oe))):""}${z?row("Worked",z.first!=null?hm(new Date(z.first))+"–"+hm(new Date(z.last))+" · "+tlFmt(z.act):"–"):""}${z&&z.delay!=null?row("Start",(z.delay>0?"+":z.delay<0?"−":"")+Math.abs(z.delay)+" min"+(z.inh?" = "+z.inh+" carried + "+z.own+" own":""),z.own>=TL_LATE_MIN?"over":""):""}${z&&z.inh?row("Carried from",esc(tasks.find(x=>x.key===z.from)?.title||"previous block")):""}${z&&z.first!=null?row("vs planned",fmtD(z.act-bMin(sel)),z.act>bMin(sel)+5?"over":""):""}${sel.kind==="task"&&progHtml(items.get(sel.taskId)||{})?row("Progress",progHtml(items.get(sel.taskId))):""}</div>`
+  +(sel.kind==="task"?`<div class="tlBtns">${!sel.done&&(!tlTimer||tlTimer.taskId!==sel.taskId)?`<button type="button" class="pri" data-tlgo="start" data-k="${esc(sel.key)}" data-t="${esc(sel.taskId)}">▶ Start</button>`:""}${!z?.es.length&&sel.e<=now?`<button type="button" data-tlgo="logplan" data-k="${esc(sel.key)}">Log as planned</button>`:""}<button type="button" data-tlgo="logfor" data-t="${esc(sel.taskId)}">Log other time …</button>${mvBtn}</div>`:sel.kind==="event"?`<div class="tlBtns">${!tlTimer||tlTimer.eventKey!==sel.key?`<button type="button" class="pri" data-tlgo="start" data-k="${esc(sel.key)}" data-t="">▶ Start</button>`:""}${!z?.es.length&&sel.e<=now?`<button type="button" data-tlgo="logplan" data-k="${esc(sel.key)}">Log as planned</button>`:""}<button type="button" data-tlgo="logfor" data-t="${esc(sel.key)}">Log other time …</button></div>`:"")+`</div></section>`}
  tlRevCache=tlUnlogged(tlCandidates().filter(c=>c.startMs>=d0&&c.startMs<d1),[...tlMap.values()],tlDismissed);
  const revCard=tlRevCache.length?`<section class="pn"><div class="pnh">To review<small>${tlRevCache.length} block${tlRevCache.length===1?"":"s"} without time</small></div><div class="pnb">${tlRevCache.map(c=>`<div class="tlRow"><span><b class="tnum">${hm(new Date(c.startMs))}</b> ${esc(c.title)}</span><span class="tlBtns" style="margin:0"><button type="button" data-tlgo="rlog" data-k="${esc(c.key)}" title="Log the planned time">Log</button><button type="button" data-tlgo="rno" data-k="${esc(c.key)}" title="I did not work on it">Skip</button></span></div>`).join("")}</div></section>`:"";
  const t0=today(),t7=addDays(t0,8);
@@ -3805,9 +4154,7 @@ $("time").addEventListener("click",async e=>{
    if(a==="full"){tlFull=!tlFull;try{localStorage.setItem("todo-tlfull",tlFull?"1":"0")}catch(x){}renderTime();return}
    if(a==="pause")return tlPause();
    if(a==="resume")return tlResume();
-   if(a==="end")return tlStop(true,"end");
-   if(a==="interrupt")return tlStop(true,"interrupt");
-   if(a==="stop")return tlStop(false);
+   if(a==="mvrest")return tlMoveBlock(k);
    if(a==="report"){tlView="archive";tlArchSel="w:"+tlWeekKey(tlDayD?+tlDayD:Date.now());tlArchSync().finally(renderTime);return}
    if(a==="save"){go.disabled=true;go.textContent="Saving …";await tlSaveLogs();renderTime();return}
    if(a==="view"){tlView=go.dataset.v;if(tlView==="archive")tlArchSync().finally(renderTime);else renderTime();return}
@@ -4863,18 +5210,23 @@ $("plan").addEventListener("dragstart",e=>{const pp=e.target.closest("li.part[da
 $("plan").addEventListener("dragover",e=>{if(e.target.closest("[data-pday]"))e.preventDefault()});
 $("plan").addEventListener("drop",e=>{const p=planAt(e);if(!p)return;e.preventDefault();const id=e.dataTransfer.getData("text/plain");if(dropParts(id,p.at))return;if(items.has(id))openPlan(id,p.day,p.at)});
 
+/* an all-day appointment that keeps its days busy: [start,end] or null. multi: also those over several days */
+function wholeDays(ev,multi){
+ const s=parse(ev.start.date),e=evEnd(ev)||addDays(s,1);
+ return /\(Tag \d/.test(ev.summary||"")||(multi&&(isBlk(ev)||e-s>1.5*864e5))?[s,e]:null;
+}
 // ---------- Slot finder ----------
 // Working days within their hours (Settings). Days off only within "Weekend planning" (default 10:00–18:00, at most 3 h),
 // used only when no working day fits before the deadline.
 // Private and all other appointments always win: every busy event in Privat, Uni and Tutoring is avoided (Arbeit is ignored), with 15 min buffer.
-async function busyBetween(a,b,ignore=[]){
+async function busyBetween(a,b,ignore=[],multi=false){
  const ids=await getCalIds(),out=[];
  const read=async([cat,id])=>[cat,await readEvents({calendarId:id,startTime:iso(a),endTime:iso(b),
   orderBy:"startTime",pageSize:250})];
  for(const [cat,list] of await Promise.all(Object.entries(ids).map(read))){
   for(const ev of list){if(!ev||ev.status==="cancelled"||ev.transparency==="transparent"||ignore.includes(ev.id))continue;if(evStart(ev)&&dlDone(ev,evStart(ev)))continue;
    if(ev.start?.dateTime&&ev.end?.dateTime)out.push([new Date(ev.start.dateTime),new Date(ev.end.dateTime),ev,cat]);
-   else if(ev.start?.date&&/\(Tag \d/.test(ev.summary||"")){const s=parse(ev.start.date),e=evEnd(ev)||addDays(s,1);out.push([s,e,ev,cat])}}
+   else if(ev.start?.date){const d=wholeDays(ev,multi);if(d)out.push([...d,ev,cat])}}
  }
  return out.sort((x,y)=>x[0]-y[0]);
 }
@@ -5187,6 +5539,7 @@ const PL_LOADING='<div class="plLoad" role="status"><span>Loading …</span><i><
      title    heading of the window
      onSave   async({start,end,task}): the caller stores the choice (planner only). Nothing is written to Google
               then, and every appointment counts as fixed. Throw an Error to keep the window open with its message.
+     planner  {hide:Set of event ids, blocks:[[start,end,{id,summary},cat]]}: show the planner's places instead
    day / at: a day or time chosen by drag and drop. */
 let pl=null;
 function openPlan(id,day,at){
@@ -5198,7 +5551,7 @@ function plState(task,o){
  const planned=task.plan?.start?Math.round((parseDT(task.plan.end)-parseDT(task.plan.start))/6e4):0;
  const own=task.plan?.eventId&&!o.onSave?[task.plan.eventId]:[];
  return {task,onSave:o.onSave||null,after:o.after||null,minutes:o.minutes||+task.effort||planned||0,
-  feed:busyFeed(own),st:tfNew(),api:null,step:0,extra:null,drawn:today(),man:new Map(),auto:new Map(),stuck:[],
+  planner:o.planner||null,feed:busyFeed(own),st:tfNew(),api:null,step:0,extra:null,drawn:today(),man:new Map(),auto:new Map(),stuck:[],
   slot:null,key:"",marks:new Set(),blocks:[],orig:new Map(),version:-1,free:new Map(),goto:"",lastDate:"",
   drag:null,dragged:0,hover:"",saving:false};
 }
@@ -5221,7 +5574,8 @@ async function openPlanner(o={}){
 function plFrame(title){
  const it=pl.task,est=pl.minutes?"length "+tfLen(pl.minutes):"no estimate";
  $("pTitle").textContent=title||(it.plan?"Move “":"Schedule “")+it.title+"”";
- const facts=[it.cat,est,it.due?"due "+dueTxt(it):"no deadline",...(it.plan?["now "+planTxt(it.plan)]:[])];
+ const now=it.plan&&!pl.onSave?["now "+planTxt(it.plan)]:[];
+ const facts=[it.cat,est,it.due?"due "+dueTxt(it):"no deadline",...now];
  $("pSub").innerHTML=`<span class="dot d-${esc(it.cat)}"></span><span>${esc(facts.join(" · "))}</span>`;
  const [p0,p1]=plScale(),ticks=[];
  for(let h=Math.ceil((p0+1)/2)*2;h<p1;h+=2)ticks.push(`<i style="left:${(h-p0)/(p1-p0)*100}%">${h}</i>`);
@@ -5248,7 +5602,9 @@ function plIndex(){
  if(pl.version===pl.feed.version)return;
  pl.version=pl.feed.version;pl.free.clear();pl.key="";
  const now=new Date();
- pl.blocks=pl.feed.list.map(x=>({id:x[2].id,ev:x[2],cat:x[3],s:+x[0],e:+x[1],
+ const p=pl.planner;
+ const list=p?[...pl.feed.list.filter(x=>!p.hide.has(x[2].id)),...p.blocks].sort((a,b)=>a[0]-b[0]):pl.feed.list;
+ pl.blocks=list.map(x=>({id:x[2].id,ev:x[2],cat:x[3],s:+x[0],e:+x[1],
   flex:!pl.onSave&&plFlexible(x,now),x}));
  pl.orig=byDay(pl.blocks.map(b=>[b.x[0],b.x[1],b]));
  pl.byId=new Map(pl.blocks.map(b=>[b.id,b]));
@@ -5762,7 +6118,7 @@ function aiTimeCtx(){
 function aiTimeRules(){const c=aiTimeCtx();return `ZEITERFASSUNG (gearbeitete Zeit, nicht planen): Sagt der Nutzer, dass er an etwas gearbeitet HAT ("habe 9–11 korrigiert", "worked 2h on SCA", "gestern 14:00 bis 15:30 Tutorium", "1,5 h Vorbereitung"), gib einen Zeiteintrag zurück:
 {"kind":"log","ref":"ID der Aufgabe oder Schlüssel des Termins (e:…) aus den Listen unten, oder leer","title":"woran gearbeitet wurde, kurz","date":"YYYY-MM-DD","start":"HH:MM oder leer","end":"HH:MM oder leer","minutes":Minuten oder 0,"activity":"Preparation"|"Session"|"Correction"|"Admin"|"Study"|"","note":""}
 Übernimm NUR genannte Werte: Start, Ende und Dauer nie erfinden oder ausrechnen; fehlt etwas, leer bzw. 0 lassen. Ohne Datum = heute. Vergangenheit ("habe", "hab", "worked", "did") = Zeiteintrag; Zukunft/Absicht = Aufgabe oder Termin wie oben.
-Timer steuern ("starte den Timer für X", "start timer", "ich fange jetzt mit X an", "Timer stopp", "Pause", "weiter", "fertig mit dem Block"): {"kind":"timer","action":"start"|"stop"|"pause"|"resume"|"finish","ref":"ID oder e:… oder leer","title":"","since":"HH:MM wenn eine Startzeit in der Vergangenheit genannt ist (\"seit 9:10\"), sonst leer"}. "finish" = Block beenden und Aufgabe erledigt.
+Timer steuern ("starte den Timer für X", "start timer", "ich fange jetzt mit X an", "Timer stopp", "Pause", "weiter", "später weitermachen", "fertig mit dem Block"): {"kind":"timer","action":"start"|"stop"|"pause"|"resume"|"finish","ref":"ID oder e:… oder leer","title":"","since":"HH:MM wenn eine Startzeit in der Vergangenheit genannt ist (\"seit 9:10\"), sonst leer"}. "stop" = Zeit speichern und später weitermachen: die Aufgabe bleibt offen, die App plant den Rest selbst neu ein. "finish" = Aufgabe ist erledigt.
 Ordne ref nur zu, wenn Aufgabe/Termin eindeutig passt; Teile haben eigene IDs (Zeilen mit ›).
 Timer: ${c.timer}
 Aufgaben (ID | Titel | Kategorie):
@@ -5864,11 +6220,15 @@ function setPvMode(p,m){
  if(m==="both"){const d=p.due&&p.due>=ymd(today())?p.due:ymd(addDays(today(),1)),st=parseDT(d+"T"+(p.time||"09:00"));p.block={start:ymd(st)+"T"+hm(st),end:addM(st,p.effort||60)};p.blockGuess=true}
  else{delete p.block;delete p.blockGuess}
 }
+function aiTimerLabel(action){
+ const stop=items.has(tlTimer?.taskId)?"Continue later · task stays open":"Stop timer";
+ return {start:"Start timer",stop,pause:"Pause timer",resume:"Resume timer",finish:"Finish · task done"}[action];
+}
 function pvTime(p,i){
  const a=`data-i="${i}"`,st=p.state==="ok"?`<div class="ok">${esc(p.okMsg||"Done")}</div>`:p.state==="err"?`<div class="err">${esc(p.err)}</div>`:p.state==="busy"?`<div class="k">Saving …</div>`:p.err?`<div class="${p.warn?"w":"err"}">${esc(p.err)}</div>`:"";
  const rm=aiLocked(p)?"":`<button class="x" type="button" data-rm="${i}" aria-label="Discard this entry">×</button>`;
  const who=r=>{if(!r)return p.title||"No task (general work)";if(r.startsWith("e:")){const x=tlEvFind(r);return x?x.title+" (event)":"Calendar event"}const it=items.get(r),par=it?.parent?items.get(it.parent):null;return it?(par?par.title+" › ":"")+it.title:p.title};
- if(p.kind==="timer"){const t=tlTimer,lab={start:"Start timer",stop:"Stop timer",pause:"Pause timer",resume:"Resume timer",finish:"End block · task done"}[p.action];
+ if(p.kind==="timer"){const t=tlTimer,lab=aiTimerLabel(p.action);
   const d=aiLocked(p)?"":p.action==="start"?(t?"Stops the running timer ("+(t.title||"no task")+") first.":"")
    :t?(t.title||"No task")+" · running since "+hm(new Date(t.startMs))+(t.pausedAt?" · paused":""):"No timer is running.";
   const body=aiLocked(p)?"":p.action==="start"?`<div class="ed"><label class="wide">Task or event<select ${a} data-e="lRef">${tlTaskOpts(p.ref)}</select></label><label>Since<input type="text" ${a} data-e="since" value="${esc(p.since)}" placeholder="now" inputmode="numeric" maxlength="5" autocomplete="off"></label></div>`:"";
@@ -6266,10 +6626,9 @@ async function aiSaveTime(p){
    else{if(!t){p.state="err";p.err="No timer is running.";return}
     if(p.action==="pause"){if(t.pausedAt){p.state="err";p.err="The timer is already paused.";return}if(!await tlPause())throw new Error("the timer could not be paused.");p.okMsg="Timer paused"}
     else if(p.action==="resume"){if(!t.pausedAt){p.state="err";p.err="The timer is not paused.";return}if(!await tlResume())throw new Error("the timer could not be resumed.");p.okMsg="Timer resumed"}
-    else{const fin=p.action==="finish",r=await tlStop(true,fin?"end":undefined);
+    else{const mode=p.action==="finish"?"end":"later",r=await tlStop(true,mode);
      if(r===false)throw new Error("the timer could not be stopped.");
-     p.okMsg=!fin?(r?"Stopped · logged "+tlFmt(tlMinutes(r.data)):"Stopped · under 1 minute, nothing logged")
-      :"Block ended"+(r?" · logged "+tlFmt(tlMinutes(r.data)):"")+(!t.taskId?"":tlNotDone?" · the task could not be marked done":" · task done")}}
+     p.okMsg=(tlLastOp?.msg&&[tlLastOp.msg,...tlLastOp.said].join(" · "))||(r?"Stopped · logged "+tlFmt(tlMinutes(r.data)):"Stopped · nothing logged")}}
    p.state="ok";
   }catch(x){p.state="err";p.err="Didn't work: "+(x.message||x)}
   return}

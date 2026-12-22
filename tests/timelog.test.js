@@ -4,7 +4,7 @@ const fs = require('fs');
 const path = require('path');
 const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
 const core = html.match(/\/\*TL-CORE-START\*\/([\s\S]*?)\/\*TL-CORE-END\*\//)[1];
-const T = new Function(core + ';return {tlMinutes,tlOverlap,tlConflicts,tlSum,tlFmt,tlBuild,tlValidate,tlCell,tlDecimal,tlDmy,tlDay,tlRange,tlInRange,tlOutsideMin,tlDaysFrom,tlNewHours,tlWeekendMin,tlUnlogged,tlPauseMin,tlSegments,tlRipple,tlGaps,tlOverlapMin,tlAssign,tlNet,tlKeep,tlTaskGroups,tlCsvTasks,tlWeekKey,tlMonthKey,tlArchMerge,tlClean,tlLvlKey,tlDelaySplit,tlBlockRecs,tlBlockMerge,tlFrozen,tlRealTime,tfTime,parseDur,tfDate,tfNew,tfCalc,tfClash,tfFix,tfPickLen,tfDue,tfStep,tfDayGuess,tfHM,tfLen}')();
+const T = new Function(core + ';return {tlMinutes,tlOverlap,tlConflicts,tlSum,tlFmt,tlBuild,tlValidate,tlCell,tlDecimal,tlDmy,tlDay,tlRange,tlInRange,tlOutsideMin,tlDaysFrom,tlNewHours,tlWeekendMin,tlUnlogged,tlPauseMin,tlSegments,tlRestMin,tlFreeSlot,tlPushBack,tlGaps,tlOverlapMin,tlAssign,tlNet,tlKeep,tlTaskGroups,tlCsvTasks,tlWeekKey,tlMonthKey,tlArchMerge,tlClean,tlLvlKey,tlDelaySplit,tlBlockRecs,tlBlockMerge,tlFrozen,tlRealTime,tfTime,parseDur,tfDate,tfNew,tfCalc,tfClash,tfFix,tfPickLen,tfDue,tfStep,tfDayGuess,tfHM,tfLen}')();
 let fail = 0;
 const ok = (c, m) => { if (!c) { fail++; console.log('FAIL', m); } else console.log('ok', m); };
 const at = (d, h, m) => new Date(2026, 11, d, h, m).getTime();
@@ -52,15 +52,27 @@ const withPause = { startMs: at(21, 9, 0), endMs: at(21, 11, 0), pauses: [{ from
 ok(T.tlPauseMin(withPause) === 15, 'pause 15 min');
 ok(T.tlMinutes(withPause) === 105, 'net = gross minus pause (105)');
 ok(T.tlSegments(withPause).length === 2, 'two work segments around the pause');
-const fixed = [{ s: at(21, 13, 0), e: at(21, 14, 0) }];
-const rest = { key: 'rest', s: 0, e: 60 * 6e4 };
-const later = { key: 'b', s: at(21, 12, 0), e: at(21, 13, 0), minStart: at(21, 12, 0) };
-const placed = T.tlRipple([rest, later], fixed, at(21, 11, 30), at(21, 22, 0));
-ok(placed[0].s === at(21, 11, 30) && placed[0].e === at(21, 12, 30), 'rest placed at cursor 11:30-12:30');
-ok(placed[1].s === at(21, 14, 0), 'next block pushed past fixed event to 14:00');
-ok(!placed[1].overflow, 'fits before 22:00');
-const late2 = T.tlRipple([{ key: 'z', s: 0, e: 120 * 6e4 }], [], at(21, 21, 0), at(21, 22, 0));
-ok(late2[0].overflow, 'overflow flagged after 22:00');
+// F3: the rest after "Continue later", the next free slot and blocks moved back by a long one
+const rm = (planned, blockLogged, estimate, taskLogged) => T.tlRestMin({ planned, blockLogged, estimate, taskLogged });
+ok(rm(120, 48, 120, 48) === 72, 'F3 planned 2:00, worked 0:48: rest 1:12');
+ok(rm(60, 70, 180, 70) === 110, 'F3 block used up: estimate minus logged');
+ok(rm(60, 70, 60, 70) === 0 && rm(60, 70, 0, 70) === 0, 'F3 used up and nothing estimated: not planned');
+ok(rm(0, 0, 90, 30) === 60, 'F3 no block: estimate minus logged');
+const span = (d1, h1, m1, h2, m2) => ({ s: at(d1, h1, m1), e: at(d1, h2, m2) });
+const win = (d, h1, h2) => ({ from: at(d, h1, 0), to: at(d, h2, 0) });
+const slot = (busy, windows, len) => { const x = T.tlFreeSlot(busy, windows, len); return x && x.s; };
+ok(slot([], [{ from: at(21, 15, 3), to: at(21, 22, 0) }], 72) === at(21, 15, 15), 'F3 starts on a quarter hour');
+ok(slot([span(21, 16, 0, 17, 0)], [{ from: at(21, 15, 3), to: at(21, 22, 0) }], 60) === at(21, 17, 15),
+  'F3 15 minutes away from an appointment');
+ok(slot([span(25, 8, 0, 20, 0)], [{ from: at(25, 21, 30), to: at(25, 22, 0) }, win(25, 8, 20), win(28, 8, 20)], 60)
+  === at(28, 8, 0), 'F3 Friday evening to Monday morning');
+ok(T.tlFreeSlot([span(21, 8, 0, 22, 0)], [win(21, 8, 22)], 30) === null, 'F3 full day: nothing');
+const fixed = [span(21, 13, 0, 14, 0)];
+const back = T.tlPushBack([{ key: 'b', ...span(21, 12, 0, 13, 0) }, { key: 'c', ...span(21, 16, 0, 17, 0) }],
+  fixed, at(21, 12, 32), at(21, 22, 0));
+ok(back.length === 1 && back[0].s === at(21, 14, 0), 'F3 overlapped block moves past the fixed event, others stay');
+ok(T.tlPushBack([{ key: 'z', ...span(21, 20, 0, 22, 0) }], [], at(21, 21, 0), at(21, 22, 0))[0].stuck === true,
+  'F3 no room before 22:00');
 ok(T.tlGaps([a, b], 5, 180).length === 1 && T.tlGaps([a, b], 5, 180)[0].min === 15, 'gap of 15 min between entries');
 ok(T.tlOverlapMin([{ s: at(21, 9, 0), e: at(21, 10, 0) }], [a]) === 40, 'on-plan overlap 40 min');
 const blocks = [{ key: 'k1', taskId: 't', s: at(21, 9, 0), e: at(21, 10, 0) }, { key: 'k2', taskId: 't', s: at(21, 15, 0), e: at(21, 16, 0) }];

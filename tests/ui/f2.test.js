@@ -33,11 +33,13 @@ const box = (page, sel) => page.$eval(sel, e => { const r = e.getBoundingClientR
 (async () => {
   await run(async ({ page, T, go, docs }) => {
     await page.click('#tabs [data-tab="time"]'); await go(1500);
-    const blockText = () => page.locator(`#time [data-tlsel="${key('a', 22, 9)}"] .tlPg`).innerText();
+    /* a narrow block shows the percentage only; the whole text is in it and in its tooltip */
+    const blockText = () => page.locator(`#time [data-tlsel="${key('a', 22, 9)}"] .tlPg`).textContent();
     assert.equal(await blockText(), '40% · session 1/2', 'ended block');
     await page.click('#time [data-tlday="1"]'); await go(1000);
-    assert.equal(await page.locator('#time [data-tlsel="x:a|1"] .tlPg').innerText(), '40% · session 1/2',
+    assert.equal(await page.locator('#time [data-tlsel="x:a|1"] .tlPg').textContent(), '40% · session 1/2',
       'later block');
+    assert.match(await page.getAttribute('#time [data-tlsel="x:a|1"]', 'title'), /40% · session 1\/2/);
     const text = id => T(`tlProgText(tlProgOf(items.get('${id}')))`);
     assert.equal(await text('over'), '99% · session 1');
     assert.equal(await text('none'), 'session 1');
