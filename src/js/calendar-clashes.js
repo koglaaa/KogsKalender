@@ -62,6 +62,11 @@ const slotTxt = (s) => {
   const n = Math.round((new Date(s[0]).setHours(0, 0, 0, 0) - today()) / 864e5);
   return (n === 0 ? "today" : n === 1 ? "tomorrow" : dshort(s[0])) + " " + hm(s[0]) + "–" + hm(s[1]);
 };
+/* move it, pick another time or keep both; nothing while it is moving or once it is done */
+function cxActions(c) {
+  if (c.done || c.busy) return "";
+  return `<div class="cxa">${c.slot ? `<button type="button" class="add" data-cxgo="${c.key}">Move to ${esc(slotTxt(c.slot))}</button>` : `<span class="cxw">No free slot ${c.deadline ? "before the deadline" : "in the next 3 weeks"}</span>`}${c.tasks.length ? `<button type="button" class="ghost" data-cxpick="${c.key}">Other time</button>` : ""}<button type="button" class="ghost" data-cxkeep="${c.key}">Keep both</button></div>`;
+}
 function cxRow(c) {
   const tm = dshort(c.s) + " " + hm(c.s) + "–" + hm(c.e),
     dot = `<span class="dot d-${esc(c.cat)}"></span>`;
@@ -74,11 +79,7 @@ function cxRow(c) {
       ? `<span class="cxw">${c.dleft < 0 ? "Already overdue" : c.dleft === 0 ? "Due today" : "Due in " + c.dleft + (c.dleft === 1 ? " day" : " days")}: little room to move it</span>`
       : "";
   const st = c.done ? `<span class="cxok">${esc(c.done)}</span>` : c.busy ? `<span class="cxm">Moving …</span>` : "";
-  const acts =
-    c.done || c.busy
-      ? ""
-      : `<div class="cxa">${c.slot ? `<button type="button" class="add" data-cxgo="${c.key}">Move to ${esc(slotTxt(c.slot))}</button>` : `<span class="cxw">No free slot ${c.deadline ? "before the deadline" : "in the next 3 weeks"}</span>`}${c.tasks.length ? `<button type="button" class="ghost" data-cxpick="${c.key}">Other time</button>` : ""}<button type="button" class="ghost" data-cxkeep="${c.key}">Keep both</button></div>`;
-  return `<li class="cxr${tight ? " tight" : ""}"><div><b>${esc(c.tasks.map((t) => t.title).join(" + ") || c.ev.summary || "Block")}</b><small>${dot}${esc(tm)} · ${esc(dtxt)}${c.flex ? " · flexible" : ""} <span class="lbl mv">${c.kind === "task" ? "task block" : "tutoring block"}</span></small>${warn}</div>${st}${acts}</li>`;
+  return `<li class="cxr${tight ? " tight" : ""}"><div><b>${esc(c.tasks.map((t) => t.title).join(" + ") || c.ev.summary || "Block")}</b><small>${dot}${esc(tm)} · ${esc(dtxt)}${c.flex ? " · flexible" : ""} <span class="lbl mv">${c.kind === "task" ? "task block" : "tutoring block"}</span></small>${warn}</div>${st}${cxActions(c)}</li>`;
 }
 function cxRender() {
   if (cxCur && $("cxdlg").open) {

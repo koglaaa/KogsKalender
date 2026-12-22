@@ -88,54 +88,57 @@ function ppAway(ctx, d) {
   }
   return m >= Math.min(420, (w.to - w.from) * 60 * 0.6);
 }
+/* a placed part takes its time and counts to its day's load */
+function ppTake(plan, slot, min) {
+  plan.taken.push(slot);
+  const day = ymd(slot[0]);
+  plan.load.set(day, (plan.load.get(day) || 0) + min);
+}
+/* pass 0 keeps clear of away days and the day before one, pass 1 of away days; pass 2 only of nothing and allows
+   twice the day's load */
+function ppDayOk(plan, d, min, pass) {
+  const { ctx, load } = plan,
+    cap = Math.max(WH.daycap, min);
+  if ((load.get(ymd(d)) || 0) + min > (pass < 2 ? cap : cap * 2)) return false;
+  if (pass === 0 && (ppAway(ctx, d) || ppAway(ctx, addDays(d, 1)))) return false;
+  return pass >= 2 || !ppAway(ctx, d);
+}
+/* the first free slot of min minutes: well before the deadline, else before it, else up to two weeks after */
+function ppFind(plan, min) {
+  const { ctx, from, dl, soft, taken, cursor } = plan;
+  const busy = () => [...ctx.busy.map((x) => [x[0], x[1]]), ...taken].sort((x, y) => x[0] - y[0]);
+  const seen = (t) => (ctx.feed && ctx.feed.to < t ? ctx.feed.to : t);
+  for (const lim of [soft, dl, addDays(dl, 14)].map(seen))
+    for (const pass of [0, 1, 2])
+      for (let d = new Date(cursor.getFullYear(), cursor.getMonth(), cursor.getDate()); d < lim; d = addDays(d, 1)) {
+        if (!ppDayOk(plan, d, min, pass)) continue;
+        const f = new Date(Math.max(+d, +cursor, +from)),
+          sl = findSlot(busy(), f, new Date(Math.min(+addDays(d, 1), +lim)), min, { day: ymd(d) });
+        if (sl && sl[1] <= lim) return sl;
+      }
+  return null;
+}
+/* places the parts one after the other; all: also the ones that have a time already */
 function ppSuggest(ctx, all) {
   const now = new Date(),
     from = new Date(Math.max(+(ctx.from || now), +now));
   const dl = ctx.until || addDays(today(), 21);
   const soft = +addDays(dl, -2) > +addDays(from, 2) ? addDays(dl, -2) : dl;
-  const taken = [],
-    load = new Map(),
-    addLoad = (a, m) => {
-      const k = ymd(a);
-      load.set(k, (load.get(k) || 0) + m);
-    };
+  const plan = { ctx, from, dl, soft, taken: [], load: new Map(), cursor: from };
   for (const p of ctx.parts)
     if (p.start && !all) {
       const a = parseDT(p.start);
-      taken.push([a, new Date(+a + (p.min || 60) * 6e4)]);
-      addLoad(a, p.min || 60);
+      ppTake(plan, [a, new Date(+a + (p.min || 60) * 6e4)], p.min || 60);
     }
-  let cursor = from;
   for (const p of ctx.parts) {
-    if (p.start && !all) {
-      continue;
-    }
+    if (p.start && !all) continue;
     p.start = "";
     const m = p.min || 60,
-      cap = Math.max(WH.daycap, m);
-    let res = null;
-    const busy = () => [...ctx.busy.map((x) => [x[0], x[1]]), ...taken].sort((x, y) => x[0] - y[0]);
-    const seen = (t) => (ctx.feed && ctx.feed.to < t ? ctx.feed.to : t);
-    outer: for (const lim of [soft, dl, addDays(dl, 14)].map(seen))
-      for (const pass of [0, 1, 2]) {
-        for (let d = new Date(cursor.getFullYear(), cursor.getMonth(), cursor.getDate()); d < lim; d = addDays(d, 1)) {
-          if ((load.get(ymd(d)) || 0) + m > (pass < 2 ? cap : cap * 2)) continue;
-          if (pass === 0 && (ppAway(ctx, d) || ppAway(ctx, addDays(d, 1)))) continue;
-          if (pass < 2 && ppAway(ctx, d)) continue;
-          const f = new Date(Math.max(+d, +cursor, +from)),
-            sl = findSlot(busy(), f, new Date(Math.min(+addDays(d, 1), +lim)), m, { day: ymd(d) });
-          if (sl && sl[1] <= lim) {
-            res = sl;
-            break outer;
-          }
-        }
-      }
-    if (res) {
-      p.start = ymd(res[0]) + "T" + hm(res[0]);
-      taken.push(res);
-      addLoad(res[0], m);
-      cursor = res[1];
-    }
+      res = ppFind(plan, m);
+    if (!res) continue;
+    p.start = ymd(res[0]) + "T" + hm(res[0]);
+    ppTake(plan, res, m);
+    plan.cursor = res[1];
   }
   ctx._st = null;
 }

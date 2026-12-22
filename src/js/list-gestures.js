@@ -12,49 +12,54 @@ function itemClick(e) {
 $("addTop").addEventListener("click", () => openForm());
 $("addFab").addEventListener("click", () => openForm());
 $("addHdr").addEventListener("click", () => openForm());
+/* ---- shortcuts: one function per key ---- */
+const unselect = () => {
+  selId = null;
+  render();
+};
+/* the keys that always do the same */
+const KEYS = {
+  n: () => openForm(),
+  "/": () => $("aiq").focus(),
+  f: () => $("q").focus(),
+  1: () => setTab("plan"),
+  2: () => setTab("aufgaben"),
+  3: () => {
+    calMode = "month";
+    setTab("kalender");
+  },
+  "?": () =>
+    toast("Shortcuts: / AI field · w start work · n new task · f search · 1 2 3 tabs · t today · ← → week · Esc clear"),
+};
+/* the keys that move the calendar; the Tasks tab has none */
+const CAL_KEYS = {
+  t: () => {
+    anchor = today();
+    watchRange();
+    render();
+  },
+  ArrowLeft: () => step(-1),
+  ArrowRight: () => step(1),
+};
+const DAY_KEYS = { ArrowLeft: -1, ArrowRight: 1, t: 0 };
+/* what the key does here and now; null leaves it to the browser */
+function keyAction(k) {
+  if (tab === "time" && !isPhone() && Object.hasOwn(DAY_KEYS, k)) return () => tlGoDay(DAY_KEYS[k]);
+  if (k === "w") return !tlTimer && !isPhone() ? tlGoNow : null;
+  if (k === "Escape") return selId ? unselect : null;
+  if (Object.hasOwn(CAL_KEYS, k)) return tab !== "aufgaben" ? CAL_KEYS[k] : null;
+  return Object.hasOwn(KEYS, k) ? KEYS[k] : null;
+}
 document.addEventListener("keydown", (e) => {
   if (e.ctrlKey || e.metaKey || e.altKey || document.querySelector("dialog[open]")) return;
   if (/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)) {
     if (e.key === "Escape") document.activeElement.blur();
     return;
   }
-  const k = e.key,
-    go = (f) => {
-      e.preventDefault();
-      f();
-    };
-  const days = { ArrowLeft: -1, ArrowRight: 1, t: 0 };
-  if (tab === "time" && !isPhone() && k in days) return go(() => tlGoDay(days[k]));
-  if (k === "n") go(() => openForm());
-  else if (k === "w" && !tlTimer && !isPhone()) go(tlGoNow);
-  else if (k === "/") go(() => $("aiq").focus());
-  else if (k === "f") go(() => $("q").focus());
-  else if (k === "1") go(() => setTab("plan"));
-  else if (k === "2") go(() => setTab("aufgaben"));
-  else if (k === "3")
-    go(() => {
-      calMode = "month";
-      setTab("kalender");
-    });
-  else if (k === "t" && tab !== "aufgaben")
-    go(() => {
-      anchor = today();
-      watchRange();
-      render();
-    });
-  else if (k === "ArrowLeft" && tab !== "aufgaben") go(() => step(-1));
-  else if (k === "ArrowRight" && tab !== "aufgaben") go(() => step(1));
-  else if (k === "Escape" && selId)
-    go(() => {
-      selId = null;
-      render();
-    });
-  else if (k === "?")
-    go(() =>
-      toast(
-        "Shortcuts: / AI field · w start work · n new task · f search · 1 2 3 tabs · t today · ← → week · Esc clear",
-      ),
-    );
+  const act = keyAction(e.key);
+  if (!act) return;
+  e.preventDefault();
+  act();
 });
 
 // ---------- Hold to complete ----------

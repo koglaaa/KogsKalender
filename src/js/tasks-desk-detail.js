@@ -46,96 +46,84 @@ function renderArchive() {
       : `<p class="empty">Nothing finished yet${st.cat !== "all" ? " in " + esc(st.cat) : ""}.</p>`
   }</div>`;
 }
+/* ---- Tasks tab: the clicks on the desk, one function per control; each gets the control ---- */
+function dkTogglePick(box) {
+  box.checked ? dkPick.add(box.dataset.dkpick) : dkPick.delete(box.dataset.dkpick);
+  const bar = $("list").querySelector(".dkbulk");
+  const nb = dkBulkBar();
+  if (bar) {
+    if (nb) bar.outerHTML = nb;
+    else bar.remove();
+  } else if (nb) $("list").querySelector(".dkbar").insertAdjacentHTML("afterend", nb);
+}
+function dkPickAll(box) {
+  const ids = [...$("list").querySelectorAll("[data-dkpick]")].map((x) => x.dataset.dkpick);
+  if (box.checked) ids.forEach((i) => dkPick.add(i));
+  else ids.forEach((i) => dkPick.delete(i));
+  renderDesk();
+}
+function dkToggleTemplate(button) {
+  const i = +button.dataset.tpl;
+  dkTplOpen = dkTplOpen === i ? null : i;
+  dkTplVals = null;
+  renderDesk();
+  const f = $("list").querySelector("[data-tplform] input[name=t]");
+  if (!f) return;
+  f.focus();
+  const k = tplList()[i]?.title.indexOf("#");
+  if (k >= 0) f.setSelectionRange(k, k);
+}
+function dkDeleteTemplate(button) {
+  const L = tplList().slice();
+  L.splice(+button.dataset.tpldel, 1);
+  dkTplOpen = null;
+  dkTplVals = null;
+  tplSave(L);
+}
+/* a new template from a task: its parts with their lengths, and "#" for the first number of the title */
+function dkSaveAsTemplate(button) {
+  const it = items.get(button.dataset.tplsave);
+  if (!it) return;
+  const subs = liveSubs(it).map((x) => {
+    const c = x.child && items.get(x.child);
+    return [x.t, c ? +c.effort || pDur(c) || 60 : Math.round((+it.effort || 60) / Math.max(1, liveSubs(it).length))];
+  });
+  const name = (it.title || "")
+    .replace(/\s*\d+\s*/, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  const L = tplList().slice();
+  L.push({
+    name,
+    title: (it.title || "").replace(/\d+/, "#"),
+    cat: it.cat,
+    days: it.due && it.created ? Math.max(1, Math.round((parse(it.due) - new Date(it.created)) / 864e5)) : 7,
+    subs,
+    effort: +it.effort || 0,
+  });
+  tplSave(L).then((ok) => {
+    if (ok) toast("Saved as template: " + name);
+  });
+}
+/* the first control that holds the click wins */
+const DESK_CLICKS = [
+  ["[data-reopen]", (el) => toggle(el.dataset.reopen)],
+  ["[data-dkpick]", dkTogglePick],
+  ["[data-dkall]", dkPickAll],
+  ["[data-dkb]", (el) => dkBulk(el.dataset.dkb)],
+  ["[data-tpl]", dkToggleTemplate],
+  ["[data-tpldel]", dkDeleteTemplate],
+  ["[data-tplsave]", dkSaveAsTemplate],
+];
 document.addEventListener(
   "click",
   (e) => {
     if (tab !== "aufgaben" || !e.target.closest?.("#list.desk")) return;
-    const ro = e.target.closest("[data-reopen]");
-    if (ro) {
+    for (const [selector, act] of DESK_CLICKS) {
+      const el = e.target.closest(selector);
+      if (!el) continue;
       e.stopImmediatePropagation();
-      toggle(ro.dataset.reopen);
-      return;
-    }
-    const pk = e.target.closest("[data-dkpick]");
-    if (pk) {
-      e.stopImmediatePropagation();
-      pk.checked ? dkPick.add(pk.dataset.dkpick) : dkPick.delete(pk.dataset.dkpick);
-      const bar = $("list").querySelector(".dkbulk");
-      const nb = dkBulkBar();
-      if (bar) {
-        if (nb) bar.outerHTML = nb;
-        else bar.remove();
-      } else if (nb) $("list").querySelector(".dkbar").insertAdjacentHTML("afterend", nb);
-      return;
-    }
-    const al = e.target.closest("[data-dkall]");
-    if (al) {
-      e.stopImmediatePropagation();
-      const ids = [...$("list").querySelectorAll("[data-dkpick]")].map((x) => x.dataset.dkpick);
-      if (al.checked) ids.forEach((i) => dkPick.add(i));
-      else ids.forEach((i) => dkPick.delete(i));
-      renderDesk();
-      return;
-    }
-    const bb = e.target.closest("[data-dkb]");
-    if (bb) {
-      e.stopImmediatePropagation();
-      dkBulk(bb.dataset.dkb);
-      return;
-    }
-    const tp = e.target.closest("[data-tpl]");
-    if (tp) {
-      e.stopImmediatePropagation();
-      const i = +tp.dataset.tpl;
-      dkTplOpen = dkTplOpen === i ? null : i;
-      dkTplVals = null;
-      renderDesk();
-      const f = $("list").querySelector("[data-tplform] input[name=t]");
-      if (f) {
-        f.focus();
-        const k = tplList()[i]?.title.indexOf("#");
-        if (k >= 0) f.setSelectionRange(k, k);
-      }
-      return;
-    }
-    const td = e.target.closest("[data-tpldel]");
-    if (td) {
-      e.stopImmediatePropagation();
-      const L = tplList().slice();
-      L.splice(+td.dataset.tpldel, 1);
-      dkTplOpen = null;
-      dkTplVals = null;
-      tplSave(L);
-      return;
-    }
-    const sv = e.target.closest("[data-tplsave]");
-    if (sv) {
-      e.stopImmediatePropagation();
-      const it = items.get(sv.dataset.tplsave);
-      if (!it) return;
-      const subs = liveSubs(it).map((x) => {
-        const c = x.child && items.get(x.child);
-        return [
-          x.t,
-          c ? +c.effort || pDur(c) || 60 : Math.round((+it.effort || 60) / Math.max(1, liveSubs(it).length)),
-        ];
-      });
-      const name = (it.title || "")
-        .replace(/\s*\d+\s*/, " ")
-        .replace(/\s+/g, " ")
-        .trim();
-      const L = tplList().slice();
-      L.push({
-        name,
-        title: (it.title || "").replace(/\d+/, "#"),
-        cat: it.cat,
-        days: it.due && it.created ? Math.max(1, Math.round((parse(it.due) - new Date(it.created)) / 864e5)) : 7,
-        subs,
-        effort: +it.effort || 0,
-      });
-      tplSave(L).then((ok) => {
-        if (ok) toast("Saved as template: " + name);
-      });
+      act(el);
       return;
     }
   },

@@ -38,6 +38,39 @@ if (SR) {
   });
 }
 
+/* ---- the documents of the collection, sorted into what the app keeps ---- */
+const hasStart = (x) => !!x && typeof x.startMs === "number";
+/* settings and templates take effect at once, a task is every other document with a title */
+function readOtherDoc(out, id, x) {
+  if (id === "_review") out.dismissed = Array.isArray(x?.dismissed) ? x.dismissed : [];
+  else if (id === "_settings") {
+    if (x?.hours) setWH(x.hours);
+  } else if (id === "_templates") {
+    if (Array.isArray(x?.list)) dkTpl = x.list;
+  } else if (x && typeof x.title === "string") out.items.set(id, { ...x, id });
+}
+/* "_tl_" a time entry, "_ar_" a week of the archive, "_dp_" the plan of a day */
+function readDoc(out, id, x) {
+  if (id.startsWith("_tl_")) {
+    if (hasStart(x)) out.entries.set(id.slice(4), { ...x, id: id.slice(4) });
+  } else if (id === "_timer") out.timer = hasStart(x) ? { ...x } : null;
+  else if (id.startsWith("_ar_")) out.archive.set(id, x || {});
+  else if (id.startsWith("_dp_")) out.dayPlans[id.slice(4)] = x || {};
+  else readOtherDoc(out, id, x);
+}
+function readDocs(docs) {
+  const out = {
+    items: new Map(),
+    entries: new Map(),
+    timer: null,
+    archive: new Map(),
+    dismissed: [],
+    dayPlans: {},
+  };
+  for (const d of docs) readDoc(out, d.id, d.data());
+  return out;
+}
+
 renderTabs();
 render();
 if (tab !== "aufgaben") startCal();
@@ -60,50 +93,13 @@ const timer = setTimeout(() => {
   col = db.collection("todos");
   col.onSnapshot(
     (snap) => {
-      const m = new Map(),
-        tm = new Map(),
-        ar = new Map();
-      let tt = null,
-        rv = [],
-        dp = {};
-      for (const d of snap.docs) {
-        const x = d.data();
-        if (d.id.startsWith("_tl_")) {
-          if (x && typeof x.startMs === "number") tm.set(d.id.slice(4), { ...x, id: d.id.slice(4) });
-          continue;
-        }
-        if (d.id === "_timer") {
-          tt = x && typeof x.startMs === "number" ? { ...x } : null;
-          continue;
-        }
-        if (d.id.startsWith("_ar_")) {
-          ar.set(d.id, x || {});
-          continue;
-        }
-        if (d.id.startsWith("_dp_")) {
-          dp[d.id.slice(4)] = x || {};
-          continue;
-        }
-        if (d.id === "_review") {
-          rv = Array.isArray(x?.dismissed) ? x.dismissed : [];
-          continue;
-        }
-        if (d.id === "_settings") {
-          if (x?.hours) setWH(x.hours);
-          continue;
-        }
-        if (d.id === "_templates") {
-          if (Array.isArray(x?.list)) dkTpl = x.list;
-          continue;
-        }
-        if (x && typeof x.title === "string") m.set(d.id, { ...x, id: d.id });
-      }
-      items = m;
-      tlMap = tm;
-      tlTimer = tt;
-      tlDismissed = new Set(rv);
-      tlDayPlans = dp;
-      tlArch = ar;
+      const read = readDocs(snap.docs);
+      items = read.items;
+      tlMap = read.entries;
+      tlTimer = read.timer;
+      tlDismissed = new Set(read.dismissed);
+      tlDayPlans = read.dayPlans;
+      tlArch = read.archive;
       tlPaintChip();
       loaded = true;
       if (!snap.metadata.fromCache) {
