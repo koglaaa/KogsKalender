@@ -3709,13 +3709,16 @@ function watchRange(){
  }
 }
 /* read block changes made in Google back into the tasks */
-const recDone=new Set();let verified=false;
+const recDone=new Set(),recLast=new Map();let verified=false;
 function applyLive(it,ev){
  const p=it.plan;if(!p||it.plan.eventId!==ev.id)return;
  if(ev.status==="cancelled"){return markGone(it)}
  if(!ev.start?.dateTime||!ev.end?.dateTime)return;
  const ns=pKey(new Date(ev.start.dateTime)),ne=pKey(new Date(ev.end.dateTime));
- if((ns!==p.start||ne!==p.end)&&!recDone.has(it.id+ns+ne)){recDone.add(it.id+ns+ne);patch(it.id,{plan:{...p,start:ns,end:ne}}).then(ok=>{if(!ok)recDone.delete(it.id+ns+ne)})}
+ if(ns===p.start&&ne===p.end){recLast.delete(it.id);return}
+ /* only the last time written is remembered, so that a block moved back and forth is followed each time */
+ if(recLast.get(it.id)!==ns+ne){recLast.set(it.id,ns+ne);
+  patch(it.id,{plan:{...p,start:ns,end:ne}}).then(ok=>{if(!ok)recLast.delete(it.id)})}
 }
 function markGone(it){const note=it.id+it.plan.eventId+"gone";if(recDone.has(note))return;recDone.add(note);const d=bare(it);d.lastPlan=d.plan;delete d.plan;d.planGone=true;put(it.id,d).then(ok=>{if(!ok)recDone.delete(note)})}
 const chkNote=(it,p)=>it.id+"chk"+p.eventId+p.start;
