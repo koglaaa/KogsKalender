@@ -3,7 +3,7 @@ const fs = require('fs');
 const path = require('path');
 const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
 const core = html.match(/\/\*TL-CORE-START\*\/([\s\S]*?)\/\*TL-CORE-END\*\//)[1];
-const T = new Function(core + ';return {tlMinutes,tlOverlap,tlConflicts,tlSum,tlFmt,tlBuild,tlValidate,tlCell,tlDecimal,tlDmy,tlDay,tlRange,tlInRange,tlLateMin,tlWeekendMin,tlUnlogged,tlPauseMin,tlSegments,tlRipple,tlGaps,tlOverlapMin,tlAssign,tlNet,tlKeep,tlTaskGroups,tlCsvTasks,tlWeekKey,tlMonthKey,tlArchMerge,tlClean,tlLvlKey,tlDelaySplit,tlBlockRecs,tlBlockMerge}')();
+const T = new Function(core + ';return {tlMinutes,tlOverlap,tlConflicts,tlSum,tlFmt,tlBuild,tlValidate,tlCell,tlDecimal,tlDmy,tlDay,tlRange,tlInRange,tlLateMin,tlWeekendMin,tlUnlogged,tlPauseMin,tlSegments,tlRipple,tlGaps,tlOverlapMin,tlAssign,tlNet,tlKeep,tlTaskGroups,tlCsvTasks,tlWeekKey,tlMonthKey,tlArchMerge,tlClean,tlLvlKey,tlDelaySplit,tlBlockRecs,tlBlockMerge,tlFrozen}')();
 let fail = 0;
 const ok = (c, m) => { if (!c) { fail++; console.log('FAIL', m); } else console.log('ok', m); };
 const at = (d, h, m) => new Date(2026, 11, d, h, m).getTime();
@@ -186,6 +186,17 @@ const movedToday = T.tlBlockMerge([rec('t:a|15', '2026-12-22', at(22, 15, 0))], 
 ok(movedToday.length === 1 && movedToday[0].key === 't:a|17', 'B6: today\'s rescheduled block appears once');
 const kept = T.tlBlockMerge([rec('t:a|p', '2026-12-21', at(21, 15, 0)), rec('e:x', '2026-12-22', at(22, 9, 0))], [], '2026-12-22');
 ok(kept.length === 2, 'B6: a past block and an event that is not loaded stay');
+
+// B27: past days keep the saved plan, the work figures are calculated from the logs again
+const saved = { key: 't:a|x', day: '2026-12-21', taskId: 'a', title: 'A', cat: 'Uni', planStart: hm(9), planEnd: hm(10),
+  calStart: hm(9), calEnd: hm(10), moved: false, extra: false, done: false, status: 'worked', workedMin: 60 };
+const froz = T.tlFrozen([saved], [], '2026-12-21', '2026-12-22');
+const redo = T.tlBlockRecs(froz, [], at(22, 12, 0));
+ok(redo.length === 1 && redo[0].workedMin === 0 && redo[0].status === 'missed' && redo[0].planStart === hm(9),
+  'B27: deleted work leaves the planned times and clears the worked figures');
+ok(T.tlFrozen([saved], [], '2026-12-22', '2026-12-22').length === 0, 'B27: today is taken from the live plan');
+const extraLive = { key: 'e:new', s: hm(11), e: hm(12) };
+ok(T.tlFrozen([saved], [extraLive], '2026-12-21', '2026-12-22').length === 2, 'B27: new blocks are added');
 
 console.log(fail ? 'FAILURES ' + fail : 'ALL PASS');
 process.exit(fail ? 1 : 0);

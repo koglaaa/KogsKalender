@@ -17,6 +17,7 @@
 - Overlapping pauses or sessions are counted once: no invented gaps and no "On plan" above 100 % from two sessions at the same time.
 - Logged and running work stays linked to the block it belongs to, also for "Log as planned" and calendar events; "Save logs" no longer warns "no task" for work on an event.
 - A block rescheduled today is counted once in the archive, not at both times.
+- The archive's work figures for past blocks follow your logged entries when you delete, edit or restore one; the planned times stay as saved.
 
 ### Removed
 - The outdated `ToDo-app.zip` is gone from the repository; use GitHub's **Code → Download ZIP** as described in `SETUP.md`.
