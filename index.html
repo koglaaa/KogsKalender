@@ -1435,7 +1435,15 @@ let items=new Map(),db=null,col=null,loaded=false,editId=null,fCat="Uni",toastT=
 const TL_ACTS=["Preparation","Session","Correction","Admin","Study"];
 /* work chunks: a pause counts only from 60 s, a session only from 60 s of net work */
 const TL_MIN_MS=6e4;
-const tlPz=e=>((e&&e.pauses)||[]).filter(p=>p&&p.to-p.from>=TL_MIN_MS);
+/* overlapping or touching intervals {s,e} joined to one, sorted */
+function tlUnion(iv){
+ const o=[];
+ for(const x of iv.filter(x=>x.e>x.s).sort((a,b)=>a.s-b.s)){
+  const l=o[o.length-1];if(l&&x.s<=l.e)l.e=Math.max(l.e,x.e);else o.push({s:x.s,e:x.e})}
+ return o;
+}
+const tlPz=e=>tlUnion(((e&&e.pauses)||[]).filter(p=>p&&p.to-p.from>=TL_MIN_MS).map(p=>({s:p.from,e:p.to})))
+ .map(x=>({from:x.s,to:x.e}));
 function tlPauseMs(e){let t=0;for(const p of tlPz(e)){const a=Math.max(p.from,e.startMs),b=Math.min(p.to,e.endMs);if(b>a)t+=b-a}return t}
 const tlNet=e=>e&&e.endMs>e.startMs?Math.max(0,e.endMs-e.startMs-tlPauseMs(e)):0;
 const tlKeep=e=>tlNet(e)>=TL_MIN_MS;
@@ -1550,8 +1558,17 @@ function tlRipple(seq,fixed,cursor,dayEnd){
   out.push({...it,s:t,e:t+dur,overflow:t+dur>dayEnd});cur=t+dur}
  return out;
 }
-function tlGaps(list,minMin,maxMin){const a=[...list].sort((x,y)=>x.startMs-y.startMs),out=[];for(let i=1;i<a.length;i++){const g=(a[i].startMs-a[i-1].endMs)/6e4;if(g>=(minMin||5)&&g<=(maxMin||180))out.push({from:a[i-1].endMs,to:a[i].startMs,min:Math.round(g)})}return out}
-function tlOverlapMin(ivs,list){let t=0;for(const iv of ivs)for(const e of list)for(const sg of tlSegments(e)){const a=Math.max(iv.s,sg.s),b=Math.min(iv.e,sg.e);if(b>a)t+=b-a}return Math.round(t/6e4)}
+function tlGaps(list,minMin,maxMin){
+ const a=tlUnion(list.map(e=>({s:e.startMs,e:e.endMs}))),out=[];
+ for(let i=1;i<a.length;i++){const g=(a[i].s-a[i-1].e)/6e4;
+  if(g>=(minMin||5)&&g<=(maxMin||180))out.push({from:a[i-1].e,to:a[i].s,min:Math.round(g)})}
+ return out;
+}
+function tlOverlapMin(ivs,list){
+ let t=0;const worked=tlUnion(list.flatMap(tlSegments));
+ for(const iv of tlUnion(ivs))for(const sg of worked){const a=Math.max(iv.s,sg.s),b=Math.min(iv.e,sg.e);if(b>a)t+=b-a}
+ return Math.round(t/6e4);
+}
 function tlAssign(blocks,list){const m=new Map(blocks.map(b=>[b.key,[]]));for(const e of list){const c=blocks.filter(b=>(b.taskId&&b.taskId===e.taskId)||(e.eventKey&&b.key===e.eventKey));if(!c.length)continue;const d=b=>e.startMs<b.s?b.s-e.startMs:e.startMs>b.e?e.startMs-b.e:0;c.sort((x,y)=>d(x)-d(y));m.get(c[0].key).push(e)}return m}
 const TL_LATE_MIN=5;
 /* editing a logged entry. Same length: the entry moves as a whole, with its seconds and pauses.

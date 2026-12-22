@@ -156,5 +156,17 @@ ok(first.keep.length === 1 && first.keep[0].mergedFrom.join() === 'q', 'merge re
 const again = T.tlClean([first.keep[0], sess('q', 10, 11)]);
 ok(again.keep.length === 1 && again.del.has('q') && again.keep[0].endMs === at(21, 11, 0), 'not counted twice');
 
+// B25: overlapping intervals are counted once
+const hm = (h, m = 0) => at(21, h, m);
+const twoPz = { startMs: hm(9), endMs: hm(10), pauses: [{ from: hm(9, 10), to: hm(9, 30) }, { from: hm(9, 20), to: hm(9, 40) }] };
+ok(T.tlPauseMin(twoPz) === 30 && T.tlMinutes(twoPz) === 30, 'B25: overlapping pauses count once (30)');
+const inner = [{ startMs: hm(9), endMs: hm(12) }, { startMs: hm(9, 30), endMs: hm(10) }, { startMs: hm(12, 30), endMs: hm(13) }];
+const gp = T.tlGaps(inner, 5, 180);
+ok(gp.length === 1 && gp[0].from === hm(12) && gp[0].min === 30, 'B25: a session inside a longer one makes no gap');
+const twin = [{ startMs: hm(9), endMs: hm(10) }, { startMs: hm(9), endMs: hm(10) }];
+ok(T.tlOverlapMin([{ s: hm(9), e: hm(10) }], twin) === 60, 'B25: two sessions at once are 60 min on plan');
+ok(T.tlOverlapMin([{ s: hm(9), e: hm(10) }, { s: hm(9, 30), e: hm(10) }], [twin[0]]) === 60, 'B25: blocks too');
+ok(T.tlSum(twin) === 120, 'B25: worked stays the sum of all sessions');
+
 console.log(fail ? 'FAILURES ' + fail : 'ALL PASS');
 process.exit(fail ? 1 : 0);

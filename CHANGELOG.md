@@ -14,6 +14,7 @@
 - If the Uni or Tutoring calendar is missing in Google, the app says so and creates no block instead of using the main calendar; calendars with more than 250 events in a range are read completely.
 - An unclear or failed answer from Google no longer removes a task's block; it is checked again at the next refresh, for all blocks.
 - A failed entry in "Add with AI" keeps its fields and offers "Try again"; only the missing steps are repeated.
+- Overlapping pauses or sessions are counted once: no invented gaps and no "On plan" above 100 % from two sessions at the same time.
 
 ### Removed
 - The outdated `ToDo-app.zip` is gone from the repository; use GitHub's **Code → Download ZIP** as described in `SETUP.md`.
