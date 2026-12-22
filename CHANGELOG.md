@@ -11,6 +11,7 @@
 - Changing a category retries deleting the old event and says if it is still there; in the bulk action the category stays unchanged when the block cannot move.
 - A calendar block is never created without its task, and trying again in "Add with AI" never creates a second Google event.
 - The slot planner loads appointments as far as it searches, so it no longer suggests times that are already taken.
+- If the Uni or Tutoring calendar is missing in Google, the app says so and creates no block instead of using the main calendar; calendars with more than 250 events in a range are read completely.
 
 ### Removed
 - The outdated `ToDo-app.zip` is gone from the repository; use GitHub's **Code → Download ZIP** as described in `SETUP.md`.

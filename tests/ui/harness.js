@@ -17,12 +17,13 @@ function loadPlaywright() {
 const { chromium } = loadPlaywright();
 
 /* Runs inside the page before the app. Everything it exposes starts with __ . */
-const mock = ({ seed, events }) => {
+const mock = ({ seed, events, calendars, pageSize }) => {
   const docs = new Map(Object.entries(seed)), subs = [], wait = ms => new Promise(r => setTimeout(r, ms));
   let n = 0;
   window.__docs = docs;
   window.__log = [];                  // successful database writes: [op, id, value]
   window.__calls = [];                // calendar calls that did not fail: [tool, args]
+  window.__watched = [];              // arguments of every watched calendar read
   window.__dbFail = () => false;      // (op, id) => true makes a database write fail
   window.__calFail = () => false;     // (tool, args) => true makes a calendar call fail
   const snap = () => ({
@@ -50,14 +51,18 @@ const mock = ({ seed, events }) => {
   const ev = window.__events = { u: [], t: [], p: [], ...events }, watches = [];   // u Uni, t Tutoring, p Privat
   const cal = a => !a.calendarId || a.calendarId === 'primary' ? 'p' : a.calendarId;
   const when = x => new Date(x.dateTime || x.date);
-  const list = a => ({ payload: { events: structuredClone((ev[cal(a)] || [])
-    .filter(e => when(e.end) > new Date(a.startTime) && when(e.start) < new Date(a.endTime))) } });
+  const list = a => {                 // at most pageSize events per answer, the rest behind nextPageToken
+    const all = (ev[cal(a)] || []).filter(e => when(e.end) > new Date(a.startTime) && when(e.start) < new Date(a.endTime));
+    const from = +a.pageToken || 0, to = from + Math.min(a.pageSize || 250, pageSize || 250);
+    return { payload: { events: structuredClone(all.slice(from, to)),
+      ...(to < all.length ? { nextPageToken: String(to) } : {}) } };
+  };
   const fire = window.__fire = () => setTimeout(() =>
     watches.forEach(w => w.on && w.f({ type: 'data', result: list(w.a) })), 5);
   const find = id => Object.values(ev).flat().find(e => e.id === id);
   const tools = {
-    list_calendars: () => ({ payload: { calendars:
-      [{ id: 'u', summary: 'Uni' }, { id: 't', summary: 'Tutoring' }, { id: 'p', summary: 'Privat' }] } }),
+    list_calendars: () => ({ payload: { calendars: structuredClone(calendars ||
+      [{ id: 'u', summary: 'Uni' }, { id: 't', summary: 'Tutoring' }, { id: 'p', summary: 'Privat' }]) } }),
     list_events: list,
     get_event: a => ({ payload: { event: structuredClone(find(a.eventId)) } }),
     create_event: a => {
@@ -81,7 +86,7 @@ const mock = ({ seed, events }) => {
     } };
   const mcp = {
     invalidate: async () => { fire(); },
-    watchTool: (server, tool, a, f) => { const w = { a, f, on: true }; watches.push(w); fire(); return () => { w.on = false; }; },
+    watchTool: (server, tool, a, f) => { window.__watched.push(structuredClone(a)); const w = { a, f, on: true }; watches.push(w); fire(); return () => { w.on = false; }; },
     callTool: async (server, tool, a) => {
       await wait(5);
       if (window.__calFail(tool, a)) throw { code: 'upstream_error' };
@@ -117,7 +122,7 @@ async function launch() {
    Fails when the page throws an uncaught error. */
 async function app(seed, fn, {
   events = {}, now = '2026-12-22T14:00:00+01:00', tz = 'Europe/Vienna',
-  viewport = { width: 1440, height: 900 }, colorScheme = 'light', hash = ''
+  viewport = { width: 1440, height: 900 }, colorScheme = 'light', hash = '', calendars, pageSize
 } = {}) {
   const { dir, file } = appCopy();
   let browser;
@@ -129,7 +134,7 @@ async function app(seed, fn, {
     page.on('pageerror', e => errs.push(String(e.stack || e)));
     page.setDefaultTimeout(10000);
     await page.clock.install({ time: new Date(now) });
-    await page.addInitScript(mock, { seed, events });
+    await page.addInitScript(mock, { seed, events, calendars, pageSize });
     const go = (ms = 300) => page.clock.runFor(ms);
     await page.goto('file://' + file + hash);
     await go(500);

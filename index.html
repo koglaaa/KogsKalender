@@ -1908,7 +1908,8 @@ async function dkBulk(act){
    for(const t of targets){const d=t.due||items.get(t.parent)?.due||"",until=d?addDays(parse(d),1):addDays(today(),21),min=Math.max(15,+t.effort||60);
     const sl=findSlot([...busy,...taken].sort((x,y)=>x[0]-y[0]),new Date(),until,min);
     if(!sl){miss.push(t.title);continue}
-    const plan=await placeBlock(t,sl[0],sl[1],partOf(t)?partOf(t).title+" – "+partName(t):t.title,warn);const dd={...bare(t),plan};delete dd.planGone;delete dd.lastPlan;
+    let plan;try{plan=await placeBlock(t,sl[0],sl[1],partOf(t)?partOf(t).title+" – "+partName(t):t.title,warn)}
+    catch(e){if(e?.code)throw e;bad++;warn.push((e&&e.message)||"A block could not be booked.");continue}const dd={...bare(t),plan};delete dd.planGone;delete dd.lastPlan;
     if(!await put(t.id,dd)){bad++;warn.push(await dropBlock(plan,t.plan));continue}
     taken.push(sl);n++}
    try{await mcp.invalidate(GC,"list_events")}catch(x){}
@@ -2040,7 +2041,7 @@ async function deleteOld(eventId,calendarId){
 /* one place that creates or moves a task's block; keeps tasks sharing the block in step and never leaves a second copy behind.
    warn collects what went wrong besides the block itself, for the caller's message. */
 async function placeBlock(it,a,b,title,warn=[]){
- const ids=await getCalIds(),cal=ids[it.cat]||ids.Privat,old=it.plan&&it.plan.eventId?it.plan:null;let eventId=old?.eventId||"";
+ const ids=await getCalIds(),cal=calFor(ids,it.cat),old=it.plan&&it.plan.eventId?it.plan:null;let eventId=old?.eventId||"";
  if(eventId&&old.calId===cal){await mcp.callTool(GC,"update_event",{eventId,calendarId:cal,startTime:iso(a),endTime:iso(b),...(title?{summary:title}:{})})}
  else{
   const r=await mcp.callTool(GC,"create_event",{summary:title||it.title,calendarId:cal,startTime:iso(a),endTime:iso(b),description:APPMARK});const nid=evIdOf(r);
@@ -3068,7 +3069,7 @@ function fBlockTimes(what){
 /* "Event" only: the form closes once Google has the event */
 async function fSaveEvent(title){
  const tm=fBlockTimes("");if(!tm)return;const {bs,be}=tm;fLock(true);
- try{const ids=await getCalIds(),cal=ids[fCat]||ids.Privat,note=$("fNote").value.trim();
+ try{const ids=await getCalIds(),cal=calFor(ids,fCat),note=$("fNote").value.trim();
   const r0=await mcp.callTool(GC,"create_event",{summary:title,calendarId:cal,startTime:iso(bs),endTime:iso(be),...(note?{description:note}:{})});
   $("dlg").close();afterPlace(bs,be,title,[evIdOf(r0)]);
   try{await mcp.invalidate(GC,"list_events")}catch(x){console.error(x)}
@@ -3278,26 +3279,56 @@ async function getCalIds(){
  const r=await mcp.callTool(GC,"list_calendars",{},{cache:{staleTime:300000,gcTime:600000}});
  const ids={};for(const c of (r.payload?.calendars||[])){const n=(c.summaryOverride||c.summary||"").trim();const k=CATS.find(x=>x.toLowerCase()===n.toLowerCase());if(k&&typeof c.id==="string")ids[k]=c.id}
  const KNOWN={Privat:"primary"}; /* optional: fallback calendar IDs per category, e.g. Uni:"…@group.calendar.google.com" */
- for(const k of CATS)if(!ids[k])ids[k]=KNOWN[k];
- calIds=ids;return ids;
+ for(const k of CATS)if(!ids[k]&&KNOWN[k])ids[k]=KNOWN[k];
+ calIds=ids;return ids;   /* a calendar that was not found is not in the list */
+}
+/* where a block of this category goes. Only Privat may fall back to the main calendar (see KNOWN). */
+function calFor(ids,cat){
+ if(!ids[cat])throw{message:"Calendar “"+cat+"” not found in Google. No block was created.",said:true};
+ return ids[cat];
+}
+/* every list_events read goes through here: follows nextPageToken. first = a page already received. */
+async function readEvents(args,first,opts){
+ const read=async a=>(await mcp.callTool(GC,"list_events",a,opts))?.payload;
+ let page=first||await read(args);const out=[...(page?.events||[])];
+ for(let n=0;page?.nextPageToken;n++){
+  if(n>=40)throw{message:"Too many events to read."};
+  page=await read({...args,pageToken:page.nextPageToken});out.push(...(page?.events||[]));
+ }
+ return out;
 }
 async function startCal(){
  if(calStarted&&!calErr){watchRange();return}
  calStarted=true;calErr="";calBusy=true;render();
  try{await getCalIds();rangeKey="";watchRange()}catch(e){calErr=errText(e);calBusy=false;render()}
 }
+const WATCH_OPTS={cache:{staleTime:60000,gcTime:600000},refetchInterval:300000};
+/* a watched list_events read with all its pages; only the newest answer counts */
+function watchEvents(args,onList,onError){
+ let seq=0;
+ const stop=mcp.watchTool(GC,"list_events",args,ev=>{
+  const mine=++seq;
+  if(ev.type!=="data")return onError(ev.error);
+  readEvents(args,ev.result?.payload).then(list=>{if(mine===seq)onList(list)},x=>{if(mine===seq)onError(x)});
+ },WATCH_OPTS);
+ return ()=>{seq++;stop()};
+}
+const rangeArgs=(cat,from,to)=>({calendarId:calIds[cat],startTime:iso(from),endTime:iso(to),orderBy:"startTime",pageSize:250});
+function watchToday(){
+ const t=today(),tk=ymd(t);if(tKey===tk)return;
+ tKey=tk;tWatch.forEach(u=>u());tWatch=[];tevs={};
+ for(const cat of Object.keys(calIds))tWatch.push(watchEvents(rangeArgs(cat,t,addDays(t,1)),list=>{tevs[cat]=list;render()},e=>console.error(e)));
+}
 function watchRange(){
  if(!calIds||!mcp)return;
- {const t=today(),tk=ymd(t);if(tKey!==tk){tKey=tk;tWatch.forEach(u=>u());tWatch=[];tevs={};
-  for(const cat of Object.keys(calIds))tWatch.push(mcp.watchTool(GC,"list_events",{calendarId:calIds[cat],startTime:iso(t),endTime:iso(addDays(t,1)),orderBy:"startTime",pageSize:250},ev=>{if(ev.type==="data"){tevs[cat]=Array.isArray(ev.result?.payload?.events)?ev.result.payload.events:[];render()}},{cache:{staleTime:60000,gcTime:600000},refetchInterval:300000}))}}
+ watchToday();
  const [s,e]=rangeNow(),key=iso(s)+iso(e);if(key===rangeKey)return;rangeKey=key;
  watches.forEach(u=>u());watches=[];evs={};calBusy=true;
+ const done=()=>{calBusy=Object.keys(calIds).some(k=>!evs[k])&&!calErr;render()};
  for(const cat of Object.keys(calIds)){
-  watches.push(mcp.watchTool(GC,"list_events",{calendarId:calIds[cat],startTime:iso(s),endTime:iso(e),orderBy:"startTime",pageSize:250},ev=>{
-   if(ev.type==="data"){evs[cat]=Array.isArray(ev.result?.payload?.events)?ev.result.payload.events:[];calErr="";setTimeout(reconcile,0)}
-   else{const c=ev.error?.code;if(["needs_reauth","server_not_connected","blocked_by_policy","approval_required","not_in_manifest","consent_required"].includes(c))evs[cat]=[];calErr=errText(ev.error)}
-   calBusy=Object.keys(calIds).some(k=>!evs[k])&&!calErr;render();
-  },{cache:{staleTime:60000,gcTime:600000},refetchInterval:300000}));
+  watches.push(watchEvents(rangeArgs(cat,s,e),list=>{evs[cat]=list;calErr="";setTimeout(reconcile,0);done()},error=>{
+   if(["needs_reauth","server_not_connected","blocked_by_policy","approval_required","not_in_manifest","consent_required"].includes(error?.code))evs[cat]=[];
+   calErr=errText(error);done()}));
  }
 }
 /* read block changes made in Google back into the tasks */
@@ -3646,7 +3677,7 @@ function closeQA(){if(!qa)return;qa.el.remove();qa.mark?.remove?.();qa=null}
 async function saveQA(){
  if(!qa)return;const t=qa.el.querySelector(".qat").value.trim();if(!t){qa.el.querySelector(".qat").focus();return}
  const {day,startMin,dur,cat,kind}=qa;const bs=parse(day);bs.setHours(0,startMin,0,0);const be=new Date(+bs+dur*6e4);closeQA();
- try{const ids=await getCalIds(),cal=ids[cat]||ids.Privat;toast("Adding …");
+ try{const ids=await getCalIds(),cal=calFor(ids,cat);toast("Adding …");
   const r=await mcp.callTool(GC,"create_event",{summary:t,calendarId:cal,startTime:iso(bs),endTime:iso(be),...(kind==="task"?{description:APPMARK}:{})});
   if(kind==="task"&&col){const eid=evIdOf(r),id=col.doc().id,plan=eid?{eventId:eid,calId:cal,start:pKey(bs),end:pKey(be)}:null;
    if(!await put(id,{title:t,cat,due:day,time:"",effort:dur,flexible:true,note:"",done:false,created:Date.now(),repeat:"",subs:[],...(plan?{plan}:{})}))
@@ -3654,7 +3685,7 @@ async function saveQA(){
    if(!plan)return toast("Task saved without its block: the event is in Google Calendar but could not be linked.",null,10000)}
   try{await mcp.invalidate(GC,"list_events")}catch(x){}
   const ov=overlapTxt(bs,be,evIdOf(r));toast((kind==="task"?"Task added with its block in ":"Added to ")+cat+": "+dshort(bs)+" "+hm(bs)+"–"+hm(be)+(ov?" · "+ov:""),null,ov?9000:6000);afterPlace(bs,be,t,[evIdOf(r)]);
- }catch(err){toast(err&&err.code?errText(err):"Couldn't add the event. Nothing was changed.")}
+ }catch(err){toast(err&&err.code?errText(err):(err&&err.message)||"Couldn't add the event. Nothing was changed.",null,9000)}
 }
 document.addEventListener("click",e=>{
  if(!qa)return;
@@ -3864,8 +3895,7 @@ $("plan").addEventListener("drop",e=>{const p=planAt(e);if(!p)return;e.preventDe
 async function busyBetween(a,b,ignore=[]){
  const ids=await getCalIds(),out=[];
  for(const [cat,id] of Object.entries(ids)){
-  const r=await mcp.callTool(GC,"list_events",{calendarId:id,startTime:iso(a),endTime:iso(b),orderBy:"startTime",pageSize:250});
-  for(const ev of (r.payload?.events||[])){if(!ev||ev.status==="cancelled"||ev.transparency==="transparent"||ignore.includes(ev.id))continue;if(evStart(ev)&&dlDone(ev,evStart(ev)))continue;
+  for(const ev of await readEvents({calendarId:id,startTime:iso(a),endTime:iso(b),orderBy:"startTime",pageSize:250})){if(!ev||ev.status==="cancelled"||ev.transparency==="transparent"||ignore.includes(ev.id))continue;if(evStart(ev)&&dlDone(ev,evStart(ev)))continue;
    if(ev.start?.dateTime&&ev.end?.dateTime)out.push([new Date(ev.start.dateTime),new Date(ev.end.dateTime),ev,cat]);
    else if(ev.start?.date&&/\(Tag \d/.test(ev.summary||"")){const s=parse(ev.start.date),e=evEnd(ev)||addDays(s,1);out.push([s,e,ev,cat])}}
  }
@@ -4025,7 +4055,7 @@ async function bookParts(pid,list,obj){
  toast("Booking "+list.length+(list.length===1?" part":" parts")+" …");
  for(const x of list){
   try{const r=await bookPart(it,subs,x,made.length,made,warn);if(r)placed.push(r)}
-  catch(err){console.error(err);fails++}
+  catch(err){console.error(err);fails++;if(/not found in Google/.test(err?.message))warn.push(err.message)}
  }
  const conv=made.length>0;
  if(conv&&!await put(pid,{...before,subs,effort:0})){
@@ -4127,8 +4157,8 @@ let pending=[];
 let ctxRaw=[];
 async function ctxEvents(){
  try{const ids=await getCalIds(),t0=today(),t1=addDays(t0,8),out=[];ctxRaw=[];
-  const run=Promise.all(Object.entries(ids).map(async([cat,id])=>{const r=await mcp.callTool(GC,"list_events",{calendarId:id,startTime:iso(t0),endTime:iso(t1),orderBy:"startTime",pageSize:250},{cache:{staleTime:120000,gcTime:600000}});
-   for(const ev of (r?.payload?.events||[])){if(!ev||ev.status==="cancelled"||!ev.start?.dateTime)continue;const s=new Date(ev.start.dateTime),e=new Date(ev.end?.dateTime||ev.start.dateTime);ctxRaw.push({cat,s,e,t:String(ev.summary||"")});out.push([+s,`[${cat}] ${WD[s.getDay()]} ${ymd(s)} ${hm(s)}–${hm(e)} ${String(ev.summary||"Termin").slice(0,80)}`])}}));
+  const run=Promise.all(Object.entries(ids).map(async([cat,id])=>{const list=await readEvents({calendarId:id,startTime:iso(t0),endTime:iso(t1),orderBy:"startTime",pageSize:250},null,{cache:{staleTime:120000,gcTime:600000}});
+   for(const ev of list){if(!ev||ev.status==="cancelled"||!ev.start?.dateTime)continue;const s=new Date(ev.start.dateTime),e=new Date(ev.end?.dateTime||ev.start.dateTime);ctxRaw.push({cat,s,e,t:String(ev.summary||"")});out.push([+s,`[${cat}] ${WD[s.getDay()]} ${ymd(s)} ${hm(s)}–${hm(e)} ${String(ev.summary||"Termin").slice(0,80)}`])}}));
   await Promise.race([run,new Promise(r=>setTimeout(r,5000))]);
   return out.sort((a,b)=>a[0]-b[0]).slice(0,120).map(x=>x[1]).join("\n");
  }catch(e){return""}
@@ -4521,8 +4551,7 @@ $("aiOut").addEventListener("click",async e=>{
     if(p.block){try{evAdded=true;await aiBlock(p)}
      catch(be){p.state="";p.err="Task saved. The calendar block failed: "+(be&&be.code?errText(be):(be&&be.message)||"error")+" Press Add to retry only the block.";renderPending();continue}}
    }else{
-    const ids=await getCalIds();if(!ids[p.cat])throw{message:"Calendar “"+p.cat+"” not found."};
-    const inp={summary:p.title,calendarId:ids[p.cat]};
+    const inp={summary:p.title,calendarId:calFor(await getCalIds(),p.cat)};
     if(p.allDay){inp.allDay=true;inp.startTime=p.date+"T00:00:00";inp.endTime=ymd(addDays(parse(p.lastDate),1))+"T00:00:00"}
     else{inp.startTime=p.start+":00";inp.endTime=p.end+":00"}
     if(p.location)inp.location=p.location;if(p.note)inp.description=p.note;
@@ -4540,7 +4569,7 @@ $("aiOut").addEventListener("click",async e=>{
 async function aiBlock(p){
  const {start,end}=p.block,sig=[p.cat,p.title,start,end].join("|");
  if(!p.blockPlan){
-  const ids=await getCalIds(),cal=ids[p.cat]||ids.Privat;
+  const cal=calFor(await getCalIds(),p.cat);
   const r=await mcp.callTool(GC,"create_event",{summary:p.title,calendarId:cal,startTime:start+":00",endTime:end+":00",description:APPMARK}),nid=evIdOf(r);
   if(!nid){p.okMsg="Task added without its block: the event is in Google Calendar but could not be linked.";return}
   p.blockPlan={eventId:nid,calId:cal,start,end};
