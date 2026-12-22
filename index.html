@@ -1452,10 +1452,16 @@ const tlOverlap=(a,b)=>a.startMs<b.endMs&&b.startMs<a.endMs;
 const tlConflicts=(list,cand,exceptId)=>list.filter(e=>e.id!==exceptId&&tlOverlap(e,cand));
 const tlSum=list=>list.reduce((m,e)=>m+tlMinutes(e),0);
 const tlFmt=min=>Math.floor(min/60)+":"+String(Math.round(min%60)).padStart(2,"0");
+/* the local date for these parts, or null when one of them would change (31.02., 25:70, skipped hour) */
+function tlRealTime(y,mo,d,h,mi){
+ const x=new Date(y,mo-1,d,h,mi);
+ return x.getFullYear()===y&&x.getMonth()===mo-1&&x.getDate()===d&&x.getHours()===h&&x.getMinutes()===mi?x:null;
+}
 function tlBuild(date,start,minutes){
  const d=/^(\d{4})-(\d{2})-(\d{2})$/.exec(date||""),t=/^(\d{1,2}):(\d{2})$/.exec(start||"");
  if(!d||!t||!(minutes>0))return null;
- const startMs=new Date(+d[1],+d[2]-1,+d[3],+t[1],+t[2]).getTime();
+ const x=tlRealTime(+d[1],+d[2],+d[3],+t[1],+t[2]);if(!x)return null;
+ const startMs=x.getTime();
  return {startMs,endMs:startMs+minutes*6e4};
 }
 function tlValidate(cand,now){
@@ -1464,6 +1470,7 @@ function tlValidate(cand,now){
  if(cand.endMs-cand.startMs<TL_MIN_MS)return "Sessions under 1 minute are not logged";
  if(cand.endMs-cand.startMs>24*36e5)return "Longer than 24 hours is not allowed";
  if(cand.startMs>now+3e5)return "The start is in the future; plan it instead";
+ if(cand.endMs>now+3e5)return "The end is in the future; log it when it is done";
  return null;
 }
 const tlCell=v=>{let t=String(v==null?"":v);if(/^[=+\-@\t\r]/.test(t))t="'"+t;return /[";\n\r]/.test(t)?'"'+t.replace(/"/g,'""')+'"':t};
@@ -2944,7 +2951,7 @@ function renderTime(){
  const sel=plan.find(x=>x.key===tlSel);let selCard="";
  if(sel){const z=st_.get(sel.key),row=(l,v,c)=>`<span>${l}</span><b${c?` class="${c}"`:""}>${v}</b>`;
   selCard=`<section class="pn tlSelP"><div class="pnh"><span class="dot" style="background:var(${tlCatVar(sel.cat)})"></span>${sel.kind==="task"?"Planned block":"Calendar event"}<span class="pnr"><button type="button" class="x" data-tlsel="${esc(sel.key)}" aria-label="Close">×</button></span></div><div class="pnb"><div class="tlNowT">${esc(sel.title)}</div><div class="tlNums">${row("Planned",hm(new Date(sel.s))+"–"+hm(new Date(sel.e))+(sel.moved?" · moved":""))}${sel.moved?row("In calendar",hm(new Date(sel.os))+"–"+hm(new Date(sel.oe))):""}${z?row("Worked",z.first!=null?hm(new Date(z.first))+"–"+hm(new Date(z.last))+" · "+tlFmt(z.act):"–"):""}${z&&z.delay!=null?row("Start",(z.delay>0?"+":z.delay<0?"−":"")+Math.abs(z.delay)+" min"+(z.inh?" = "+z.inh+" carried + "+z.own+" own":""),z.own>=TL_LATE_MIN?"over":""):""}${z&&z.inh?row("Carried from",esc(tasks.find(x=>x.key===z.from)?.title||"previous block")):""}${z&&z.first!=null?row("vs planned",fmtD(z.act-bMin(sel)),z.act>bMin(sel)+5?"over":""):""}</div>`
-  +(sel.kind==="task"?`<div class="tlBtns">${!sel.done&&(!tlTimer||tlTimer.taskId!==sel.taskId)?`<button type="button" class="pri" data-tlgo="start" data-k="${esc(sel.key)}" data-t="${esc(sel.taskId)}">▶ Start</button>`:""}${!z?.es.length?`<button type="button" data-tlgo="logplan" data-k="${esc(sel.key)}">Log as planned</button>`:""}<button type="button" data-tlgo="logfor" data-t="${esc(sel.taskId)}">Log other time …</button></div>`:sel.kind==="event"?`<div class="tlBtns">${!tlTimer||tlTimer.eventKey!==sel.key?`<button type="button" class="pri" data-tlgo="start" data-k="${esc(sel.key)}" data-t="">▶ Start</button>`:""}${!z?.es.length?`<button type="button" data-tlgo="logplan" data-k="${esc(sel.key)}">Log as planned</button>`:""}<button type="button" data-tlgo="logfor" data-t="${esc(sel.key)}">Log other time …</button></div>`:"")+`</div></section>`}
+  +(sel.kind==="task"?`<div class="tlBtns">${!sel.done&&(!tlTimer||tlTimer.taskId!==sel.taskId)?`<button type="button" class="pri" data-tlgo="start" data-k="${esc(sel.key)}" data-t="${esc(sel.taskId)}">▶ Start</button>`:""}${!z?.es.length&&sel.e<=now?`<button type="button" data-tlgo="logplan" data-k="${esc(sel.key)}">Log as planned</button>`:""}<button type="button" data-tlgo="logfor" data-t="${esc(sel.taskId)}">Log other time …</button></div>`:sel.kind==="event"?`<div class="tlBtns">${!tlTimer||tlTimer.eventKey!==sel.key?`<button type="button" class="pri" data-tlgo="start" data-k="${esc(sel.key)}" data-t="">▶ Start</button>`:""}${!z?.es.length&&sel.e<=now?`<button type="button" data-tlgo="logplan" data-k="${esc(sel.key)}">Log as planned</button>`:""}<button type="button" data-tlgo="logfor" data-t="${esc(sel.key)}">Log other time …</button></div>`:"")+`</div></section>`}
  tlRevCache=tlUnlogged(tlCandidates().filter(c=>c.startMs>=d0&&c.startMs<d1),[...tlMap.values()],tlDismissed);
  const revCard=tlRevCache.length?`<section class="pn"><div class="pnh">To review<small>${tlRevCache.length} block${tlRevCache.length===1?"":"s"} without time</small></div><div class="pnb">${tlRevCache.map(c=>`<div class="tlRow"><span><b class="tnum">${hm(new Date(c.startMs))}</b> ${esc(c.title)}</span><span class="tlBtns" style="margin:0"><button type="button" data-tlgo="rlog" data-k="${esc(c.key)}" title="Log the planned time">Log</button><button type="button" data-tlgo="rno" data-k="${esc(c.key)}" title="I did not work on it">Skip</button></span></div>`).join("")}</div></section>`:"";
  const t0=today(),t7=addDays(t0,8);
@@ -3077,10 +3084,12 @@ $("time").addEventListener("click",async e=>{
    if(a==="logplan"){const day=new Date(tlDayD||today());day.setHours(0,0,0,0);const b=tlPlanItems(day).find(x=>x.key===k);if(!b)return;
     const data={startMs:b.s,endMs:b.e,taskId:b.taskId||"",title:b.title,course:"",activity:b.kind==="event"?tlActFor(b.title):TL_ACTS[0],note:"",source:"plan",
      blockKey:b.key,created:Date.now(),edited:Date.now()};if(b.kind==="event"){data.eventKey=b.key;data.cat=b.cat||""}
+    const bad=tlValidate(data,Date.now());if(bad)return toast(bad);
     const nid=col.doc().id;await col.doc("_tl_"+nid).set(data);toast("Logged planned "+tlWhen(data),async()=>{await col.doc("_tl_"+nid).delete()},8000);return}
    if(a==="rlog"){const c=tlRevCache.find(x=>x.key===k);if(!c)return;
     const data={startMs:c.startMs,endMs:c.endMs,taskId:c.id,title:c.title,course:"",activity:TL_ACTS[0],note:"",source:"plan",
      blockKey:"t:"+c.key,created:Date.now(),edited:Date.now()};
+    const bad=tlValidate(data,Date.now());if(bad)return toast(bad);
     const nid=col.doc().id;await col.doc("_tl_"+nid).set(data);toast("Logged planned "+tlWhen(data),async()=>{await col.doc("_tl_"+nid).delete()},8000);return}
    if(a==="rno"){await tlReviewSet(k,true);toast("Marked not worked",async()=>{await tlReviewSet(k,false)},6000);return}
   }catch(x){toast("Could not save: "+(x.message||x))}
@@ -4300,11 +4309,13 @@ const aiHM=v=>{const m=/^(\d{1,2})[:.](\d{2})$/.exec(String(v||"").trim());retur
 function cleanTime(x){
  if(x.kind==="timer"){const act=["start","stop","pause","resume","finish"].includes(x.action)?x.action:"";if(!act)return null;
   return {kind:"timer",action:act,ref:act==="start"?aiRefFind(x.ref,x.title):"",title:String(x.title||"").trim().slice(0,200),since:act==="start"?aiHM(x.since):""}}
- const date=okDate(x.date)?x.date:ymd(today()),st=aiHM(x.start),en=aiHM(x.end),min=Math.round(+x.minutes||0);
+ /* an impossible date stays empty and is asked for */
+ const date=okDate(x.date)?x.date:x.date?"":ymd(today()),st=aiHM(x.start),en=aiHM(x.end),min=Math.round(+x.minutes||0);
  const ref=aiRefFind(x.ref,x.title);
  return {kind:"log",ref,title:String(x.title||"").trim().slice(0,200),date,ls:{s:st,d:min>0&&min<=1440?tlFmt(min):"",e:en},activity:TL_ACTS.includes(x.activity)?x.activity:"",note:String(x.note||"").slice(0,1000)};
 }
-const okDate=s=>typeof s==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(s),okDT=s=>typeof s==="string"&&/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(s);
+const okParts=(s,re)=>{const m=typeof s==="string"&&re.exec(s);return !!m&&!!tlRealTime(+m[1],+m[2],+m[3],+(m[4]??12),+(m[5]??0))};
+const okDate=s=>okParts(s,/^(\d{4})-(\d{2})-(\d{2})$/),okDT=s=>okParts(s,/^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})$/);
 /* a date without a year that lands in the past ("end of January" in December) means next year */
 const fwdY=s=>{if(typeof s!=="string"||!/^\d{4}-\d{2}-\d{2}/.test(s))return s;const d=parse(s);if(d>=addDays(today(),-30))return s;const y=+s.slice(0,4)+1,n=String(y)+s.slice(4);return parse(n)<=addDays(today(),330)?n:s};
 function clean(x){

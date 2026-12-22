@@ -1,9 +1,10 @@
 // Run: node tests/timelog.test.js  (reads the pure time-log block from index.html)
+process.env.TZ = 'Europe/Vienna'; // the clock-change checks need a zone with summer time
 const fs = require('fs');
 const path = require('path');
 const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
 const core = html.match(/\/\*TL-CORE-START\*\/([\s\S]*?)\/\*TL-CORE-END\*\//)[1];
-const T = new Function(core + ';return {tlMinutes,tlOverlap,tlConflicts,tlSum,tlFmt,tlBuild,tlValidate,tlCell,tlDecimal,tlDmy,tlDay,tlRange,tlInRange,tlLateMin,tlWeekendMin,tlUnlogged,tlPauseMin,tlSegments,tlRipple,tlGaps,tlOverlapMin,tlAssign,tlNet,tlKeep,tlTaskGroups,tlCsvTasks,tlWeekKey,tlMonthKey,tlArchMerge,tlClean,tlLvlKey,tlDelaySplit,tlBlockRecs,tlBlockMerge,tlFrozen}')();
+const T = new Function(core + ';return {tlMinutes,tlOverlap,tlConflicts,tlSum,tlFmt,tlBuild,tlValidate,tlCell,tlDecimal,tlDmy,tlDay,tlRange,tlInRange,tlLateMin,tlWeekendMin,tlUnlogged,tlPauseMin,tlSegments,tlRipple,tlGaps,tlOverlapMin,tlAssign,tlNet,tlKeep,tlTaskGroups,tlCsvTasks,tlWeekKey,tlMonthKey,tlArchMerge,tlClean,tlLvlKey,tlDelaySplit,tlBlockRecs,tlBlockMerge,tlFrozen,tlRealTime}')();
 let fail = 0;
 const ok = (c, m) => { if (!c) { fail++; console.log('FAIL', m); } else console.log('ok', m); };
 const at = (d, h, m) => new Date(2026, 11, d, h, m).getTime();
@@ -207,6 +208,16 @@ ok(T.tlClean([piece('a', hm(9), hm(10), { eventKey: 'e:1' }), piece('b', hm(10),
 const joined = T.tlClean([piece('a', hm(9), hm(10), { note: 'one' }), piece('b', hm(10), hm(11), { note: 'two' }),
   piece('c', hm(11), hm(12), { note: 'two' })]);
 ok(joined.keep.length === 1 && joined.keep[0].note === 'one · two', 'B8: notes are joined, repeats once');
+
+// B9: nothing in the future is logged as done, and impossible dates or times are refused
+const clock = at(22, 14, 0);
+ok(/end is in the future/.test(T.tlValidate({ startMs: at(22, 13, 0), endMs: at(22, 14, 6) }, clock) || ''), 'B9: end 6 min ahead rejected');
+ok(T.tlValidate({ startMs: at(22, 13, 0), endMs: at(22, 14, 5) }, clock) === null, 'B9: end 5 min ahead allowed');
+ok(T.tlBuild('2026-02-31', '10:00', 60) === null && T.tlBuild('2026-13-01', '10:00', 60) === null, 'B9: 31.02. and month 13 rejected');
+ok(T.tlBuild('2026-12-21', '25:70', 60) === null && T.tlBuild('2026-12-21', '10:60', 60) === null, 'B9: 25:70 rejected');
+ok(T.tlBuild('2027-03-28', '02:30', 60) === null, 'B9: a time the clock change skips is rejected');
+ok(T.tlBuild('2027-03-28', '03:30', 60) !== null && T.tlBuild('2027-10-31', '02:30', 60) !== null, 'B9: other clock-change times work');
+ok(T.tlRealTime(2028, 2, 29, 0, 0) !== null && T.tlRealTime(2027, 2, 29, 0, 0) === null, 'B9: leap day');
 
 console.log(fail ? 'FAILURES ' + fail : 'ALL PASS');
 process.exit(fail ? 1 : 0);
