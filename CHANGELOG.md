@@ -21,6 +21,7 @@
 - "Save logs" no longer merges sessions with a different activity or calendar event, and keeps both notes when it merges.
 - Future work can no longer be logged: "Log as planned" appears once a block has ended, an end more than 5 minutes ahead is refused, and impossible dates or times are not accepted.
 - A new CSV format now reaches the files already on your PC, also when file access is ready before your data has loaded.
+- A CSV that cannot be written because it is open is now tried again at the next save, the other files are still written, and the app says so.
 
 ### Removed
 - The outdated `ToDo-app.zip` is gone from the repository; use GitHub's **Code → Download ZIP** as described in `SETUP.md`.

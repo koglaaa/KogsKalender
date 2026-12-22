@@ -2706,7 +2706,18 @@ async function tlArchSync(){if(!col||!loaded)return;const f=await tlArchWrite([.
 /* hours archive on this PC (installed desktop app only): the same files as folders
    <root>/YYYY/YYYY-Qn/YYYY-MM Month/ with one CSV per week, month, quarter and year */
 const TL_DISK_ROOT="C:/GitHub/KogsKalender/Hours archive",TL_DISK_ALT="~/Documents/KogsKalender/Hours archive";
-let tlDisk={dk:null,state:"none",root:TL_DISK_ROOT,last:0,err:""};
+let tlDisk={dk:null,state:"none",root:TL_DISK_ROOT,last:0,err:"",stale:tlDiskStale()};
+/* archive documents whose CSV could not be written (usually open in Excel); written again at the next save */
+function tlDiskStale(){try{return new Set(JSON.parse(localStorage.getItem("todo-arch-stale")||"[]"))}catch(x){return new Set()}}
+function tlDiskKeepStale(){
+ try{localStorage.setItem("todo-arch-stale",JSON.stringify([...tlDisk.stale]))}catch(x){console.error(x)}
+}
+/* one file on its own, so that a locked one does not stop the others */
+async function tlDiskPut(id,write){
+ try{const n=await write();tlDisk.stale.delete(id);return n}catch(x){tlDisk.stale.add(id);console.error(x);return 0}
+}
+const tlDiskBad=()=>{const n=tlDisk.stale.size;
+ return !n?"":n+(n===1?" file could not be updated, it is probably open":" files could not be updated, they are probably open")};
 function tlDiskRel(lv,key){
  const at=ms=>{const d=new Date(ms),y=d.getFullYear(),m=d.getMonth();return {y,q:Math.floor(m/3)+1,m}};
  const mdir=(y,m)=>y+"-"+pad(m+1)+" "+MONL[m],qdir=(y,q)=>y+"-Q"+q;
@@ -2730,7 +2741,12 @@ async function diskEnsure(spec){
  const newFmt=old!==String(spec.fmt);let d=0,f=0;
  for(const dir of spec.dirs())if(!await fs.exists(dir)){await fs.mkdir(dir,{recursive:true});d++}
  if(!archReady)return {dirs:d,files:f};
- for(const x of spec.files()){if(!newFmt&&await fs.exists(x.path))continue;const i=x.path.lastIndexOf("/");await fs.mkdir(x.path.slice(0,i),{recursive:true});await fs.writeFile(x.path,x.data(),"utf8");f++;if(x.after)await x.after()}
+ for(const x of spec.files()){
+  if(!newFmt&&await fs.exists(x.path))continue;
+  f+=await tlDiskPut(x.id,async()=>{
+   await fs.mkdir(x.path.slice(0,x.path.lastIndexOf("/")),{recursive:true});await fs.writeFile(x.path,x.data(),"utf8");
+   if(x.after)await x.after();return 1})}
+ tlDiskKeepStale();
  try{localStorage.setItem(key,String(spec.fmt))}catch(x){}
  return {dirs:d,files:f};
 }
@@ -2748,8 +2764,12 @@ async function tlDiskWrite(files,all){
  if(tlDisk.state!=="ready")return 0;let n=0;
  try{
   const list=all?[...tlArch.keys()].filter(id=>/^_ar_[wmqy]_/.test(id)).map(id=>({id,lv:id.slice(4,5),key:id.slice(6),changed:true})):(files||[]);
-  for(const f of list){const doc=tlArch.get(f.id);if(!doc||f.skipped)continue;n+=await tlDiskFile(f.lv,f.key,doc,!!f.changed||!!all)}
-  tlDisk.last=Date.now();tlDisk.err="";
+  const want=new Map(list.map(f=>[f.id,f]));
+  for(const id of tlDisk.stale)if(!want.has(id))want.set(id,{id,lv:id.slice(4,5),key:id.slice(6)});
+  for(const f of want.values()){
+   const doc=tlArch.get(f.id),old=tlDisk.stale.has(f.id);if(!doc||(f.skipped&&!old))continue;
+   n+=await tlDiskPut(f.id,()=>tlDiskFile(f.lv,f.key,doc,!!f.changed||!!all||old))}
+  tlDiskKeepStale();tlDisk.last=Date.now();tlDisk.err="";
  }catch(x){tlDisk.err=String(x.message||x);console.error(x)}
  return n;
 }
@@ -2758,7 +2778,7 @@ function tlDiskCsv(doc){return tlCsvTasks((doc.entries||[]).filter(e=>!e.removed
 diskArchive({id:"hours",fmt:3,
  dirs:()=>{const y=new Date().getFullYear();return [...Array(12).keys()].map(m=>{const rel=tlDiskRel("m",y+"-"+pad(m+1));return tlDisk.root+"/"+rel.slice(0,-1).join("/")})},
  files:()=>[...tlArch.keys()].filter(id=>/^_ar_[wmqy]_/.test(id)).map(id=>{const lv=id.slice(4,5),key=id.slice(6),path=tlDiskDocPath(lv,key);
-  return {path,data:()=>tlDiskCsv(tlArch.get(id)),after:async()=>{const fs=tlDisk.dk.fs,b=path.replace(/\.csv$/,"");for(const x of [b+" plan vs actual.csv",b+" raw.json"])if(await fs.exists(x))await tlDisk.dk.shell.trashItem(x).catch(()=>{})}}})});
+  return {id,path,data:()=>tlDiskCsv(tlArch.get(id)),after:async()=>{const fs=tlDisk.dk.fs,b=path.replace(/\.csv$/,"");for(const x of [b+" plan vs actual.csv",b+" raw.json"])if(await fs.exists(x))await tlDisk.dk.shell.trashItem(x).catch(()=>{})}}})});
 async function tlDiskSetup(){
  const fs=tlDisk.dk.fs;
  let os="";try{os=await tlDisk.dk.os.platform()}catch(x){}
@@ -2798,7 +2818,7 @@ async function tlDiskAsk(quiet){
 }
 function tlDiskBar(){
  const st=tlDisk.state;if(st==="none"||st==="off")return "";
- if(st==="ready")return `<div class="tlDisk ok"><b>On this PC:</b> <code>${esc(tlDisk.root.replace(/^~\//,"").replace(/\//g,"\\"))}</code>${tlDisk.err?` <span class="bad">· last write failed: ${esc(tlDisk.err)}</span>`:""}<button type="button" class="tb" data-tlgo="diskopen">Open folder</button></div>`;
+ if(st==="ready")return `<div class="tlDisk ok"><b>On this PC:</b> <code>${esc(tlDisk.root.replace(/^~\//,"").replace(/\//g,"\\"))}</code>${tlDiskBad()?` <span class="bad">· ${tlDiskBad()}</span>`:tlDisk.err?` <span class="bad">· last write failed: ${esc(tlDisk.err)}</span>`:""}<button type="button" class="tb" data-tlgo="diskopen">Open folder</button></div>`;
  if(st==="reask")return tlView==="archive"?`<div class="tlDisk ok">After an app update the folder on this PC syncs again once you allow file access.<button type="button" class="tb" data-tlgo="disk">Allow and sync</button></div>`:"";
  if(st==="install")return tlView==="archive"?`<div class="tlDisk ok">The archive is kept in the app. To also have it as folders on your PC, open the installed desktop app (⚙ › Install app / Open app).</div>`:"";
  if(st==="busy")return `<div class="tlDisk">Creating the hours archive on this PC …</div>`;
@@ -2829,7 +2849,8 @@ async function tlSaveLogs(){
   const purge=new Set(r.merged.map(m=>m[1]).concat(r.short.map(e=>e.id)));
   const files=await tlArchWrite(r.keep,["w","m","q","y"],purge);
   let ny=0;if(tlDisk.state==="ready")ny=(await diskEnsureAll()).dirs;
-  const nd=await tlDiskWrite(files);if(ny)toast(ny+" missing month folder"+(ny===1?"":"s")+" created");if(tlDisk.state==="ready")toast(nd?"Also saved on this PC · "+nd+" file"+(nd===1?"":"s"):"Files on this PC are up to date");
+  const nd=await tlDiskWrite(files);if(ny)toast(ny+" missing month folder"+(ny===1?"":"s")+" created");
+  if(tlDisk.state==="ready")toast(tlDiskBad()||(nd?"Also saved on this PC · "+nd+" file"+(nd===1?"":"s"):"Files on this PC are up to date"));
   tlSaveUndo=r.del.size||r.upd.size?()=>tlSaveRevert(r,before):null;
   tlSaveShow(r,files,before);
  }catch(x){toast("Saving the logs failed: "+(x.message||x)+" No time is lost. Press Save logs again.")}
