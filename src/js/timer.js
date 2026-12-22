@@ -11,6 +11,21 @@ function tlNetMs(t, at) {
   for (const p of tlPz(t)) ms -= Math.max(0, Math.min(p.to, t.pausedAt || at) - Math.max(p.from, t.startMs));
   return Math.max(0, ms);
 }
+/* true while the pencil shows the task list of a timer that has a task */
+let tlPicking = false;
+const tlPickHtml = () =>
+  tlTaskOpts(tlTimer?.eventKey || tlTimer?.taskId || "").replace(
+    "No task (general work)",
+    tlTimer?.taskId || tlTimer?.eventKey ? "General work, no task" : "General work · pick a task …",
+  );
+/* the name with its pencil, or the list to pick from */
+function tlPaintName() {
+  const pick = tlPicking || (!tlTimer.taskId && !tlTimer.eventKey),
+    sa = $("tlChipA");
+  $("tlChipT").hidden = $("tlChipR").hidden = pick;
+  sa.hidden = !pick;
+  if (pick && !sa.options.length) sa.innerHTML = tlPickHtml();
+}
 function tlPaintChip() {
   const c = $("tlChip");
   if (!c) return;
@@ -22,18 +37,12 @@ function tlPaintChip() {
       tlPopClose();
       tlMenuClose();
     }
+    tlPicking = false;
     $("tlChipA").innerHTML = "";
     document.body.classList.toggle("tlOn", !!go && !go.hidden && !isPhone());
     return;
   }
-  const un = !tlTimer.taskId && !tlTimer.eventKey,
-    sa = $("tlChipA");
-  $("tlChipT").hidden = un;
-  sa.hidden = !un;
-  if (un && !sa.options.length && document.activeElement !== sa) {
-    sa.innerHTML = tlTaskOpts("");
-    sa.options[0].textContent = "General work · pick a task …";
-  }
+  tlPaintName();
   const now = Date.now(),
     ms = tlNetMs(tlTimer, now),
     long = !tlTimer.pausedAt && (now - tlTimer.startMs) / 6e4 >= TL_LONG_RUN;
@@ -65,7 +74,10 @@ function tlPaintStop() {
     text = task ? "→ Continue later" : "■ Stop";
   const nx = task ? tlNextBlock() : null;
   $("tlChipF").hidden = !task;
-  $("tlMenu").querySelector('[data-tm="next"]').hidden = !nx;
+  /* the menu only holds "Finish and start next"; the button before it takes its place when there is no next block */
+  $("tlChipM").hidden = !nx;
+  $("tlChip").classList.toggle("noMenu", !nx);
+  if (!nx) tlMenuClose();
   if (nx) $("tmNext").textContent = "Then start “" + nx.title + "” (" + hmMs(nx.s) + ")";
   if (s.textContent === text) return;
   const tip = task ? "Continue later: log the time, leave the task open and plan the rest" : "Stop and log the time";
@@ -275,10 +287,10 @@ function tlEvFind(key) {
   }
   return null;
 }
-/* what the running timer stores for an event or for a task (or neither) */
-function tlTimerDoc(ev, taskId, it, blockKey, since) {
+/* what a timer is for: an event, a task, or neither */
+function tlTimerFor(ev, taskId, it, blockKey) {
   const par = it.parent ? items.get(it.parent) : null;
-  const what = ev
+  return ev
     ? {
         taskId: "",
         eventKey: ev.key,
@@ -295,6 +307,10 @@ function tlTimerDoc(ev, taskId, it, blockKey, since) {
         course: "",
         activity: tlActFor((par?.title || "") + " " + (it.title || "")),
       };
+}
+/* what the running timer stores */
+function tlTimerDoc(ev, taskId, it, blockKey, since) {
+  const what = tlTimerFor(ev, taskId, it, blockKey);
   return { ...what, startMs: since || Date.now(), pauses: [], pausedAt: null, entryId: col.doc().id };
 }
 /* the block's planned start, when it was 5 minutes to 4 hours ago */

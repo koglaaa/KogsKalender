@@ -8,7 +8,7 @@ tests.basic = () => run(async h => {
   await h.start('a', key('a', 22, 14), 48);
   const before = await h.state();
   assert.deepEqual(await page.$$eval('#tlChip button.tcB', l => l.filter(b => !b.hidden).map(b => b.textContent)),
-    ['❚❚ Pause', '→ Continue later', '✓ Finish', '▾']);
+    ['❚❚ Pause', '→ Continue later', '✓ Finish']);
   await h.later();
   assert.match(await h.msg(), /^Logged 0:48 · rest 1:12 today 15:00$/);
   assert.equal(await page.locator('#tLog').innerText(), 'Change');

@@ -78,7 +78,7 @@ const MIN = 60000;
     assert.equal(d._timer.taskId, 'a');
     assert.equal(entries(d).length, 0);
     await go(5 * MIN);
-    await T("document.querySelector('#tlMenu [data-tm=\"discard\"]').click()"); await go();
+    await T('tlDiscard()'); await go();
     assert.ok(!(await docs())._timer);
     await page.click('#tUndo'); await go();
     assert.equal((await docs())._timer.taskId, 'a');

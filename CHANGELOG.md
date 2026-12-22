@@ -1,5 +1,10 @@
 ## Unreleased: experimental (Save logs, delay split)
 
+### Changed
+- **Change the task of a running timer**: the pencil next to the name in the timer bar opens the list. The time so far is kept, and "General work, no task" can be chosen too.
+- Messages appear above the timer bar instead of partly behind it.
+- **Discard timer** is now a red bin at the far right of the timer bar. Hold it until the red ring is full; Undo brings the timer back. The ▾ menu only appears when a next planned block can be started.
+
 ### Fixed
 - Undo now says so when a removed calendar block could not be created again, also after deleting a single task or ticking the last part.
 - A `.gitignore` that cannot be read is no longer overwritten when the hours archive is set up; the app asks you to add the line yourself.

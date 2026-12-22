@@ -558,7 +558,7 @@
   padding: 6px 6px 6px 12px;
   box-shadow: 0 6px 24px rgba(0, 0, 0, 0.16);
   font-variant-numeric: tabular-nums;
-  max-width: min(96vw, 820px);
+  max-width: min(96vw, 860px);
   font-size: 14px;
 }
 #tlChip .tcDot {
@@ -595,12 +595,26 @@
   background: none;
   border: 0;
   font-weight: 600;
-  width: 220px;
+  width: 188px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   padding: 0 4px;
   text-align: left;
+}
+#tlChipR {
+  flex: none;
+  width: 28px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--mute) !important;
+}
+#tlChipR:hover {
+  color: var(--acc) !important;
+}
+#tlChipR[hidden] {
+  display: none;
 }
 #tlChipT:hover {
   text-decoration: underline;
@@ -718,6 +732,71 @@
   border-radius: 0 9px 9px 0 !important;
   padding: 0 8px !important;
   margin-left: -4px;
+  width: 28px;
+  flex: none;
+}
+#tlChipM[hidden] {
+  display: none;
+}
+/* no ▾: the button before it is as wide as both */
+#tlChip.noMenu #tlChipF,
+#tlChip.noMenu #tlChipS.solo {
+  border-radius: 9px !important;
+}
+#tlChip.noMenu #tlChipF {
+  width: 120px;
+}
+#tlChip.noMenu #tlChipS.solo {
+  width: 256px;
+}
+/* the red bin; its ring fills while it is held */
+#tlChipD {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  margin-left: 4px;
+  padding: 0;
+  border: 0;
+  border-radius: 50% !important;
+  background: none;
+  color: var(--red) !important;
+  touch-action: none;
+  user-select: none;
+}
+#tlChipD:hover,
+#tlChipD.holding {
+  background: color-mix(in srgb, var(--red) 10%, transparent);
+}
+#tlChipD svg {
+  display: block;
+  width: 34px;
+  height: 34px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+#tlChipD .tdBase {
+  opacity: 0.3;
+}
+#tlChipD .tdRing {
+  stroke-width: 3;
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+  opacity: 0;
+  transform: rotate(-90deg);
+  transform-origin: center;
+}
+#tlChipD.holding .tdRing {
+  opacity: 1;
+  animation: tdFill 900ms linear forwards;
+}
+@keyframes tdFill {
+  to {
+    stroke-dashoffset: 0;
+  }
 }
 #tlPop,
 #tlMenu {
@@ -818,6 +897,12 @@
   display: block;
   color: var(--mute);
   font-size: 12px;
+}
+/* messages appear above the timer bar, not behind it */
+@media (min-width: 700px) {
+  body:has(#tlChip:not([hidden])) #toast {
+    bottom: 76px;
+  }
 }
 body.tlOn {
   padding-bottom: 72px;

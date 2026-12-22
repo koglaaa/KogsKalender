@@ -46,7 +46,7 @@ const MIN = 60000;
   // undoing a discard must not replace a timer started afterwards
   await app(seed, async ({ page, T, go, docs }) => {
     await T("tlStart('a')"); await go(10 * MIN);
-    await T("document.querySelector('#tlMenu [data-tm=\"discard\"]').click()"); await go();
+    await T('tlDiscard()'); await go();
     await page.evaluate(() => { window.__undo = window.T('undoFn'); });
     await T("tlStart('b')"); await go();
     await page.evaluate(() => window.__undo()); await go();

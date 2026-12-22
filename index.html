@@ -6898,7 +6898,7 @@ h1,
   padding: 6px 6px 6px 12px;
   box-shadow: 0 6px 24px rgba(0, 0, 0, 0.16);
   font-variant-numeric: tabular-nums;
-  max-width: min(96vw, 820px);
+  max-width: min(96vw, 860px);
   font-size: 14px;
 }
 #tlChip .tcDot {
@@ -6935,12 +6935,26 @@ h1,
   background: none;
   border: 0;
   font-weight: 600;
-  width: 220px;
+  width: 188px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
   padding: 0 4px;
   text-align: left;
+}
+#tlChipR {
+  flex: none;
+  width: 28px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--mute) !important;
+}
+#tlChipR:hover {
+  color: var(--acc) !important;
+}
+#tlChipR[hidden] {
+  display: none;
 }
 #tlChipT:hover {
   text-decoration: underline;
@@ -7058,6 +7072,71 @@ h1,
   border-radius: 0 9px 9px 0 !important;
   padding: 0 8px !important;
   margin-left: -4px;
+  width: 28px;
+  flex: none;
+}
+#tlChipM[hidden] {
+  display: none;
+}
+/* no ▾: the button before it is as wide as both */
+#tlChip.noMenu #tlChipF,
+#tlChip.noMenu #tlChipS.solo {
+  border-radius: 9px !important;
+}
+#tlChip.noMenu #tlChipF {
+  width: 120px;
+}
+#tlChip.noMenu #tlChipS.solo {
+  width: 256px;
+}
+/* the red bin; its ring fills while it is held */
+#tlChipD {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  margin-left: 4px;
+  padding: 0;
+  border: 0;
+  border-radius: 50% !important;
+  background: none;
+  color: var(--red) !important;
+  touch-action: none;
+  user-select: none;
+}
+#tlChipD:hover,
+#tlChipD.holding {
+  background: color-mix(in srgb, var(--red) 10%, transparent);
+}
+#tlChipD svg {
+  display: block;
+  width: 34px;
+  height: 34px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+#tlChipD .tdBase {
+  opacity: 0.3;
+}
+#tlChipD .tdRing {
+  stroke-width: 3;
+  stroke-dasharray: 100;
+  stroke-dashoffset: 100;
+  opacity: 0;
+  transform: rotate(-90deg);
+  transform-origin: center;
+}
+#tlChipD.holding .tdRing {
+  opacity: 1;
+  animation: tdFill 900ms linear forwards;
+}
+@keyframes tdFill {
+  to {
+    stroke-dashoffset: 0;
+  }
 }
 #tlPop,
 #tlMenu {
@@ -7158,6 +7237,12 @@ h1,
   display: block;
   color: var(--mute);
   font-size: 12px;
+}
+/* messages appear above the timer bar, not behind it */
+@media (min-width: 700px) {
+  body:has(#tlChip:not([hidden])) #toast {
+    bottom: 76px;
+  }
 }
 body.tlOn {
   padding-bottom: 72px;
@@ -8983,9 +9068,9 @@ body.tlOn {
 </div>
 </dialog>
 <dialog id="savedlg" aria-labelledby="svH"><form method="dialog" class="svF"><h3 id="svH">Logs saved</h3><div id="svBody"></div><div class="acts"><button type="button" class="ghost" id="svUndo">Undo clean-up</button><button type="submit" class="add">Done</button></div></form></dialog>
-<button id="tlGo" type="button" hidden title="Start the timer now and pick the task later (shortcut w)">▶ Start work</button><div id="tlChip" hidden role="region" aria-label="Running timer"><span class="tcDot" aria-hidden="true"></span><button id="tlChipT" type="button" title="Open the Time tab"></button><select id="tlChipA" hidden aria-label="What are you working on?" title="Pick the task or event now or later; until then it is logged as general work"></select><span id="tlChipE" aria-live="off"></span><button id="tlChipSince" type="button" aria-haspopup="dialog" aria-expanded="false" title="Forgot to press Start? Change when you started"></button><button id="tlChipP" class="tcB" type="button"></button><button id="tlChipS" class="tcB" type="button"></button><button id="tlChipF" class="tcB" type="button" title="Log the time and mark the task done" aria-label="Finish: log the time and mark the task done">✓ Finish</button><button id="tlChipM" class="tcB" type="button" aria-haspopup="menu" aria-expanded="false" aria-label="More timer actions" title="More">▾</button>
+<button id="tlGo" type="button" hidden title="Start the timer now and pick the task later (shortcut w)">▶ Start work</button><div id="tlChip" hidden role="region" aria-label="Running timer"><span class="tcDot" aria-hidden="true"></span><button id="tlChipT" type="button" title="Open the Time tab"></button><button id="tlChipR" type="button" title="Wrong task? Pick another one; the time is kept" aria-label="Change what the timer is for">✎</button><select id="tlChipA" hidden aria-label="What are you working on?" title="Pick the task or event now or later; until then it is logged as general work"></select><span id="tlChipE" aria-live="off"></span><button id="tlChipSince" type="button" aria-haspopup="dialog" aria-expanded="false" title="Forgot to press Start? Change when you started"></button><button id="tlChipP" class="tcB" type="button"></button><button id="tlChipS" class="tcB" type="button"></button><button id="tlChipF" class="tcB" type="button" title="Log the time and mark the task done" aria-label="Finish: log the time and mark the task done">✓ Finish</button><button id="tlChipM" class="tcB" type="button" aria-haspopup="menu" aria-expanded="false" aria-label="More timer actions" title="More">▾</button><button id="tlChipD" type="button" title="Hold to discard the timer; nothing is logged" aria-label="Discard timer: hold to delete it, nothing is logged"><svg viewBox="0 0 34 34" aria-hidden="true"><circle class="tdBase" cx="17" cy="17" r="15"/><circle class="tdRing" cx="17" cy="17" r="15" pathLength="100"/><path d="M11 12.5h12M15 12.5v-2h4v2M12.5 12.5l.7 11h7.6l.7-11M15.6 15.5v5M18.4 15.5v5"/></svg></button>
 <div id="tlPop" hidden role="dialog" aria-label="Change start time"><label for="tpIn">Started at</label><div class="tpRow"><input id="tpIn" inputmode="numeric" autocomplete="off" placeholder="13:05" maxlength="5"><span id="tpQs" class="tpRow"></span></div><div id="tpInfo" class="tpInfo"></div><div class="tpAct"><button type="button" id="tpCancel">Cancel</button><button type="button" id="tpSave" class="pri">Save</button></div></div>
-<div id="tlMenu" hidden role="menu"><button type="button" role="menuitem" data-tm="next">✓ Finish and start next<small id="tmNext">Mark done, start the next planned block</small></button><button type="button" role="menuitem" data-tm="discard">✕ Discard timer<small>Nothing is logged</small></button></div></div>
+<div id="tlMenu" hidden role="menu"><button type="button" role="menuitem" data-tm="next">✓ Finish and start next<small id="tmNext">Mark done, start the next planned block</small></button></div></div>
 <dialog id="logdlg" aria-labelledby="lh"><form id="lf" novalidate>
 <h3 id="lh">Log time</h3>
 <label>Task or part<select id="lTaskSel"></select></label>
@@ -13422,6 +13507,21 @@ function tlNetMs(t, at) {
   for (const p of tlPz(t)) ms -= Math.max(0, Math.min(p.to, t.pausedAt || at) - Math.max(p.from, t.startMs));
   return Math.max(0, ms);
 }
+/* true while the pencil shows the task list of a timer that has a task */
+let tlPicking = false;
+const tlPickHtml = () =>
+  tlTaskOpts(tlTimer?.eventKey || tlTimer?.taskId || "").replace(
+    "No task (general work)",
+    tlTimer?.taskId || tlTimer?.eventKey ? "General work, no task" : "General work · pick a task …",
+  );
+/* the name with its pencil, or the list to pick from */
+function tlPaintName() {
+  const pick = tlPicking || (!tlTimer.taskId && !tlTimer.eventKey),
+    sa = $("tlChipA");
+  $("tlChipT").hidden = $("tlChipR").hidden = pick;
+  sa.hidden = !pick;
+  if (pick && !sa.options.length) sa.innerHTML = tlPickHtml();
+}
 function tlPaintChip() {
   const c = $("tlChip");
   if (!c) return;
@@ -13433,18 +13533,12 @@ function tlPaintChip() {
       tlPopClose();
       tlMenuClose();
     }
+    tlPicking = false;
     $("tlChipA").innerHTML = "";
     document.body.classList.toggle("tlOn", !!go && !go.hidden && !isPhone());
     return;
   }
-  const un = !tlTimer.taskId && !tlTimer.eventKey,
-    sa = $("tlChipA");
-  $("tlChipT").hidden = un;
-  sa.hidden = !un;
-  if (un && !sa.options.length && document.activeElement !== sa) {
-    sa.innerHTML = tlTaskOpts("");
-    sa.options[0].textContent = "General work · pick a task …";
-  }
+  tlPaintName();
   const now = Date.now(),
     ms = tlNetMs(tlTimer, now),
     long = !tlTimer.pausedAt && (now - tlTimer.startMs) / 6e4 >= TL_LONG_RUN;
@@ -13476,7 +13570,10 @@ function tlPaintStop() {
     text = task ? "→ Continue later" : "■ Stop";
   const nx = task ? tlNextBlock() : null;
   $("tlChipF").hidden = !task;
-  $("tlMenu").querySelector('[data-tm="next"]').hidden = !nx;
+  /* the menu only holds "Finish and start next"; the button before it takes its place when there is no next block */
+  $("tlChipM").hidden = !nx;
+  $("tlChip").classList.toggle("noMenu", !nx);
+  if (!nx) tlMenuClose();
   if (nx) $("tmNext").textContent = "Then start “" + nx.title + "” (" + hmMs(nx.s) + ")";
   if (s.textContent === text) return;
   const tip = task ? "Continue later: log the time, leave the task open and plan the rest" : "Stop and log the time";
@@ -13686,10 +13783,10 @@ function tlEvFind(key) {
   }
   return null;
 }
-/* what the running timer stores for an event or for a task (or neither) */
-function tlTimerDoc(ev, taskId, it, blockKey, since) {
+/* what a timer is for: an event, a task, or neither */
+function tlTimerFor(ev, taskId, it, blockKey) {
   const par = it.parent ? items.get(it.parent) : null;
-  const what = ev
+  return ev
     ? {
         taskId: "",
         eventKey: ev.key,
@@ -13706,6 +13803,10 @@ function tlTimerDoc(ev, taskId, it, blockKey, since) {
         course: "",
         activity: tlActFor((par?.title || "") + " " + (it.title || "")),
       };
+}
+/* what the running timer stores */
+function tlTimerDoc(ev, taskId, it, blockKey, since) {
+  const what = tlTimerFor(ev, taskId, it, blockKey);
   return { ...what, startMs: since || Date.now(), pauses: [], pausedAt: null, entryId: col.doc().id };
 }
 /* the block's planned start, when it was 5 minutes to 4 hours ago */
@@ -14409,48 +14510,63 @@ async function tlGoNow() {
 }
 $("tlGo").addEventListener("click", tlGoNow);
 $("tlChipA").addEventListener("pointerdown", () => {
-  const sa = $("tlChipA");
-  sa.innerHTML = tlTaskOpts("");
-  sa.options[0].textContent = "General work · pick a task …";
+  if (!tlPicking) $("tlChipA").innerHTML = tlPickHtml();
 });
+/* today's open block of a task, or "" */
+function tlOpenBlockKey(taskId) {
+  try {
+    return (tlPlanItems(today()).find((x) => x.kind === "task" && x.taskId === taskId && !x.done) || {}).key || "";
+  } catch {
+    /* Note: silent today. The timer then is not linked to today's block of the task */
+    return "";
+  }
+}
+/* the fields of the running timer for the chosen task, event or "" (general work); null when it is gone */
+function tlPicked(v) {
+  const none = { taskId: "", eventKey: "", blockKey: "", cat: "", course: "", title: "" };
+  if (v.startsWith("e:")) {
+    const ev = tlEvFind(v) || tlEvKnown.get(v);
+    return ev ? { ...none, ...tlTimerFor({ ...ev, key: v }, "", {}) } : null;
+  }
+  if (v && !items.has(v)) return null;
+  return { ...none, ...tlTimerFor(null, v, items.get(v) || {}, v && tlOpenBlockKey(v)) };
+}
+/* the pencil: show the list in place of the name, already open; leaving it changes nothing */
+function tlPickOpen() {
+  const sa = $("tlChipA");
+  tlPicking = true;
+  sa.innerHTML = tlPickHtml();
+  tlPaintChip();
+  sa.focus();
+  try {
+    sa.showPicker();
+  } catch {
+    /* the list then opens with a click */
+  }
+}
+function tlPickClose() {
+  if (!tlPicking) return;
+  tlPicking = false;
+  $("tlChipA").innerHTML = "";
+  if (tlTimer) tlPaintChip();
+}
+$("tlChipR").addEventListener("click", tlPickOpen);
+$("tlChipA").addEventListener("blur", tlPickClose);
 $("tlChipA").addEventListener("change", async () => {
   const v = $("tlChipA").value,
     t = tlTimer;
-  if (!v || !t || !col) return;
-  let upd;
-  if (v.startsWith("e:")) {
-    const ev = tlEvFind(v) || tlEvKnown.get(v);
-    if (!ev) return;
-    upd = {
-      taskId: "",
-      eventKey: v,
-      blockKey: v,
-      cat: ev.cat || "",
-      title: ev.title || "Event",
-      activity: tlActFor(ev.title),
-    };
-  } else {
-    const it = items.get(v);
-    if (!it) return;
-    const par = it.parent ? items.get(it.parent) : null;
-    let bk = "";
-    try {
-      bk = (tlPlanItems(today()).find((x) => x.kind === "task" && x.taskId === v && !x.done) || {}).key || "";
-    } catch {
-      /* Note: silent today. The timer then is not linked to today's block of the task */
-    }
-    upd = {
-      taskId: v,
-      blockKey: bk,
-      title: it.title || "",
-      activity: tlActFor((par?.title || "") + " " + (it.title || "")),
-    };
-  }
+  if (!t || !col || v === (t.eventKey || t.taskId || "")) return tlPickClose();
+  const upd = tlPicked(v);
+  if (!upd) return tlPickClose();
   try {
     await col.doc("_timer").update(upd);
+    if (tlTimer) tlTimer = { ...tlTimer, ...upd };
+    tlPicking = false;
     $("tlChipA").innerHTML = "";
-    toast("Now tracking: " + upd.title, null, 4000);
+    tlPaintChip();
+    toast("Now tracking: " + (upd.title || "General work") + " · the time so far is kept", null, 4000);
   } catch (x) {
+    tlPickClose();
     toast("Could not change: " + (x.message || x));
   }
 });
@@ -14485,23 +14601,66 @@ $("tlMenu").addEventListener("click", async (e) => {
   tlMenuClose();
   const a = b.dataset.tm;
   if (a === "next") return tlFinishNext();
-  if (a === "discard" && tlTimer && col) {
-    const old = { ...tlTimer };
-    try {
-      await col.doc("_timer").delete();
-      toast(
-        "Timer discarded",
-        async () => {
-          if (tlTimer) return toast("Another timer is running. The discarded one was not restored.");
-          await col.doc("_timer").set(old);
-        },
-        8000,
-      );
-    } catch (x) {
-      toast("Could not discard: " + (x.message || x));
-    }
-  }
 });
+/* ---- the red bin: hold it until the ring is full ---- */
+const TL_DISCARD_HOLD = 900;
+let tlBinHold = 0;
+async function tlDiscard() {
+  if (!tlTimer || !col) return;
+  const old = { ...tlTimer };
+  try {
+    await col.doc("_timer").delete();
+    toast(
+      "Timer discarded",
+      async () => {
+        if (tlTimer) return toast("Another timer is running. The discarded one was not restored.");
+        await col.doc("_timer").set(old);
+      },
+      8000,
+    );
+  } catch (x) {
+    toast("Could not discard: " + (x.message || x));
+  }
+}
+function tlBinStart() {
+  if (tlBinHold) return;
+  $("tlChipD").classList.add("holding");
+  tlBinHold = setTimeout(() => {
+    tlBinEnd(false);
+    tlDiscard();
+  }, TL_DISCARD_HOLD);
+}
+/* hint: released too early, so say how it works */
+function tlBinEnd(hint) {
+  if (!tlBinHold) return;
+  clearTimeout(tlBinHold);
+  tlBinHold = 0;
+  $("tlChipD").classList.remove("holding");
+  if (hint) toast("Hold the bin until the ring is full to discard the timer.");
+}
+const tlBinKey = (e) => e.key === " " || e.key === "Enter";
+$("tlChipD").addEventListener("pointerdown", (e) => {
+  if (e.button === 0) tlBinStart();
+});
+$("tlChipD").addEventListener("pointerup", () => tlBinEnd(true));
+for (const type of ["pointerleave", "pointercancel", "blur"])
+  $("tlChipD").addEventListener(type, () => tlBinEnd(false));
+$("tlChipD").addEventListener("contextmenu", (e) => e.preventDefault());
+$("tlChipD").addEventListener("keydown", (e) => {
+  if (!tlBinKey(e)) return;
+  e.preventDefault();
+  if (!e.repeat) tlBinStart();
+});
+$("tlChipD").addEventListener("keyup", (e) => {
+  if (!tlBinKey(e)) return;
+  e.preventDefault();
+  tlBinEnd(true);
+});
+/* a click without a pointer comes from a screen reader, which cannot hold; Undo is offered */
+$("tlChipD").addEventListener("click", (e) => {
+  if (e.detail === 0) tlDiscard();
+});
+document.addEventListener("visibilitychange", () => tlBinEnd(false));
 $("tlMenu").addEventListener("keydown", (e) => {
   const bs = [...$("tlMenu").querySelectorAll("button:not([hidden])")],
     i = bs.indexOf(document.activeElement);

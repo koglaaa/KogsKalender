@@ -89,17 +89,31 @@ tests.buttons = () => run(async h => {
   const w = await width();
   await page.click('#tlChipP'); await go(300);
   assert.equal(await width(), w, 'paused');
-  await page.click('#tlChipM'); await go(100);
-  assert.deepEqual(await page.$$eval('#tlMenu button', l => l.filter(b => !b.hidden).map(b => b.dataset.tm)),
-    ['discard']);
-  await page.keyboard.press('Escape');
+  assert.deepEqual(await shown(), ['▶ Resume', '→ Continue later', '✓ Finish']);
   for (const [sel, label] of [['#tlChipS', /^Continue later: /], ['#tlChipF', /^Finish: /]])
     assert.match(await page.getAttribute(sel, 'aria-label'), label);
   await page.focus('#tlChipS'); await page.keyboard.press('Tab');
   assert.equal(await page.evaluate(() => document.activeElement.id), 'tlChipF');
-  await page.click('#tlChipM'); await page.click('#tlMenu [data-tm="discard"]'); await go(300);
+  // the bin is the last button; a short press only explains it, a full hold discards, with Undo
+  assert.equal(await page.$$eval('#tlChip > button', l => l.at(-1).id), 'tlChipD');
+  const running = async () => !!(await h.docs())._timer;
+  await page.hover('#tlChipD');
+  await page.mouse.down(); await go(400); await page.mouse.up(); await go(1500);
+  assert.match(await h.msg(), /^Hold the bin/);
+  assert.equal(await running(), true, 'short press');
+  await page.mouse.down(); await go(400); await page.hover('#tlChipE'); await go(1500); await page.mouse.up();
+  assert.equal(await running(), true, 'pointer moved away');
+  await page.hover('#tlChipD');
+  await page.mouse.down(); await go(1200);
+  assert.equal(await running(), false, 'held');
+  await page.mouse.up();
+  await h.undo();
+  assert.equal(await running(), true, 'Undo');
+  await page.focus('#tlChipD');
+  await page.keyboard.down(' '); await go(1200); await page.keyboard.up(' '); await go(300);
+  assert.equal(await running(), false, 'held with the keyboard');
   await T("tlStart('','',true)"); await page.clock.fastForward(2 * MIN); await go(200);
-  assert.deepEqual(await shown(), ['❚❚ Pause', '■ Stop', '▾']);
+  assert.deepEqual(await shown(), ['❚❚ Pause', '■ Stop']);
   assert.equal(await width(), w, 'without a task');
   await page.click('#tlChipS'); await go(500);
   assert.match(await h.msg(), /^Stopped · logged /);
@@ -107,8 +121,49 @@ tests.buttons = () => run(async h => {
   assert.equal(await T('!!tlTimer && !tlTimer.taskId'), true, 'Undo restores the timer');
   await T('tlStop(true)'); await go(500);
   await T("tlStart('', 'e:ex', true)"); await page.clock.fastForward(2 * MIN); await go(200);
-  assert.deepEqual(await shown(), ['❚❚ Pause', '■ Stop', '▾'], 'calendar event');
+  assert.deepEqual(await shown(), ['❚❚ Pause', '■ Stop'], 'calendar event');
   assert.equal(await width(), w);
+}, { cal: { u: [ev('ea', 22, 14, 22, 16), ev('ex', 22, 18, 22, 19)], t: [], p: [] } });
+
+/* the pencil: another task, an event or none while the timer runs; the time stays */
+tests.pencil = () => run(async h => {
+  const { page, T, go, docs } = h;
+  const width = () => page.$eval('#tlChip', e => Math.round(e.getBoundingClientRect().width));
+  const timer = async () => (await docs())._timer;
+  await h.start('a', key('a', 22, 14), 10);
+  const before = await timer(), w = await width();
+  const pick = async v => {
+    await page.click('#tlChipR'); await go(200);
+    assert.equal(await width(), w, 'the bar keeps its size');
+    await page.selectOption('#tlChipA', v); await go(400);
+  };
+  await page.click('#tlChipR'); await go(1500);
+  assert.equal(await page.$eval('#tlChipA', e => e.value), 'a', 'the current task is selected');
+  await T("document.activeElement.blur()"); await go(200);
+  assert.deepEqual(await timer(), before, 'leaving the list changes nothing');
+  assert.equal(await page.locator('#tlChipT').innerText(), 'Task one');
+  await pick('b');
+  let t = await timer();
+  assert.deepEqual([t.taskId, t.title, t.blockKey, t.startMs, t.entryId], ['b', 'Task two', '', before.startMs, before.entryId]);
+  assert.equal(await page.locator('#tlChipT').innerText(), 'Task two');
+  await pick('e:ex');
+  t = await timer();
+  assert.deepEqual([t.taskId, t.eventKey, t.blockKey], ['', 'e:ex', 'e:ex']);
+  await pick('a');
+  t = await timer();
+  assert.deepEqual([t.taskId, t.eventKey, t.blockKey, t.cat], ['a', '', key('a', 22, 14), '']);
+  await page.click('#tlChipR'); await h.fail("id==='_timer'");
+  await page.selectOption('#tlChipA', 'b'); await go(400);
+  assert.match(await h.msg(), /^Could not change/);
+  assert.equal(await page.locator('#tlChipT').innerText(), 'Task one');
+  await h.fail('false');
+  await pick('');
+  assert.deepEqual([(await timer()).taskId, (await timer()).title], ['', '']);
+  assert.equal(await page.locator('#tlChipR').isVisible(), false, 'without a task the list itself is shown');
+  await page.selectOption('#tlChipA', 'b'); await go(400);
+  await page.click('#tlChipS'); await go(1500);
+  const [e] = await h.entries();
+  assert.deepEqual([e.taskId, e.startMs, !!e.eventKey], ['b', before.startMs, false]);
 }, { cal: { u: [ev('ea', 22, 14, 22, 16), ev('ex', 22, 18, 22, 19)], t: [], p: [] } });
 
 /* "Add with AI": stop = Continue later, finish = Finish */

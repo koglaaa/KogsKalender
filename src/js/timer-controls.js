@@ -25,48 +25,63 @@ async function tlGoNow() {
 }
 $("tlGo").addEventListener("click", tlGoNow);
 $("tlChipA").addEventListener("pointerdown", () => {
-  const sa = $("tlChipA");
-  sa.innerHTML = tlTaskOpts("");
-  sa.options[0].textContent = "General work · pick a task …";
+  if (!tlPicking) $("tlChipA").innerHTML = tlPickHtml();
 });
+/* today's open block of a task, or "" */
+function tlOpenBlockKey(taskId) {
+  try {
+    return (tlPlanItems(today()).find((x) => x.kind === "task" && x.taskId === taskId && !x.done) || {}).key || "";
+  } catch {
+    /* Note: silent today. The timer then is not linked to today's block of the task */
+    return "";
+  }
+}
+/* the fields of the running timer for the chosen task, event or "" (general work); null when it is gone */
+function tlPicked(v) {
+  const none = { taskId: "", eventKey: "", blockKey: "", cat: "", course: "", title: "" };
+  if (v.startsWith("e:")) {
+    const ev = tlEvFind(v) || tlEvKnown.get(v);
+    return ev ? { ...none, ...tlTimerFor({ ...ev, key: v }, "", {}) } : null;
+  }
+  if (v && !items.has(v)) return null;
+  return { ...none, ...tlTimerFor(null, v, items.get(v) || {}, v && tlOpenBlockKey(v)) };
+}
+/* the pencil: show the list in place of the name, already open; leaving it changes nothing */
+function tlPickOpen() {
+  const sa = $("tlChipA");
+  tlPicking = true;
+  sa.innerHTML = tlPickHtml();
+  tlPaintChip();
+  sa.focus();
+  try {
+    sa.showPicker();
+  } catch {
+    /* the list then opens with a click */
+  }
+}
+function tlPickClose() {
+  if (!tlPicking) return;
+  tlPicking = false;
+  $("tlChipA").innerHTML = "";
+  if (tlTimer) tlPaintChip();
+}
+$("tlChipR").addEventListener("click", tlPickOpen);
+$("tlChipA").addEventListener("blur", tlPickClose);
 $("tlChipA").addEventListener("change", async () => {
   const v = $("tlChipA").value,
     t = tlTimer;
-  if (!v || !t || !col) return;
-  let upd;
-  if (v.startsWith("e:")) {
-    const ev = tlEvFind(v) || tlEvKnown.get(v);
-    if (!ev) return;
-    upd = {
-      taskId: "",
-      eventKey: v,
-      blockKey: v,
-      cat: ev.cat || "",
-      title: ev.title || "Event",
-      activity: tlActFor(ev.title),
-    };
-  } else {
-    const it = items.get(v);
-    if (!it) return;
-    const par = it.parent ? items.get(it.parent) : null;
-    let bk = "";
-    try {
-      bk = (tlPlanItems(today()).find((x) => x.kind === "task" && x.taskId === v && !x.done) || {}).key || "";
-    } catch {
-      /* Note: silent today. The timer then is not linked to today's block of the task */
-    }
-    upd = {
-      taskId: v,
-      blockKey: bk,
-      title: it.title || "",
-      activity: tlActFor((par?.title || "") + " " + (it.title || "")),
-    };
-  }
+  if (!t || !col || v === (t.eventKey || t.taskId || "")) return tlPickClose();
+  const upd = tlPicked(v);
+  if (!upd) return tlPickClose();
   try {
     await col.doc("_timer").update(upd);
+    if (tlTimer) tlTimer = { ...tlTimer, ...upd };
+    tlPicking = false;
     $("tlChipA").innerHTML = "";
-    toast("Now tracking: " + upd.title, null, 4000);
+    tlPaintChip();
+    toast("Now tracking: " + (upd.title || "General work") + " · the time so far is kept", null, 4000);
   } catch (x) {
+    tlPickClose();
     toast("Could not change: " + (x.message || x));
   }
 });
@@ -101,23 +116,66 @@ $("tlMenu").addEventListener("click", async (e) => {
   tlMenuClose();
   const a = b.dataset.tm;
   if (a === "next") return tlFinishNext();
-  if (a === "discard" && tlTimer && col) {
-    const old = { ...tlTimer };
-    try {
-      await col.doc("_timer").delete();
-      toast(
-        "Timer discarded",
-        async () => {
-          if (tlTimer) return toast("Another timer is running. The discarded one was not restored.");
-          await col.doc("_timer").set(old);
-        },
-        8000,
-      );
-    } catch (x) {
-      toast("Could not discard: " + (x.message || x));
-    }
-  }
 });
+/* ---- the red bin: hold it until the ring is full ---- */
+const TL_DISCARD_HOLD = 900;
+let tlBinHold = 0;
+async function tlDiscard() {
+  if (!tlTimer || !col) return;
+  const old = { ...tlTimer };
+  try {
+    await col.doc("_timer").delete();
+    toast(
+      "Timer discarded",
+      async () => {
+        if (tlTimer) return toast("Another timer is running. The discarded one was not restored.");
+        await col.doc("_timer").set(old);
+      },
+      8000,
+    );
+  } catch (x) {
+    toast("Could not discard: " + (x.message || x));
+  }
+}
+function tlBinStart() {
+  if (tlBinHold) return;
+  $("tlChipD").classList.add("holding");
+  tlBinHold = setTimeout(() => {
+    tlBinEnd(false);
+    tlDiscard();
+  }, TL_DISCARD_HOLD);
+}
+/* hint: released too early, so say how it works */
+function tlBinEnd(hint) {
+  if (!tlBinHold) return;
+  clearTimeout(tlBinHold);
+  tlBinHold = 0;
+  $("tlChipD").classList.remove("holding");
+  if (hint) toast("Hold the bin until the ring is full to discard the timer.");
+}
+const tlBinKey = (e) => e.key === " " || e.key === "Enter";
+$("tlChipD").addEventListener("pointerdown", (e) => {
+  if (e.button === 0) tlBinStart();
+});
+$("tlChipD").addEventListener("pointerup", () => tlBinEnd(true));
+for (const type of ["pointerleave", "pointercancel", "blur"])
+  $("tlChipD").addEventListener(type, () => tlBinEnd(false));
+$("tlChipD").addEventListener("contextmenu", (e) => e.preventDefault());
+$("tlChipD").addEventListener("keydown", (e) => {
+  if (!tlBinKey(e)) return;
+  e.preventDefault();
+  if (!e.repeat) tlBinStart();
+});
+$("tlChipD").addEventListener("keyup", (e) => {
+  if (!tlBinKey(e)) return;
+  e.preventDefault();
+  tlBinEnd(true);
+});
+/* a click without a pointer comes from a screen reader, which cannot hold; Undo is offered */
+$("tlChipD").addEventListener("click", (e) => {
+  if (e.detail === 0) tlDiscard();
+});
+document.addEventListener("visibilitychange", () => tlBinEnd(false));
 $("tlMenu").addEventListener("keydown", (e) => {
   const bs = [...$("tlMenu").querySelectorAll("button:not([hidden])")],
     i = bs.indexOf(document.activeElement);
