@@ -16,7 +16,7 @@ const many = (cal, n) => [...Array(n).keys()].map(i =>
     assert.ok(ids.length && ids.every(id => id === 't' || id === 'p'), 'only existing calendars are read: ' + ids);
     // schedule
     await T("openPlan('a')"); await go(2000);
-    await page.click('#pOk'); await go(1000);
+    await page.click('#plNext .sug >> nth=0'); await page.click('#pOk'); await go(1000);
     assert.match(await page.locator('#pBody').innerText(), NOT_FOUND);
     await page.click('#pCancel');
     // quick add

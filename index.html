@@ -182,7 +182,7 @@ li.item.swr{box-shadow:inset 6px 0 0 var(--acc)}li.item.swl{box-shadow:inset -6p
 .pv .ed label{display:flex;flex-direction:column;gap:2px;font-size:13px;color:var(--mute);flex:1 1 120px;min-width:0}
 .pv .ed input,.pv .ed select{font:inherit;font-size:15px;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;min-height:40px;padding:0 8px;width:100%}
 .pv .ed .miss{border-color:var(--warn);box-shadow:0 0 0 1px var(--warn)}
-#pdlg{width:min(680px,calc(100vw - 24px))}
+#pdlg{width:min(800px,calc(100vw - 24px))}
 #spdlg{width:min(720px,calc(100vw - 24px))}
 #spdlg form{gap:14px}
 #spBody{display:grid;gap:8px;max-height:min(60vh,560px);overflow:auto}
@@ -243,16 +243,12 @@ input.durx.bad{border-color:var(--red,#c0392b);box-shadow:0 0 0 3px color-mix(in
 @media (min-width:641px){}
 @media (max-width:640px){}
 @media (max-width:640px){#aidlg,#spdlg{width:100vw;max-width:100vw;max-height:100dvh;height:100dvh;margin:0;border-radius:0}#aidlg .aiwin{padding:14px 14px calc(14px + env(safe-area-inset-bottom))}#spBody{max-height:none}}
-#pdlg form{gap:14px}
 #pTitle{font:600 22px/1.2 Inter,sans-serif}
 .psub{font-size:14px;color:var(--mute);margin-top:4px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
-#pBody h4{font:600 13px/1.2 Inter,sans-serif;text-transform:uppercase;letter-spacing:.04em;color:var(--mute);margin:4px 0 8px}
-#pBody h4 small{text-transform:none;letter-spacing:0;font-weight:400}
-.sugs{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:8px}
-.sug{border:1px solid var(--line);background:var(--bg);border-radius:12px;padding:10px 12px;text-align:left;cursor:pointer;display:flex;flex-direction:column;gap:2px;color:var(--ink)}
-.sug b{font-weight:600;font-size:14px}.sug span{font-size:15px;font-variant-numeric:tabular-nums}.sug small{font-size:12px;color:var(--warn)}
+.sug{border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
 .sug:hover{border-color:var(--acc)}
-.sug.on{border-color:var(--acc);box-shadow:0 0 0 2px var(--acc);background:color-mix(in srgb,var(--acc) 8%,var(--bg))}
+.sug.on{border-color:var(--acc);box-shadow:inset 0 0 0 1px var(--acc);
+ background:color-mix(in srgb,var(--acc) 10%,var(--bg))}
 .days{display:grid;gap:6px;position:relative}
 .ticks{position:relative;height:14px;margin-left:72px;font-size:11px;color:var(--mute)}
 .ticks span{position:absolute;transform:translateX(-50%)}
@@ -264,15 +260,11 @@ input.durx.bad{border-color:var(--red,#c0392b);box-shadow:0 0 0 3px color-mix(in
 .dbar .wn{background:color-mix(in srgb,#2b4acb 16%,transparent)}
 .dbar .bz{background:color-mix(in srgb,var(--mute) 55%,transparent)}
 .dbar .ps{background:repeating-linear-gradient(135deg,transparent 0 4px,color-mix(in srgb,var(--mute) 25%,transparent) 4px 6px)}
-.dbar .sel{background:var(--acc);border-radius:4px;top:3px;bottom:3px}
 .legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--mute);margin-top:6px}
 .legend span{display:inline-flex;align-items:center;gap:6px}
 .legend i{position:static;width:14px;height:10px;border-radius:3px}
-.legend .wn{background:color-mix(in srgb,#2b4acb 30%,transparent)}.legend .bz{background:color-mix(in srgb,var(--mute) 55%,transparent)}.legend .sel{background:var(--acc)}
-.pslot small{font-size:13px;font-weight:400;color:var(--mute)}
-.pw{margin:0;font-size:14px;color:var(--warn);font-weight:500}.pw.red{color:var(--red)}
+.legend .wn{background:color-mix(in srgb,#2b4acb 30%,transparent)}.legend .bz{background:color-mix(in srgb,var(--mute) 55%,transparent)}
 #pBody p{margin:0}
-.pslot{font:600 20px/1.3 Inter,sans-serif}
 .pwrap{display:grid;grid-template-columns:minmax(0,300px) minmax(0,1fr);gap:24px;margin-top:16px;align-items:start}
 .pwrap.ov{grid-template-columns:minmax(0,1fr) minmax(0,440px);gap:32px}
 .oside li.item{cursor:pointer;border-radius:10px}
@@ -1081,6 +1073,72 @@ h1,.todaybox .tbh b{color:var(--ink)}
 .pv .tfX,.pv .tfPick{bottom:4px}
 .pv .tfBtns button:not(.on),.pv .tfMsg button{background:var(--bg)}
 .tfBtns [data-tfextra="0"]{margin-left:auto}
+/* F5: slot planner. The window never changes size; only the day list scrolls. */
+#pdlg[open]{display:flex;flex-direction:column;height:min(900px,calc(100vh - 16px));max-height:calc(100vh - 16px)}
+#pf{flex:1;min-height:0;display:flex;flex-direction:column;gap:8px;padding:16px 22px 14px}
+#pBody{flex:1;min-height:0;display:flex;flex-direction:column;gap:6px}
+#pdlg .psub{margin-top:2px}#pdlg .psub span+span{flex:1;min-width:0}#pdlg .tfMsg{height:40px}
+.plNext{display:flex;gap:6px;height:34px;flex:none;align-items:center;overflow:hidden;white-space:nowrap;
+ font-size:13px;color:var(--mute)}
+.plNext span{width:72px;flex:none}.plNext em{font-style:normal}
+.plNext .sug{display:block;border-radius:999px;padding:0 12px;height:30px;font-size:13.5px;
+ font-variant-numeric:tabular-nums}
+.plTicks,.plD{display:grid;grid-template-columns:86px minmax(0,1fr) 58px;gap:10px;padding:0 8px 0 10px}
+.plTicks{flex:none;overflow:hidden;scrollbar-gutter:stable;font-size:11.5px;color:var(--mute);height:16px}
+.plTicks div{position:relative}.plTicks i{position:absolute;transform:translateX(-50%);font-style:normal}
+.plTicks span:last-child{text-align:right;white-space:nowrap}
+.plList{flex:1;min-height:96px;overflow-y:auto;scrollbar-gutter:stable;position:relative;overscroll-behavior:contain;
+ border:1px solid var(--line);border-radius:10px;user-select:none;-webkit-user-select:none}
+.plWk{position:sticky;top:0;z-index:4;background:var(--bg);padding:6px 10px 4px;font-weight:600;font-size:13px;
+ border-bottom:1px solid var(--line);margin-bottom:3px}
+.plD{align-items:center;padding-top:3px;padding-bottom:3px;font-size:14px}
+.plD b{font-weight:500;white-space:nowrap}.plD.off b{color:var(--mute);font-weight:400}
+.plD b small{display:block;color:var(--red);font-size:11.5px;line-height:1.1;font-weight:600}
+.plF{text-align:right;font-size:13px;color:var(--mute);font-variant-numeric:tabular-nums}
+.plF em{font-style:normal}
+.plF button{border:0;background:none;padding:0;min-height:30px;cursor:pointer;font:inherit;font-size:14px;
+ color:var(--acc);font-variant-numeric:tabular-nums}
+.plBar{position:relative;height:34px;border-radius:7px;background:var(--card);border:1px solid var(--line);
+ cursor:copy;overflow:hidden;touch-action:pan-y}
+.plBar i{position:absolute;top:0;bottom:0;font-style:normal;overflow:hidden;white-space:nowrap}
+.plW{background:color-mix(in srgb,var(--acc) 13%,transparent)}
+.plPast{background:repeating-linear-gradient(135deg,transparent 0 4px,
+ color-mix(in srgb,var(--mute) 30%,transparent) 4px 6px)}
+.plB{background:light-dark(#5b6472,#6d7787);color:#fff;font-size:12px;font-weight:500;line-height:32px;
+ padding:0 5px;border-radius:4px;text-overflow:ellipsis;cursor:copy;box-shadow:inset 0 0 0 1px var(--bg)}
+.plB.fx{background:var(--bg);color:var(--pri);border:1.5px dashed var(--pri);box-shadow:none;line-height:27px;
+ top:1px!important;bottom:1px!important;cursor:grab;touch-action:none}
+.plB.fx.mv{background:color-mix(in srgb,var(--pri) 24%,var(--bg));border-style:solid}
+.plB.hov,.plBar i:focus-visible{outline:2px solid var(--acc);outline-offset:-2px}
+.plSel{background:var(--acc);color:var(--accink);top:2px!important;bottom:2px!important;border-radius:5px;
+ font-size:12px;font-weight:600;line-height:28px;text-align:center;cursor:grab;z-index:2;touch-action:none}
+.plSel::after{content:"";position:absolute;right:0;top:0;bottom:0;width:9px;cursor:ew-resize;
+ border-right:3px solid color-mix(in srgb,var(--accink) 60%,transparent)}
+.plMore{display:block;width:calc(100% - 20px);margin:10px;min-height:40px;border:1px solid var(--line);
+ border-radius:10px;background:var(--card);color:var(--ink);font:inherit;font-weight:500;cursor:pointer}
+.plMore:hover{border-color:var(--acc)}
+.plEnd{text-align:center;color:var(--mute);font-size:13px;margin:12px}
+.plLoad{display:grid;gap:6px;padding:6px 10px;font-size:13px;color:var(--mute)}
+.plLoad i{height:34px;border-radius:7px;background:color-mix(in srgb,var(--mute) 22%,transparent);
+ animation:plPulse 1.1s ease-in-out infinite alternate}
+@keyframes plPulse{to{opacity:.4}}
+@media (prefers-reduced-motion:reduce){.plLoad i{animation:none}}
+.plFail{padding:16px}
+.plInfo{flex:none;height:40px;overflow:hidden;font-size:13px;line-height:20px;color:var(--mute)}
+.plInfo div{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.plInfo b{color:var(--ink)}
+.plKey{display:inline-block;width:24px;height:13px;margin:0 6px 0 14px;vertical-align:-2px;padding:0}
+.plKey:first-child{margin-left:0}
+.plKey.plB.fx{border-width:1.5px}.plKey.plB.fx.mv{border-style:solid}.plKey.plSel{cursor:default;border-radius:4px}
+.plKey.plSel::after{display:none}
+#plErr{margin:0;flex:none}
+#pOk:disabled{opacity:.45;cursor:default}
+.plSum{margin:0 auto 0 0;font-weight:500;font-size:14px;min-width:0;flex:1;overflow:hidden;text-overflow:ellipsis;
+ white-space:nowrap}
+@media (max-width:640px){
+ #pdlg[open]{display:block;height:auto;max-height:92dvh}
+ #pf,#pBody{flex:none}
+ .plList{flex:none;height:40vh}.plSum{flex-basis:100%}
+}
 .lrow{text-align:left;background:none;border:1px solid var(--line,#d4d8de);border-radius:8px;padding:5px 8px;cursor:pointer;color:inherit;font:inherit;font-size:13px}
 #tLog{margin-left:8px;background:none;border:0;color:inherit;font:inherit;font-weight:600;cursor:pointer;text-decoration:underline}
 #hrsdlg{width:min(920px,calc(100vw - 24px));max-height:88vh}
@@ -1409,6 +1467,7 @@ body.tlOn{padding-bottom:72px}
 <div><h3 id="pTitle">Schedule</h3><div id="pSub" class="psub"></div></div>
 <div id="pBody"></div>
 <div class="acts">
+<p id="plSum" class="plSum" role="status"></p>
 <button type="button" class="ghost" id="pCancel">Cancel</button>
 <button type="submit" class="add" id="pOk">Add to calendar</button>
 </div>
@@ -4698,8 +4757,10 @@ $("plan").addEventListener("drop",e=>{const p=planAt(e);if(!p)return;e.preventDe
 // Private and all other appointments always win: every busy event in Privat, Uni and Tutoring is avoided (Arbeit is ignored), with 15 min buffer.
 async function busyBetween(a,b,ignore=[]){
  const ids=await getCalIds(),out=[];
- for(const [cat,id] of Object.entries(ids)){
-  for(const ev of await readEvents({calendarId:id,startTime:iso(a),endTime:iso(b),orderBy:"startTime",pageSize:250})){if(!ev||ev.status==="cancelled"||ev.transparency==="transparent"||ignore.includes(ev.id))continue;if(evStart(ev)&&dlDone(ev,evStart(ev)))continue;
+ const read=async([cat,id])=>[cat,await readEvents({calendarId:id,startTime:iso(a),endTime:iso(b),
+  orderBy:"startTime",pageSize:250})];
+ for(const [cat,list] of await Promise.all(Object.entries(ids).map(read))){
+  for(const ev of list){if(!ev||ev.status==="cancelled"||ev.transparency==="transparent"||ignore.includes(ev.id))continue;if(evStart(ev)&&dlDone(ev,evStart(ev)))continue;
    if(ev.start?.dateTime&&ev.end?.dateTime)out.push([new Date(ev.start.dateTime),new Date(ev.end.dateTime),ev,cat]);
    else if(ev.start?.date&&/\(Tag \d/.test(ev.summary||"")){const s=parse(ev.start.date),e=evEnd(ev)||addDays(s,1);out.push([s,e,ev,cat])}}
  }
@@ -4902,72 +4963,602 @@ function dropParts(data,at){
  bookParts(pid,list).then(pl=>{const l=list[list.length-1];if(pl&&pl.length)afterPlace(list[0].a,l.b,it.title,pl.map(x=>x.plan.eventId))});
  return true;
 }
-let planCtx=null;
-async function openPlan(id,day,at){
- const it=items.get(id);if(!it)return;if(!it.plan&&allSplit(it)&&partRows(it).length)return openParts(id);
- planCtx={id,day,slot:null,busy:null,sugg:[]};
- $("pTitle").textContent=(it.plan?"Move “":"Schedule “")+it.title+"”";
- $("pSub").innerHTML=`<span class="dot d-${esc(it.cat)}"></span> ${esc(it.cat)} · ${esc(effTxt(Math.max(15,+it.effort||60)))}${it.effort?"":" (assumed)"}${it.due?" · due "+esc(dueTxt(it)):""}${it.plan?" · now "+esc(planTxt(it.plan)):""}`;
- $("pBody").innerHTML=`<p class="calnote">Looking for free slots …</p>`;$("pOk").disabled=true;
- $("pdlg").showModal();
+/* ---------- busy times for the slot planner and the part planner (F5) ----------
+   Loaded in ranges and kept while the window is open, so that a click never asks Google again. */
+const PL_STEPS=[1,2,5,12];                      // months shown: at opening, and after each "More"
+const PL_MONTH=["January","February","March","April","May","June","July","August","September","October",
+ "November","December"];
+function addMonths(d,n){
+ const x=new Date(d.getFullYear(),d.getMonth()+n,1);
+ x.setDate(Math.min(d.getDate(),new Date(x.getFullYear(),x.getMonth()+1,0).getDate()));
+ return x;
+}
+/* feed.list: [start,end,event,cat] as from busyBetween, for all days before feed.to */
+function busyFeed(ignore){
+ const feed={to:today(),list:[],seen:new Set(),version:0,chain:Promise.resolve(),index:null};
+ feed.load=to=>{
+  const next=feed.chain.then(()=>feedRead(feed,to,ignore));
+  feed.chain=next.catch(()=>{});
+  return next;
+ };
+ return feed;
+}
+async function feedRead(feed,to,ignore){
+ while(feed.to<to){
+  const first=+feed.to===+today(),a=first?addDays(feed.to,-1):feed.to,step=addMonths(feed.to,3),b=to<step?to:step;
+  for(const x of await busyBetween(a,b,ignore)){
+   const key=x[3]+" "+x[2].id;
+   if(!feed.seen.has(key)){feed.seen.add(key);feed.list.push(x)}
+  }
+  feed.list.sort((x,y)=>x[0]-y[0]);
+  feed.to=b;feed.version++;feed.index=null;
+ }
+}
+/* entries by every day they touch */
+function byDay(list){
+ const map=new Map();
+ for(const x of list){
+  for(let d=new Date(x[0].getFullYear(),x[0].getMonth(),x[0].getDate());d<x[1];d=addDays(d,1)){
+   const k=ymd(d);if(!map.has(k))map.set(k,[]);
+   map.get(k).push(x);
+  }
+ }
+ return map;
+}
+const feedDay=(feed,k)=>(feed.index||=byDay(feed.list)).get(k)||[];
+/* flexible = may be moved: see movInfo. Multi-day and started appointments are fixed. */
+function plFlexible(x,now){
+ const [a,b,ev,cat]=x;
+ return a>now&&!!ev.start?.dateTime&&ymd(a)===ymd(new Date(+b-1))&&!/\(tag \d/i.test(ev.summary||"")
+  &&movInfo(ev,cat).movable;
+}
+function plWeekHead(d){
+ const a=addDays(d,-((d.getDay()+6)%7)),b=addDays(a,6);
+ const first=a.getDate()+"."+(a.getMonth()===b.getMonth()?"":" "+PL_MONTH[a.getMonth()])
+  +(a.getFullYear()===b.getFullYear()?"":" "+a.getFullYear());
+ return `<div class="plWk">${first} – ${b.getDate()}. ${PL_MONTH[b.getMonth()]} ${b.getFullYear()}</div>`;
+}
+const plDmy=d=>WD[d.getDay()]+" "+pad(d.getDate())+"."+pad(d.getMonth()+1)+".";
+const plDate=d=>plDmy(d)+d.getFullYear();
+/* the "More" button: the next step that shows something new, else a note */
+function plMoreHtml(step,shownTo){
+ const i=PL_STEPS.findIndex((n,k)=>k>step&&addMonths(today(),n)>shownTo);
+ if(i<0)return '<p class="plEnd">One year ahead. For later dates, type the date.</p>';
+ const n=PL_STEPS[i]-PL_STEPS[i-1];
+ return `<button type="button" class="plMore" data-plmore="${i}">Show ${n===1?"1 more month":n+" more months"}, until `
+  +`${plDate(addMonths(today(),PL_STEPS[i]))}</button>`;
+}
+const PL_LOADING='<div class="plLoad" role="status"><span>Loading …</span><i></i><i></i><i></i></div>';
+
+/* ---------- Slot planner (F5) ----------
+   openPlanner({task,minutes,after,title,onSave})
+     task     task object or id (title, cat, due, time, note, plan, effort are read)
+     minutes  length of the block; default: the planned block, else the estimate
+     after    Date: suggest nothing earlier, and preselect the first free slot from there
+     title    heading of the window
+     onSave   async({start,end,task}): the caller stores the choice (planner only). Nothing is written to Google
+              then, and every appointment counts as fixed. Throw an Error to keep the window open with its message.
+   day / at: a day or time chosen by drag and drop. */
+let pl=null;
+function openPlan(id,day,at){
+ const it=items.get(id);if(!it)return;
+ if(!it.plan&&allSplit(it)&&partRows(it).length)return openParts(id);
+ return openPlanner({task:it,day,at});
+}
+function plState(task,o){
+ const planned=task.plan?.start?Math.round((parseDT(task.plan.end)-parseDT(task.plan.start))/6e4):0;
+ const own=task.plan?.eventId&&!o.onSave?[task.plan.eventId]:[];
+ return {task,onSave:o.onSave||null,after:o.after||null,minutes:o.minutes||+task.effort||planned||0,
+  feed:busyFeed(own),st:tfNew(),api:null,step:0,extra:null,drawn:today(),man:new Map(),auto:new Map(),stuck:[],
+  slot:null,key:"",marks:new Set(),blocks:[],orig:new Map(),version:-1,free:new Map(),goto:"",lastDate:"",
+  drag:null,dragged:0,hover:"",saving:false};
+}
+async function openPlanner(o={}){
+ const task=typeof o.task==="string"?items.get(o.task):o.task;if(!task)return;
+ const me=pl=plState(task,o);
+ plFrame(o.title);
+ if(!$("pdlg").open)$("pdlg").showModal();
+ $("plDate").focus();
+ try{await me.feed.load(addMonths(today(),1))}
+ catch(e){
+  if(pl===me)$("plList").innerHTML=`<p class="calnote plFail">${esc(e?.code?errText(e):"Slot search failed.")}</p>`;
+  return console.error(e);
+ }
+ if(pl!==me)return;
+ plLoaded();plFirstPick(o);
+ me.feed.load(addMonths(today(),2)).then(()=>{if(pl===me)plLoaded()}).catch(e=>console.error(e));
+}
+/* the empty window: everything in it keeps its size */
+function plFrame(title){
+ const it=pl.task,est=pl.minutes?"length "+tfLen(pl.minutes):"no estimate";
+ $("pTitle").textContent=title||(it.plan?"Move “":"Schedule “")+it.title+"”";
+ const facts=[it.cat,est,it.due?"due "+dueTxt(it):"no deadline",...(it.plan?["now "+planTxt(it.plan)]:[])];
+ $("pSub").innerHTML=`<span class="dot d-${esc(it.cat)}"></span><span>${esc(facts.join(" · "))}</span>`;
+ const [p0,p1]=plScale(),ticks=[];
+ for(let h=Math.ceil((p0+1)/2)*2;h<p1;h+=2)ticks.push(`<i style="left:${(h-p0)/(p1-p0)*100}%">${h}</i>`);
+ $("pBody").innerHTML='<div id="plTimes"></div><div class="plNext" id="plNext"></div>'
+  +`<div class="plTicks" aria-hidden="true"><span></span><div>${ticks.join("")}</div><span>first free</span></div>`
+  +`<div id="plList" class="plList" aria-label="Days">${PL_LOADING}</div>`
+  +'<div id="plInfo" class="plInfo" aria-live="polite"></div><p id="plErr" class="err" role="alert" hidden></p>';
+ pl.api=timeFields($("plTimes"),{ids:{date:"plDate",s:"plStart",d:"plDur",e:"plEnd"},state:pl.st,
+  estimate:()=>pl.minutes,deadline:()=>it.due?{date:it.due,time:it.time}:null,
+  message:v=>{plSync(v);return plMessage(v)},onChange:plTyped});
+ plInfo("");plFoot(pl.api.read());
+}
+/* hours drawn in the day bars: the working hours with an hour around them */
+function plScale(){
+ const h=hourVersions().at(-1).days.filter(d=>d.on);
+ const from=Math.min(7,...h.map(d=>Math.floor(d.from)-1)),to=Math.max(21,...h.map(d=>Math.ceil(d.to)+1));
+ return [Math.max(0,from),Math.min(24,to)];
+}
+const plShownTo=()=>{const a=addMonths(today(),PL_STEPS[pl.step]);return pl.extra>a?pl.extra:a};
+const plDue=()=>dlEnd(pl.task);
+
+/* ----- appointments and where they are now ----- */
+function plIndex(){
+ if(pl.version===pl.feed.version)return;
+ pl.version=pl.feed.version;pl.free.clear();pl.key="";
+ const now=new Date();
+ pl.blocks=pl.feed.list.map(x=>({id:x[2].id,ev:x[2],cat:x[3],s:+x[0],e:+x[1],
+  flex:!pl.onSave&&plFlexible(x,now),x}));
+ pl.orig=byDay(pl.blocks.map(b=>[b.x[0],b.x[1],b]));
+ pl.byId=new Map(pl.blocks.map(b=>[b.id,b]));
+}
+const plPos=(id,noAuto)=>(noAuto?undefined:pl.auto.get(id))??pl.man.get(id);
+/* the appointments of that day as they are shown: moved ones at their new place */
+function plDayBlocks(k,noAuto){
+ const out=(pl.orig.get(k)||[]).map(x=>x[2]).filter(b=>plPos(b.id,noAuto)===undefined);
+ for(const id of new Set([...pl.man.keys(),...(noAuto?[]:pl.auto.keys())])){
+  const b=pl.byId.get(id),at=plPos(id,noAuto);
+  if(b&&at!==undefined&&ymd(new Date(at))===k)out.push({...b,s:at,e:at+b.e-b.s,moved:at!==b.s});
+ }
+ return out.sort((a,b)=>a.s-b.s);
+}
+const plBusy=k=>plDayBlocks(k).map(b=>[new Date(b.s),new Date(b.e)]);
+/* first free slot of len minutes on that day, else null. Days off only with weekend=true */
+function plFree(d,len,weekend){
+ const k=ymd(d),key=k+" "+len+(weekend?" w":"");
+ if(!pl.free.has(key)){
+  const now=new Date(),from=new Date(Math.max(+d,+now,+(pl.after||0))),next=addDays(d,1);
+  const off=!dayWindow(d).work;
+  const skip=from>=next||(off&&(!weekend||len>WH.wmax));
+  pl.free.set(key,skip?null:findSlot(plBusy(k),from,next,len,{day:k}));
+ }
+ return pl.free.get(key);
+}
+/* up to four free times, one per day, on loaded and shown days; before the deadline if there are any */
+function plSuggestions(len){
+ const end=new Date(Math.min(+plShownTo(),+pl.feed.to)),due=plDue();
+ const search=(until,weekend)=>{
+  const out=[];
+  for(let d=today();d<end&&out.length<4;d=addDays(d,1)){
+   const s=plFree(d,len,weekend);
+   if(s&&(!until||s[1]<=until))out.push(s);
+  }
+  return out;
+ };
+ const inTime=due&&due>new Date()?[due,null]:[null];
+ for(const until of inTime)for(const weekend of [false,true]){
+  const out=search(until,weekend);if(out.length)return out;
+ }
+ return [];
+}
+const plLen=()=>pl.st.v.d||pl.minutes||60;
+
+/* ----- drawing ----- */
+const plPct=(d,ms)=>{const [p0,p1]=plScale(),h=(ms-d)/36e5;return Math.max(0,Math.min(100,(h-p0)/(p1-p0)*100))};
+const plSpan=(d,a,b)=>{const l=Math.min(99,plPct(d,a));return `left:${l}%;width:${Math.max(1,plPct(d,b)-l)}%`};
+function plBlockHtml(d,b){
+ const name=b.ev.summary||"Appointment",kind=b.flex?"flexible":"fixed";
+ const cls="plB"+(b.flex?" fx":"")+(b.moved?" mv":"")+(pl.hover===b.id?" hov":"");
+ return `<i class="${cls}" tabindex="0" role="button" data-ev="${esc(b.id)}" style="${plSpan(+d,b.s,b.e)}" `
+  +`aria-label="${esc(name+", "+hm(new Date(b.s))+" to "+hm(new Date(b.e))+", "+kind)}">${esc(name)}</i>`;
+}
+function plSelHtml(d){
+ const s=pl.slot,next=+addDays(d,1);
+ if(!s||s[0]>=next||s[1]<=+d)return "";
+ const t=hm(new Date(s[0]))+"–"+hm(new Date(s[1]));
+ return `<i class="plSel" tabindex="0" role="button" data-sel="1" style="${plSpan(+d,s[0],s[1])}" `
+  +`aria-label="New block, ${t}. Arrow keys move it.">${hm(new Date(s[0]))}</i>`;
+}
+function plBarHtml(d){
+ const w=dayWindow(d),now=Date.now();
+ const win=w.work?`<i class="plW" style="${plSpan(+d,+w.a,+w.b)}"></i>`:"";
+ const past=ymd(d)===ymd(new Date())?`<i class="plPast" style="${plSpan(+d,+d,now)}"></i>`:"";
+ return win+past+plDayBlocks(ymd(d)).map(b=>plBlockHtml(d,b)).join("")+plSelHtml(d);
+}
+function plFreeHtml(d){
+ const s=plFree(d,plLen(),false);
+ if(!s)return `<em>${dayWindow(d).work?"full":"day off"}</em>`;
+ return `<button type="button" data-plpick="${+s[0]}" aria-label="Place at ${plDmy(d)} ${hm(s[0])}">`
+  +`${hm(s[0])}</button>`;
+}
+function plRowHtml(d){
+ const it=pl.task,k=ymd(d),head=d.getDay()===1||+d===+today()?plWeekHead(d):"";
+ const due=it.due===k?`<small>due ${esc(it.time||"")}</small>`:"";
+ return head+`<div class="plD${dayWindow(d).work?"":" off"}" data-day="${k}"><b>${plDmy(d)}${due}</b>`
+  +`<div class="plBar">${plBarHtml(d)}</div><span class="plF">${plFreeHtml(d)}</span></div>`;
+}
+/* add the rows that are shown and loaded but not drawn yet. Drawn rows stay, so nothing scrolls. */
+function plFill(){
+ const list=$("plList"),to=plShownTo(),end=new Date(Math.min(+to,+pl.feed.to));
+ if(+pl.drawn===+today())list.innerHTML="";
+ list.querySelector(".plLoad")?.remove();
+ let more=list.querySelector(".plFoot");
+ if(!more){list.insertAdjacentHTML("beforeend",'<div class="plFoot"></div>');more=list.lastChild}
+ let html="";
+ for(;pl.drawn<end;pl.drawn=addDays(pl.drawn,1))html+=plRowHtml(pl.drawn);
+ if(to>pl.feed.to)html+=PL_LOADING;
+ more.insertAdjacentHTML("beforebegin",html);
+ const foot=plMoreHtml(pl.step,to);
+ if(more._h!==foot){more._h=foot;more.innerHTML=foot}
+}
+function plSet(el,html){if(el&&el._h!==html){el._h=html;el.innerHTML=html}}
+function plRow(k){return $("plList").querySelector(`[data-day="${k}"]`)}
+/* redraw the bars of these days; a focused block keeps the focus */
+function plPaintDays(days){
+ const a=document.activeElement,inBar=!!a?.closest?.("#plList .plBar");
+ const keep=inBar&&(a.dataset.ev?`[data-ev="${CSS.escape(a.dataset.ev)}"]`:"[data-sel]");
+ for(const k of days){
+  const row=plRow(k);if(!row)continue;
+  row.querySelector(".plBar").innerHTML=plBarHtml(parse(k));
+ }
+ if(keep&&!a.isConnected)$("plList").querySelector(keep)?.focus({preventScroll:true});
+}
+function plFreeCells(){
+ for(const row of $("plList").querySelectorAll("[data-day]"))
+  plSet(row.querySelector(".plF"),plFreeHtml(parse(row.dataset.day)));
+}
+/* the days that show a moved appointment or the new block */
+function plMarks(){
+ const out=new Set();
+ for(const id of [...pl.man.keys(),...pl.auto.keys()]){
+  const b=pl.byId.get(id);if(!b)continue;
+  out.add(ymd(new Date(b.s)));out.add(ymd(new Date(plPos(id))));
+ }
+ if(pl.slot)for(let d=new Date(pl.slot[0]);+d<pl.slot[1];d=addDays(d,1))out.add(ymd(d));
+ if(pl.slot)out.add(ymd(new Date(pl.slot[1]-1)));
+ return out;
+}
+function plNextRow(){
+ if(pl.version<0)return;
+ const at=pl.slot?.[0];
+ const html=plSuggestions(plLen()).map(s=>`<button type="button" class="sug${+s[0]===at?" on":""}" `
+  +`data-plpick="${+s[0]}">${plDmy(s[0])} ${hm(s[0])}${dayWindow(s[0]).work?"":" · day off"}</button>`).join("");
+ plSet($("plNext"),"<span>Next free</span>"+(html||"<em>No free time in this range</em>"));
+}
+
+/* ----- the new block, and making room for it ----- */
+/* flexible appointments under the new block move to their next free time before their own deadline */
+function plMakeRoom(){
+ pl.auto=new Map();pl.stuck=[];
+ if(!pl.slot)return;
+ const [s,e]=pl.slot,hit=new Map();
+ for(let d=new Date(new Date(s).setHours(0,0,0,0));+d<e;d=addDays(d,1))
+  for(const b of plDayBlocks(ymd(d),true))if(b.flex&&b.id!==pl.drag?.id&&b.s<e&&b.e>s)hit.set(b.id,b);
+ if(!hit.size)return;
+ const cands=[...hit.values()].map(b=>({...movInfo(b.ev,b.cat),ev:b.ev,cat:b.cat,s:new Date(b.s),e:new Date(b.e)}));
+ const busy=pl.blocks.map(b=>{const at=pl.man.get(b.id)??b.s;return [new Date(at),new Date(at+b.e-b.s),b.ev]});
+ planMoves(cands,busy,[[new Date(s),new Date(e)]],pl.feed.to);
+ for(const c of cands)if(c.slot)pl.auto.set(c.ev.id,+c.slot[0]);else pl.stuck.push(c);
+}
+/* bring the list in step with the fields */
+function plSync(val){
+ if(!pl||pl.version<0)return;
+ const key=[val.ready,val.startMs,val.endMs,plLen(),pl.drag?.id].join();
+ if(key===pl.key)return;
+ pl.key=key;
+ pl.slot=val.ready?[val.startMs,val.endMs]:null;
+ const before=pl.marks;
+ plMakeRoom();
+ pl.marks=plMarks();
+ pl.free.clear();
+ plPaintDays(new Set([...before,...pl.marks]));
+ plFreeCells();plNextRow();plFoot(val);
+}
+/* after a change that did not go through the fields */
+function plChanged(){pl.key="";pl.api.refresh();const v=pl.api.read();plSync(v);plFoot(v)}
+function plTyped(val){
+ plSync(val);plFoot(val);
+ if(val.date!==pl.lastDate){pl.lastDate=val.date;plShow(val.date)}
+}
+/* put the new block there: date and start are set, the length stays */
+function plPlace(ms){
+ const d=new Date(ms),st=pl.st;
+ st.date=ymd(d);st.src.date="user";
+ st.v.s=d.getHours()*60+d.getMinutes();st.src.s="user";st.raw={};
+ if(st.src.e==="user"){st.src.e="";if(st.src.d==="calc")st.src.d="user"}
+ if(st.src.d!=="user"&&!pl.minutes){st.v.d=60;st.src.d="user"}
+ pl.lastDate=st.date;
+ plChanged();
+}
+function plFirstPick(o){
+ if(o.at)plPlace(+new Date(o.at));
+ else if(o.day){
+  const d=parse(o.day),s=plFree(d,plLen(),true)||[d>today()?dayWindow(d).a:new Date()];
+  plPlace(Math.ceil(+s[0]/9e5)*9e5);
+ }else if(pl.after){const s=plSuggestions(plLen())[0];if(s)plPlace(+s[0])}
+ if(pl.st.date)plShow(pl.st.date);
+}
+/* bring a day into view; load up to it first if needed */
+function plShow(k){
+ if(!k||pl.version<0)return;
+ const d=parse(k);
+ if(d<today()||d>=addMonths(today(),60))return;
+ if(d>=plShownTo()){
+  const i=PL_STEPS.findIndex(n=>addMonths(today(),n)>d);
+  if(i>=0)pl.step=i;else{pl.step=PL_STEPS.length-1;pl.extra=addDays(d,7)}
+  pl.goto=k;return plExtend();
+ }
+ const row=plRow(k),list=$("plList");
+ if(!row){pl.goto=k;return}
+ pl.goto="";
+ if(row.offsetTop<list.scrollTop+40||row.offsetTop+row.offsetHeight>list.scrollTop+list.clientHeight)
+  list.scrollTop=row.offsetTop-list.clientHeight/3;
+}
+function plExtend(){
+ const me=pl;
+ plFill();
+ me.feed.load(plShownTo()).then(()=>{if(pl===me)plLoaded()}).catch(e=>{
+  if(pl!==me)return;
+  console.error(e);
+  plError(e?.code?errText(e):"Those days could not be loaded.");
+  $("plList").querySelector(".plLoad")?.remove();
+ });
+}
+/* new days have arrived */
+function plLoaded(){
+ plIndex();plFill();
+ pl.api.refresh();
+ plSync(pl.api.read());plNextRow();
+ if(pl.goto)plShow(pl.goto);
+}
+function plError(text){const p=$("plErr");if(p){p.textContent=text;p.hidden=!text}}
+
+/* ----- the line under the fields, the description line, the footer ----- */
+const plName=ev=>ev.summary||"Appointment";
+const plDueDay=c=>c.deadline?plDmy(c.tasks.length&&c.tasks[0].time?c.deadline:addDays(c.deadline,-1)):"";
+/* appointments that end up somewhere else: {block,at} */
+function plMoved(){
+ return [...new Set([...pl.man.keys(),...pl.auto.keys()])].map(id=>({block:pl.byId.get(id),at:plPos(id)}))
+  .filter(m=>m.block&&m.at!==m.block.s);
+}
+function plMoveText(m){
+ const info=movInfo(m.block.ev,m.block.cat),at=new Date(m.at),due=info.deadline;
+ const near=due&&due-at<=4*864e5;
+ return `“${plName(m.block.ev)}” moves to ${plDmy(at)} ${hm(at)}${near?" (due "+plDueDay(info)+")":""}`;
+}
+/* what stands in the way, or is too late */
+function plProblem(val){
+ const due=plDue();
+ if(val.startMs<Date.now())return "This start is in the past.";
+ if(due&&val.endMs>due)return `Ends after the deadline, ${plDmy(due)} ${hm(due)}.`;
+ const c=pl.stuck[0];
+ if(c)return `“${plName(c.ev)}” stays: no free time before its deadline${c.deadline?", "+plDueDay(c):""}.`;
+ const hit=plOverlaps(val.startMs,val.endMs);
+ if(hit.length)return `Overlaps with the fixed appointment “${plName(hit[0].ev)}”.`;
+ const late=plMoved().find(m=>{const d=movInfo(m.block.ev,m.block.cat).deadline;
+  return d&&m.at+m.block.e-m.block.s>d});
+ return late?`“${plName(late.block.ev)}” would be after its deadline.`:"";
+}
+function plOverlaps(s,e){
+ const out=new Map();
+ for(let d=new Date(new Date(s).setHours(0,0,0,0));+d<e;d=addDays(d,1))
+  for(const b of plDayBlocks(ymd(d)))if(!b.flex&&b.s<e&&b.e>s)out.set(b.id,b);
+ return [...out.values()];
+}
+function plMessage(val){
+ if(pl.version<0)return {text:"Loading your calendar …"};
+ if(val.date&&parse(val.date)>=pl.feed.to)return {text:"Loading that day …"};
+ const bad=plProblem(val);
+ if(bad)return {warn:true,text:bad};
+ const moved=plMoved();
+ if(moved.length){
+  const more=moved.length>2?` · and ${moved.length-2} more`:"";
+  return {text:moved.slice(0,2).map(plMoveText).join(" · ")+more+"."};
+ }
+ const due=plDue();
+ if(!due)return {text:"This time is free."};
+ const n=Math.round((parse(pl.task.due)-new Date(val.startMs).setHours(0,0,0,0))/864e5);
+ return {text:n?`Free, ${n} day${n===1?"":"s"} before the deadline.`:"Free, on the day of the deadline."};
+}
+/* first line of the task's note, or of the event's description */
+function plNote(b){
+ const task=movInfo(b.ev,b.cat).tasks.find(t=>t.note);
+ const raw=task?.note||String(b.ev.description||"").replace(APPMARK,"").replace(/<br\s*\/?>|<\/p>/gi,"\n")
+  .replace(/<[^>]*>/g,"");
+ return raw.split("\n").map(x=>x.trim()).find(Boolean)||"";
+}
+const PL_LEGEND='<div><i class="plKey plB"></i>fixed<i class="plKey plB fx"></i>flexible, can move'
+ +'<i class="plKey plB fx mv"></i>will move<i class="plKey plSel"></i>new block</div>'
+ +'<div>Point at a block, or Tab to it, to see its description.</div>';
+function plInfoHtml(id){
+ const x=id&&pl.byId?.get(id);if(!x)return PL_LEGEND;
+ const at=plPos(id)??x.s,s=new Date(at),e=new Date(at+x.e-x.s),info=movInfo(x.ev,x.cat);
+ const kind=x.flex?"flexible"+(info.deadline?", due "+plDueDay(info):""):"fixed";
+ return `<div><b>${esc(plName(x.ev))}</b> · ${plDmy(s)} ${hm(s)}–${hm(e)} · ${esc(kind)}</div>`
+  +`<div>${esc(plNote(x)||"No description")}</div>`;
+}
+function plInfo(id){
+ pl.hover=id;
+ for(const el of $("plList").querySelectorAll(".plB[data-ev]"))el.classList.toggle("hov",el.dataset.ev===id);
+ plSet($("plInfo"),plInfoHtml(id));
+}
+function plOkLabel(){
+ const n=plMoved().length;
+ if(pl.onSave)return "Save";
+ if(!pl.task.plan)return n?"Add and move "+n:"Add to calendar";
+ return n?`Move block and ${n} more`:"Move block";
+}
+function plFoot(val){
+ const a=val.ready?new Date(val.startMs):null;
+ const where=pl.onSave?"in the planner only":`Google calendar “${pl.task.cat}”`;
+ $("plSum").textContent=a?`${plDate(a)}, ${hm(a)}–${hm(new Date(val.endMs))} · ${where}`:"No time chosen yet";
+ $("pOk").disabled=!val.ready||pl.saving;
+ $("pOk").textContent=pl.saving?"Saving …":plOkLabel();
+}
+
+/* ----- saving, and one Undo for all of it ----- */
+async function plBook(it,a,b){
+ const warn=[],before=bare(it),old=it.plan?{...it.plan}:null;
+ const plan=await placeBlock(it,a,b,undefined,warn);
+ const data=bare(it);data.plan=plan;delete data.planGone;delete data.lastPlan;
+ if(!await put(it.id,data))throw{message:await dropBlock(plan,it.plan),said:true};
+ return {it,before,old,plan,warn};
+}
+async function plMoveEvent(m,at){
+ const a=new Date(at),b=new Date(at+m.block.e-m.block.s),cal=calFor(calIds,m.block.cat);
+ await mcp.callTool(GC,"update_event",{eventId:m.block.id,calendarId:cal,startTime:iso(a),endTime:iso(b)});
+ return linkTimes(m.block.id,a,b);
+}
+/* moves each one; returns those that moved and what has to be said about the others */
+async function plMoveAll(moves){
+ const done=[],said=[];
+ for(const m of moves){
+  const name=plName(m.block.ev);
+  try{
+   if(!await plMoveEvent(m,m.at))said.push(`The task of “${name}” could not be updated.`);
+   done.push(m);
+  }catch(e){console.error(e);said.push(`Could not move “${name}”, it stays where it was.`)}
+ }
+ return {done,said};
+}
+async function plUnbook({it,before,old,plan}){
+ if(old){
+  const np=await placeBlock({...it,plan},parseDT(old.start),parseDT(old.end));
+  return put(it.id,{...before,plan:np});
+ }
+ if(!await put(it.id,before))return false;
+ await mcp.callTool(GC,"delete_event",{eventId:plan.eventId,calendarId:plan.calId,notificationLevel:"NONE"});
+ return true;
+}
+async function plUndo(booked,done){
+ const left=[];
+ try{if(!await plUnbook(booked))left.push(booked.it.title)}catch(e){console.error(e);left.push(booked.it.title)}
+ for(const m of [...done].reverse()){
+  try{if(!await plMoveEvent(m,m.block.s))left.push(plName(m.block.ev))}
+  catch(e){console.error(e);left.push(plName(m.block.ev))}
+ }
+ try{await mcp.invalidate(GC,"list_events")}catch(e){console.error(e)}
+ if(left.length)toast("Undo failed for “"+left.join("”, “")+"”. Please check Google Calendar.",null,10000);
+}
+function plSavedText(booked,a,done,said,over){
+ const moved=done.map(m=>`“${plName(m.block.ev)}” to ${plDmy(new Date(m.at))} ${hm(new Date(m.at))}`);
+ return "Scheduled: "+booked.it.title+", "+dshort(a)+" "+hm(a)+(moved.length?" · moved "+moved.join(", "):"")
+  +(over?" · overlaps “"+over+"”":"")+warnTxt([...booked.warn,...said]);
+}
+async function plSave(){
+ const me=pl,val=me.api.read();
+ const it=items.get(me.task.id)||me.task,a=new Date(val.startMs),b=new Date(val.endMs);
+ const moves=plMoved(),over=plOverlaps(val.startMs,val.endMs)[0];
+ me.saving=true;plError("");plFoot(val);
  try{
-  const now=new Date(),t0=today();
-  const from=now,dueEnd=it.due?addDays(parse(it.due),1):null;
-  const until=dueEnd&&dueEnd>addDays(t0,2)?dueEnd:addDays(t0,14);
-  planCtx.from=from;planCtx.until=until;planCtx.min=Math.max(15,+it.effort||60);
-  planCtx.days=Math.min(10,Math.max(3,Math.round((until-t0)/864e5)));
-   /* load as far as any search here goes: never suggest a time on a day that was not loaded */
-  const last=new Date(Math.max(+until,+addDays(t0,planCtx.days),day?+addDays(parse(day),1):0,at?+new Date(at)+864e5:0));
-  planCtx.busy=await busyBetween(addDays(t0,-1),addDays(last,1),it.plan?.eventId?[it.plan.eventId]:[]);
-  const sugg=[];let f=from;
-  while(sugg.length<5){const sl=findSlot(planCtx.busy,f,until,planCtx.min);if(!sl)break;sugg.push(sl);const nd=addDays(new Date(sl[0].getFullYear(),sl[0].getMonth(),sl[0].getDate()),1);f=sugg.length<2?new Date(+sl[1]+60*6e4):nd}
-  planCtx.sugg=sugg;
-  let pick=sugg[0]||null;
-  if(at){const a=new Date(at);pick=[a,new Date(+a+planCtx.min*6e4)]}
-  else if(day){pick=findSlot(planCtx.busy,new Date(Math.max(parse(day),now)),addDays(parse(day),1),planCtx.min)||pick}
-  showSlot(pick);
- }catch(e){$("pBody").innerHTML=`<p class="calnote">${esc(e&&e.code?errText(e):"Slot search failed.")}</p>`}
+  if(me.onSave){await me.onSave({start:a,end:b,task:it});$("pdlg").close();return}
+  const booked=await plBook(it,a,b),{done,said}=await plMoveAll(moves);
+  try{await mcp.invalidate(GC,"list_events")}catch(e){console.error(e)}
+  $("pdlg").close();
+  const text=plSavedText(booked,a,done,said,over&&plName(over.ev));
+  toast(text,()=>plUndo(booked,done),said.length||booked.warn.length?12000:9000);
+ }catch(e){
+  console.error(e);
+  me.saving=false;
+  if(pl!==me)return toast("Scheduling failed: "+(e?.message||e),null,10000);
+  plFoot(val);
+  const check=e?.said||me.onSave?"":" Please check Google Calendar before trying again.";
+  plError((e?.code?errText(e):e?.message||"Adding failed.")+check);
+ }
 }
-const sameSlot=(a,b)=>a&&b&&+a[0]===+b[0];
-function showSlot(slot){
- const c=planCtx,it=items.get(c.id);c.slot=slot;
- const sl=x=>{const off=!dayWindow(x[0]).work,wk=x[0].getDay()%6===0,n=Math.round((new Date(x[0]).setHours(0,0,0,0)-today())/864e5);
-  return `<button type="button" class="sug${sameSlot(x,slot)?" on":""}" data-sug="${+x[0]}"><b>${n===0?"Today":n===1?"Tomorrow":esc(dshort(x[0]))}</b><span>${hm(x[0])}–${hm(x[1])}</span>${off?`<small>${wk?"weekend":"day off"}</small>`:""}</button>`};
- const custom=slot&&!c.sugg.some(x=>sameSlot(x,slot));
- const sugHtml=c.sugg.length?`<div class="sugs">${c.sugg.map(sl).join("")}${custom?sl(slot):""}</div>`:`<p class="calnote" style="padding:4px 0">No free slot of ${hTxt(c.min)} ${it.due?"before the deadline":"in the next two weeks"}. Pick a time below anyway.</p>`;
- const t0=today(),days=Array.from({length:c.days},(_,i)=>addDays(t0,i)),now=new Date();
- const bars=days.map(d=>{
-  const ws=new Date(d),we=new Date(d);ws.setHours(PH0,0,0,0);we.setHours(PH1,0,0,0);
-  const W=we-ws,pc=t=>Math.max(0,Math.min(100,(t-ws)/W*100));
-  const {a:win,b:wn}=dayWindow(d);
-  const busy=c.busy.filter(([a,b])=>a<we&&b>ws).map(([a,b,ev])=>`<i class="bz" style="left:${pc(a)}%;width:${pc(b)-pc(a)}%" title="${esc((ev?.summary||"Event")+" "+hm(a)+"–"+hm(b))}"></i>`).join("");
-  const past=ymd(d)===ymd(now)&&now>ws?`<i class="ps" style="left:0;width:${pc(now)}%"></i>`:"";
-  const due=it.due===ymd(d)?`<em class="dl">due</em>`:"";
-  const selb=slot&&ymd(slot[0])===ymd(d)?`<i class="sel" style="left:${pc(slot[0])}%;width:${pc(slot[1])-pc(slot[0])}%"></i>`:"";
-  return `<div class="drow"><span class="dn">${esc(WD[d.getDay()]+" "+d.getDate())}${due}</span><div class="dbar" data-bar="${ymd(d)}"><i class="wn" style="left:${pc(win)}%;width:${pc(wn)-pc(win)}%"></i>${busy}${past}${selb}</div></div>`;
- }).join("");
- const ticks=[8,10,12,14,16,18,20].map(h=>`<span style="left:${(h-PH0)/(PH1-PH0)*100}%">${h}</span>`).join("");
- let warn="";
- if(slot){const hit=c.busy.filter(([a,b])=>a<slot[1]&&b>slot[0]).map(x=>x[2]?.summary||"Event");const late=it.due&&slot[0]>=addDays(parse(it.due),1);
-  warn=(hit.length?`<p class="pw">Overlaps with ${esc(hit.join(", "))}</p>`:"")+(late?`<p class="pw red">After the deadline</p>`:"")+(slot[0]<now?`<p class="pw red">In the past</p>`:"")}
- $("pBody").innerHTML=`<h4>Suggested</h4>${sugHtml}<h4>Or pick a time <small>tap a day to place ${esc(hTxt(c.min))} there</small></h4><div class="days"><div class="ticks">${ticks}</div>${bars}</div><div class="legend"><span><i class="wn"></i>your working hours</span><span><i class="bz"></i>busy</span><span><i class="sel"></i>selected</span></div>${slot?`<p class="pslot">${esc(dshort(slot[0]))}, ${hm(slot[0])}–${hm(slot[1])} <small>in Google calendar “${esc(it.cat)}”</small></p>`:""}${warn}`;
- $("pOk").disabled=!slot;$("pOk").textContent=it.plan?"Move block":"Add to calendar";
+
+/* ----- mouse and keyboard ----- */
+function plAt(bar,clientX){
+ const r=bar.getBoundingClientRect(),[p0,p1]=plScale();
+ return (p0+(clientX-r.left)/r.width*(p1-p0))*60;
 }
-$("pBody").addEventListener("click",e=>{
- const s=e.target.closest("[data-sug]");if(s){const a=new Date(+s.dataset.sug);showSlot([a,new Date(+a+planCtx.min*6e4)]);return}
- const b=e.target.closest("[data-bar]");if(b){const r=b.getBoundingClientRect(),f=Math.min(1,Math.max(0,(e.clientX-r.left)/r.width));const d=parse(b.dataset.bar);d.setHours(0,Math.round((PH0*60+f*(PH1-PH0)*60-planCtx.min/2)/15)*15,0,0);if(d.getHours()<PH0)d.setHours(PH0,0,0,0);showSlot([d,new Date(+d+planCtx.min*6e4)])}
-});
+const plSnap=m=>Math.max(0,Math.min(1425,Math.round(m/15)*15));
+const plTime=(k,min)=>+parse(k)+min*6e4;
+function plHandMove(id,at){
+ pl.man.set(id,Math.max(at,Math.ceil(Date.now()/9e5)*9e5));
+ plChanged();plInfo(id);
+}
+function plClick(e){
+ if(!pl)return;
+ const pick=e.target.closest("[data-plpick]");
+ if(pick){plPlace(+pick.dataset.plpick);return plShow(pl.st.date)}
+ const more=e.target.closest("[data-plmore]");
+ if(more){pl.step=+more.dataset.plmore;return plExtend()}
+ const bar=e.target.closest(".plBar");
+ if(!bar||e.target.closest(".plSel")||!e.detail||Date.now()-pl.dragged<80)return;
+ plPlace(plTime(bar.parentElement.dataset.day,plSnap(plAt(bar,e.clientX))));
+}
+function plDown(e){
+ const bar=e.target.closest(".plBar"),h=e.target.closest(".plSel,.plB.fx");
+ if(!pl||!bar||!h||e.button)return;
+ const id=h.dataset.ev||"",b=id&&plDayBlocks(bar.parentElement.dataset.day).find(x=>x.id===id);
+ const startMin=id?(b.s-+parse(bar.parentElement.dataset.day))/6e4:pl.st.v.s;
+ const size=!id&&h.getBoundingClientRect().right-e.clientX<10;
+ pl.drag={id,bar:bar.getBoundingClientRect(),off:plAt(bar,e.clientX)-startMin,size,x0:e.clientX,y0:e.clientY,on:false,
+  left:bar.getBoundingClientRect().left,width:bar.getBoundingClientRect().width,last:""};
+}
+/* minutes of the day under the pointer */
+function plDragMin(d,x){const [p0,p1]=plScale();return (p0+(x-d.left)/d.width*(p1-p0))*60}
+function plDragTo(d,e){
+ const list=$("plList"),R=list.getBoundingClientRect();
+ if(e.clientY<R.top+45)list.scrollTop-=9;else if(e.clientY>R.bottom-20)list.scrollTop+=9;
+ const row=document.elementFromPoint(d.left+4,e.clientY)?.closest("[data-day]");
+ if(d.size){
+  const len=Math.max(15,Math.round((plDragMin(d,e.clientX)-pl.st.v.s)/15)*15),st=pl.st;
+  st.v.d=len;st.src.d="user";st.src.e="";return plChanged();
+ }
+ if(!row)return;
+ const at=plTime(row.dataset.day,plSnap(plDragMin(d,e.clientX)-d.off));
+ if(d.last===at)return;
+ d.last=at;
+ if(d.id)plHandMove(d.id,at);else plPlace(at);
+}
+function plMove(e){
+ const d=pl?.drag;
+ if(!d){
+  const id=e.target.closest?.("[data-ev]")?.dataset.ev||"";
+  if(pl&&id!==pl.hover)plInfo(id);
+  return;
+ }
+ if(!d.on){
+  if(Math.hypot(e.clientX-d.x0,e.clientY-d.y0)<4)return;
+  d.on=true;$("pBody").setPointerCapture(e.pointerId);
+ }
+ plDragTo(d,e);
+}
+function plUp(){
+ const d=pl?.drag;if(!d)return;
+ pl.drag=null;
+ if(d.on){pl.dragged=Date.now();plChanged()}
+}
+/* arrow keys on the new block or a flexible one: 15 minutes (Shift: 5) sideways, a day up and down */
+function plKey(e){
+ const el=e.target.closest?.(".plSel,.plB.fx");
+ const step={ArrowLeft:[0,-1],ArrowRight:[0,1],ArrowUp:[-1,0],ArrowDown:[1,0]}[e.key];
+ if(!pl||!el||!step)return;
+ e.preventDefault();
+ const id=el.dataset.ev||"",b=id&&pl.byId.get(id),from=new Date(id?plPos(id)??b.s:pl.slot[0]);
+ const to=addDays(from,step[0]);to.setMinutes(to.getMinutes()+step[1]*(e.shiftKey?5:15));
+ const at=Math.max(+to,Math.ceil(Date.now()/9e5)*9e5);
+ if(id)plHandMove(id,at);else plPlace(at);
+ const k=ymd(new Date(at));plShow(k);
+ plRow(k)?.querySelector(id?`[data-ev="${CSS.escape(id)}"]`:"[data-sel]")?.focus({preventScroll:true});
+}
+$("pBody").addEventListener("click",plClick);
+$("pBody").addEventListener("pointerdown",plDown);
+$("pBody").addEventListener("pointermove",plMove);
+$("pBody").addEventListener("pointerup",plUp);
+$("pBody").addEventListener("pointercancel",plUp);
+$("pBody").addEventListener("keydown",plKey);
+$("pBody").addEventListener("focusin",e=>{if(pl&&e.target.dataset?.ev)plInfo(e.target.dataset.ev)});
+$("pBody").addEventListener("pointerleave",()=>{if(pl&&!pl.drag&&pl.hover)plInfo("")});
 $("pCancel").addEventListener("click",()=>$("pdlg").close());
-$("pf").addEventListener("submit",async e=>{
- e.preventDefault();const c=planCtx,it=c&&items.get(c.id);if(!it||!c.slot)return;
- $("pOk").disabled=true;$("pBody").insertAdjacentHTML("beforeend",`<p class="calnote">Adding …</p>`);
- try{
-  const warn=[],[a,b]=c.slot,plan=await placeBlock(it,a,b,undefined,warn);
-  const data=bare(it);data.plan=plan;delete data.planGone;delete data.lastPlan;
-  if(!await put(c.id,data))throw{message:await dropBlock(plan,it.plan),said:true};
-  const ov=overlapTxt(a,b,plan.eventId);
-  $("pdlg").close();toast("Scheduled: "+it.title+", "+dshort(a)+" "+hm(a)+(ov?" · "+ov:"")+warnTxt(warn),null,ov||warn.length?9000:6000);afterPlace(a,b,it.title,[plan.eventId]);
- }catch(err){$("pOk").disabled=false;$("pBody").insertAdjacentHTML("beforeend",`<p class="calnote" style="color:var(--red)">${esc(err&&err.code?errText(err):(err&&err.message)||"Adding failed.")}${err&&err.said?"":" Please check Google Calendar before trying again."}</p>`)}
+$("pdlg").addEventListener("close",()=>{if(!$("pdlg").open)pl=null});   // the event comes late: a new one may be open
+$("pf").addEventListener("submit",e=>{
+ e.preventDefault();
+ if(pl&&!pl.saving&&pl.api.read().ready)plSave();
 });
 
 // ---------- AI input ----------
@@ -5286,16 +5877,21 @@ async function findClashes(a,b,skip=[]){
 }
 async function suggestMoves(list,a,b){
  const mov=list.filter(c=>c.movable);if(!mov.length)return;
- const now=new Date(),far=mov.reduce((m,c)=>Math.max(m,+(c.deadline||addDays(today(),21))),+addDays(today(),3));
- const busy=await busyBetween(now,new Date(far+864e5));
+ const far=mov.reduce((m,c)=>Math.max(m,+(c.deadline||addDays(today(),21))),+addDays(today(),3));
+ planMoves(mov,await busyBetween(new Date(),new Date(far+864e5)),[[a,b]]);
+}
+/* a next free slot (c.slot) for each movable appointment c that is in the way of the times in `taken`;
+   loaded: the busy times are complete only before this date */
+function planMoves(mov,busy,taken,loaded){
+ const now=new Date(),used=[...taken];
  mov.sort((x,y)=>(y.flex-x.flex)||((y.deadline?+y.deadline:Infinity)-(x.deadline?+x.deadline:Infinity)));
- const taken=[[a,b]];
  for(const c of mov){
-  const min=Math.max(15,Math.round((c.e-c.s)/6e4)),until=c.deadline||addDays(today(),21);
-  const bz=busy.filter(x=>x[2]?.id!==c.ev.id).concat(taken).sort((x,y)=>x[0]-y[0]);
+  const min=Math.max(15,Math.round((c.e-c.s)/6e4)),end=c.deadline||addDays(today(),21);
+  const until=loaded&&loaded<end?loaded:end;
+  const bz=busy.filter(x=>x[2]?.id!==c.ev.id).concat(used).sort((x,y)=>x[0]-y[0]);
   c.slot=until>now?(findSlot(bz,new Date(Math.max(+now,+c.s)),until,min)||findSlot(bz,now,until,min)):null;
   const ds=c.tasks.filter(t=>t.due).map(t=>days(t.due));c.dleft=ds.length?Math.min(...ds):null;
-  if(c.slot)taken.push(c.slot);
+  if(c.slot)used.push(c.slot);
  }
 }
 const slotTxt=s=>{const n=Math.round((new Date(s[0]).setHours(0,0,0,0)-today())/864e5);return (n===0?"today":n===1?"tomorrow":dshort(s[0]))+" "+hm(s[0])+"–"+hm(s[1])};

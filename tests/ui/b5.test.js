@@ -109,7 +109,7 @@ const BAD = /fail|could not|not (saved|linked|added)/i;
 
     // schedule dialog: the new block is removed again
     await start(); await T("openPlan('a')"); await go(2000);
-    await failAll(); await page.click('#pOk'); await go(1500);
+    await page.click('#plNext .sug >> nth=0'); await go(100); await failAll(); await page.click('#pOk'); await go(1500);
     assert.equal(await page.locator('#pdlg').evaluate(d => d.open), true);
     assert.match(await page.locator('#pBody').innerText(), /removed again/);
     assert.deepEqual(await uni(), ['Planned one']);
