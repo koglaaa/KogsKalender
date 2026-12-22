@@ -3702,6 +3702,32 @@ function tlWeekPlan(key,now,prev){
 function tlChunkRange(kind,key){if(kind==="m"){const [y,m]=key.split("-").map(Number);return {from:new Date(y,m-1,1).getTime(),to:new Date(y,m,1).getTime()}}
  const [y,w]=key.split("-W").map(Number),j4=new Date(y,0,4),mon=new Date(y,0,4-((j4.getDay()+6)%7)+(w-1)*7);return {from:mon.getTime(),to:addDays(mon,7).getTime()}}
 const TL_LV={w:"week",m:"month",q:"quarter",y:"year"};
+/* Calendar events are kept in the week documents only, the blocks in weeks and months (size limit).
+   Quarter and year take their blocks from the weeks. */
+/* planned blocks of all stored weeks that start in [from,to); fresh: weeks just recomputed, not stored yet */
+function tlBlocksIn(from,to,fresh){
+ const ids=[...new Set([...tlArch.keys(),...(fresh?fresh.keys():[])])].filter(id=>id.startsWith("_ar_w_")).sort();
+ const all=ids.flatMap(id=>(fresh?.get(id)||tlArch.get(id)).blocks||[]);
+ return all.filter(b=>b.planStart>=from&&b.planStart<to).sort((a,b)=>a.planStart-b.planStart);
+}
+/* short fingerprint of the blocks, for documents that do not store them */
+function tlSig(v){
+ const s=JSON.stringify(v);let h=2166136261;
+ for(let i=0;i<s.length;i++)h=Math.imul(h^s.charCodeAt(i),16777619);
+ return s.length+":"+(h>>>0).toString(36);
+}
+/* did anything change that the CSV of this document is made of? */
+function tlArchSame(old,lv,merged,pl){
+ const eq=(a,b)=>JSON.stringify(a)===JSON.stringify(b||[]);
+ if(!eq(merged,old.entries))return false;
+ if(lv==="w")return eq(pl.blocks,old.blocks)&&eq(pl.events,old.events);
+ return old.planSig&&!old.blocks?old.planSig===tlSig(pl.blocks):eq(pl.blocks,old.blocks);
+}
+/* stored by an older version with more than is needed now */
+const tlArchFat=(old,lv)=>lv!=="w"&&("events" in old||(lv!=="m"&&"blocks" in old));
+/* what a document keeps of the plan */
+const tlArchPlan=(lv,pl)=>lv==="w"?{blocks:pl.blocks,events:pl.events}
+ :lv==="m"?{blocks:pl.blocks}:{planSig:tlSig(pl.blocks)};
 async function tlArchWrite(entries,levels,purge){
  const now=Date.now(),live=new Map(),out=[];
  for(const e of entries){if(!tlKeep(e))continue;const r=tlArchRec(e);for(const lv of levels){const id="_ar_"+lv+"_"+tlLvlKey(lv,e.startMs);if(!live.has(id))live.set(id,[]);live.get(id).push(r)}}
@@ -3714,19 +3740,19 @@ async function tlArchWrite(entries,levels,purge){
  for(const id of ids){if(!id.startsWith("_ar_w_"))continue;const key=id.slice(6),old=tlArch.get(id)||{},lp=tlWeekPlan(key,now,old.blocks);
   const em=new Map((old.events||[]).filter(x=>x.day<todayStr).map(x=>[x.key+"|"+x.day,x]));for(const x of lp.events)if(!(x.day<todayStr&&em.has(x.key+"|"+x.day)))em.set(x.key+"|"+x.day,x);
   wkPlan.set(id,{blocks:tlBlockMerge(old.blocks,lp.blocks,todayStr),events:[...em.values()].sort((a,b)=>a.start-b.start)})}
- const planIn=(from,to)=>{const bl=[],ev=[];for(const [id,x] of tlArch){if(!id.startsWith("_ar_w_")||wkPlan.has(id))continue;for(const b of x.blocks||[])if(b.planStart>=from&&b.planStart<to)bl.push(b);for(const e of x.events||[])if(e.start>=from&&e.start<to)ev.push(e)}
-  for(const x of wkPlan.values()){for(const b of x.blocks)if(b.planStart>=from&&b.planStart<to)bl.push(b);for(const e of x.events)if(e.start>=from&&e.start<to)ev.push(e)}
-  return {blocks:bl.sort((a,b)=>a.planStart-b.planStart),events:ev.sort((a,b)=>a.start-b.start)}};
+ /* a month, quarter or year with planned blocks but no logged time gets its archive too */
+ const planned=tlBlocksIn(-Infinity,Infinity,wkPlan);
+ for(const lv of levels)if(lv!=="w")for(const x of planned)ids.add("_ar_"+lv+"_"+tlLvlKey(lv,x.planStart));
  for(const id of [...ids].sort()){
   const old=tlArch.get(id)||{},lv=id.slice(4,5),key=id.slice(6),merged=tlArchMerge(old.entries||[],live.get(id)||[],now,purge,alive);
   const ok=merged.filter(e=>!e.removed),net=ok.reduce((m,e)=>m+(e.net||0),0);
-  const rg0=tlSelRange(lv+":"+key),pl=lv==="w"?wkPlan.get(id):planIn(rg0.from,rg0.to);
-  const same=JSON.stringify(merged)===JSON.stringify(old.entries||[])&&JSON.stringify(pl.blocks)===JSON.stringify(old.blocks||[])&&JSON.stringify(pl.events)===JSON.stringify(old.events||[]);
-  if(!same||!old.updated){
+  const rg0=tlSelRange(lv+":"+key),pl=lv==="w"?wkPlan.get(id):{blocks:tlBlocksIn(rg0.from,rg0.to,wkPlan)};
+  const same=tlArchSame(old,lv,merged,pl);
+  if(!same||!old.updated||tlArchFat(old,lv)){
    const by=new Map();for(const e of ok){const t=e.task||"General work";const x=by.get(t)||{task:t,net:0,sessions:0};x.net+=e.net||0;x.sessions++;by.set(t,x)}
    const rg=tlSelRange(lv+":"+key),pb=pl.blocks,doc={kind:TL_LV[lv],key,from:rg.from,to:rg.to,updated:now,net,sessions:ok.length,
     plan:{blocks:pb.length,plannedMin:pb.reduce((m,b)=>m+(b.plannedMin||0),0),workedInBlocksMin:pb.reduce((m,b)=>m+(b.workedMin||0),0),lateOwn:pb.filter(b=>b.lateOwn).length,early:pb.filter(b=>b.early).length,missed:pb.filter(b=>b.status==="missed").length,carriedMin:pb.reduce((m,b)=>m+(b.carriedMin||0),0),ownDelayMin:pb.reduce((m,b)=>m+Math.max(0,b.ownMin||0),0)},
-    byTask:[...by.values()].sort((a,b)=>b.net-a.net),entries:merged,blocks:pb,events:pl.events};
+    byTask:[...by.values()].sort((a,b)=>b.net-a.net),entries:merged,...tlArchPlan(lv,pl)};
    if(JSON.stringify(doc).length>900000){out.push({id,lv,key,net,sessions:ok.length,skipped:true});continue}
    await col.doc(id).set(doc);tlArch.set(id,doc);
   }
@@ -3806,7 +3832,10 @@ async function tlDiskWrite(files,all){
  return n;
 }
 function tlDiskDocPath(lv,key){const rel=tlDiskRel(lv,key);return tlDisk.root+"/"+rel.join("/")}
-function tlDiskCsv(doc){return tlCsvTasks((doc.entries||[]).filter(e=>!e.removed),x=>({task:x.task,part:x.part}),doc.blocks||[])}
+function tlDiskCsv(doc){
+ const blocks=doc.blocks||tlBlocksIn(doc.from,doc.to);
+ return tlCsvTasks((doc.entries||[]).filter(e=>!e.removed),x=>({task:x.task,part:x.part}),blocks);
+}
 diskArchive({id:"hours",fmt:3,
  dirs:()=>{const y=new Date().getFullYear();return [...Array(12).keys()].map(m=>{const rel=tlDiskRel("m",y+"-"+pad(m+1));return tlDisk.root+"/"+rel.slice(0,-1).join("/")})},
  files:()=>[...tlArch.keys()].filter(id=>/^_ar_[wmqy]_/.test(id)).map(id=>{const lv=id.slice(4,5),key=id.slice(6),path=tlDiskDocPath(lv,key);
@@ -4035,9 +4064,8 @@ const tlArchMatch=e=>{const f=tlArchNeedle();
  return !f||((e.part||"")+"\n"+(tlMap.get(e.id)?.course||"")).toLowerCase().includes(f)};
 /* what the CSV button saves. Filtered: only the matching sessions and the planned blocks that belong to them */
 function tlArchCsv(rg){
- const list=tlArchAll().filter(x=>!x.removed&&x.startMs>=rg.from&&x.startMs<rg.to&&tlArchMatch(x)),blocks=[];
- for(const [id,x] of tlArch)if(id.startsWith("_ar_w_"))
-  for(const b of x.blocks||[])if(b.planStart>=rg.from&&b.planStart<rg.to)blocks.push(b);
+ const list=tlArchAll().filter(x=>!x.removed&&x.startMs>=rg.from&&x.startMs<rg.to&&tlArchMatch(x));
+ const blocks=tlBlocksIn(rg.from,rg.to);
  const ids=new Set(list.map(e=>e.id)),ofList=b=>b.sessions?.length?b.sessions.some(i=>ids.has(i)):tlArchMatch({part:b.part});
  return tlCsvTasks(list,x=>({task:x.task,part:x.part}),tlArchNeedle()?blocks.filter(ofList):blocks);
 }
