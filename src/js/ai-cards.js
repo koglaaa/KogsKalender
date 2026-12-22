@@ -5,8 +5,6 @@ function aiTimerLabel(action) {
     action
   ];
 }
-/* saved or being saved: a card with an error stays editable */
-const aiLocked = (p) => p.state === "ok" || p.state === "busy";
 const aiErrLine = (p) => `<div class="err">${esc(p.err)}</div>`;
 /* what a task or event is called on a time card */
 function aiWorkName(p, r) {
@@ -55,13 +53,6 @@ function aiLogCardHtml(p, i) {
   return `<div class="pv aiT"><div><div class="k">Time log · worked time</div><div class="t">${esc(aiWorkName(p, p.ref))}</div><div class="d">${esc(aiLogWhen(p))}</div></div>${aiTimeRemove(p, i)}${body}${aiTimeState(p)}</div>`;
 }
 const pvTime = (p, i) => (p.kind === "timer" ? aiTimerCardHtml(p, i) : aiLogCardHtml(p, i));
-/* the log card's times live in the row's state (p.tf) */
-function aiLogCand(p) {
-  const st = p.tf;
-  if (!st?.date || st.v.s == null || !(st.v.d > 0)) return null;
-  return tlBuild(st.date, tfHM(st.v.s), st.v.d);
-}
-const aiLogMismatch = (p) => !!p.tf && tfClash(p.tf);
 function aiLogWhen(p) {
   const c = aiLogCand(p);
   return c

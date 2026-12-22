@@ -10,19 +10,10 @@ function aiAsk(btn, flag, label, message) {
 }
 /* true when the click only brought up a question: a guessed block time, or a missing deadline or duration */
 function aiAsked(btn) {
-  const guess = pending.filter((p) => !aiLocked(p) && p.blockGuess);
-  if (guess.length && !btn.dataset.sureg) {
-    const names = guess.map((p) => p.title).join(", ");
-    aiAsk(btn, "sureg", "Add with this time", "Please check the block time first (" + names + ").");
-    return true;
-  }
-  const miss = pending.filter((p) => !aiLocked(p) && p.kind === "todo" && (!p.due || !p.effort));
-  if (miss.length && !btn.dataset.sure) {
-    const who = miss.length + (miss.length > 1 ? " tasks are" : " task is");
-    aiAsk(btn, "sure", "Add anyway", who + " missing a deadline or duration.");
-    return true;
-  }
-  return false;
+  const q = aiAddQuestions(pending).find((x) => !btn.dataset[x.field]);
+  if (!q) return false;
+  aiAsk(btn, q.field, q.label, q.message);
+  return true;
 }
 async function aiCreateEvent(p) {
   const inp = { summary: p.title, calendarId: calFor(await getCalIds(), p.cat) };
@@ -38,28 +29,36 @@ async function aiCreateEvent(p) {
   if (p.note) inp.description = p.note;
   await mcp.callTool(GC, "create_event", inp);
 }
+/* writes one task or event card: {ok}, else {ok: false, error} */
+async function saveAiCard(p) {
+  try {
+    if (p.kind === "todo") await aiSaveTodo(p);
+    else await aiCreateEvent(p);
+    return { ok: true };
+  } catch (err) {
+    return { ok: false, error: aiError(p, err) };
+  }
+}
 /* one task or event card; run.events: the calendar has to be read again */
 async function aiSaveCard(p, run) {
-  if (p.tfErr && (p.kind === "todo" ? p.block : !p.allDay)) {
+  const [problem] = aiCardProblems(p);
+  if (problem) {
     p.state = "err";
-    p.err = p.tfErr + ".";
+    p.err = problem.message;
     renderPending();
     return;
   }
   p.state = "busy";
   renderPending();
-  try {
-    if (p.kind === "todo") {
-      if (p.block || (p.subs || []).some((s) => s.start)) run.events = true;
-      await aiSaveTodo(p);
-    } else {
-      await aiCreateEvent(p);
-      run.events = true;
-    }
+  /* a task's block and parts may be in Google even when saving fails later */
+  if (p.kind === "todo" && (p.block || (p.subs || []).some((s) => s.start))) run.events = true;
+  const r = await saveAiCard(p);
+  if (r.ok) {
+    if (p.kind !== "todo") run.events = true;
     p.state = "ok";
-  } catch (err) {
+  } else {
     p.state = "err";
-    p.err = aiError(p, err);
+    p.err = r.error;
   }
   renderPending();
 }
@@ -195,15 +194,6 @@ function aiRefuse(p, why) {
   p.err = why;
   return false;
 }
-/* "Since" of a start card as a time today; { error } when it cannot be used */
-function aiSince(text) {
-  if (!text) return { since: null };
-  const a = tlParseHM(text);
-  if (!a) return { error: "Since: enter a time like 09:10." };
-  const d = new Date();
-  d.setHours(a[0], a[1], 0, 0);
-  return +d > Date.now() + 6e4 ? { error: "Since is in the future." } : { since: +d };
-}
 /* the key of today's open block of a task */
 function aiTodayBlock(taskId) {
   try {
@@ -214,7 +204,7 @@ function aiTodayBlock(taskId) {
 }
 /* each: true when done, false when the card says why not; they throw when the storage failed */
 async function aiTimerStart(p) {
-  const { since, error } = aiSince(p.since);
+  const { since, error } = aiSince(p.since, Date.now());
   if (error) {
     p.err = error;
     return false;
@@ -257,13 +247,6 @@ async function aiSaveTimer(p) {
   } catch (x) {
     aiRefuse(p, "Didn't work: " + (x.message || x));
   }
-}
-/* the times of a log card, or why they cannot be saved */
-function aiLogCheck(p) {
-  const odd = aiLogMismatch(p) || /^Please type/.test(p.tfErr || "");
-  const cand = odd ? null : aiLogCand(p);
-  if (odd) return { error: p.tfErr + "." };
-  return { cand, error: cand ? tlValidate(cand, Date.now()) : "Enter two of start, duration and end." };
 }
 /* ask once before logging over other entries */
 function aiOverlapAsked(p, cand) {
@@ -309,25 +292,32 @@ function aiLogData(p, cand) {
     cat: to.cat,
   };
 }
+/* {ok, id} once the entry is stored, else {ok: false, error} */
+async function saveAiLog(data) {
+  try {
+    const id = col.doc().id;
+    await col.doc("_tl_" + id).set(data);
+    return { ok: true, id };
+  } catch (x) {
+    return { ok: false, error: "Not saved: " + (x.message || x) };
+  }
+}
 async function aiSaveLog(p) {
-  const { cand, error } = aiLogCheck(p);
-  if (error) {
-    p.err = error;
+  const [problem] = aiLogProblems(p, Date.now());
+  if (problem) {
+    p.err = problem.message;
     return;
   }
+  const cand = aiLogCand(p);
   if (aiOverlapAsked(p, cand)) return;
   const data = aiLogData(p, cand);
   p.state = "busy";
   renderPending();
-  try {
-    const nid = col.doc().id;
-    await col.doc("_tl_" + nid).set(data);
-    p.savedId = nid;
-    p.state = "ok";
-    p.okMsg = "Logged " + tlWhen(data);
-  } catch (x) {
-    aiRefuse(p, "Not saved: " + (x.message || x));
-  }
+  const r = await saveAiLog(data);
+  if (!r.ok) return void aiRefuse(p, r.error);
+  p.savedId = r.id;
+  p.state = "ok";
+  p.okMsg = "Logged " + tlWhen(data);
 }
 async function aiSaveTime(p) {
   if (!col) return void aiRefuse(p, "No connection to storage.");
