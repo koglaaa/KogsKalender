@@ -2032,13 +2032,25 @@ async function dkBulkCat(list,c){
   else{bad++;if(plan&&plan!==it.plan)warn.push(await dropBlock(plan,it.plan))}}
  toast(bulkTxt(ok,bad,"Category set to "+c+(moved?" · "+moved+" block"+(moved>1?"s":"")+" moved":""))+warnTxt([...new Set(warn)]),null,bad||warn.length?10000:6000);
 }
+/* several tasks done, with one Undo that takes them back newest first */
+async function dkBulkDone(list){
+ let ok=0,bad=0;const undos=[],warn=new Set();
+ /* finishing a parent also closes its parts: never toggle one of those back open */
+ for(const it of list){
+  if(items.get(it.id)?.done){ok++;continue}
+  const r=await toggle(it.id,false,true);
+  if(!r){bad++;continue}
+  ok++;undos.push(r.undo);r.warn.forEach(w=>warn.add(w));
+ }
+ const undo=async()=>{let left=0;for(const u of undos.reverse())if(!await u())left++;
+  if(left)toast("Undo: "+left+" task"+(left===1?"":"s")+" could not be fully restored.",null,10000)};
+ dkPick.clear();
+ toast(bulkTxt(ok,bad,ok+" task"+(ok===1?"":"s")+" done")+warnTxt([...warn]),undos.length?undo:null,10000);render();
+}
 async function dkBulk(act){
  const list=[...dkPick].map(id=>items.get(id)).filter(it=>it&&!it.done);if(!list.length)return;
  if(act==="clear"){dkPick.clear();renderDesk();return}
- if(act==="done"){let ok=0,bad=0;
-  /* finishing a parent also closes its parts: never toggle one of those back open */
-  for(const it of list){if(items.get(it.id)?.done||await toggle(it.id))ok++;else bad++}
-  dkPick.clear();toast(bulkTxt(ok,bad,ok+" task"+(ok===1?"":"s")+" done"));render();return}
+ if(act==="done")return dkBulkDone(list);
  if(act==="due"){const v=$("dkBDue").value;if(!v){$("dkBDue").focus();return}let ok=0,bad=0;
   for(const it of list){if(await put(it.id,{...bare(it),due:v}))ok++;else bad++}
   toast(bulkTxt(ok,bad,"Deadline set to "+dshort(parse(v))+" for "+ok+" task"+(ok===1?"":"s")));return}
@@ -2275,9 +2287,12 @@ function nextDue(it){
  return ymd(d);
 }
 const SAVEPART="Saving failed for part of this.";
+/* true when reopened and, where a block had been removed, that block is back */
 async function reopenDoc(id,rel){const x=items.get(id);if(!x)return false;const b=bare(x);b.done=false;delete b.doneAt;delete b.nextMade;
  let np=null;if(rel){np=await rel.restore().catch(()=>null);if(np){b.plan=np;delete b.lastPlan;delete b.planGone}}
- if(await put(id,b))return true;
+ if(await put(id,b)){
+  if(np)for(const o of items.values())if(o.id!==id&&o.plan?.eventId===rel.plan.eventId)await patch(o.id,{plan:{...np}});
+  return !rel||!!np}
  if(np)toast(await dropBlock(np,null),null,10000);return false}
 /* mark done and remove its future block: the removed block (or null), false when it could not be saved */
 async function closeDoc(id){const x=items.get(id);if(!x||x.done)return null;const b=bare(x);b.done=true;b.doneAt=Date.now();let rel=null;
@@ -2285,12 +2300,12 @@ async function closeDoc(id){const x=items.get(id);if(!x||x.done)return null;cons
  return await put(id,b)?rel:false}
 /* true when the task was ticked or reopened, false when nothing was done */
 const toggledAt=new Map(),TOGGLE_GAP_MS=700;
-async function toggle(id,fromUndo){
+async function toggle(id,fromUndo,quiet){
  if(!items.get(id)||!col||toggling.has(id))return false;
  /* a second click right after the first one would act on a screen that is not redrawn yet; an Undo may */
  if(!fromUndo&&Date.now()-toggledAt.get(id)<TOGGLE_GAP_MS)return false;
  toggling.add(id);toggledAt.set(id,Date.now());
- try{const it=items.get(id);return await(it.done?reopenTask(id,it):finishTask(id,it))}finally{toggling.delete(id)}
+ try{const it=items.get(id);return await(it.done?reopenTask(id,it):finishTask(id,it,quiet))}finally{toggling.delete(id)}
 }
 /* reopening brings a removed future block back */
 async function restoreBlock(id,it,data){
@@ -2338,13 +2353,18 @@ function doneMsg(id,it,par,parDone,kids,next){
  if(par){const l=liveSubs(par),n=l.length,k=l.filter(s=>s.child===id||subDone(s)).length;return parDone?"All parts done: "+par.title+" is finished":"Part done: "+partName(it)+" · "+k+" of "+n}
  return "Done: "+it.title+(kids?" · with "+kids+(kids===1?" open part":" open parts"):"")+next;
 }
-async function finishTask(id,it){
+/* quiet: no message; returns {undo, warn} for the caller's own message */
+async function finishTask(id,it,quiet){
  const par=partOf(it),data=bare(it),bad=[];data.done=true;data.doneAt=Date.now();
  if(!await put(id,data))return false;
  const nextId=await repeatTask(id,it,data,bad),rel=await releaseDone(id,it,data,bad);
  const kidsClosed=[];for(const k of kidDocs(it))if(!k.done){const r=await closeDoc(k.id);if(r===false)bad.push(SAVEPART);else kidsClosed.push({id:k.id,rel:r})}
  const parDone=await finishParent(id,par,bad);
- const undo=async()=>{await reopenDoc(id,rel);if(nextId)await delDocs([nextId]);for(const k of kidsClosed)await reopenDoc(k.id,k.rel);if(parDone)await reopenDoc(par.id,null)};
+ /* true when everything is as before */
+ const undo=async()=>{let ok=await reopenDoc(id,rel);if(nextId&&await delDocs([nextId]))ok=false;
+  for(const k of kidsClosed)if(!await reopenDoc(k.id,k.rel))ok=false;
+  if(parDone&&!await reopenDoc(par.id,null))ok=false;return ok};
+ if(quiet)return {undo,warn:bad};
  const next=nextId?" · next on "+dshort(parse(items.get(nextId)?.due||nextDue(it))):"";
  const blk=rel?" · block "+planTxt(rel.plan)+" removed":kidsClosed.some(k=>k.rel)?" · open blocks removed":"";
  const msg=doneMsg(id,it,par,parDone,kidsClosed.length,next)+(par&&!parDone?"":blk)+warnTxt([...new Set(bad)]);
