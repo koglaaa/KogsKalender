@@ -421,7 +421,8 @@ function fixParts(p, text) {
       }
   }
 }
-const AI_OWN_BLOCKS = /eigene[nr]? block|each part|jede[nr]? (part|teil)|pro (part|teil)|als eigenen block|separate block/i;
+const AI_OWN_BLOCKS =
+  /eigene[nr]? block|each part|jede[nr]? (part|teil)|pro (part|teil)|als eigenen block|separate block/i;
 /* parts with their own blocks and the effort they add up to */
 function fixPartBlocks(p, text) {
   if (!(p.subs || []).length) return;

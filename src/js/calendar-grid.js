@@ -84,8 +84,7 @@ function gridSkeleton(col) {
 }
 /* what an event block has to do with a task: the selected one (or its parts), or the task it blocks time for */
 function gridLinks(sel, ev) {
-  const mine =
-    !!sel && (sel.plan?.eventId === ev.id || kidDocs(sel).some((k) => !k.done && k.plan?.eventId === ev.id));
+  const mine = !!sel && (sel.plan?.eventId === ev.id || kidDocs(sel).some((k) => !k.done && k.plan?.eventId === ev.id));
   const linked = [...items.values()].find((it) => !it.done && it.plan?.eventId && it.plan.eventId === ev.id);
   return { mine, linked };
 }
@@ -118,9 +117,7 @@ const gridEventName = (x) =>
 function gridEventText(x, height, linked) {
   const place = height > 60 && x.ev.location ? `<small>${esc(x.ev.location)}</small>` : "";
   const grips =
-    x.ev.id && endsSameDay(x) && height > 26
-      ? `<i class="eg t" data-eg="s"></i><i class="eg b" data-eg="e"></i>`
-      : "";
+    x.ev.id && endsSameDay(x) && height > 26 ? `<i class="eg t" data-eg="s"></i><i class="eg b" data-eg="e"></i>` : "";
   return `<b>${hm(x.s)}${height > 40 ? "–" + hm(x.end) : ""}</b> ${gridEventName(x)}${place}${linked ? `<i class="tk">task</i>` : ""}${grips}`;
 }
 function gridEditBtn(x, L, top) {
@@ -136,7 +133,8 @@ function gridEventHtml(col, x) {
   const top = gridY(col, clip.a),
     height = gridY(col, clip.b) - top;
   const cls = gridEventClass(x, L, height, mine, linked),
-    draggable = x.ev.id && endsSameDay(x) ? `data-evid="${esc(x.ev.id)}" data-evcat="${esc(x.cat)}" draggable="false"` : "";
+    draggable =
+      x.ev.id && endsSameDay(x) ? `data-evid="${esc(x.ev.id)}" data-evcat="${esc(x.cat)}" draggable="false"` : "";
   return `<a data-e1="${esc(x.ev.id || "")}" data-c1="${esc(x.cat)}" class="${cls}" ${linked ? `data-evtask="${esc(linked.id)}"` : ""} ${draggable} role="button" tabindex="0" title="${gridEventTip(x, L)}" style="top:${top}px;height:${Math.max(18, height - 2)}px;${gridLanePos(L)}">${gridEventText(x, height, linked)}</a>${gridEditBtn(x, L, top)}`;
 }
 /* a multi-day entry is a narrow bar at the side: the day stays free to plan */

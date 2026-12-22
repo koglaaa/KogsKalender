@@ -126,7 +126,9 @@ const TL_LEGEND = `<span class="tlLeg"><i class="lg ev"></i>Calendar event <i cl
 function timelineHtml(m) {
   const hEv = tlPlanHeight(m),
     hAc = TL_ROW + TL_TOP * 2,
-    nowL = m.isToday ? `<div class="tlNow" style="left:${tlPct(m, m.now)}"><span>${hm(new Date(m.now))}</span></div>` : "";
+    nowL = m.isToday
+      ? `<div class="tlNow" style="left:${tlPct(m, m.now)}"><span>${hm(new Date(m.now))}</span></div>`
+      : "";
   return `<section class="pn"><div class="pnh">Day timeline${TL_LEGEND}<span class="pnr"><button type="button" class="tb${tlFull ? " on" : ""}" data-tlgo="full" aria-pressed="${tlFull}">${tlFull ? "Whole day" : "07–22"}</button></span></div>
   <div class="tlWrap"><div class="tlLbls"><div style="height:29px"></div><div style="height:${hEv}px">Plan</div><div class="tlMkL" style="height:${TL_MARKS}px"><span title="Start: how far the first session started from the planned start (late, carried over, early)">Start</span><span title="End: how much longer than planned the block ran">End</span></div><div style="height:${hAc}px">Worked</div></div>
   <div class="tlScroll"><div class="tlIn${tlFull ? " full" : ""}" style="--hours:${tlHoursIn(m)}"><div class="tlAxis">${tlAxisHtml(m)}</div>

@@ -53,7 +53,8 @@ function alertHtml(open) {
   if (!list.length) return "";
   return `<div class="alert" tabindex="0" title="${esc(list.map((it) => it.title).join(", "))}"><b>${list.length} due within 3 days without a block in time:</b> ${list.map((it) => esc(it.title)).join(", ")}</div>`;
 }
-const listHead = (t, l) => `<h2><span>${t} (${l.length})</span><span title="Sum of task estimates">${esc(estLbl(l))}</span></h2>`;
+const listHead = (t, l) =>
+  `<h2><span>${t} (${l.length})</span><span title="Sum of task estimates">${esc(estLbl(l))}</span></h2>`;
 function listHtml(t, l, empty) {
   if (l.length) return `${listHead(t, l)}<ul>${rowsHtml(l)}</ul>`;
   return empty ? `<h2><span>${t}</span></h2><p class="calnote" style="padding:4px 0 8px">${empty}</p>` : "";
@@ -123,7 +124,10 @@ function doneListHtml() {
 function todayBoxHtml(m) {
   const count = m.due.length + m.scheduled.length;
   const tasks = count
-    ? `<div class="${vwCls("today")}">` + listHtml("Due and overdue", m.due) + listHtml("Scheduled", m.scheduled) + `</div>`
+    ? `<div class="${vwCls("today")}">` +
+      listHtml("Due and overdue", m.due) +
+      listHtml("Scheduled", m.scheduled) +
+      `</div>`
     : `<p class="calnote" style="padding:6px 0 2px">No tasks due or scheduled today.</p>`;
   return `<div class="todaybox"><div class="tbh"><b>Today</b>${todayRingHtml(count)}<span>${esc(dshort(m.tt))}${m.load ? " · " + esc(hTxt(m.load)) + " booked" : ""}</span></div>${nextUpHtml(m)}${tasks}${doneListHtml()}</div>`;
 }
@@ -195,8 +199,7 @@ function restorePanes(old, was) {
 function markSelected(sel) {
   if (!sel) return;
   const id = CSS.escape(sel.id),
-    row =
-      $("plan").querySelector(`li.item[data-id="${id}"]`) || $("plan").querySelector(`li.part[data-part="${id}"]`);
+    row = $("plan").querySelector(`li.item[data-id="${id}"]`) || $("plan").querySelector(`li.part[data-part="${id}"]`);
   row && row.classList.add("selrow");
 }
 /* desktop: rows and parts can be dragged onto the grid */

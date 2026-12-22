@@ -103,9 +103,7 @@ function tlPrintArch() {
   setTimeout(() => document.body.classList.remove("printArch"), 500);
 }
 function tlOpenFolder() {
-  return tlDisk.dk?.shell
-    ?.openPath(tlDisk.root)
-    .catch((x) => toast("Couldn't open the folder: " + (x.message || x)));
+  return tlDisk.dk?.shell?.openPath(tlDisk.root).catch((x) => toast("Couldn't open the folder: " + (x.message || x)));
 }
 function tlToggleFull() {
   tlFull = !tlFull;

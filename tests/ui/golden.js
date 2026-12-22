@@ -140,6 +140,11 @@ async function session(name, out, fn, options = {}, docs = seed()) {
         await go(100);
       }
     };
+    /* a smooth scroll runs in real time: jump instead, so that the positions do not depend on the machine */
+    await page.evaluate(() => {
+      const scroll = Element.prototype.scrollIntoView;
+      Element.prototype.scrollIntoView = function (o) { scroll.call(this, { ...o, behavior: 'instant' }); };
+    });
     await go(4000);                       // the archive saves itself after 3 s
     await fn(s);
   }, { events: events(), ...options });

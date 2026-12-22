@@ -9990,9 +9990,7 @@ function timeModel(day, { now, plan, entries, timer, hours }) {
   to.setDate(to.getDate() + 1);
   const d0 = from.getTime(),
     d1 = to.getTime();
-  const ents = entries
-    .filter((e) => e.startMs < d1 && e.endMs > d0 && tlKeep(e))
-    .sort((a, b) => a.startMs - b.startMs);
+  const ents = entries.filter((e) => e.startMs < d1 && e.endMs > d0 && tlKeep(e)).sort((a, b) => a.startMs - b.startMs);
   const run = tlRunEntry(timer, now, d0, d1),
     acts = run ? [...ents, run] : ents;
   const worked = (x) => x.kind === "event" && acts.some((e) => e.eventKey === x.key);
@@ -13124,7 +13122,9 @@ function logFill(e, v) {
   $("lCourse").value = v.course;
   $("lNote").value = v.note;
   logFields().set({ date: v.date, s: v.start ? tfTime(v.start) : null, d: v.mins });
-  $("lAct").innerHTML = TL_ACTS.map((a) => "<option" + (a === v.act ? " selected" : "") + ">" + a + "</option>").join("");
+  $("lAct").innerHTML = TL_ACTS.map((a) => "<option" + (a === v.act ? " selected" : "") + ">" + a + "</option>").join(
+    "",
+  );
   $("lDel").style.display = e ? "" : "none";
   $("lMore").style.display = e ? "none" : "";
   $("lWarn").hidden = true;
@@ -13653,12 +13653,7 @@ function tlStartToast(doc, title, plannedStart) {
       label: "Started at " + at,
       fn: () => tlRestart(doc, { startMs: plannedStart }),
     });
-  } else
-    toast(
-      "Timer started: " + title + " · forgot to press Start? Click the time in the timer bar",
-      null,
-      6000,
-    );
+  } else toast("Timer started: " + title + " · forgot to press Start? Click the time in the timer bar", null, 6000);
 }
 async function tlStart(taskId, blockKey, quiet, since) {
   if (!col) return toast("No connection to storage.");
@@ -15484,7 +15479,9 @@ const TL_LEGEND = `<span class="tlLeg"><i class="lg ev"></i>Calendar event <i cl
 function timelineHtml(m) {
   const hEv = tlPlanHeight(m),
     hAc = TL_ROW + TL_TOP * 2,
-    nowL = m.isToday ? `<div class="tlNow" style="left:${tlPct(m, m.now)}"><span>${hm(new Date(m.now))}</span></div>` : "";
+    nowL = m.isToday
+      ? `<div class="tlNow" style="left:${tlPct(m, m.now)}"><span>${hm(new Date(m.now))}</span></div>`
+      : "";
   return `<section class="pn"><div class="pnh">Day timeline${TL_LEGEND}<span class="pnr"><button type="button" class="tb${tlFull ? " on" : ""}" data-tlgo="full" aria-pressed="${tlFull}">${tlFull ? "Whole day" : "07–22"}</button></span></div>
   <div class="tlWrap"><div class="tlLbls"><div style="height:29px"></div><div style="height:${hEv}px">Plan</div><div class="tlMkL" style="height:${TL_MARKS}px"><span title="Start: how far the first session started from the planned start (late, carried over, early)">Start</span><span title="End: how much longer than planned the block ran">End</span></div><div style="height:${hAc}px">Worked</div></div>
   <div class="tlScroll"><div class="tlIn${tlFull ? " full" : ""}" style="--hours:${tlHoursIn(m)}"><div class="tlAxis">${tlAxisHtml(m)}</div>
@@ -15757,9 +15754,7 @@ function tlMonthsHtml(all, y, months) {
 }
 function tlQuartersHtml(all, y, quarters) {
   return tlNewestFirst(quarters)
-    .map((q) =>
-      tlFolderHtml(all, "q:" + y + "-Q" + q, QN[q - 1], 1, () => tlMonthsHtml(all, y, quarters.get(q))),
-    )
+    .map((q) => tlFolderHtml(all, "q:" + y + "-Q" + q, QN[q - 1], 1, () => tlMonthsHtml(all, y, quarters.get(q))))
     .join("");
 }
 function tlFoldersHtml(all, tree) {
@@ -15818,7 +15813,10 @@ function tlSummaryHtml(all, r) {
     return n ? tlFmt(n) : "";
   };
   const heads = used
-    .map(([s, l]) => `<th class="num"><button type="button" class="linkb" data-tlgo="asel" data-v="${s}">${l}</button></th>`)
+    .map(
+      ([s, l]) =>
+        `<th class="num"><button type="button" class="linkb" data-tlgo="asel" data-v="${s}">${l}</button></th>`,
+    )
     .join("");
   const rows = r.groups
     .map(
@@ -15859,7 +15857,11 @@ function tlArchKpisHtml(r, filtered) {
 function tlBehindHtml(r) {
   if (!r.behind) return "";
   const why = r.copy
-    ? "This saved file is behind the weekly files (weeks: " + tlFmt(r.weeksNet) + ", file: " + tlFmt(r.copy.net || 0) + ")."
+    ? "This saved file is behind the weekly files (weeks: " +
+      tlFmt(r.weeksNet) +
+      ", file: " +
+      tlFmt(r.copy.net || 0) +
+      ")."
     : "Not saved as a file yet. Shown from the weekly files.";
   return `<div class="arBehind">${why} <button type="button" class="tb pri" data-tlgo="save">Save logs</button></div>`;
 }
@@ -16227,9 +16229,7 @@ function tlPrintArch() {
   setTimeout(() => document.body.classList.remove("printArch"), 500);
 }
 function tlOpenFolder() {
-  return tlDisk.dk?.shell
-    ?.openPath(tlDisk.root)
-    .catch((x) => toast("Couldn't open the folder: " + (x.message || x)));
+  return tlDisk.dk?.shell?.openPath(tlDisk.root).catch((x) => toast("Couldn't open the folder: " + (x.message || x)));
 }
 function tlToggleFull() {
   tlFull = !tlFull;
@@ -18144,8 +18144,7 @@ function gridSkeleton(col) {
 }
 /* what an event block has to do with a task: the selected one (or its parts), or the task it blocks time for */
 function gridLinks(sel, ev) {
-  const mine =
-    !!sel && (sel.plan?.eventId === ev.id || kidDocs(sel).some((k) => !k.done && k.plan?.eventId === ev.id));
+  const mine = !!sel && (sel.plan?.eventId === ev.id || kidDocs(sel).some((k) => !k.done && k.plan?.eventId === ev.id));
   const linked = [...items.values()].find((it) => !it.done && it.plan?.eventId && it.plan.eventId === ev.id);
   return { mine, linked };
 }
@@ -18178,9 +18177,7 @@ const gridEventName = (x) =>
 function gridEventText(x, height, linked) {
   const place = height > 60 && x.ev.location ? `<small>${esc(x.ev.location)}</small>` : "";
   const grips =
-    x.ev.id && endsSameDay(x) && height > 26
-      ? `<i class="eg t" data-eg="s"></i><i class="eg b" data-eg="e"></i>`
-      : "";
+    x.ev.id && endsSameDay(x) && height > 26 ? `<i class="eg t" data-eg="s"></i><i class="eg b" data-eg="e"></i>` : "";
   return `<b>${hm(x.s)}${height > 40 ? "–" + hm(x.end) : ""}</b> ${gridEventName(x)}${place}${linked ? `<i class="tk">task</i>` : ""}${grips}`;
 }
 function gridEditBtn(x, L, top) {
@@ -18196,7 +18193,8 @@ function gridEventHtml(col, x) {
   const top = gridY(col, clip.a),
     height = gridY(col, clip.b) - top;
   const cls = gridEventClass(x, L, height, mine, linked),
-    draggable = x.ev.id && endsSameDay(x) ? `data-evid="${esc(x.ev.id)}" data-evcat="${esc(x.cat)}" draggable="false"` : "";
+    draggable =
+      x.ev.id && endsSameDay(x) ? `data-evid="${esc(x.ev.id)}" data-evcat="${esc(x.cat)}" draggable="false"` : "";
   return `<a data-e1="${esc(x.ev.id || "")}" data-c1="${esc(x.cat)}" class="${cls}" ${linked ? `data-evtask="${esc(linked.id)}"` : ""} ${draggable} role="button" tabindex="0" title="${gridEventTip(x, L)}" style="top:${top}px;height:${Math.max(18, height - 2)}px;${gridLanePos(L)}">${gridEventText(x, height, linked)}</a>${gridEditBtn(x, L, top)}`;
 }
 /* a multi-day entry is a narrow bar at the side: the day stays free to plan */
@@ -18336,7 +18334,8 @@ function alertHtml(open) {
   if (!list.length) return "";
   return `<div class="alert" tabindex="0" title="${esc(list.map((it) => it.title).join(", "))}"><b>${list.length} due within 3 days without a block in time:</b> ${list.map((it) => esc(it.title)).join(", ")}</div>`;
 }
-const listHead = (t, l) => `<h2><span>${t} (${l.length})</span><span title="Sum of task estimates">${esc(estLbl(l))}</span></h2>`;
+const listHead = (t, l) =>
+  `<h2><span>${t} (${l.length})</span><span title="Sum of task estimates">${esc(estLbl(l))}</span></h2>`;
 function listHtml(t, l, empty) {
   if (l.length) return `${listHead(t, l)}<ul>${rowsHtml(l)}</ul>`;
   return empty ? `<h2><span>${t}</span></h2><p class="calnote" style="padding:4px 0 8px">${empty}</p>` : "";
@@ -18406,7 +18405,10 @@ function doneListHtml() {
 function todayBoxHtml(m) {
   const count = m.due.length + m.scheduled.length;
   const tasks = count
-    ? `<div class="${vwCls("today")}">` + listHtml("Due and overdue", m.due) + listHtml("Scheduled", m.scheduled) + `</div>`
+    ? `<div class="${vwCls("today")}">` +
+      listHtml("Due and overdue", m.due) +
+      listHtml("Scheduled", m.scheduled) +
+      `</div>`
     : `<p class="calnote" style="padding:6px 0 2px">No tasks due or scheduled today.</p>`;
   return `<div class="todaybox"><div class="tbh"><b>Today</b>${todayRingHtml(count)}<span>${esc(dshort(m.tt))}${m.load ? " · " + esc(hTxt(m.load)) + " booked" : ""}</span></div>${nextUpHtml(m)}${tasks}${doneListHtml()}</div>`;
 }
@@ -18478,8 +18480,7 @@ function restorePanes(old, was) {
 function markSelected(sel) {
   if (!sel) return;
   const id = CSS.escape(sel.id),
-    row =
-      $("plan").querySelector(`li.item[data-id="${id}"]`) || $("plan").querySelector(`li.part[data-part="${id}"]`);
+    row = $("plan").querySelector(`li.item[data-id="${id}"]`) || $("plan").querySelector(`li.part[data-part="${id}"]`);
   row && row.classList.add("selrow");
 }
 /* desktop: rows and parts can be dragged onto the grid */
@@ -22083,7 +22084,8 @@ function fixParts(p, text) {
       }
   }
 }
-const AI_OWN_BLOCKS = /eigene[nr]? block|each part|jede[nr]? (part|teil)|pro (part|teil)|als eigenen block|separate block/i;
+const AI_OWN_BLOCKS =
+  /eigene[nr]? block|each part|jede[nr]? (part|teil)|pro (part|teil)|als eigenen block|separate block/i;
 /* parts with their own blocks and the effort they add up to */
 function fixPartBlocks(p, text) {
   if (!(p.subs || []).length) return;
@@ -22236,9 +22238,7 @@ function aiTimeState(p) {
   return p.err ? `<div class="${p.warn ? "w" : "err"}">${esc(p.err)}</div>` : "";
 }
 const aiTimeRemove = (p, i) =>
-  aiLocked(p)
-    ? ""
-    : `<button class="x" type="button" data-rm="${i}" aria-label="Discard this entry">×</button>`;
+  aiLocked(p) ? "" : `<button class="x" type="button" data-rm="${i}" aria-label="Discard this entry">×</button>`;
 /* what happens to the running timer */
 function aiTimerNote(p) {
   if (aiLocked(p)) return "";
@@ -22416,7 +22416,9 @@ function aiPartHtml(s, i, k, fix) {
   const a = `data-i="${i}" data-k="${k}"`,
     st = s.start ? parseDT(s.start) : null,
     en = st ? new Date(+st + (s.min || 60) * 6e4) : null;
-  const when = st ? esc(WD[st.getDay()] + " " + st.getDate() + "." + (st.getMonth() + 1) + ". " + hm(st) + "–" + hm(en)) : "not placed";
+  const when = st
+    ? esc(WD[st.getDay()] + " " + st.getDate() + "." + (st.getMonth() + 1) + ". " + hm(st) + "–" + hm(en))
+    : "not placed";
   return `<div class="pli pla"><span class="plsw c${k % PPC}"></span><input class="pln" type="text" ${a} data-ps="t" value="${esc(s.t)}" aria-label="Part name"${fix}><select ${a}${fix} data-ps="m" aria-label="Length">${bdOpts(s.min || 60)}</select><span class="plw">${when}</span><button type="button" class="x" data-prm="${i}:${k}"${fix} aria-label="Remove part ${esc(s.t)}">×</button></div>`;
 }
 function aiPartsHtml(p, i) {
@@ -22516,17 +22518,13 @@ function aiTimeReadHtml(p) {
     be = event ? p.end : p.block?.end;
   if (p.blockGuess)
     return `<div class="w">${p.when ? `Couldn't work out a time for “${esc(p.when)}”.` : "No time given for the block."} Placed it at ${esc(fmtDT(bs))} for now: please set the start below.</div>`;
-  return p.when && bs
-    ? `<div class="wn">Read “${esc(p.when)}” as ${esc(fmtDT(bs))}–${esc(hm(parseDT(be)))}</div>`
-    : "";
+  return p.when && bs ? `<div class="wn">Read “${esc(p.when)}” as ${esc(fmtDT(bs))}–${esc(hm(parseDT(be)))}</div>` : "";
 }
 /* "Tell the AI what to change" */
 function aiClarifyHtml(p, i) {
   const off = p.rfBusy ? " disabled" : "";
   const part =
-    p.kind === "todo" && !p.savedId
-      ? `<button type="button" class="aib sec" data-padd="${i}">+ Part</button>`
-      : "";
+    p.kind === "todo" && !p.savedId ? `<button type="button" class="aib sec" data-padd="${i}">+ Part</button>` : "";
   return `<div class="rf"><input type="text" data-rf="${i}" value="${esc(p.rf || "")}" placeholder="Tell the AI what to change, e.g. “3 parts of 2 h each”, “due Friday”" aria-label="Clarify this entry with AI"${off}><button type="button" class="aib sec" data-rfgo="${i}"${off}>${p.rfBusy ? "Updating …" : "Update"}</button>${part}</div>${p.rfErr ? `<div class="err">${esc(p.rfErr)}</div>` : ""}`;
 }
 function pvHtml(p, i) {

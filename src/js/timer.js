@@ -311,12 +311,7 @@ function tlStartToast(doc, title, plannedStart) {
       label: "Started at " + at,
       fn: () => tlRestart(doc, { startMs: plannedStart }),
     });
-  } else
-    toast(
-      "Timer started: " + title + " · forgot to press Start? Click the time in the timer bar",
-      null,
-      6000,
-    );
+  } else toast("Timer started: " + title + " · forgot to press Start? Click the time in the timer bar", null, 6000);
 }
 async function tlStart(taskId, blockKey, quiet, since) {
   if (!col) return toast("No connection to storage.");

@@ -187,7 +187,9 @@ function logFill(e, v) {
   $("lCourse").value = v.course;
   $("lNote").value = v.note;
   logFields().set({ date: v.date, s: v.start ? tfTime(v.start) : null, d: v.mins });
-  $("lAct").innerHTML = TL_ACTS.map((a) => "<option" + (a === v.act ? " selected" : "") + ">" + a + "</option>").join("");
+  $("lAct").innerHTML = TL_ACTS.map((a) => "<option" + (a === v.act ? " selected" : "") + ">" + a + "</option>").join(
+    "",
+  );
   $("lDel").style.display = e ? "" : "none";
   $("lMore").style.display = e ? "none" : "";
   $("lWarn").hidden = true;

@@ -903,9 +903,7 @@ function timeModel(day, { now, plan, entries, timer, hours }) {
   to.setDate(to.getDate() + 1);
   const d0 = from.getTime(),
     d1 = to.getTime();
-  const ents = entries
-    .filter((e) => e.startMs < d1 && e.endMs > d0 && tlKeep(e))
-    .sort((a, b) => a.startMs - b.startMs);
+  const ents = entries.filter((e) => e.startMs < d1 && e.endMs > d0 && tlKeep(e)).sort((a, b) => a.startMs - b.startMs);
   const run = tlRunEntry(timer, now, d0, d1),
     acts = run ? [...ents, run] : ents;
   const worked = (x) => x.kind === "event" && acts.some((e) => e.eventKey === x.key);

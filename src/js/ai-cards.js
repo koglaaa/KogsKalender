@@ -26,9 +26,7 @@ function aiTimeState(p) {
   return p.err ? `<div class="${p.warn ? "w" : "err"}">${esc(p.err)}</div>` : "";
 }
 const aiTimeRemove = (p, i) =>
-  aiLocked(p)
-    ? ""
-    : `<button class="x" type="button" data-rm="${i}" aria-label="Discard this entry">×</button>`;
+  aiLocked(p) ? "" : `<button class="x" type="button" data-rm="${i}" aria-label="Discard this entry">×</button>`;
 /* what happens to the running timer */
 function aiTimerNote(p) {
   if (aiLocked(p)) return "";
@@ -206,7 +204,9 @@ function aiPartHtml(s, i, k, fix) {
   const a = `data-i="${i}" data-k="${k}"`,
     st = s.start ? parseDT(s.start) : null,
     en = st ? new Date(+st + (s.min || 60) * 6e4) : null;
-  const when = st ? esc(WD[st.getDay()] + " " + st.getDate() + "." + (st.getMonth() + 1) + ". " + hm(st) + "–" + hm(en)) : "not placed";
+  const when = st
+    ? esc(WD[st.getDay()] + " " + st.getDate() + "." + (st.getMonth() + 1) + ". " + hm(st) + "–" + hm(en))
+    : "not placed";
   return `<div class="pli pla"><span class="plsw c${k % PPC}"></span><input class="pln" type="text" ${a} data-ps="t" value="${esc(s.t)}" aria-label="Part name"${fix}><select ${a}${fix} data-ps="m" aria-label="Length">${bdOpts(s.min || 60)}</select><span class="plw">${when}</span><button type="button" class="x" data-prm="${i}:${k}"${fix} aria-label="Remove part ${esc(s.t)}">×</button></div>`;
 }
 function aiPartsHtml(p, i) {
@@ -306,17 +306,13 @@ function aiTimeReadHtml(p) {
     be = event ? p.end : p.block?.end;
   if (p.blockGuess)
     return `<div class="w">${p.when ? `Couldn't work out a time for “${esc(p.when)}”.` : "No time given for the block."} Placed it at ${esc(fmtDT(bs))} for now: please set the start below.</div>`;
-  return p.when && bs
-    ? `<div class="wn">Read “${esc(p.when)}” as ${esc(fmtDT(bs))}–${esc(hm(parseDT(be)))}</div>`
-    : "";
+  return p.when && bs ? `<div class="wn">Read “${esc(p.when)}” as ${esc(fmtDT(bs))}–${esc(hm(parseDT(be)))}</div>` : "";
 }
 /* "Tell the AI what to change" */
 function aiClarifyHtml(p, i) {
   const off = p.rfBusy ? " disabled" : "";
   const part =
-    p.kind === "todo" && !p.savedId
-      ? `<button type="button" class="aib sec" data-padd="${i}">+ Part</button>`
-      : "";
+    p.kind === "todo" && !p.savedId ? `<button type="button" class="aib sec" data-padd="${i}">+ Part</button>` : "";
   return `<div class="rf"><input type="text" data-rf="${i}" value="${esc(p.rf || "")}" placeholder="Tell the AI what to change, e.g. “3 parts of 2 h each”, “due Friday”" aria-label="Clarify this entry with AI"${off}><button type="button" class="aib sec" data-rfgo="${i}"${off}>${p.rfBusy ? "Updating …" : "Update"}</button>${part}</div>${p.rfErr ? `<div class="err">${esc(p.rfErr)}</div>` : ""}`;
 }
 function pvHtml(p, i) {

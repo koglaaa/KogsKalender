@@ -61,9 +61,7 @@ function tlMonthsHtml(all, y, months) {
 }
 function tlQuartersHtml(all, y, quarters) {
   return tlNewestFirst(quarters)
-    .map((q) =>
-      tlFolderHtml(all, "q:" + y + "-Q" + q, QN[q - 1], 1, () => tlMonthsHtml(all, y, quarters.get(q))),
-    )
+    .map((q) => tlFolderHtml(all, "q:" + y + "-Q" + q, QN[q - 1], 1, () => tlMonthsHtml(all, y, quarters.get(q))))
     .join("");
 }
 function tlFoldersHtml(all, tree) {
@@ -122,7 +120,10 @@ function tlSummaryHtml(all, r) {
     return n ? tlFmt(n) : "";
   };
   const heads = used
-    .map(([s, l]) => `<th class="num"><button type="button" class="linkb" data-tlgo="asel" data-v="${s}">${l}</button></th>`)
+    .map(
+      ([s, l]) =>
+        `<th class="num"><button type="button" class="linkb" data-tlgo="asel" data-v="${s}">${l}</button></th>`,
+    )
     .join("");
   const rows = r.groups
     .map(
@@ -163,7 +164,11 @@ function tlArchKpisHtml(r, filtered) {
 function tlBehindHtml(r) {
   if (!r.behind) return "";
   const why = r.copy
-    ? "This saved file is behind the weekly files (weeks: " + tlFmt(r.weeksNet) + ", file: " + tlFmt(r.copy.net || 0) + ")."
+    ? "This saved file is behind the weekly files (weeks: " +
+      tlFmt(r.weeksNet) +
+      ", file: " +
+      tlFmt(r.copy.net || 0) +
+      ")."
     : "Not saved as a file yet. Shown from the weekly files.";
   return `<div class="arBehind">${why} <button type="button" class="tb pri" data-tlgo="save">Save logs</button></div>`;
 }
