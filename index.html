@@ -3482,7 +3482,6 @@ ul.kids > li.item {
   font-weight: 600;
   color: var(--mute);
 }
-
 /* Tasks desk */
 #list.desk {
   columns: auto !important;
@@ -9478,7 +9477,6 @@ function tfDayGuess(st, now, past) {
   return st;
 }
 /*TL-CORE-END*/
-
 const pad = (n) => String(n).padStart(2, "0");
 const ymd = (d) => d.getFullYear() + "-" + pad(d.getMonth() + 1) + "-" + pad(d.getDate());
 const hm = (d) => pad(d.getHours()) + ":" + pad(d.getMinutes());
@@ -10251,7 +10249,6 @@ function render() {
     b && b.focus();
   }
 }
-
 /* ---------- Tasks tab: planning desk (PC) ---------- */
 let dkSel = null,
   dkSort = { k: "work", d: 1 },
@@ -11015,7 +11012,6 @@ document.addEventListener("keydown", (e) => {
     }
   }
 });
-
 function toast(msg, undo, ms, act) {
   $("tMsg").textContent = msg;
   undoFn = undo || null;
@@ -11355,7 +11351,6 @@ function overlapTxt(a, b, skipId) {
     (hits.length > 1 ? " and " + (hits.length - 1) + " more" : "")
   );
 }
-
 function nextDue(it) {
   const base = it.due && parse(it.due) > today() ? parse(it.due) : it.due ? parse(it.due) : today();
   let d = new Date(base);
@@ -12848,12 +12843,10 @@ async function tlPopSave() {
     return;
   }
   try {
-    await col
-      .doc("_timer")
-      .update({
-        startMs: ms,
-        pauses: (t.pauses || []).filter((p) => p.to > ms).map((p) => ({ from: Math.max(p.from, ms), to: p.to })),
-      });
+    await col.doc("_timer").update({
+      startMs: ms,
+      pauses: (t.pauses || []).filter((p) => p.to > ms).map((p) => ({ from: Math.max(p.from, ms), to: p.to })),
+    });
     tlPopClose();
     toast("Start changed to " + hm(new Date(ms)), () => tlRestart(t, old), 8000);
   } catch (x) {
@@ -13010,12 +13003,10 @@ async function tlResume() {
   const now = Date.now(),
     short = now - t.pausedAt < TL_MIN_MS;
   try {
-    await col
-      .doc("_timer")
-      .update({
-        pauses: short ? t.pauses || [] : [...(t.pauses || []), { from: t.pausedAt, to: now }],
-        pausedAt: null,
-      });
+    await col.doc("_timer").update({
+      pauses: short ? t.pauses || [] : [...(t.pauses || []), { from: t.pausedAt, to: now }],
+      pausedAt: null,
+    });
     return true;
   } catch (x) {
     toast("Could not resume: " + (x.message || x));
@@ -13877,7 +13868,6 @@ $("pgIn").addEventListener("keydown", (e) => {
     pgSave();
   }
 });
-
 /* ---- S2 + S4: hours report, review queue, CSV, print (Stundenliste) ---- */
 function tlCandidates() {
   const now = Date.now(),
@@ -14660,7 +14650,6 @@ function tlArchAll() {
   for (const [id, x] of tlArch) if (id.startsWith("_ar_w_")) for (const e of x.entries || []) out.push(e);
   return out;
 }
-
 /* ---- Time tab: day timeline plan vs actual (web only) ---- */
 /* what a screen reader says for a bar of the day timeline */
 function tlBarLabel(kind, title, from, to, notes) {
@@ -15455,22 +15444,20 @@ $("time").addEventListener("click", async (e) => {
           ...(r.eventKey ? { eventKey: r.eventKey, cat: r.cat } : {}),
           ...(r.blockKey ? { blockKey: r.blockKey } : {}),
         };
-        await col
-          .doc("_tl_" + r.id)
-          .set({
-            startMs: r.startMs,
-            endMs: r.endMs,
-            pauses: r.pauses || [],
-            taskId: r.taskId,
-            title: it?.title || r.task,
-            course: r.part || "",
-            activity: r.activity,
-            note: r.note,
-            source: r.source,
-            ...link,
-            created: r.created || Date.now(),
-            edited: Date.now(),
-          });
+        await col.doc("_tl_" + r.id).set({
+          startMs: r.startMs,
+          endMs: r.endMs,
+          pauses: r.pauses || [],
+          taskId: r.taskId,
+          title: it?.title || r.task,
+          course: r.part || "",
+          activity: r.activity,
+          note: r.note,
+          source: r.source,
+          ...link,
+          created: r.created || Date.now(),
+          edited: Date.now(),
+        });
         toast("Entry restored");
         return;
       }
@@ -15568,7 +15555,6 @@ $("time").addEventListener("click", async (e) => {
     if (en) openLog(en.taskId, en.id);
   }
 });
-
 function openForm(id) {
   editId = id || null;
   const it = id ? items.get(id) : null;
@@ -16623,7 +16609,6 @@ addEventListener("hashchange", () => {
   const t = location.hash.slice(1);
   if (TABMAP[t] && TABMAP[t] !== tab) setTab(TABMAP[t]);
 });
-
 // ---------- Google Calendar ----------
 const GC = "Google Calendar";
 let mcp = null,
@@ -19098,7 +19083,6 @@ $("plan").addEventListener("drop", (e) => {
   if (dropParts(id, p.at)) return;
   if (items.has(id)) openPlan(id, p.day, p.at);
 });
-
 /* an all-day appointment that keeps its days busy: [start,end] or null. multi: also those over several days */
 function wholeDays(ev, multi) {
   const s = parse(ev.start.date),
@@ -20759,7 +20743,6 @@ $("pf").addEventListener("submit", (e) => {
   e.preventDefault();
   if (pl && !pl.saving && pl.api.read().ready) plSave();
 });
-
 // ---------- AI input ----------
 let pending = [];
 /* the next days' events, so the AI can resolve "after the lecture", "before dinner" etc. */
@@ -22537,7 +22520,6 @@ async function aiSaveTime(p) {
     p.err = "Not saved: " + (x.message || x);
   }
 }
-
 // re-evaluate "heute/überfällig" when the date rolls over
 /* a new day: read today's events again and move on whatever showed the old today */
 let lastDay = ymd(new Date());

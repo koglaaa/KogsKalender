@@ -792,22 +792,20 @@ $("time").addEventListener("click", async (e) => {
           ...(r.eventKey ? { eventKey: r.eventKey, cat: r.cat } : {}),
           ...(r.blockKey ? { blockKey: r.blockKey } : {}),
         };
-        await col
-          .doc("_tl_" + r.id)
-          .set({
-            startMs: r.startMs,
-            endMs: r.endMs,
-            pauses: r.pauses || [],
-            taskId: r.taskId,
-            title: it?.title || r.task,
-            course: r.part || "",
-            activity: r.activity,
-            note: r.note,
-            source: r.source,
-            ...link,
-            created: r.created || Date.now(),
-            edited: Date.now(),
-          });
+        await col.doc("_tl_" + r.id).set({
+          startMs: r.startMs,
+          endMs: r.endMs,
+          pauses: r.pauses || [],
+          taskId: r.taskId,
+          title: it?.title || r.task,
+          course: r.part || "",
+          activity: r.activity,
+          note: r.note,
+          source: r.source,
+          ...link,
+          created: r.created || Date.now(),
+          edited: Date.now(),
+        });
         toast("Entry restored");
         return;
       }
@@ -905,4 +903,3 @@ $("time").addEventListener("click", async (e) => {
     if (en) openLog(en.taskId, en.id);
   }
 });
-

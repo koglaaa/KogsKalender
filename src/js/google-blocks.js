@@ -120,4 +120,3 @@ function overlapTxt(a, b, skipId) {
     (hits.length > 1 ? " and " + (hits.length - 1) + " more" : "")
   );
 }
-

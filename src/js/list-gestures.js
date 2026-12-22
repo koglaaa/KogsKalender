@@ -435,4 +435,3 @@ addEventListener("hashchange", () => {
   const t = location.hash.slice(1);
   if (TABMAP[t] && TABMAP[t] !== tab) setTab(TABMAP[t]);
 });
-

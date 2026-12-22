@@ -191,12 +191,10 @@ async function tlPopSave() {
     return;
   }
   try {
-    await col
-      .doc("_timer")
-      .update({
-        startMs: ms,
-        pauses: (t.pauses || []).filter((p) => p.to > ms).map((p) => ({ from: Math.max(p.from, ms), to: p.to })),
-      });
+    await col.doc("_timer").update({
+      startMs: ms,
+      pauses: (t.pauses || []).filter((p) => p.to > ms).map((p) => ({ from: Math.max(p.from, ms), to: p.to })),
+    });
     tlPopClose();
     toast("Start changed to " + hm(new Date(ms)), () => tlRestart(t, old), 8000);
   } catch (x) {
@@ -353,12 +351,10 @@ async function tlResume() {
   const now = Date.now(),
     short = now - t.pausedAt < TL_MIN_MS;
   try {
-    await col
-      .doc("_timer")
-      .update({
-        pauses: short ? t.pauses || [] : [...(t.pauses || []), { from: t.pausedAt, to: now }],
-        pausedAt: null,
-      });
+    await col.doc("_timer").update({
+      pauses: short ? t.pauses || [] : [...(t.pauses || []), { from: t.pausedAt, to: now }],
+      pausedAt: null,
+    });
     return true;
   } catch (x) {
     toast("Could not resume: " + (x.message || x));

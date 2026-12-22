@@ -550,4 +550,3 @@ $("plan").addEventListener("drop", (e) => {
   if (dropParts(id, p.at)) return;
   if (items.has(id)) openPlan(id, p.day, p.at);
 });
-
