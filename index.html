@@ -1554,10 +1554,13 @@ function tlGaps(list,minMin,maxMin){const a=[...list].sort((x,y)=>x.startMs-y.st
 function tlOverlapMin(ivs,list){let t=0;for(const iv of ivs)for(const e of list)for(const sg of tlSegments(e)){const a=Math.max(iv.s,sg.s),b=Math.min(iv.e,sg.e);if(b>a)t+=b-a}return Math.round(t/6e4)}
 function tlAssign(blocks,list){const m=new Map(blocks.map(b=>[b.key,[]]));for(const e of list){const c=blocks.filter(b=>(b.taskId&&b.taskId===e.taskId)||(e.eventKey&&b.key===e.eventKey));if(!c.length)continue;const d=b=>e.startMs<b.s?b.s-e.startMs:e.startMs>b.e?e.startMs-b.e:0;c.sort((x,y)=>d(x)-d(y));m.get(c[0].key).push(e)}return m}
 const TL_LATE_MIN=5;
-/* editing a logged entry: untouched times keep their seconds, pauses are clipped to the new range */
+/* editing a logged entry. Same length: the entry moves as a whole, with its seconds and pauses.
+   New length: the typed times count and the pauses are clipped to them. */
 function tlEditTimes(prev,cand){
  const min=ms=>Math.floor(ms/6e4),len=e=>Math.round((e.endMs-e.startMs)/6e4);
- const t=min(prev.startMs)===min(cand.startMs)&&len(prev)===len(cand)?prev:cand,startMs=t.startMs,endMs=t.endMs;
+ if(len(prev)===len(cand)){const by=(min(cand.startMs)-min(prev.startMs))*6e4;
+  return {startMs:prev.startMs+by,endMs:prev.endMs+by,pauses:(prev.pauses||[]).map(p=>({from:p.from+by,to:p.to+by}))}}
+ const startMs=cand.startMs,endMs=cand.endMs;
  const clip=p=>({from:Math.max(p.from,startMs),to:Math.min(p.to,endMs)});
  return {startMs,endMs,pauses:(prev.pauses||[]).map(clip).filter(p=>p.to>p.from)};
 }

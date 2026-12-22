@@ -50,3 +50,24 @@ const net = e => e.endMs - e.startMs - e.pauses.reduce((m, p) => m + p.to - p.fr
     assert.equal(await page.evaluate(() => document.getElementById('lPz').hidden), true);
   });
 })().catch(app.die);
+
+// follow-up: a move (other time or other day) takes the pauses along; only a new length clips them
+(async () => {
+  await app(seed, async ({ page, T, go, docs }) => {
+    await T("openLog(null,'1',{})"); await go();
+    await page.fill('#lStart', '07:00');
+    assert.equal(await line(page).innerText(), 'Pauses 0:15 · net 1:45');
+    await page.click('#lSave'); await go();
+    let e = (await docs())._tl_1;
+    const was = seed._tl_1, H2 = 2 * 36e5, D1 = 24 * 36e5;
+    assert.deepEqual([e.startMs, e.endMs], [was.startMs - H2, was.endMs - H2]);
+    assert.deepEqual(e.pauses, [{ from: pause.from - H2, to: pause.to - H2 }]);
+    await T("openLog(null,'1',{})"); await go();
+    await page.fill('#lDate', '2026-12-21');
+    await page.click('#lSave'); await go();
+    e = (await docs())._tl_1;
+    assert.equal(e.startMs, was.startMs - H2 - D1);
+    assert.deepEqual(e.pauses, [{ from: pause.from - H2 - D1, to: pause.to - H2 - D1 }]);
+    assert.equal(net(e), net(was));
+  });
+})().catch(app.die);
