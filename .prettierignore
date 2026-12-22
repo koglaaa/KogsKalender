@@ -1,0 +1,6 @@
+index.html
+tests/
+private/
+*.private.js
+*.md
+.github/

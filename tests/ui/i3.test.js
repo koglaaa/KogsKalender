@@ -6,7 +6,8 @@ const { fakeDisk, files } = require('./util.js');
 
 const DEF = '~/Documents/KogsKalender/Hours archive', OLD = 'D:/work/repo/Hours archive';
 const seed = { _tl_1: entry(21, 9, 0, 10, 0, '', 'Sample task') };
-const asPrivate = html => html.replace('const PRIVATE_DISK_ROOT="";', `const PRIVATE_DISK_ROOT="${OLD}";`);
+const EMPTY_ROOT = 'const PRIVATE_DISK_ROOT = "";';
+const asPrivate = html => html.replace(EMPTY_ROOT, `const PRIVATE_DISK_ROOT = "${OLD}";`);
 const WEEK = '/2026/2026-Q4/2026-12 December/2026-W52 (21.12.-27.12.).csv';
 const setup = async (T, go) => { await T('tlDiskSetup()'); await go(5000); };
 const trashed = page => page.evaluate(() => window.__trashed);
@@ -20,7 +21,7 @@ const disk = async (page, start = {}) => {
 
 (async () => {
   const html = fs.readFileSync(path.join(__dirname, '..', '..', 'index.html'), 'utf8');
-  assert.ok(html.includes('const PRIVATE_DISK_ROOT="";'), 'empty in the public code');
+  assert.ok(html.includes(EMPTY_ROOT), 'empty in the public code');
   assert.doesNotMatch(html, /[A-Z]:[/\\]{1,2}GitHub|trashItem/);
 
   await app(seed, async ({ page, T, go }) => {

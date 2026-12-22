@@ -101,10 +101,11 @@ const mock = ({ seed, events, calendars, pageSize, dbHold }) => {
    edit(html) can set up the copy differently, for example a constant a private copy fills in. */
 function appCopy(edit = html => html) {
   const html = edit(fs.readFileSync(path.join(__dirname, '..', '..', 'index.html'), 'utf8'));
-  const mark = '}\n\n/* European date';
-  if (html.split(mark).length !== 2) throw new Error('hook position not found in index.html');
+  /* just before the closing brace of the app's block, which the European date fields follow */
+  const mark = /\n\}\s*\n\/\* European date/g;
+  if ([...html.matchAll(mark)].length !== 1) throw new Error('hook position not found in index.html');
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'kk-')), file = path.join(dir, 'app.html');
-  fs.writeFileSync(file, html.replace(mark, () => 'window.T=s=>eval(s);\n' + mark)
+  fs.writeFileSync(file, html.replace(mark, m => '\nwindow.T=s=>eval(s);' + m)
     .replace(/<link[^>]*googleapis[^>]*>/g, ''));
   return { dir, file };
 }
