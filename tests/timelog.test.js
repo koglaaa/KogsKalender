@@ -145,5 +145,9 @@ ok(/Start delay \(min\);Carried over \(min\)/.test(pcsv) && /;105;75;;30;yes;;-1
 ok(/x5;;no session;21\.12\.2026;/.test(pcsv) && /;missed/.test(pcsv), 'missed block has its own row');
 ok(pcsv.includes('x2;Total (1 session);;;;;0;1:30;1,50'), 'task totals unchanged');
 
+// B4: an entry that moved to another period is alive, so it is not listed as deleted there
+const moved = T.tlArchMerge([{ id: 'a', startMs: 1 }, { id: 'b', startMs: 2 }], [], 99, null, new Set(['a']));
+ok(moved.length === 1 && moved[0].id === 'b' && moved[0].removed === 99, 'moved entry dropped, deleted one kept');
+
 console.log(fail ? 'FAILURES ' + fail : 'ALL PASS');
 process.exit(fail ? 1 : 0);

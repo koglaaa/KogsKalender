@@ -1471,8 +1471,9 @@ function tlRange(kind,now){
 const tlInRange=(list,r)=>list.filter(e=>e.startMs>=r.from&&e.startMs<r.to);
 function tlWeekKey(ms){const d=new Date(ms),t=new Date(d.getFullYear(),d.getMonth(),d.getDate());t.setDate(t.getDate()+3-(t.getDay()+6)%7);const y=t.getFullYear(),w1=new Date(y,0,4);return y+"-W"+String(1+Math.round(((t-w1)/864e5-3+(w1.getDay()+6)%7)/7)).padStart(2,"0")}
 function tlMonthKey(ms){const d=new Date(ms);return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")}
-/* merge the archived copy with the live entries: live wins, entries that vanished stay with a removed date (nothing is lost) */
-function tlArchMerge(prev,live,now,purge){const L=new Set(live.map(e=>e.id)),out=live.map(e=>({...e}));for(const p of prev||[])if(!L.has(p.id)&&!(purge&&purge.has(p.id)))out.push(p.removed?p:{...p,removed:now});return out.sort((a,b)=>a.startMs-b.startMs||String(a.id).localeCompare(String(b.id)))}
+/* merge the archived copy with the live entries: live wins, entries that vanished stay with a removed date
+   (nothing is lost). alive = ids of all existing entries: one that only moved to another period is dropped. */
+function tlArchMerge(prev,live,now,purge,alive){const L=new Set(live.map(e=>e.id)),out=live.map(e=>({...e}));for(const p of prev||[])if(!L.has(p.id)&&!(purge&&purge.has(p.id))&&!(alive&&alive.has(p.id)))out.push(p.removed?p:{...p,removed:now});return out.sort((a,b)=>a.startMs-b.startMs||String(a.id).localeCompare(String(b.id)))}
 /* "Save logs" clean-up rules: pauses under 60 s become work, sessions under 60 s of net work go,
    stop + start of the same task and part within 60 s become one session. Checks only warn. */
 function tlClean(list){
@@ -2519,6 +2520,7 @@ const TL_LV={w:"week",m:"month",q:"quarter",y:"year"};
 async function tlArchWrite(entries,levels,purge){
  const now=Date.now(),live=new Map(),out=[];
  for(const e of entries){if(!tlKeep(e))continue;const r=tlArchRec(e);for(const lv of levels){const id="_ar_"+lv+"_"+tlLvlKey(lv,e.startMs);if(!live.has(id))live.set(id,[]);live.get(id).push(r)}}
+ const alive=new Set(entries.filter(tlKeep).map(e=>e.id));
  const ids=new Set([...live.keys(),...[...tlArch.keys()].filter(k=>levels.includes(k.slice(4,5)))]);
  if(levels.includes("w"))ids.add("_ar_w_"+tlWeekKey(now));
  /* plan vs actual: computed per week first (frozen plan for past days), then copied into month/quarter/year */
@@ -2530,7 +2532,7 @@ async function tlArchWrite(entries,levels,purge){
   for(const x of wkPlan.values()){for(const b of x.blocks)if(b.planStart>=from&&b.planStart<to)bl.push(b);for(const e of x.events)if(e.start>=from&&e.start<to)ev.push(e)}
   return {blocks:bl.sort((a,b)=>a.planStart-b.planStart),events:ev.sort((a,b)=>a.start-b.start)}};
  for(const id of [...ids].sort()){
-  const old=tlArch.get(id)||{},lv=id.slice(4,5),key=id.slice(6),merged=tlArchMerge(old.entries||[],live.get(id)||[],now,purge);
+  const old=tlArch.get(id)||{},lv=id.slice(4,5),key=id.slice(6),merged=tlArchMerge(old.entries||[],live.get(id)||[],now,purge,alive);
   const ok=merged.filter(e=>!e.removed),net=ok.reduce((m,e)=>m+(e.net||0),0);
   const rg0=tlSelRange(lv+":"+key),pl=lv==="w"?wkPlan.get(id):planIn(rg0.from,rg0.to);
   const same=JSON.stringify(merged)===JSON.stringify(old.entries||[])&&JSON.stringify(pl.blocks)===JSON.stringify(old.blocks||[])&&JSON.stringify(pl.events)===JSON.stringify(old.events||[]);
@@ -2904,7 +2906,9 @@ $("time").addEventListener("click",async e=>{
     try{await dl.save({filename:"work-log-"+tlArchSel.replace(":","-")+".csv",data:tlCsvTasks(list,x=>({task:x.task,part:x.part}),(()=>{const bl=[];for(const [id,x] of tlArch)if(id.startsWith("_ar_w_"))for(const b of x.blocks||[])if(b.planStart>=rg.from&&b.planStart<rg.to)bl.push(b);return bl})())});toast("CSV saved")}catch(x){toast(x&&x.code==="declined"?"Export cancelled":"Export is not available in this view")}return}
    if(a==="aprint"){document.body.classList.add("printArch");try{window.print()}catch(x){toast("Printing is not available here")}setTimeout(()=>document.body.classList.remove("printArch"),500);return}
    if(a==="arestore"){const r=tlArchAll().find(x=>x.id===k&&x.removed);if(!r)return;const it=items.get(r.taskId);
-    await col.doc("_tl_"+r.id).set({startMs:r.startMs,endMs:r.endMs,pauses:r.pauses||[],taskId:r.taskId,title:it?.title||r.task,course:r.part||"",activity:r.activity,note:r.note,source:r.source,created:Date.now(),edited:Date.now()});toast("Entry restored");return}
+    if(tlMap.has(r.id))return toast("This entry still exists");
+    const link={...(r.eventKey?{eventKey:r.eventKey,cat:r.cat}:{}),...(r.blockKey?{blockKey:r.blockKey}:{})};
+    await col.doc("_tl_"+r.id).set({startMs:r.startMs,endMs:r.endMs,pauses:r.pauses||[],taskId:r.taskId,title:it?.title||r.task,course:r.part||"",activity:r.activity,note:r.note,source:r.source,...link,created:r.created||Date.now(),edited:Date.now()});toast("Entry restored");return}
    if(a==="log")return openLog(null,null,{});
    if(a==="logfor")return openLog(t,null,{});
    if(a==="logplan"){const day=new Date(tlDayD||today());day.setHours(0,0,0,0);const b=tlPlanItems(day).find(x=>x.key===k);if(!b)return;

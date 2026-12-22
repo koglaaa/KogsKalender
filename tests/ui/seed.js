@@ -1,6 +1,7 @@
 // Made-up data for the smoke test and the screenshots, around the default harness time 22.12.2026 14:00.
-const at = (day, h, m = 0) => Date.parse(`2026-12-${day}T${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:00+01:00`);
-const iso = (day, h, m = 0) => `2026-12-${day}T${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:00+01:00`;
+const two = v => String(v).padStart(2, '0');
+const iso = (day, h, m = 0) => `2026-12-${two(day)}T${two(h)}:${two(m)}:00+01:00`;
+const at = (day, h, m = 0) => Date.parse(iso(day, h, m));
 const task = (title, cat, due, extra = {}) =>
   ({ title, cat, due, time: '', effort: 60, repeat: '', note: '', subs: [], done: false, created: 1, ...extra });
 const entry = (day, h1, m1, h2, m2, taskId, title, extra = {}) =>
