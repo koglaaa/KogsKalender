@@ -60,10 +60,18 @@ Leave it as **ToDo**, or replace it with any name you like, for example `Planner
 ## Step 6: Open the app
 
 1. Open the link Claude gives you.
-2. The page asks for access to your **database**, **Google Calendar** and **Claude**. Allow all three.
+2. The page asks for access to your **database**, **Google Calendar** and **Claude**. Allow all three. The first CSV export also asks to save a download.
 3. Done. Add your first task with **New task**, or try **Add with AI** and type something like "Essay due next Friday, about 6 hours".
 
 Tip: from the artifact page you can install the app on your computer, so it opens like a normal app.
+
+## Optional: hours archive as folders on your computer
+
+The installed desktop app can also write the hours archive as CSV files into folders per year, quarter and month. This is the only feature that needs **full file access** (the app asks for it under Time → Archive, button **Create archive folders**). Nothing else depends on it, so you can simply not allow it.
+
+- The files go to `Documents/KogsKalender/Hours archive`. **Change folder** in the Archive view picks another one; files written before stay where they are.
+- The app only creates and updates its own CSV files. It never deletes or moves files.
+- If you don't want the app to ask at all, ask Claude in the setup chat to remove the line with `claude-artifacts-manifest` from `index.html`.
 
 ---
 
@@ -73,6 +81,7 @@ Tip: from the artifact page you can install the app on your computer, so it open
 |---|---|
 | "Access to your Google Calendar has not been allowed yet" | Open the app again and allow the access, or check claude.ai → Settings → Connectors. |
 | Tasks don't show in the right calendar | The calendar names must match the categories exactly. Ask Claude in the setup chat to rename the categories. |
+| "Export is not available in this view" | The artifact needs the **downloads** capability. Ask Claude in the setup chat to declare it. |
 | "Add with AI" does nothing | It needs Claude access on the page, and a paid plan works best. |
 | I want to change the app name later | In the setup chat, ask Claude: "Rename my app to … (change `APP_NAME` and `<title>` in index.html) and republish." |
 | Opening `index.html` directly shows an empty app | That's expected. It only works as a Claude artifact. |
