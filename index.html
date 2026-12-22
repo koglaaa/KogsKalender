@@ -2095,9 +2095,12 @@ async function closeDoc(id){const x=items.get(id);if(!x||x.done)return null;cons
  if(x.plan){rel=await releaseBlock(x);if(rel){b.lastPlan=rel.plan;delete b.plan}}
  return await put(id,b)?rel:false}
 /* true when the task was ticked or reopened, false when nothing was done */
-async function toggle(id){
+const toggledAt=new Map(),TOGGLE_GAP_MS=700;
+async function toggle(id,fromUndo){
  if(!items.get(id)||!col||toggling.has(id))return false;
- toggling.add(id);
+ /* a second click right after the first one would act on a screen that is not redrawn yet; an Undo may */
+ if(!fromUndo&&Date.now()-toggledAt.get(id)<TOGGLE_GAP_MS)return false;
+ toggling.add(id);toggledAt.set(id,Date.now());
  try{const it=items.get(id);return await(it.done?reopenTask(id,it):finishTask(id,it))}finally{toggling.delete(id)}
 }
 /* reopening brings a removed future block back */
@@ -2431,7 +2434,7 @@ async function tlFinishNext(){
  const notDone=tlNotDone,started=await tlStart(nx.taskId,nx.key,true);
  toast((notDone?(t.title||"Task")+": time logged, but not marked done":"✓ "+(t.title||"Task")+" done")+(res?" · "+tlFmt(tlMinutes(res.data)):"")+(started?" · now: "+nx.title:" · the next timer could not be started"),async()=>{
   if(tlTimer&&!(started&&tlIsTimer(started)))return toast("Another timer is running now. Nothing was undone.");
-  try{await col.doc("_timer").delete()}catch(e){}if(res)await col.doc("_tl_"+res.nid).delete();if(items.get(t.taskId)?.done)await toggle(t.taskId);await col.doc("_timer").set(t)},10000);
+  try{await col.doc("_timer").delete()}catch(e){}if(res)await col.doc("_tl_"+res.nid).delete();if(items.get(t.taskId)?.done)await toggle(t.taskId,true);await col.doc("_timer").set(t)},10000);
 }
 /* a calendar event as a time-tracking target: plan key "e:<event id>" */
 const tlEvKnown=new Map();
@@ -2473,7 +2476,7 @@ async function tlStop(silent,mode){
   if(mode==="end"){
    const it=items.get(t.taskId);
    if(it&&!it.done){tlNoOffer=true;try{tlNotDone=!await toggle(t.taskId)}finally{tlNoOffer=false}}
-   toast("Block ended"+(res?" · logged "+tlFmt(tlMinutes(res.data)):"")+(tlNotDone?" · the task could not be marked done":" · task done"),async()=>{if(res)await col.doc("_tl_"+res.nid).delete();if(items.get(t.taskId)?.done)await toggle(t.taskId)},8000);
+   toast("Block ended"+(res?" · logged "+tlFmt(tlMinutes(res.data)):"")+(tlNotDone?" · the task could not be marked done":" · task done"),async()=>{if(res)await col.doc("_tl_"+res.nid).delete();if(items.get(t.taskId)?.done)await toggle(t.taskId,true)},8000);
    return res;
   }
   if(mode==="interrupt"){await tlShiftRest(t,res?tlMinutes(res.data):0,res);return res}

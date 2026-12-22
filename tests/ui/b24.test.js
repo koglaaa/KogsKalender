@@ -19,10 +19,18 @@ const assert = require('assert'), app = require('./harness.js'), { task } = requ
     await go();
     assert.equal(await page.evaluate(() => window.__ok), true);
 
-    // the lock is released when the work is finished, not after a fixed time
+    // the lock ends with the work, but a fast double click stays ignored for 700 ms
     await T("toggle('a')"); await go(50);
     assert.equal((await docs()).a.done, true);
     await T("toggle('a')"); await go(50);
+    assert.equal((await docs()).a.done, true, 'second click right away does nothing');
+    await go(700);
+    await T("toggle('a')"); await go(50);
+    assert.equal((await docs()).a.done, false);
+    // an Undo may call toggle right after the action
+    await go(700);
+    await T("toggle('a')"); await go(50);
+    await T("toggle('a',true)"); await go(50);
     assert.equal((await docs()).a.done, false);
   });
 })().catch(app.die);
