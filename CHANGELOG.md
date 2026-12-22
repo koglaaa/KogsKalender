@@ -22,6 +22,8 @@
 - Future work can no longer be logged: "Log as planned" appears once a block has ended, an end more than 5 minutes ahead is refused, and impossible dates or times are not accepted.
 - A new CSV format now reaches the files already on your PC, also when file access is ready before your data has loaded.
 - A CSV that cannot be written because it is open is now tried again at the next save, the other files are still written, and the app says so.
+- **Working hours per day**: Settings has one row for each day (working day, from, to) and "Copy Monday to all working days". Days off are only planned within "Weekend planning" when no working day fits. A change applies from today; earlier days keep their figures.
+- "After 20:00" is now **"Outside hours"**: all work outside your working hours counts, including early mornings, after midnight and days off, without pauses. "Weekend" counts only the time that falls on Saturday or Sunday.
 
 ### Removed
 - The outdated `ToDo-app.zip` is gone from the repository; use GitHub's **Code → Download ZIP** as described in `SETUP.md`.

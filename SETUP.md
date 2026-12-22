@@ -79,6 +79,6 @@ Tip: from the artifact page you can install the app on your computer, so it open
 
 ## Good to know
 
-- Time zone is Europe/Vienna. Working hours default to weekdays 08–20 and weekends 10–18 (change them under ⚙ → Working hours).
+- Time zone is Europe/Vienna. Working hours default to Monday–Friday 08–20 and weekend planning to 10–18 (change them under ⚙ → Working hours).
 - The interface is English. "Add with AI" understands German and English.
 - Your tasks live only in your own artifact. Nobody else, including the author of this repository, can see them.

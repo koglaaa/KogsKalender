@@ -42,6 +42,6 @@ Easiest: create calendars with these names in Google Calendar. If you want other
 
 ## Good to know
 
-- Time zone is Europe/Vienna, working hours default to weekdays 08–20 and weekends 10–18 (change under ⚙ → Working hours).
+- Time zone is Europe/Vienna, working hours default to Monday–Friday 08–20 and weekend planning to 10–18 (change under ⚙ → Working hours).
 - The interface is English; "Add with AI" understands German and English.
 - Your data lives only in your own artifact. This file contains no tasks, events or calendar IDs.

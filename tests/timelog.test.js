@@ -4,7 +4,7 @@ const fs = require('fs');
 const path = require('path');
 const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
 const core = html.match(/\/\*TL-CORE-START\*\/([\s\S]*?)\/\*TL-CORE-END\*\//)[1];
-const T = new Function(core + ';return {tlMinutes,tlOverlap,tlConflicts,tlSum,tlFmt,tlBuild,tlValidate,tlCell,tlDecimal,tlDmy,tlDay,tlRange,tlInRange,tlLateMin,tlWeekendMin,tlUnlogged,tlPauseMin,tlSegments,tlRipple,tlGaps,tlOverlapMin,tlAssign,tlNet,tlKeep,tlTaskGroups,tlCsvTasks,tlWeekKey,tlMonthKey,tlArchMerge,tlClean,tlLvlKey,tlDelaySplit,tlBlockRecs,tlBlockMerge,tlFrozen,tlRealTime}')();
+const T = new Function(core + ';return {tlMinutes,tlOverlap,tlConflicts,tlSum,tlFmt,tlBuild,tlValidate,tlCell,tlDecimal,tlDmy,tlDay,tlRange,tlInRange,tlOutsideMin,tlDaysFrom,tlNewHours,tlWeekendMin,tlUnlogged,tlPauseMin,tlSegments,tlRipple,tlGaps,tlOverlapMin,tlAssign,tlNet,tlKeep,tlTaskGroups,tlCsvTasks,tlWeekKey,tlMonthKey,tlArchMerge,tlClean,tlLvlKey,tlDelaySplit,tlBlockRecs,tlBlockMerge,tlFrozen,tlRealTime}')();
 let fail = 0;
 const ok = (c, m) => { if (!c) { fail++; console.log('FAIL', m); } else console.log('ok', m); };
 const at = (d, h, m) => new Date(2026, 11, d, h, m).getTime();
@@ -40,7 +40,7 @@ ok(new Date(r.from).getDay() === 1 && r.to - r.from === 7 * 864e5, 'week starts 
 ok(T.tlInRange([a], r).length === 1 && T.tlInRange([{ startMs: at(21, 9, 0), endMs: at(21, 10, 0) }], T.tlRange('week', now)).length === 1, 'range filter');
 // S4 limits
 const late = { startMs: at(21, 19, 30), endMs: at(21, 21, 0) };
-ok(T.tlLateMin([late]) === 60, 'after 20:00 counts 60 min');
+ok(T.tlOutsideMin([late], [{ from: '', days: T.tlDaysFrom(8, 20) }]) === 60, 'outside 08:00-20:00 counts 60 min');
 ok(T.tlWeekendMin([{ startMs: at(19, 10, 0), endMs: at(19, 12, 0) }, a]) === 120, 'weekend Saturday counted, Monday not');
 // S3 review
 const cands = [{ id: 't1', key: 't1|x', startMs: a.startMs, endMs: a.endMs }, { id: 't2', key: 't2|y', startMs: b.startMs, endMs: b.endMs }];
@@ -218,6 +218,39 @@ ok(T.tlBuild('2026-12-21', '25:70', 60) === null && T.tlBuild('2026-12-21', '10:
 ok(T.tlBuild('2027-03-28', '02:30', 60) === null, 'B9: a time the clock change skips is rejected');
 ok(T.tlBuild('2027-03-28', '03:30', 60) !== null && T.tlBuild('2027-10-31', '02:30', 60) !== null, 'B9: other clock-change times work');
 ok(T.tlRealTime(2028, 2, 29, 0, 0) !== null && T.tlRealTime(2027, 2, 29, 0, 0) === null, 'B9: leap day');
+
+// B7 + F4: everything outside the working hours of that day counts, pauses excluded
+const vers = [{ from: '', days: T.tlDaysFrom(8, 20) }];
+const out = (s, e, extra) => T.tlOutsideMin([{ startMs: s, endMs: e, ...extra }], vers);
+ok(out(hm(0, 30), hm(2)) === 90, 'B7: 00:30-02:00 gives 90');
+ok(out(hm(6), hm(9)) === 120, 'B7: 06:00-09:00 gives 120');
+ok(out(hm(19), hm(21), { pauses: [{ from: hm(20), to: hm(20, 30) }] }) === 30, 'B7: 19:00-21:00 with a pause gives 30');
+ok(out(hm(20), hm(22), { pauses: [{ from: hm(20), to: hm(21) }] }) === 60, 'B7: 20:00-22:00 with 1 h pause gives 60');
+ok(out(at(19, 11, 0), at(19, 13, 0)) === 120, 'B7: Saturday 11-13 gives 120');
+ok(out(at(22, 9, 0), at(22, 12, 0)) === 0, 'B7: Tuesday 09-12 gives 0');
+ok(T.tlWeekendMin([{ startMs: at(20, 23, 0), endMs: hm(1) }]) === 60, 'B7: Sunday 23:00 to Monday 01:00 is 60 min weekend');
+const friOff = T.tlNewHours(vers, T.tlDaysFrom(8, 20).map((d, i) => (i === 5 ? { ...d, on: false } : d)), '2026-12-22');
+const fri = day => T.tlOutsideMin([{ startMs: at(day, 9, 0), endMs: at(day, 10, 0) }], friOff);
+ok(fri(25) === 60 && fri(18) === 0, 'F4: Friday off counts from the change on; older Fridays keep their figure');
+ok(friOff.length === 2 && friOff[0].from === '' && friOff[1].from === '2026-12-22', 'F4: the first version covers the past');
+const twice = T.tlNewHours(friOff, T.tlDaysFrom(9, 20), '2026-12-22');
+ok(twice.length === 2 && twice[1].days[1].from === 9, 'F4: a second change on the same day replaces the first');
+ok(T.tlNewHours(friOff, T.tlDaysFrom(8, 20), '2026-12-22').length === 1, 'F4: changing back leaves no new version');
+ok(T.tlNewHours(vers, T.tlDaysFrom(8, 20), '2026-12-22') === vers, 'F4: no change, no new version');
+// clock-change days (both Sundays): real time counts, the windows follow the wall clock
+const mar = (d, h, m = 0) => new Date(2027, 2, d, h, m).getTime(), oct = (d, h, m = 0) => new Date(2027, 9, d, h, m).getTime();
+const one = (s, e) => [{ startMs: s, endMs: e }];
+ok(T.tlOutsideMin(one(mar(28, 1), mar(28, 4)), vers) === 120 && T.tlWeekendMin(one(mar(28, 1), mar(28, 4))) === 120,
+  '28.03.2027: 01:00-04:00 is 2 h');
+ok(T.tlOutsideMin(one(oct(31, 1), oct(31, 4)), vers) === 240 && T.tlWeekendMin(one(oct(31, 1), oct(31, 4))) === 240,
+  '31.10.2027: 01:00-04:00 is 4 h');
+const sunOn = [{ from: '', days: T.tlDaysFrom(8, 20).map((d, i) => (i === 0 ? { ...d, on: true } : d)) }];
+ok(T.tlOutsideMin(one(mar(28, 0), mar(29, 0)), sunOn) === 11 * 60, '28.03.2027 as a working day: 11 h outside');
+ok(T.tlOutsideMin(one(oct(31, 0), oct(31, 24)), sunOn) === 13 * 60, '31.10.2027 as a working day: 13 h outside');
+ok(T.tlOutsideMin(one(mar(29, 7), mar(29, 9)), vers) === 60, 'the Monday after: 07-09 gives 60');
+ok(T.tlMinutes({ startMs: mar(28, 1), endMs: mar(28, 4), pauses: [{ from: mar(28, 1, 30), to: mar(28, 3, 30) }] }) === 60,
+  '28.03.2027: a pause over the skipped hour');
+ok(T.tlGaps([...one(oct(31, 1), oct(31, 2)), ...one(oct(31, 3), oct(31, 4))], 5, 180)[0].min === 120, '31.10.2027: gap of 2 h');
 
 console.log(fail ? 'FAILURES ' + fail : 'ALL PASS');
 process.exit(fail ? 1 : 0);

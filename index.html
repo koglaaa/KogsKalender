@@ -670,8 +670,16 @@ li.item.folded .pfold,li.item.folded .pcnt svg{transform:rotate(-90deg)}
 li.item.folded ol.parts,li.item.folded .pbar{display:none!important}
 #hrsB{border:1px solid var(--line);background:var(--bg);border-radius:999px;min-height:30px;padding:0 12px;font-size:13px;color:var(--mute);cursor:pointer;align-self:center;margin-right:6px}
 #hrsB:hover{color:var(--ink)}
-.whd{max-width:460px}.whg{display:grid;grid-template-columns:auto 1fr 1fr;gap:10px 12px;align-items:center;margin:12px 0 16px;font-size:14px}
+.whd{max-width:460px;max-height:calc(100vh - 40px);overflow:auto}.whg{display:grid;grid-template-columns:auto 1fr 1fr;gap:10px 12px;align-items:center;margin:12px 0 16px;font-size:14px}
 .whg>span{font-weight:600}.whg label{display:flex;align-items:center;gap:6px;color:var(--mute)}.whg label.w2{grid-column:2/-1}
+.whdays{display:grid;gap:6px;margin:12px 0 8px;font-size:14px}
+.whr{display:grid;grid-template-columns:minmax(8em,1fr) auto auto auto;gap:10px;align-items:center}
+.whd .whr label{display:flex;flex-direction:row;align-items:center;gap:8px;color:var(--ink);font-weight:600}
+.whr input[type=checkbox]{width:18px;height:18px;min-height:0;margin:0;accent-color:var(--acc)}
+.whr input:not([type=checkbox]){width:7em;font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;min-height:34px;padding:0 6px}
+.whr input:disabled{color:var(--mute);opacity:.45}.whr span{color:var(--mute)}
+.whd .whcopy{min-height:34px;font-size:13px}.whd .whg,.whd .whdays{margin:0}.whd{gap:10px}.whh{margin:4px 0 0;font-size:14px}
+.whd .cxsub{margin:0}
 .whg input,.whg select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;min-height:34px;padding:0 6px}
 /* pencil only on hover, so it never hides time or title */
 .pbody .pedit.pe2{opacity:0;width:22px;height:22px;right:4px;margin-top:1px}
@@ -1322,11 +1330,15 @@ body.tlOn{padding-bottom:72px}
 </div></dialog>
 <dialog id="whdlg" class="ddlg"><form class="dd whd" method="dialog" id="whForm">
 <div class="ddh"><h3>Working hours</h3><button type="button" class="x" id="whX" aria-label="Close">×</button></div>
-<p class="cxsub">Used when the app suggests times for tasks and parts. Fixed events are never moved.</p>
-<div class="whg"><span>Weekdays</span><label>from <input type="time" step="900" name="d0"></label><label>to <input type="time" step="900" name="d1"></label>
-<span>Weekends</span><label>from <input type="time" step="900" name="w0"></label><label>to <input type="time" step="900" name="w1"></label>
-<span>Weekend block</span><label class="w2">at most <select name="wmax"><option value="60">1 h</option><option value="120">2 h</option><option value="180">3 h</option><option value="240">4 h</option><option value="360">6 h</option></select></label>
-<span>Parts per day</span><label class="w2">at most <select name="daycap"><option value="120">2 h</option><option value="180">3 h</option><option value="240">4 h</option><option value="300">5 h</option><option value="360">6 h</option></select> of one task's parts</label></div>
+<p class="cxsub">Work outside these hours counts as "Outside hours". A change applies from today; earlier days keep their
+ figures. The app also suggests times within them. Fixed events are never moved.</p>
+<div class="whdays" id="whDays"></div>
+<button type="button" class="ghost whcopy" id="whCopy">Copy Monday to all working days</button>
+<div class="whg"><span>Parts per day</span><label class="w2">at most <select name="daycap"><option value="120">2 h</option><option value="180">3 h</option><option value="240">4 h</option><option value="300">5 h</option><option value="360">6 h</option></select> of one task's parts</label></div>
+<h4 class="whh">Weekend planning</h4>
+<p class="cxsub">For days that are not working days. Used only when no working day fits.</p>
+<div class="whg"><span>Hours</span><label>from <input type="time" step="900" name="w0"></label><label>to <input type="time" step="900" name="w1"></label>
+<span>One block</span><label class="w2">at most <select name="wmax"><option value="60">1 h</option><option value="120">2 h</option><option value="180">3 h</option><option value="240">4 h</option><option value="360">6 h</option></select></label></div>
 <div class="dlo"><button type="button" class="ghost" id="whReset">Reset</button><button type="submit" class="aib" id="whSave">Save</button></div>
 </form></dialog>
 <dialog id="dldlg" class="ddlg"><div class="dd">
@@ -1548,15 +1560,37 @@ function tlCsvTasks(list,info,blocks){
  out.push(["All tasks","Total ("+n2+(n2===1?" session)":" sessions)"),"","","","","",tlFmt(all),tlDecimal(all),"","",""]);
  return "\uFEFF"+out.map(r=>r.map(c=>/^-?\d+$/.test(c)?c:tlCell(c)).join(";")).join("\r\n")+"\r\n";
 }
-function tlLateMin(list){
+/* minutes of real work (pauses excluded) inside the windows win(day) returns, for every local day touched */
+function tlWindowMin(list,win){
  let t=0;
- for(const e of list){const s=new Date(e.startMs);
-  const a=Math.max(e.startMs,new Date(s.getFullYear(),s.getMonth(),s.getDate(),20).getTime());
-  const b=Math.min(e.endMs,new Date(s.getFullYear(),s.getMonth(),s.getDate()+1).getTime());
-  if(b>a)t+=(b-a)/6e4;}
- return Math.round(t);
+ for(const e of list)for(const sg of tlSegments(e)){
+  const d=new Date(sg.s);d.setHours(0,0,0,0);
+  for(;+d<sg.e;d.setDate(d.getDate()+1))for(const [a,b] of win(d)){
+   const x=Math.max(sg.s,a),y=Math.min(sg.e,b);if(y>x)t+=y-x}}
+ return Math.round(t/6e4);
 }
-const tlWeekendMin=list=>tlSum(list.filter(e=>{const w=new Date(e.startMs).getDay();return w===0||w===6}));
+/* wall-clock hour h (decimal, 24 = next midnight) of the day d */
+const tlAtH=(d,h)=>new Date(d.getFullYear(),d.getMonth(),d.getDate(),0,Math.round(h*60)).getTime();
+const tlWeekendMin=list=>tlWindowMin(list,d=>d.getDay()%6===0?[[tlAtH(d,0),tlAtH(d,24)]]:[]);
+/* working hours: versions [{from:"yyyy-mm-dd",days}], oldest first. days: 7 entries {on,from,to}, 0 = Sunday,
+   hours decimal. The version valid on a date is the last one started by then; the first also covers the past. */
+const tlDaysFrom=(from,to)=>[0,1,2,3,4,5,6].map(i=>({on:i>0&&i<6,from,to}));
+function tlHoursOn(versions,date){
+ const k=tlDay(+date);let v=versions[0];for(const x of versions)if(x.from<=k)v=x;
+ return v.days[new Date(+date).getDay()];
+}
+function tlOutsideMin(list,versions){
+ return tlWindowMin(list,d=>{const h=tlHoursOn(versions,d),a=tlAtH(d,0),z=tlAtH(d,24);
+  return h.on?[[a,tlAtH(d,h.from)],[tlAtH(d,h.to),z]]:[[a,z]]});
+}
+/* the versions after the hours were set to days today; earlier days keep theirs */
+function tlNewHours(versions,days,today){
+ const same=(a,b)=>a.every((d,i)=>d.on===b[i].on&&(!d.on||(d.from===b[i].from&&d.to===b[i].to)));
+ if(same(versions[versions.length-1].days,days))return versions;
+ const out=versions.filter(v=>v.from<today);
+ if(!out.length||!same(out[out.length-1].days,days))out.push({from:today,days});
+ return out;
+}
 const tlUnlogged=(cands,list,dismissed)=>cands.filter(c=>!dismissed.has(c.key)&&!list.some(e=>e.taskId===c.id&&tlOverlap(e,c)));
 const TL_WEEKEND_LIMIT=180, TL_LONG_RUN=180;
 function tlPauseMin(e){return Math.round(tlPauseMs(e)/6e4)}
@@ -2052,11 +2086,27 @@ async function put(id,data){if(!col){toast("No connection to storage.");return f
 const bare=it=>{const d={...it};delete d.id;return d};
 async function patch(id,fields){if(!col)return false;try{await col.doc(id).update(fields);return true}catch(e){fail(e);return false}}
 const APPMARK="Scheduled from ToDo";
-/* working hours (Settings): used by the slot finder, part planner and the shaded window in the grid */
+/* working hours (Settings): per day, used for "Outside hours", the slot finder, the part planner and the shaded
+   window in the grid. d0/d1 are the weekday hours of settings saved before days existed. */
 const WH0={d0:8,d1:20,w0:10,w1:18,wmax:180,daycap:180};let WH={...WH0};
-try{Object.assign(WH,JSON.parse(localStorage.getItem("todo-hours")||"{}"))}catch(e){}
-function setWH(x){const n={...WH0};for(const k of Object.keys(WH0)){const v=+x?.[k];if(Number.isFinite(v))n[k]=v}if(n.d1<=n.d0)n.d1=n.d0+1;if(n.w1<=n.w0)n.w1=n.w0+1;WH=n;try{localStorage.setItem("todo-hours",JSON.stringify(n))}catch(e){}}
-const whOf=wk=>wk?[WH.w0,WH.w1]:[WH.d0,WH.d1];
+const hourOk=d=>!!d&&d.from>=0&&d.to<=24&&d.from<d.to;
+const versionOk=v=>!!v&&typeof v.from==="string"&&Array.isArray(v.days)&&v.days.length===7&&v.days.every(hourOk);
+/* unknown fields are kept, so that they are still there when the settings are saved */
+function setWH(x){
+ const n={...x};for(const k of Object.keys(WH0)){const v=+x?.[k];n[k]=Number.isFinite(v)?v:WH0[k]}
+ if(n.d1<=n.d0)n.d1=n.d0+1;if(n.w1<=n.w0)n.w1=n.w0+1;
+ const days=Array.isArray(x?.days)?x.days.filter(versionOk).sort((a,b)=>a.from.localeCompare(b.from)):[];
+ if(days.length)n.days=days;else delete n.days;
+ WH=n;try{localStorage.setItem("todo-hours",JSON.stringify(n))}catch(e){console.error(e)}
+}
+try{setWH(JSON.parse(localStorage.getItem("todo-hours")||"{}"))}catch(e){console.error(e)}
+const hourVersions=()=>WH.days||[{from:"",days:tlDaysFrom(WH.d0,WH.d1)}];
+const tlOutside=list=>tlOutsideMin(list,hourVersions());
+/* the window to plan in on that date: the working hours, or "Weekend planning" on a day off */
+function dayWindow(d){
+ const h=tlHoursOn(hourVersions(),d),from=h.on?h.from:WH.w0,to=h.on?h.to:WH.w1;
+ return {work:h.on,from,to,a:atH(d,from),b:atH(d,to)};
+}
 function atH(d,h){const x=new Date(d);x.setHours(Math.floor(h),Math.round((h%1)*60),0,0);return x}
 function isBlk(ev){const d=String(ev?.description||"");if(/ToDo: (no multi-day|no blocker)/i.test(d))return false;if(/ToDo: (multi-day|blocker)/i.test(d))return true;return !!ev?.start?.dateTime&&/\(Tag \d+\s*\/\s*\d+\)/i.test(ev?.summary||"")}
 const pKey=d=>ymd(d)+"T"+hm(d);
@@ -2623,11 +2673,11 @@ function tlHoursPaint(){
  const per=$("hrPer").value,cf=$("hrCourse").value.trim().toLowerCase(),r=tlRange(per,Date.now());
  let list=tlInRange([...tlMap.values()],r);
  if(cf)list=list.filter(e=>(e.course||"").toLowerCase().includes(cf));
- const total=tlSum(list),wk=tlWeekendMin(list),late=tlLateMin(list);
+ const total=tlSum(list),wk=tlWeekendMin(list),late=tlOutside(list);
  const byC={};for(const e of list){const k=e.course||"no course";byC[k]=(byC[k]||0)+tlMinutes(e)}
  $("hrSum").innerHTML='<div><b>'+tlFmt(total)+'</b>Total</div>'
   +'<div><b class="'+(wk>TL_WEEKEND_LIMIT?"over":"")+'">'+tlFmt(wk)+'</b>Weekend (limit 3:00)</div>'
-  +'<div><b>'+tlFmt(late)+'</b>After 20:00</div>'
+  +'<div><b>'+tlFmt(late)+'</b>Outside hours</div>'
   +Object.entries(byC).map(([k,v])=>'<div><b>'+tlFmt(v)+'</b>'+esc(k)+'</div>').join("");
  const rows=[...list].sort((a,b)=>a.startMs-b.startMs);
  $("hrTable").innerHTML=rows.length?'<table class="hrt"><thead><tr><th>Date</th><th>Start</th><th>End</th><th class="num">Net</th><th>Course</th><th>Activity</th><th>Task</th></tr></thead><tbody>'
@@ -2932,7 +2982,7 @@ function renderTime(){
  const cut=isToday?now:d1<=now?d1:d0;
  const soFarBlocks=tasks.filter(b=>b.s<cut).map(b=>({s:b.s,e:Math.min(b.e,cut)}));
  const plannedSoFar=soFarBlocks.reduce((m,b)=>m+Math.round((b.e-b.s)/6e4),0);
- const onPlan=tlOverlapMin(soFarBlocks,acts),pz=acts.reduce((m,e)=>m+tlPauseMin(e),0),late20=tlLateMin(acts);
+ const onPlan=tlOverlapMin(soFarBlocks,acts),pz=acts.reduce((m,e)=>m+tlPauseMin(e),0),outside=tlOutside(acts);
  const missed=tasks.filter(b=>st_.get(b.key).missed);
  const gaps=tlGaps(acts,10,180);
  const tip=x=>esc(x.title)+" · "+hm(new Date(x.s))+"–"+hm(new Date(x.e))+(x.moved?" (moved in planner, calendar unchanged)":"");
@@ -2964,7 +3014,7 @@ function renderTime(){
   ${kpi("Late starts",String(late.length),(late.length?"⌀ +"+lateAvg+" min own":"own delay from 5 min")+(inhTot?" · "+inhTot+" min carried":"")+(earlyN?" · "+earlyN+" early":""),late.length?"bad":"","Only your own delay counts. Delay carried over from a block that ran late is shown separately.")}
   ${kpi("Pauses",tlFmt(pz))}
   ${kpi("Not logged",String(missed.length),missed.length?"past blocks":"",missed.length?"warn":"")}
-  ${kpi("After 20:00",tlFmt(late20),"",late20?"bad":"")}</div>`;
+  ${kpi("Outside hours",tlFmt(outside),"",outside?"bad":"")}</div>`;
  // side: now / selected / review / deadlines / week
  let nowCard;
  if(tlTimer){const tm=tlMinutes({startMs:tlTimer.startMs,endMs:tlTimer.pausedAt||now,pauses:tlTimer.pauses||[]});
@@ -2982,9 +3032,9 @@ function renderTime(){
  const dls=[...items.values()].filter(it=>!it.done&&!isPart(it)&&it.due&&parse(it.due)>=t0&&parse(it.due)<t7).sort((a,b)=>a.due.localeCompare(b.due)).slice(0,8);
  const dlCard=`<section class="pn"><div class="pnh">Deadlines<small>next 7 days</small></div><div class="pnb">${dls.length?dls.map(it=>{const est=estOf(it)||0,pl=tlPlannedFor(it),dn=tlSum(tlFor(it.id).concat(...kidDocs(it).map(k=>tlFor(k.id))));return `<div class="tlDl"><span class="dot" style="background:var(${tlCatVar(it.cat)})"></span><span class="tlDlT">${esc(it.title)}</span><span class="tlDlD">${esc(dshort(parse(it.due)))}</span><span class="tlDlB" title="Worked ${tlFmt(dn)} · planned ${tlFmt(pl)}${est?" · estimate "+tlFmt(est):""}"><i class="pl" style="width:${est?Math.min(100,pl/est*100).toFixed(0):pl?100:0}%"></i><i class="wk" style="width:${est?Math.min(100,dn/est*100).toFixed(0):0}%"></i></span><small class="${est&&pl<est?"over":""}">${est?tlFmt(pl)+" / "+tlFmt(est):tlFmt(pl)}</small></div>`}).join(""):'<div class="muted">No deadlines in the next 7 days.</div>'}</div></section>`;
  const wr=tlRange("week",d0),wk=tlInRange([...tlMap.values()],wr),byC={};for(const e of wk){const k=e.course||items.get(e.taskId)?.cat||"Other";byC[k]=(byC[k]||0)+tlMinutes(e)}
- const wTot=tlSum(wk)||1,wkEnd=tlWeekendMin(wk),wLate=tlLateMin(wk);
+ const wTot=tlSum(wk)||1,wkEnd=tlWeekendMin(wk),wLate=tlOutside(wk);
  const cCard=`<section class="pn"><div class="pnh">This week<small>${tlFmt(tlSum(wk))} worked</small><span class="pnr"><button type="button" class="tb" data-tlgo="report">Report</button></span></div><div class="pnb">${Object.keys(byC).length?Object.entries(byC).sort((a,b)=>b[1]-a[1]).map(([k,v])=>`<div class="tlRow"><span>${esc(k)}</span><b class="tnum">${tlFmt(v)}</b></div><div class="tlBar"><i style="width:${(v/wTot*100).toFixed(1)}%;--c:var(${tlCatVar(k)})"></i></div>`).join(""):'<div class="muted">Nothing logged this week.</div>'}
-  <div class="tlNums tlLim"><span>Weekend (max 3:00)</span><b class="${wkEnd>TL_WEEKEND_LIMIT?"over":""}">${tlFmt(wkEnd)}</b><span>After 20:00</span><b class="${wLate?"over":""}">${tlFmt(wLate)}</b></div></div></section>`;
+  <div class="tlNums tlLim"><span>Weekend (max 3:00)</span><b class="${wkEnd>TL_WEEKEND_LIMIT?"over":""}">${tlFmt(wkEnd)}</b><span>Outside hours</span><b class="${wLate?"over":""}">${tlFmt(wLate)}</b></div></div></section>`;
  const srcTxt=x=>x==="timer"?"Timer":x==="plan"?"As planned":"Added";
  const entRows=tlTaskGroups(ents,tlInfo).map(g=>{const cat=items.get(g.sessions[0].taskId)?.cat||items.get(items.get(g.sessions[0].taskId)?.parent)?.cat;
   return `<tr class="tlGrp"><td colspan="5"><span class="dot" style="background:var(${tlCatVar(cat)})"></span><b>${esc(g.task)}</b> <small>${g.sessions.length} session${g.sessions.length===1?"":"s"}</small></td><td class="num muted">${g.pause?tlFmt(g.pause):""}</td><td class="num"><b>${tlFmt(g.net)}</b></td></tr>`
@@ -3035,7 +3085,7 @@ function renderArchiveView(el){
  const wkNet=fromWeeks.filter(e=>!e.removed).reduce((m,e)=>m+(e.net||0),0),cpNet=copy?copy.net||0:0;
  const behind=k0!=="w"&&(!copy?fromWeeks.length>0:cpNet!==wkNet||JSON.stringify(fromWeeks.filter(e=>!e.removed).map(e=>e.id).sort())!==JSON.stringify(ok.map(e=>e.id).sort()));
  const net=ok.reduce((m,e)=>m+(e.net||0),0),groups=tlTaskGroups(ok,e=>({task:e.task,part:e.part}));
- const wkEnd=tlWeekendMin(ok),late=tlLateMin(ok),days=new Set(ok.map(e=>tlDay(e.startMs))).size;
+ const wkEnd=tlWeekendMin(ok),late=tlOutside(ok),days=new Set(ok.map(e=>tlDay(e.startMs))).size;
  const kpi=(l,v,sub,cls)=>`<div class="kpi${cls?" "+cls:""}"><span>${l}</span><b>${v}</b>${sub?`<small>${sub}</small>`:""}</div>`;
  const big=k0==="y"||k0==="q";
  let body;
@@ -3053,7 +3103,7 @@ function renderArchiveView(el){
  el.innerHTML=`<div class="tlTop">${tlViewSeg()}<h2>Archive</h2><span class="muted">Weekly files save automatically. Save logs cleans up and copies the sessions into the monthly, quarterly and yearly files.</span><span class="pnr"><button type="button" class="tb pri" data-tlgo="save">Save logs</button></span></div>${tlDiskBar()}
  <div class="arGrid"><section class="pn" data-fit><div class="pnh">Folders<small>net hours</small></div><div class="pnb arList">${treeHtml}</div></section>
  <section class="pn arRep" data-fit><div class="pnh">${esc(tlSelLabel(tlArchSel))}${wDoc?.updated?`<small>saved ${esc(dshort(new Date(wDoc.updated)))} ${hm(new Date(wDoc.updated))}</small>`:""}<span class="pnr noprint"><button type="button" class="tb" data-tlgo="aprint">Print</button><button type="button" class="tb pri" data-tlgo="acsv">CSV</button></span></div>
-  <div class="pnb"><div class="kpis arK">${kpi("Total",tlFmt(net),tlDecimal(net)+" h")}${kpi("Sessions",String(ok.length),days?days+" day"+(days===1?"":"s"):"")}${kpi("Tasks",String(groups.length))}${kpi("Weekend",tlFmt(wkEnd),k0==="w"?"max 3:00":"",k0==="w"&&wkEnd>TL_WEEKEND_LIMIT?"bad":"")}${kpi("After 20:00",tlFmt(late),"",late?"bad":"")}</div>
+  <div class="pnb"><div class="kpis arK">${kpi("Total",tlFmt(net),tlDecimal(net)+" h")}${kpi("Sessions",String(ok.length),days?days+" day"+(days===1?"":"s"):"")}${kpi("Tasks",String(groups.length))}${kpi("Weekend",tlFmt(wkEnd),k0==="w"?"max 3:00":"",k0==="w"&&wkEnd>TL_WEEKEND_LIMIT?"bad":"")}${kpi("Outside hours",tlFmt(late),"",late?"bad":"")}</div>
   ${behind?`<div class="arBehind">${copy?"This saved file is behind the weekly files (weeks: "+tlFmt(wkNet)+", file: "+tlFmt(cpNet)+").":"Not saved as a file yet. Shown from the weekly files."} <button type="button" class="tb pri" data-tlgo="save">Save logs</button></div>`:""}
   ${body}
   ${gone.length?`<h4 class="arGone">Deleted entries · kept in the archive</h4><table class="tlEnt arGoneT"><tbody>${gone.map(e=>`<tr><td>${esc(dshort(new Date(e.startMs)))} ${hm(new Date(e.startMs))}–${hm(new Date(e.endMs))}</td><td>${esc(e.task)}${e.part?" › "+esc(e.part):""}</td><td class="num">${tlFmt(e.net||0)}</td><td class="muted">deleted ${esc(dshort(new Date(e.removed)))}</td><td class="num noprint"><button type="button" class="tb" data-tlgo="arestore" data-k="${esc(e.id)}">Restore</button></td></tr>`).join("")}</tbody></table>`:""}</div></section></div>`;
@@ -3568,7 +3618,7 @@ function gridHtml(ds,sel,open,all){
  const hours=Array.from({length:PH1-PH0},(_,i)=>`<div class="hl" style="top:${i*px}px"><span>${pad(PH0+i)}:00</span></div>`).join("");
  const cols=ds.map(d=>{
   const k=ymd(d),wk=d.getDay()===0||d.getDay()===6,de=dayEvents(all,d),y=t=>((t.getHours()+t.getMinutes()/60)-PH0)*px;
-  const ws=atH(d,whOf(wk)[0]),we=atH(d,whOf(wk)[1]);
+  const {a:ws,b:we}=dayWindow(d);
   const blk=de.filter(x=>!x.allDay&&isBlk(x.ev)),timed=de.filter(x=>!x.allDay&&!isBlk(x.ev));
   const lane=new Map();{const srt=[...timed].sort((p,q)=>(p.s-q.s)||(q.end-p.end));let grp=[],gEnd=0;
    const flush=()=>{const ends=[];for(const x of grp){let i=ends.findIndex(t=>t<=x.s);if(i<0){i=ends.length;ends.push(0)}ends[i]=+x.end;lane.set(x,{i,n:0})}for(const x of grp)lane.get(x).n=ends.length;grp=[]};
@@ -3984,7 +4034,8 @@ $("plan").addEventListener("dragover",e=>{if(e.target.closest("[data-pday]"))e.p
 $("plan").addEventListener("drop",e=>{const p=planAt(e);if(!p)return;e.preventDefault();const id=e.dataTransfer.getData("text/plain");if(dropParts(id,p.at))return;if(items.has(id))openPlan(id,p.day,p.at)});
 
 // ---------- Slot finder ----------
-// Weekdays 08:00–20:00. Weekends only 10:00–18:00 and at most 3 h at a stretch, used only when no weekday slot fits before the deadline.
+// Working days within their hours (Settings). Days off only within "Weekend planning" (default 10:00–18:00, at most 3 h),
+// used only when no working day fits before the deadline.
 // Private and all other appointments always win: every busy event in Privat, Uni and Tutoring is avoided (Arbeit is ignored), with 15 min buffer.
 async function busyBetween(a,b,ignore=[]){
  const ids=await getCalIds(),out=[];
@@ -4000,9 +4051,9 @@ function findSlot(busy,from,until,min,opts={}){
  for(const pass of opts.day?[0,1,2]:[0,1,2]){
   for(let d=new Date(from.getFullYear(),from.getMonth(),from.getDate());d<until;d=addDays(d,1)){
    if(opts.day&&ymd(d)!==opts.day)continue;
-   const wk=d.getDay()===0||d.getDay()===6;
-   if(pass===0&&wk)continue;if(pass>0&&!wk)continue;if(pass===1&&min>WH.wmax)continue;if(pass===2&&!opts.day)continue;
-   const ws=atH(d,whOf(wk)[0]),we=atH(d,whOf(wk)[1]);
+   const w=dayWindow(d),off=!w.work;
+   if(pass===0&&off)continue;if(pass>0&&!off)continue;if(pass===1&&min>WH.wmax)continue;if(pass===2&&!opts.day)continue;
+   const ws=w.a,we=w.b;
    let cur=new Date(Math.max(ws,from));cur.setMinutes(Math.ceil(cur.getMinutes()/15)*15,0,0);
    if(opts.after&&cur<opts.after)cur=new Date(opts.after);
    const end=new Date(Math.min(we,until));
@@ -4020,7 +4071,7 @@ function partDur(it,r,n){return Math.max(15,+(r.c?.effort)||(+it.effort?Math.rou
 /* ---------- part planner: day bars with free/busy time, parts as blocks you drag into place ---------- */
 const PPC=6;
 function ppAway(ctx,d){const k=ymd(d);if(ctx.busy.some(x=>x[2]&&/\(tag \d/i.test(x[2].summary||"")&&ymd(x[0])<=k&&ymd(new Date(+x[1]-1))>=k))return true;
- const ws=atH(d,WH.d0),we=atH(d,WH.d1);let m=0;for(const x of ctx.busy){const a=Math.max(+x[0],+ws),b=Math.min(+x[1],+we);if(b>a)m+=(b-a)/6e4}return m>=Math.min(420,(WH.d1-WH.d0)*60*.6)}
+ const w=dayWindow(d),ws=w.a,we=w.b;let m=0;for(const x of ctx.busy){const a=Math.max(+x[0],+ws),b=Math.min(+x[1],+we);if(b>a)m+=(b-a)/6e4}return m>=Math.min(420,(w.to-w.from)*60*.6)}
 function ppSuggest(ctx,all){
  const now=new Date(),from=new Date(Math.max(+(ctx.from||now),+now));const dl=ctx.until||addDays(today(),21);
  const soft=+addDays(dl,-2)>+addDays(from,2)?addDays(dl,-2):dl;
@@ -4052,15 +4103,15 @@ function ppRender(el,ctx){
  const days=[];for(let d=new Date(st);d<=en&&days.length<42;d=addDays(d,1))days.push(new Date(d));
  const tot=ctx.parts.reduce((m,p)=>m+(p.min||60),0),placed=ctx.parts.filter(p=>p.start).length;
  const ticks=[8,10,12,14,16,18,20].map(h=>`<span style="left:${(h-PH0)/(PH1-PH0)*100}%">${h}</span>`).join("");
- const rows=days.map(d=>{const k=ymd(d),wk=d.getDay()===0||d.getDay()===6,ws=new Date(d),we=new Date(d);ws.setHours(PH0,0,0,0);we.setHours(PH1,0,0,0);
-  const pc=t=>Math.max(0,Math.min(100,(t-ws)/(we-ws)*100));const win=atH(d,whOf(wk)[0]),wn=atH(d,whOf(wk)[1]);
+ const rows=days.map(d=>{const k=ymd(d),ws=new Date(d),we=new Date(d);ws.setHours(PH0,0,0,0);we.setHours(PH1,0,0,0);
+  const pc=t=>Math.max(0,Math.min(100,(t-ws)/(we-ws)*100));const {a:win,b:wn,work}=dayWindow(d);
   const bz=ctx.busy.filter(([a,b])=>a<we&&b>ws).map(([a,b,ev])=>`<i class="bz" style="left:${pc(a)}%;width:${pc(b)-pc(a)}%" title="${esc((ev?.summary||"Busy")+" "+hm(a)+"–"+hm(b))}"></i>`).join("");
   const past=k===ymd(now)&&now>ws?`<i class="ps" style="left:0;width:${pc(now)}%"></i>`:"";
   const pts=ctx.parts.map((p,j)=>{if(!p.start||p.start.slice(0,10)!==k)return"";const a=parseDT(p.start),b=new Date(+a+(p.min||60)*6e4);const late=ctx.until&&b>ctx.until,hit=ctx.busy.some(x=>x[0]<b&&x[1]>a);
    return `<i class="pb c${j%PPC}${ctx.sel===j?" on":""}${late||hit?" bad":""}" data-pbi="${j}" style="left:${pc(a)}%;width:${Math.max(2,pc(b)-pc(a))}%" title="${esc(p.t+" · "+hm(a)+"–"+hm(b)+(hit?" · overlaps an event":"")+(late?" · after the deadline":""))}">${esc(p.t)}</i>`}).join("");
   const ld=ctx.parts.filter(p=>p.start&&p.start.slice(0,10)===k).reduce((m,p)=>m+(p.min||60),0);
   const aw=ppAway(ctx,d);
-  return `<div class="drow${aw?" away":""}${wk?" we":""}"><span class="dn">${esc(WD[d.getDay()]+" "+d.getDate()+"."+(d.getMonth()+1)+".")}${ctx.due===k?`<em class="dl">due</em>`:""}${ld?`<b class="ld">${esc(effTxt(ld))}</b>`:""}</span><div class="dbar" data-ppday="${k}"><i class="wn" style="left:${pc(win)}%;width:${pc(wn)-pc(win)}%"></i>${bz}${past}${pts}</div></div>`}).join("");
+  return `<div class="drow${aw?" away":""}${work?"":" we"}"><span class="dn">${esc(WD[d.getDay()]+" "+d.getDate()+"."+(d.getMonth()+1)+".")}${ctx.due===k?`<em class="dl">due</em>`:""}${ld?`<b class="ld">${esc(effTxt(ld))}</b>`:""}</span><div class="dbar" data-ppday="${k}"><i class="wn" style="left:${pc(win)}%;width:${pc(wn)-pc(win)}%"></i>${bz}${past}${pts}</div></div>`}).join("");
  const tray=ctx.parts.map((p,j)=>p.start?"":`<button type="button" class="ptc c${j%PPC}${ctx.sel===j?" on":""}" data-pbi="${j}" style="width:${Math.max(70,Math.min(260,(p.min||60)*1.1))}px">${esc(p.t)} <small>${esc(effTxt(p.min||60))}</small></button>`).join("");
  el.innerHTML=`<div class="pphd"><span><b>${esc(effTxt(tot))}</b> in ${ctx.parts.length} parts · ${placed} of ${ctx.parts.length} placed${ctx.until?" · deadline "+esc(dshort(new Date(+ctx.until-1))):""}</span><span class="pphint">Drag a block to move it. Or click a part, then a spot on a day.</span></div>`+
   `<div class="pptray${tray?"":" empty"}" title="Drop a block here to take it out of the calendar">${tray||"All parts are placed. Drop a block here to unplace it."}</div>`+
@@ -4220,15 +4271,15 @@ async function openPlan(id,day,at){
 const sameSlot=(a,b)=>a&&b&&+a[0]===+b[0];
 function showSlot(slot){
  const c=planCtx,it=items.get(c.id);c.slot=slot;
- const sl=x=>{const wk=x[0].getDay()===0||x[0].getDay()===6,n=Math.round((new Date(x[0]).setHours(0,0,0,0)-today())/864e5);
-  return `<button type="button" class="sug${sameSlot(x,slot)?" on":""}" data-sug="${+x[0]}"><b>${n===0?"Today":n===1?"Tomorrow":esc(dshort(x[0]))}</b><span>${hm(x[0])}–${hm(x[1])}</span>${wk?`<small>weekend</small>`:""}</button>`};
+ const sl=x=>{const off=!dayWindow(x[0]).work,wk=x[0].getDay()%6===0,n=Math.round((new Date(x[0]).setHours(0,0,0,0)-today())/864e5);
+  return `<button type="button" class="sug${sameSlot(x,slot)?" on":""}" data-sug="${+x[0]}"><b>${n===0?"Today":n===1?"Tomorrow":esc(dshort(x[0]))}</b><span>${hm(x[0])}–${hm(x[1])}</span>${off?`<small>${wk?"weekend":"day off"}</small>`:""}</button>`};
  const custom=slot&&!c.sugg.some(x=>sameSlot(x,slot));
  const sugHtml=c.sugg.length?`<div class="sugs">${c.sugg.map(sl).join("")}${custom?sl(slot):""}</div>`:`<p class="calnote" style="padding:4px 0">No free slot of ${hTxt(c.min)} ${it.due?"before the deadline":"in the next two weeks"}. Pick a time below anyway.</p>`;
  const t0=today(),days=Array.from({length:c.days},(_,i)=>addDays(t0,i)),now=new Date();
  const bars=days.map(d=>{
-  const wk=d.getDay()===0||d.getDay()===6,ws=new Date(d),we=new Date(d);ws.setHours(PH0,0,0,0);we.setHours(PH1,0,0,0);
+  const ws=new Date(d),we=new Date(d);ws.setHours(PH0,0,0,0);we.setHours(PH1,0,0,0);
   const W=we-ws,pc=t=>Math.max(0,Math.min(100,(t-ws)/W*100));
-  const win=atH(d,whOf(wk)[0]),wn=atH(d,whOf(wk)[1]);
+  const {a:win,b:wn}=dayWindow(d);
   const busy=c.busy.filter(([a,b])=>a<we&&b>ws).map(([a,b,ev])=>`<i class="bz" style="left:${pc(a)}%;width:${pc(b)-pc(a)}%" title="${esc((ev?.summary||"Event")+" "+hm(a)+"–"+hm(b))}"></i>`).join("");
   const past=ymd(d)===ymd(now)&&now>ws?`<i class="ps" style="left:0;width:${pc(now)}%"></i>`:"";
   const due=it.due===ymd(d)?`<em class="dl">due</em>`:"";
@@ -4757,14 +4808,63 @@ let lastDay=ymd(new Date());setInterval(()=>{if(ymd(new Date())!==lastDay){lastD
 // ---------- Design (Auto/Hell/Dunkel) ----------
 let theme="auto";try{const s=JSON.parse(localStorage.getItem("todo-ui")||"null");if(["light","dark"].includes(s?.theme))theme=s.theme}catch(e){}
 const TH={auto:"Auto",light:"Light",dark:"Dark"};
-{const f=()=>$("whForm"),t2=h=>pad(Math.floor(h))+":"+pad(Math.round((h%1)*60)),fromT=v=>{const [a,b]=String(v||"").split(":").map(Number);return a+(b||0)/60};
- const fill=w=>{const F=f();for(const k of ["d0","d1","w0","w1"])F.elements[k].value=t2(w[k]);for(const k of ["wmax","daycap"]){const sel=F.elements[k];if(![...sel.options].some(o=>+o.value===w[k]))sel.insertAdjacentHTML("beforeend",`<option value="${w[k]}">${effTxt(w[k])}</option>`);sel.value=String(w[k])}};
- $("hrsB").addEventListener("click",()=>{fill(WH);$("whdlg").showModal()});
- $("whX").addEventListener("click",()=>$("whdlg").close());
- $("whReset").addEventListener("click",()=>fill(WH0));
- $("whForm").addEventListener("submit",async e=>{e.preventDefault();const F=f(),x={};for(const k of ["d0","d1","w0","w1"])x[k]=fromT(F.elements[k].value);for(const k of ["wmax","daycap"])x[k]=+F.elements[k].value;setWH(x);$("whdlg").close();render();
-  if(col){try{await col.doc("_settings").set({hours:WH})}catch(err){return fail(err)}}toast("Working hours saved")});
+/* ---- Settings: working hours ---- */
+const WH_WEEK=[1,2,3,4,5,6,0],WH_DAYS=["Sunday","Monday","Tuesday","Wednesday","Thursday","Friday","Saturday"];
+const whText=h=>pad(Math.floor(h))+":"+pad(Math.round((h%1)*60));
+const whNum=v=>{const [a,b]=String(v||"").split(":").map(Number);return v?a+(b||0)/60:NaN};
+const whEl=name=>$("whForm").elements[name];
+function whRow(i){
+ const n=WH_DAYS[i];
+ return `<div class="whr"><label><input type="checkbox" name="on${i}">${n}</label>
+  <input type="time" step="900" name="f${i}" aria-label="${n} from"><span>to</span>
+  <input type="time" step="900" name="t${i}" aria-label="${n} to"></div>`;
 }
+function whSync(){for(const i of WH_WEEK){const off=!whEl("on"+i).checked;whEl("f"+i).disabled=whEl("t"+i).disabled=off}}
+function whSelect(name,v){
+ const sel=whEl(name);
+ if(![...sel.options].some(o=>+o.value===v))sel.insertAdjacentHTML("beforeend",`<option value="${v}">${effTxt(v)}</option>`);
+ sel.value=String(v);
+}
+function whFill(w,days){
+ $("whDays").innerHTML=WH_WEEK.map(whRow).join("");
+ days.forEach((d,i)=>{whEl("on"+i).checked=d.on;whEl("f"+i).value=whText(d.from);whEl("t"+i).value=whText(d.to)});
+ whEl("w0").value=whText(w.w0);whEl("w1").value=whText(w.w1);
+ whSelect("wmax",w.wmax);whSelect("daycap",w.daycap);whSync();dlgErr("whdlg","");
+}
+/* the dialog's values, or a message when a row in use does not end after it starts */
+function whRead(before){
+ const days=before.map((d,i)=>{const x={on:whEl("on"+i).checked,from:whNum(whEl("f"+i).value),to:whNum(whEl("t"+i).value)};
+  return x.on||hourOk(x)?x:{...d,on:false}});
+ const bad=WH_WEEK.find(i=>days[i].on&&!hourOk(days[i]));
+ if(bad!=null)return {error:WH_DAYS[bad]+": the start must be before the end."};
+ const w0=whNum(whEl("w0").value),w1=whNum(whEl("w1").value);
+ if(!hourOk({from:w0,to:w1}))return {error:"Weekend planning: the start must be before the end."};
+ return {days,w0,w1,wmax:+whEl("wmax").value,daycap:+whEl("daycap").value};
+}
+/* save to the database without dropping fields this version does not know */
+async function whStore(hours){
+ const ref=col.doc("_settings"),snap=await ref.get(),old=snap.exists?snap.data():{};
+ await ref.set({...old,hours:{...old.hours,...hours}});
+}
+async function whSubmit(e){
+ e.preventDefault();dlgErr("whdlg","");
+ const versions=hourVersions(),now=versions[versions.length-1].days;
+ if(!$("whDays").children.length)whFill(WH,now);
+ const v=whRead(now);
+ if(v.error)return dlgErr("whdlg",v.error);
+ const next={...WH,w0:v.w0,w1:v.w1,wmax:v.wmax,daycap:v.daycap,days:tlNewHours(versions,v.days,ymd(today()))};
+ if(col){try{await whStore(next)}catch(err){fail(err);return dlgErr("whdlg","Not saved: "+(err.message||err))}}
+ setWH(next);$("whdlg").close();render();toast("Working hours saved");
+}
+function whCopyMonday(){
+ for(const i of WH_WEEK)if(whEl("on"+i).checked){whEl("f"+i).value=whEl("f1").value;whEl("t"+i).value=whEl("t1").value}
+}
+$("hrsB").addEventListener("click",()=>{const v=hourVersions();whFill(WH,v[v.length-1].days);$("whdlg").showModal()});
+$("whX").addEventListener("click",()=>$("whdlg").close());
+$("whReset").addEventListener("click",()=>whFill(WH0,tlDaysFrom(WH0.d0,WH0.d1)));
+$("whDays").addEventListener("change",whSync);
+$("whCopy").addEventListener("click",whCopyMonday);
+$("whForm").addEventListener("submit",whSubmit);
 function applyTheme(){if(theme==="auto")delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=theme;$("theme").textContent="Theme: "+TH[theme];const m=document.querySelector('[data-set="theme"]');if(m)m.textContent="Theme: "+TH[theme]}
 $("setM").addEventListener("toggle",()=>{if(!$("setM").open)return;const i=document.querySelector('[data-set="inst"]');i.hidden=$("instApp").hidden;i.textContent=$("instApp").textContent;document.querySelector('[data-set="theme"]').textContent=$("theme").textContent});
 $("setM").addEventListener("click",e=>{const b=e.target.closest("[data-set]");if(!b)return;const k=b.dataset.set;
