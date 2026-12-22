@@ -1782,7 +1782,9 @@ const partOf=it=>isPart(it)?items.get(it.parent):null;
 const partName=it=>{const p=partOf(it);return p?(p.subs.find(s=>s.child===it.id)?.t||it.title):it.title};
 const openPartPlans=it=>kidDocs(it).filter(k=>!k.done&&k.plan?.start).sort((a,b)=>a.plan.start<b.plan.start?-1:1);
 const subDone=s=>s.child?!!items.get(s.child)?.done:!!s.d;
-const allSplit=it=>Array.isArray(it.subs)&&it.subs.length>0&&it.subs.every(s=>s.child||s.d);
+/* subs without the lines whose part task no longer exists (old data); viewing never rewrites them */
+const liveSubs=it=>(Array.isArray(it?.subs)?it.subs:[]).filter(s=>!s.child||items.has(s.child));
+const allSplit=it=>{const l=liveSubs(it);return l.length>0&&l.every(s=>s.child||s.d)};
 function rowHtml(it,kids){
  if(!Array.isArray(kids))kids=null;
  const n=it.due&&!it.done?days(it.due):99;
@@ -1797,7 +1799,7 @@ function rowHtml(it,kids){
  if(!it.done&&it.due&&it.plan?.end){const dl=it.time?parseDT(it.due+"T"+it.time):addDays(parse(it.due),1),over=Math.round((parseDT(it.plan.end)-dl)/6e4);if(over>0)meta.push(`<button type="button" class="tag late tagb" data-plan="${esc(it.id)}" title="Move the block before the deadline">ends ${esc(over>=1440?Math.round(over/1440)+" d":effTxt(over))} after deadline · Move</button>`)}
  if(!it.done&&!it.plan&&it.planGone)meta.push(`<span class="tag warn" title="The linked block was deleted in Google Calendar">block removed in Google</span>`);
  if(!it.done&&!it.plan&&!allSplit(it)&&it.due&&days(it.due)>=0&&days(it.due)<=3&&(!+it.effort||+it.effort>=30))meta.push(`<span class="tag warn">not scheduled · due in ${days(it.due)===0?"0 days":days(it.due)===1?"1 day":days(it.due)+" days"}</span>`);
- const subs=Array.isArray(it.subs)?it.subs:[];
+ const subs=liveSubs(it);
  const sd=subs.filter(subDone).length;if(subs.length)meta.push(`<button type="button" class="pcnt" data-fold="${esc(it.id)}" title="${FOLD.has(it.id)?"Show parts":"Hide parts"}">${sd}/${subs.length} ${subs.some(s=>s.child)?"parts":"done"}<svg viewBox="0 0 16 16" width="12" height="12" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>`);
  const par=partOf(it);if(par)meta.push(`<span class="tag part" title="Part of ${esc(par.title)}">↳ ${esc(par.title)}</span>`);
  if(!it.done&&!it.plan&&subs.some(s=>s.child)){const nx=openPartPlans(it)[0];if(nx){const a=parseDT(nx.plan.start),b=parseDT(nx.plan.end);meta.push(`<span class="planned">◷ Next: ${esc(partName(nx))} · ${esc(dRel(a))} ${hm(a)}–${hm(b)}</span>`)}
@@ -1806,11 +1808,11 @@ function rowHtml(it,kids){
   let when="",late=false;if(c&&!dn){if(c.plan?.start){const a=parseDT(c.plan.start),b=parseDT(c.plan.end);when=dRel(a)+" "+hm(a)+"–"+hm(b);late=!!(c.due&&b>dlEnd(c))}else when=(c.effort?effTxt(+c.effort)+" · ":"")+"not scheduled"}
   const act=c&&!dn&&!it.done?`<button type="button" class="pact" data-plan="${esc(c.id)}">${c.plan?"Reschedule":"Schedule"}</button>`:"";
   return `<li class="part${dn?" done":""}${c?" own":""}${!dn&&partPick.get(it.id)?.has(key)?" picked":""}"${c?` data-part="${esc(c.id)}"`:""}${dn?"":` data-pkey="${esc(key)}"`}><button class="pck" type="button" role="checkbox" aria-checked="${dn}" data-ck="${esc(key)}" title="${dn?"Tap to undo":"Hold to tick off"}" aria-label="${dn?"Tap to undo":"Hold to tick off"}: ${esc(s.t)}"><svg viewBox="0 0 24 24" aria-hidden="true"><circle class="pr" cx="12" cy="12" r="10"/><path class="pm" d="M7 12.5l3.2 3.2L17 9"/></svg></button><span class="pmain"><span class="pt">${esc(s.t)}</span>${when?`<span class="pw${late?" late":""}">${esc(when)}${late?" · after deadline":""}</span>`:""}</span>${act}</li>`};
- const subHtml=(subs.length?`<div class="prog"><button type="button" class="pfold" data-fold="${esc(it.id)}" aria-expanded="${!FOLD.has(it.id)}" title="${FOLD.has(it.id)?"Show parts":"Hide parts"}" aria-label="${FOLD.has(it.id)?"Show parts":"Hide parts"}"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button><i><b style="width:${Math.round(sd/subs.length*100)}%"></b></i>${sd} of ${subs.length} ${subs.some(s=>s.child)?"parts":"done"}</div><ol class="parts">${subs.map((s,i)=>[s,i]).sort((a,b)=>subDone(b[0])-subDone(a[0])||a[1]-b[1]).map(([s,i])=>partLi(s,i)).join("")}</ol>${!it.done&&subs.some(s=>!subDone(s))&&!it.plan?`<div class="pbar"><button type="button" class="pact" data-sparts="${esc(it.id)}">Schedule parts …</button><span class="phint">or drag parts onto the calendar · Ctrl-click picks several</span></div>`:""}`:"");
+ const subHtml=(subs.length?`<div class="prog"><button type="button" class="pfold" data-fold="${esc(it.id)}" aria-expanded="${!FOLD.has(it.id)}" title="${FOLD.has(it.id)?"Show parts":"Hide parts"}" aria-label="${FOLD.has(it.id)?"Show parts":"Hide parts"}"><svg viewBox="0 0 16 16" width="14" height="14" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button><i><b style="width:${Math.round(sd/subs.length*100)}%"></b></i>${sd} of ${subs.length} ${subs.some(s=>s.child)?"parts":"done"}</div><ol class="parts">${(it.subs||[]).map((s,i)=>[s,i]).filter(([s])=>subs.includes(s)).sort((a,b)=>subDone(b[0])-subDone(a[0])||a[1]-b[1]).map(([s,i])=>partLi(s,i)).join("")}</ol>${!it.done&&subs.some(s=>!subDone(s))&&!it.plan?`<div class="pbar"><button type="button" class="pact" data-sparts="${esc(it.id)}">Schedule parts …</button><span class="phint">or drag parts onto the calendar · Ctrl-click picks several</span></div>`:""}`:"");
  return `<li class="item${it.done?" done":""}${subs.length?" hasparts":""}${subs.length&&FOLD.has(it.id)?" folded":""}" data-id="${esc(it.id)}">
 <button class="ck" type="button" role="checkbox" aria-checked="${!!it.done}" aria-label="${it.done?"Tap to mark not done":"Hold or press Enter to finish"}: ${esc(it.title)}" title="Hold briefly, or press Enter" data-ck="${esc(it.id)}"><span><b>${it.done?"✓ Done":"Done"}</b></span></button>
 <div><div class="body" data-open="${esc(it.id)}"><div class="t">${esc(it.title)}</div><div class="meta">${meta.join("")}</div>${it.note?`<details class="nfold"><summary>Note</summary><div class="note">${esc(it.note)}</div></details>`:""}</div>${subHtml}</div>
-<div class="acts2"><button class="edit" type="button" data-open="${esc(it.id)}" aria-label="Edit: ${esc(it.title)}">Edit</button>${it.done||(!it.plan&&subs.length&&subs.every(s=>s.child||s.d))?"":`<button class="plan" type="button" data-plan="${esc(it.id)}">${it.plan?"Reschedule":"Schedule"}</button>`}</div></li>`;
+<div class="acts2"><button class="edit" type="button" data-open="${esc(it.id)}" aria-label="Edit: ${esc(it.title)}">Edit</button>${it.done||(!it.plan&&allSplit(it))?"":`<button class="plan" type="button" data-plan="${esc(it.id)}">${it.plan?"Reschedule":"Schedule"}</button>`}</div></li>`;
 }
 function slideInd(c){
  const on=c.querySelector('.chip[aria-pressed=true]:not([data-compact])');if(!on){c._p=null;return}
@@ -1887,8 +1889,8 @@ function workOf(it){
   const pl=open.reduce((m,k)=>m+pDur(k),0)+pDur(it);
   const nx=open.filter(k=>k.plan?.start&&parseDT(k.plan.end)>now).map(k=>k.plan.start).sort()[0]||(it.plan?.start&&parseDT(it.plan.end)>now?it.plan.start:"");
   const late=it.due?[it,...open].some(k=>k.plan?.end&&k.plan.end.slice(0,10)>it.due):false;
-  const ss=Array.isArray(it.subs)?it.subs:[];return{eff,pl,un:Math.max(0,eff-pl),parts:[ss.filter(subDone).length,ss.length],next:nx,late}}
- const subs=Array.isArray(it.subs)?it.subs:[];
+  const ss=liveSubs(it);return{eff,pl,un:Math.max(0,eff-pl),parts:[ss.filter(subDone).length,ss.length],next:nx,late}}
+ const subs=liveSubs(it);
  const eff=+it.effort||pDur(it),pl=pDur(it);
  return{eff,pl,un:Math.max(0,eff-pl),parts:subs.length?[subs.filter(subDone).length,subs.length]:null,next:it.plan?.start&&parseDT(it.plan.end)>now?it.plan.start:"",late:!!(it.due&&it.plan?.end&&it.plan.end.slice(0,10)>it.due)}}
 function dkLeft(it){if(!it.due)return null;return days(it.due)}
@@ -1907,7 +1909,7 @@ function dkAttention(open){
   if(l!=null&&l<0)out.push([it,"Overdue since "+dshort(parse(it.due)),"red"]);
   else if(l!=null&&l<=7&&w.un>0)out.push([it,(w.pl?effTxt(w.un)+" not scheduled yet":"No block yet")+" · due "+(l===0?"today":l===1?"tomorrow":"in "+l+" days"),"warn"]);
   if(w.late)out.push([it,"A block is after the deadline","red"]);
-  if(!w.eff&&!kidDocs(it).length&&!(it.subs||[]).length&&it.due)out.push([it,"No duration set","mute"])}
+  if(!w.eff&&!liveSubs(it).length&&it.due)out.push([it,"No duration set","mute"])}
  const rank={red:0,warn:1,mute:2};return out.sort((x,y)=>rank[x[2]]-rank[y[2]]||(x[0].due||"9").localeCompare(y[0].due||"9"))}
 function dkGroupOf(it,w){
  if(dkGroup==="cat")return it.cat;
@@ -1941,7 +1943,7 @@ function renderDesk(){
   <td class="num">${(()=>{const e=estOf(it);return e?esc(effTxt(e)):`<span class="mute" title="No estimate yet">?</span>`})()}</td><td class="num">${w.pl?esc(effTxt(w.pl)):"<span class=mute>–</span>"}</td>
   <td class="num ${w.un?"warn":""}">${w.un?esc(effTxt(w.un)):w.pl?`<span class="dkok" title="Planned time covers the estimate">✓ planned</span>`:"<span class=mute>–</span>"}</td>
   <td>${w.parts?`<span class="dkp"><i><b style="width:${Math.round(w.parts[0]/w.parts[1]*100)}%"></b></i>${w.parts[0]}/${w.parts[1]}</span>`:""}</td>
-  <td class="${w.late?"red":""}">${w.next?esc(nb(w.next)):w.un?`<button type="button" class="pact" data-${kidDocs(it).length||(it.subs||[]).length>1?"sparts":"plan"}="${esc(it.id)}">Schedule</button>`:""}</td></tr>`};
+  <td class="${w.late?"red":""}">${w.next?esc(nb(w.next)):w.un?`<button type="button" class="pact" data-${kidDocs(it).length||liveSubs(it).length>1?"sparts":"plan"}="${esc(it.id)}">Schedule</button>`:""}</td></tr>`};
  const groups=DKG[dkGroup].map(g=>{const gr=rows.filter(r=>dkGroupOf(r.it,r.w)===g);if(!gr.length)return"";const sum=gr.reduce((m,r)=>m+r.w.un,0);
   return `<tbody><tr class="dkg"><th colspan="8"><span>${esc(g)} <small>${gr.length}</small></span>${sum?`<small>${esc(effTxt(sum))} not scheduled</small>`:""}</th></tr>${gr.map(row).join("")}</tbody>`}).join("");
  const head=`<thead><tr>${DKC.map(([k,l])=>k==="pick"?`<th class="dkpk"><input type="checkbox" data-dkall aria-label="Select all" ${rows.length&&rows.every(r=>dkPick.has(r.it.id))?"checked":""}></th>`:`<th data-dksort="${k}" class="${["eff","pl","un"].includes(k)?"num":""}${dkSort.k===k?" on":""}" aria-sort="${dkSort.k===k?(dkSort.d>0?"ascending":"descending"):"none"}">${l}${dkSort.k===k?(dkSort.d>0?" ↑":" ↓"):""}</th>`).join("")}</tr></thead>`;
@@ -2035,7 +2037,7 @@ document.addEventListener("click",e=>{
  const tp=e.target.closest("[data-tpl]");if(tp){e.stopImmediatePropagation();const i=+tp.dataset.tpl;dkTplOpen=dkTplOpen===i?null:i;renderDesk();const f=$("list").querySelector("[data-tplform] input[name=t]");if(f){f.focus();const k=tplList()[i]?.title.indexOf("#");if(k>=0)f.setSelectionRange(k,k)}return}
  const td=e.target.closest("[data-tpldel]");if(td){e.stopImmediatePropagation();const L=tplList().slice();L.splice(+td.dataset.tpldel,1);dkTplOpen=null;tplSave(L);return}
  const sv=e.target.closest("[data-tplsave]");if(sv){e.stopImmediatePropagation();const it=items.get(sv.dataset.tplsave);if(!it)return;
-  const subs=(it.subs||[]).map(x=>{const c=x.child&&items.get(x.child);return[x.t,c?(+c.effort||pDur(c)||60):Math.round((+it.effort||60)/Math.max(1,(it.subs||[]).length))]});
+  const subs=liveSubs(it).map(x=>{const c=x.child&&items.get(x.child);return[x.t,c?(+c.effort||pDur(c)||60):Math.round((+it.effort||60)/Math.max(1,liveSubs(it).length))]});
   const name=(it.title||"").replace(/\s*\d+\s*/," ").replace(/\s+/g," ").trim();
   const L=tplList().slice();L.push({name,title:(it.title||"").replace(/\d+/,"#"),cat:it.cat,days:it.due&&it.created?Math.max(1,Math.round((parse(it.due)-new Date(it.created))/864e5)):7,subs,effort:+it.effort||0});tplSave(L).then(ok=>{if(ok)toast("Saved as template: "+name)});return}
 },true);
@@ -2049,7 +2051,7 @@ function dkDetail(it){
  return `<div class="dkdh"><span class="dot d-${esc(it.cat)}"></span><span>${esc(it.cat)}</span><button type="button" class="ghost sm" data-open="${esc(it.id)}">Edit task</button></div>
  <h3>${esc(it.title)}</h3>
  <dl class="dkfacts">${fact("Deadline",it.due?esc(dshort(parse(it.due))+(it.time?" "+it.time:""))+(l!=null?` <small class="${l<0?"red":l<=3?"warn":""}">${esc(relDue(l))}</small>`:""):"none")}${fact("Estimate",est?esc(effTxt(est))+(kids.length?" left":""):`<span class="mute">not set</span>`)}${fact("Planned",w.pl?esc(effTxt(w.pl))+(est&&w.pl!==est&&!w.un?` <small class="mute">(blocks)</small>`:""):`<span class="mute">nothing yet</span>`)}${w.un?fact("To plan",`<span class="warn">${esc(effTxt(w.un))}</span>`):""}</dl>
- <h4>${kids.length||(it.subs||[]).length?"Parts and scheduled work":"Scheduled work"}</h4>
+ <h4>${kids.length||liveSubs(it).length?"Parts and scheduled work":"Scheduled work"}</h4>
  <ul class="dkcard">${rowHtml(it)}</ul>
  ${it.note?`<h4>Note</h4><p class="dknote">${esc(it.note)}</p>`:""}
  ${hist.length?`<h4>History</h4><ul class="dkhist">${hist.map(h=>`<li>${esc(h)}</li>`).join("")}</ul>`:""}
@@ -2077,13 +2079,43 @@ function fail(e){console.error(e);toast("Saving failed. Please try again.")}
 async function put(id,data){if(!col){toast("No connection to storage.");return false}
  try{const prev=items.get(id),clean={...data};delete clean.id;
   if(!prev){await col.doc(id).set(clean);return true}
-  const ch={},same=(x,y)=>JSON.stringify(x)===JSON.stringify(y);
-  for(const k of Object.keys(clean))if(!same(clean[k],prev[k]))ch[k]=clean[k];
-  for(const k of Object.keys(prev))if(k!=="id"&&!(k in clean)&&prev[k]!=null)ch[k]=null;
+  const ch=changedFields(prev,clean);
   if(!Object.keys(ch).length)return true;
   /* only the changed fields: a parallel edit of other fields survives */
   await col.doc(id).update(ch);return true}catch(e){fail(e);return false}}
 const bare=it=>{const d={...it};delete d.id;return d};
+/* only the fields of next that differ from prev; a removed field is written as null */
+function changedFields(prev,next){
+ const ch={},same=(x,y)=>JSON.stringify(x)===JSON.stringify(y);
+ for(const k of Object.keys(next))if(!same(next[k],prev[k]))ch[k]=next[k];
+ for(const k of Object.keys(prev))if(k!=="id"&&!(k in next)&&prev[k]!=null)ch[k]=null;
+ return ch;
+}
+/* writes of one multi-step change, so that all of it can be taken back. A step is {id,prev,next}; prev null
+   creates the document, next null deletes it. */
+async function stepWrite({id,prev,next}){
+ try{
+  if(!next)await col.doc(id).delete();
+  else if(!prev)await col.doc(id).set(next);
+  else{const ch=changedFields(prev,next);if(Object.keys(ch).length)await col.doc(id).update(ch)}
+  return true}catch(e){console.error(e);return false}
+}
+/* true when every step is stored; stops at the first failure. log collects the stored steps */
+async function runSteps(steps,log){
+ for(const s of steps){if(!await stepWrite(s))return false;log.push(s)}
+ return true;
+}
+/* take stored steps back, newest first; plans maps an old event id to the plan of its restored block.
+   Returns how many steps could not be taken back. */
+async function revertSteps(log,plans=new Map()){
+ let left=0;
+ for(const s of [...log].reverse()){
+  const np=plans.get(s.prev?.plan?.eventId),prev=np?{...s.prev,plan:np}:s.prev;
+  if(!await stepWrite({id:s.id,prev:s.next,next:prev}))left++;
+  else log.splice(log.indexOf(s),1);
+ }
+ return left;
+}
 async function patch(id,fields){if(!col)return false;try{await col.doc(id).update(fields);return true}catch(e){fail(e);return false}}
 const APPMARK="Scheduled from ToDo";
 /* working hours (Settings): per day, used for "Outside hours", the slot finder, the part planner and the shaded
@@ -2237,13 +2269,13 @@ async function releaseDone(id,it,data,bad){
  return rel;
 }
 async function finishParent(id,par,bad){
- if(!par||par.done||par.subs.some(s=>s.child!==id&&!subDone(s)))return false;
+ if(!par||par.done||liveSubs(par).some(s=>s.child!==id&&!subDone(s)))return false;
  const pd=bare(par);pd.done=true;pd.doneAt=Date.now();
  if(await put(par.id,pd))return true;
  bad.push(SAVEPART);return false;
 }
 function doneMsg(id,it,par,parDone,kids,next){
- if(par){const n=par.subs.length,k=par.subs.filter(s=>s.child===id||subDone(s)).length;return parDone?"All parts done: "+par.title+" is finished":"Part done: "+partName(it)+" · "+k+" of "+n}
+ if(par){const l=liveSubs(par),n=l.length,k=l.filter(s=>s.child===id||subDone(s)).length;return parDone?"All parts done: "+par.title+" is finished":"Part done: "+partName(it)+" · "+k+" of "+n}
  return "Done: "+it.title+(kids?" · with "+kids+(kids===1?" open part":" open parts"):"")+next;
 }
 async function finishTask(id,it){
@@ -2263,13 +2295,13 @@ async function finishTask(id,it){
 async function toggleSub(id,i,tst){
  const it=items.get(id);if(!it||!Array.isArray(it.subs)||!it.subs[i])return;
  const data=bare(it),now=!it.subs[i].d;data.subs=it.subs.map((s,k)=>k===i?{...s,d:now}:{...s,d:!!s.d});
- const allDone=now&&!it.done&&data.subs.every(s=>s.child?!!items.get(s.child)?.done:s.d);
+ const allDone=now&&!it.done&&liveSubs(data).every(subDone);
  const wasDone=!now&&it.done;
  if(allDone){data.done=true;data.doneAt=Date.now()}if(wasDone){data.done=false;delete data.doneAt}
  if(!await put(id,data))return;
  let rel=null,bad="";if(allDone&&it.plan){rel=await releaseBlock(items.get(id));if(rel){const d2=bare(items.get(id));d2.lastPlan=rel.plan;delete d2.plan;if(!await put(id,d2))bad=" · "+SAVEPART}}
  if(!tst)return;
- const n=data.subs.length,k=data.subs.filter(s=>s.child?!!items.get(s.child)?.done:s.d).length,t=it.subs[i].t;
+ const l=liveSubs(data),n=l.length,k=l.filter(subDone).length,t=it.subs[i].t;
  const undo=async()=>{const x=items.get(id);if(!x)return;const b=bare(x);b.subs=x.subs.map((s,q)=>q===i?{...s,d:!now}:s);if(allDone){b.done=false;delete b.doneAt;if(rel){const np=await rel.restore().catch(()=>null);if(np){b.plan=np;delete b.lastPlan}}}if(wasDone){b.done=true;b.doneAt=Date.now()}
   if(!await put(id,b)&&rel&&b.plan)toast(await dropBlock(b.plan,null),null,10000)};
  toast((allDone?"All parts done: "+it.title+" is finished":now?"Part done: "+t+" · "+k+" of "+n:"Reopened part: "+t)+bad,undo,6000);
@@ -3179,7 +3211,7 @@ function openForm(id){
  {const ev=+(it?.effort||0);$("fEff").querySelectorAll("option[data-cu]").forEach(o=>o.remove());if(ev&&![...$("fEff").options].some(o=>+o.value===ev)){const o=document.createElement("option");o.value=String(ev);o.textContent=effTxt(ev);o.dataset.cu="1";$("fEff").insertBefore(o,$("fEff").querySelector('option[value="__c"]'))}$("fEff").value=String(ev);if($("fEff").selectedIndex<0)$("fEff").value="0"}
  $("fRep").value=it?.repeat&&REP[it.repeat]?it.repeat:"";
  $("fFlex").checked=!!it?.flexible;$("fNote").value=it?.note||"";
- $("fSubs").value=(it?.subs||[]).map(s=>s.t).join("\n");
+ $("fSubs").value=liveSubs(it).map(s=>s.t).join("\n");
  setCat(it?.cat||(st.cat!=="all"?st.cat:"Uni"));
  $("fDel").style.display=it?"":"none";$("fLog").style.display=it?"":"none";$("fStart").style.display=it&&!it.done?"":"none";if(it){const n=tlSum(tlFor(id));$("fLog").textContent="Log time"+(n?" · "+tlFmt(n):"")}$("fSplit").style.display=it&&!it.done&&(it.subs||[]).filter(s=>!s.d&&!s.child).length>=1&&!it.parent?"":"none";$("fDup").style.display=it?"":"none";$("fPlan").style.display=it&&!it.done?"":"none";
  const pl=it?.plan?.start&&it.plan.end?it.plan:null,pd=pl?Math.max(15,Math.round((parseDT(pl.end)-parseDT(pl.start))/6e4)):0;
@@ -3211,17 +3243,30 @@ async function fSaveEvent(title){
  }catch(err){fErr("Adding the event failed: "+(err&&err.code?errText(err):(err&&err.message)||"please try again."))}
  finally{fLock(false)}
 }
-function fData(title,old){
- const prevSubs=old?.subs||[];
- const subs=$("fSubs").value.split("\n").map(s=>s.trim()).filter(Boolean).slice(0,30).map(t=>{const p=prevSubs.find(p=>p.t===t);return p?.child?{t,d:false,child:p.child}:{t,d:!!(p&&p.d)}});
+/* the lines of the form as subs. Old subs are matched by exact text first, each once; the remaining lines take the
+   remaining linked parts in order. A linked part without a line stays, and its name goes into warn. */
+function formSubs(text,old,warn){
+ const lines=text.split("\n").map(s=>s.trim()).filter(Boolean).slice(0,30),rest=liveSubs(old);
+ const take=i=>i<0?null:rest.splice(i,1)[0];
+ const found=lines.map(t=>take(rest.findIndex(p=>p.t===t)));
+ const subs=lines.map((t,i)=>{const p=found[i]||take(rest.findIndex(p=>p.child));
+  return p?.child?{t,d:false,child:p.child}:{t,d:!!(found[i]&&p.d)}});
+ const lost=rest.filter(p=>p.child);
+ if(lost.length)warn.push(lost.map(p=>'"'+p.t+'"').join(", ")+(lost.length>1
+  ?" were kept: they have their own tasks. Delete a task to remove its part."
+  :" was kept: it has its own task. Delete that task to remove the part."));
+ return [...subs,...lost];
+}
+function fData(title,old,warn){
+ const subs=formSubs($("fSubs").value,old,warn);
  return {...(old?bare(old):{}),title,cat:fCat,due:$("fDue").value||"",time:$("fDue").value?($("fTime").value||""):"",effort:+$("fEff").value||0,
   repeat:$("fRep").value||"",flexible:$("fFlex").checked,note:$("fNote").value.trim(),subs,done:old?!!old.done:false,created:old?.created||Date.now()};
 }
 /* create or move the block of a task that is already saved */
-async function fSaveBlock(id,data,old,bs,be){
- const had=!!old?.plan,title=data.title,warn=[];
+async function fSaveBlock(id,data,old,bs,be,warn=[]){
+ const had=!!old?.plan,title=data.title;
  const same=had&&old.plan.start===pKey(bs)&&old.plan.end===pKey(be);
- if(same&&old.title===title&&old.cat===data.cat)return;
+ if(same&&old.title===title&&old.cat===data.cat)return warn.length?toast(warn.join(" "),null,10000):undefined;
  try{
   const plan=await placeBlock({...data,id,plan:had?old.plan:null},bs,be,(!had||old.title!==title)?title:"",warn);
   const nd={...data,plan};delete nd.planGone;delete nd.lastPlan;
@@ -3240,7 +3285,7 @@ async function fSubmit(){
  const title=$("fTitle").value.trim();
  if(!title){$("fTitle").focus();$("fTitle").setCustomValidity("Please enter a title");$("fTitle").reportValidity();return}
  if(fKind==="event"&&!editId)return fSaveEvent(title);
- const old=editId?items.get(editId):null,data=fData(title,old),id=editId||col?.doc().id;
+ const old=editId?items.get(editId):null,warn=[],data=fData(title,old,warn),id=editId||col?.doc().id;
  const want=$("fBlock").checked,tm=fWantedBlock(data,old);
  if(tm===false)return;
  if(!id)return fErr("No connection to storage.");
@@ -3249,7 +3294,8 @@ async function fSubmit(){
  if(!ok)return dlgErr("dlg","Saving failed. Nothing was changed; please try again.");
  $("dlg").close();
  if(!old&&!want&&!data.done&&data.subs.length>=2)setTimeout(()=>openParts(id,null,{...data,id}),250);
- if(want)await fSaveBlock(id,data,old,tm.bs,tm.be);
+ if(want)await fSaveBlock(id,data,old,tm.bs,tm.be,warn);
+ else if(warn.length)toast(warn.join(" "),null,10000);
 }
 $("f").addEventListener("submit",e=>{e.preventDefault();if(!fBusy)fSubmit()});
 $("fTitle").addEventListener("input",()=>$("fTitle").setCustomValidity(""));
@@ -3271,16 +3317,32 @@ $("fSplit").addEventListener("click",async()=>{
  const pd=bare(it);pd.subs=subs;pd.effort=0;delete pd.plan;if(!await put(it.id,pd))return giveUp();
  toast("Split into "+made.length+" parts"+(it.plan?" (the existing block now belongs to the first part)":"")+". Schedule each one on its own; they still count toward "+it.title+".",async()=>{if(await put(it.id,bare(it)))await delDocs(made)},10000);
 });
-$("fDel").addEventListener("click",async()=>{
- const id=editId,it=items.get(id);$("dlg").close();if(!it||!col)return;
- try{await col.doc(id).delete();
-  const shared=it.plan&&[...items.values()].some(o=>o.id!==id&&!o.done&&o.plan?.eventId===it.plan.eventId);
-  let rel=null;const undo=async()=>{const d=bare(it);let np=null;if(rel){np=await rel.restore().catch(()=>null);if(np)d.plan=np}
-   if(!await put(id,d)&&np)toast(await dropBlock(np,null),null,10000)};
-  toast("Deleted: "+it.title,undo,8000);
-  if(it.plan&&!it.done)rel=await releaseBlock(it);
-  toast("Deleted: "+it.title+(rel?" · its block "+planTxt(rel.plan)+" was removed from the calendar":it.plan&&!it.done?(shared?" · its block stays, another task uses it":" · its calendar block stays in Google"):""),undo,8000);
- }catch(e){fail(e)}
+/* the step that removes a deleted part's line from its parent */
+function unlinkSteps(it){
+ const par=partOf(it);if(!par)return[];
+ const prev=bare(par);return[{id:par.id,prev,next:{...prev,subs:par.subs.filter(s=>s.child!==it.id)}}];
+}
+async function deleteTask(it){
+ const id=it.id,log=[],steps=[...unlinkSteps(it),{id,prev:bare(it),next:null}];
+ if(!await runSteps(steps,log)){
+  const left=await revertSteps(log);
+  return toast("Deleting failed. "+(left?"Some changes could not be restored.":"Nothing was changed."),null,10000);
+ }
+ const shared=it.plan&&[...items.values()].some(o=>o.id!==id&&!o.done&&o.plan?.eventId===it.plan.eventId);
+ let done;const finished=new Promise(r=>{done=r});let rel=null;
+ const undo=async()=>{await finished;
+  const np=rel?await rel.restore().catch(()=>null):null;
+  const left=await revertSteps(log,np?new Map([[rel.plan.eventId,np]]):undefined);
+  if(left)toast("Undo failed for part of this."+(np?" "+await dropBlock(np,null):""),null,10000)};
+ toast("Deleted: "+it.title,undo,8000);
+ if(it.plan&&!it.done)rel=await releaseBlock(it);
+ done();
+ const kept=shared?" · its block stays, another task uses it":" · its calendar block stays in Google";
+ toast("Deleted: "+it.title+(rel?" · its block "+planTxt(rel.plan)+" was removed from the calendar":
+  it.plan&&!it.done?kept:""),undo,8000);
+}
+$("fDel").addEventListener("click",()=>{
+ const it=items.get(editId);$("dlg").close();if(it&&col)deleteTask(it);
 });
 $("fCat").addEventListener("click",e=>{const b=e.target.closest("[data-fcat]");if(b)setCat(b.dataset.fcat)});
 $("tUndo").addEventListener("click",()=>{const f=undoFn;undoFn=null;$("toast").classList.remove("on");f&&f()});
@@ -3535,8 +3597,8 @@ function evHtml(x){
  const ev=x.ev;
  const tm=x.allDay?"all day":hm(x.s)+"–"+hm(x.end);
  const body=`<div class="t">${esc(ev.summary||"(no title)")}</div><div class="meta"><span class="cat"><span class="dot d-${esc(x.cat)}"></span>${esc(x.cat)}</span>${ev.location?`<span>${esc(ev.location)}</span>`:""}</div>`;
- const tasks=[...items.values()].filter(it=>it.plan?.eventId&&it.plan.eventId===ev.id&&Array.isArray(it.subs)&&it.subs.length);
- const sd=tasks.reduce((n,it)=>n+it.subs.filter(s=>s.d).length,0),sa=tasks.reduce((n,it)=>n+it.subs.length,0);
+ const tasks=[...items.values()].filter(it=>it.plan?.eventId&&it.plan.eventId===ev.id&&liveSubs(it).length);
+ const sd=tasks.reduce((n,it)=>n+liveSubs(it).filter(subDone).length,0),sa=tasks.reduce((n,it)=>n+liveSubs(it).length,0);
  const prog=sa?`<div class="prog"><i><b style="width:${Math.round(sd/sa*100)}%"></b></i>${sd} of ${sa}</div>`:"";
  const eb=ev.id?`<button type="button" class="pedit" data-editev="${esc(ev.id)}" data-editcat="${esc(x.cat)}" aria-label="Edit ${esc(ev.summary||"event")}" title="Edit">✎</button>`:"";
  return `<li class="ev c-${esc(x.cat)}">${eb}<span class="tm">${esc(tm)}</span><div class="evb" role="button" tabindex="0" data-e1="${esc(ev.id||"")}" data-c1="${esc(x.cat)}">${body}</div>${prog}</li>`;
