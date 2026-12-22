@@ -26,6 +26,7 @@
 - "After 20:00" is now **"Outside hours"**: all work outside your working hours counts, including early mornings, after midnight and days off, without pauses. "Weekend" counts only the time that falls on Saturday or Sunday.
 - Deleting a part also removes its line from the parent task (Undo restores both), renaming a part's line keeps its link, and a part that no longer exists is not counted any more.
 - Deleting a task that has parts now asks first: delete everything, or keep the ticked parts as separate tasks or as one group. One Undo brings everything back, and logged time is never deleted.
+- Text you are typing is no longer wiped when data or the calendar refresh in the background (template form, bulk deadline and category, "Add with AI").
 
 ### Removed
 - The outdated `ToDo-app.zip` is gone from the repository; use GitHub's **Code → Download ZIP** as described in `SETUP.md`.

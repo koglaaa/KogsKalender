@@ -1875,7 +1875,35 @@ document.addEventListener("click",e=>{const b=e.target.closest?.("[data-vwk]");i
  const m=document.querySelector("#plan .vwm");if(m&&m.open&&!e.target.closest?.(".vwm")){m.open=false;vwOpen=false}},true);
 document.addEventListener("toggle",e=>{if(e.target.classList?.contains("vwm"))vwOpen=e.target.open},true);
 document.addEventListener("click",e=>{if(e.target.closest?.(".nfold"))e.stopPropagation()},true);
+/* ---------- Redraws that come on their own never wipe what is being typed ---------- */
+const TYPING='input:not([type=checkbox]):not([type=radio]):not([type=button]),textarea,select,.euw *';
+const typingIn=()=>{const a=document.activeElement;return !!a?.matches?.(TYPING)&&!!a.closest("#list,#plan,#time")};
+let heldRender=false,pointerDown=false;const afterPointer=[];
+/* for data that arrives on its own; what the user does calls render() directly */
+function refresh(){if(typingIn()){heldRender=true;renderTop();return}render()}
+/* run fn now, or once the click that is under way has reached its target */
+function afterClick(fn){if(pointerDown)afterPointer.push(fn);else fn()}
+function pointerEnd(){pointerDown=false;for(const fn of afterPointer.splice(0))setTimeout(fn,0)}
+addEventListener("pointerdown",()=>{pointerDown=true},true);
+/* a native select list or menu can swallow the pointerup */
+for(const ev of ["change","contextmenu"])
+ addEventListener(ev,e=>{if(pointerDown&&(ev!=="change"||e.target.tagName==="SELECT"))pointerEnd()},true);
+for(const ev of ["pointerup","pointercancel","dragend","keydown","blur"])
+ addEventListener(ev,e=>{if(pointerDown&&(ev!=="blur"||e.target===window))pointerEnd()},true);
+/* a selector that finds the focused control again after a redraw */
+function focusKey(el){
+ if(!el||el===document.body)return"";if(el.id)return"#"+CSS.escape(el.id);
+ const data=[...el.attributes].filter(a=>a.name.startsWith("data-")&&a.name!=="data-src")
+  .map(a=>`[${a.name}="${CSS.escape(a.value)}"]`).join("");
+ return data?el.tagName.toLowerCase()+data:"";
+}
+function flushRender(){
+ if(!heldRender||typingIn())return;const key=focusKey(document.activeElement);render();
+ if(key&&document.activeElement===document.body)document.querySelector(key)?.focus();
+}
+document.addEventListener("focusout",()=>{if(heldRender)afterClick(()=>setTimeout(flushRender,0))});
 function render(){
+ heldRender=false;
  if((typeof evDrag!=="undefined"&&evDrag&&evDrag.on)||(typeof rzDrag!=="undefined"&&rzDrag)||(typeof crt!=="undefined"&&crt&&crt.on)){needRender=true;return}needRender=false;
  renderTop();
  if(tab==="aufgaben"&&isPhone()){tab="plan";renderTabs()}
@@ -1979,12 +2007,20 @@ function renderDesk(){
   <aside class="dkdet" data-fit>${det}</aside></div>`;fitPanes(L);
  const t=L.querySelector(".dktbl");if(t)t.scrollTop=keepScroll;const dd=L.querySelector(".dkdet");if(dd)dd.scrollTop=keepDet;
 }
+/* what is chosen in the bulk bar and in an open template form, filled in again when they are drawn */
+let dkBDueV="",dkBCatV="",dkTplVals=null;
+function dkKeep(e){
+ const t=e.target,f=t.closest?.("[data-tplform]");
+ if(t.id==="dkBDue")dkBDueV=t.value;else if(t.id==="dkBCat")dkBCatV=t.value;
+ else if(f)dkTplVals={i:+f.dataset.tplform,t:f.elements.t.value,d:f.elements.d.value};
+}
+$("list").addEventListener("input",dkKeep);$("list").addEventListener("change",dkKeep);
 function dkBulkBar(){
  const n=dkPick.size;if(!n)return"";
  return `<div class="dkbulk" role="toolbar" aria-label="Selected tasks"><b>${n} selected</b>
   <button type="button" class="ghost sm" data-dkb="sched">Schedule</button>
-  <label>Deadline <input type="date" id="dkBDue"></label><button type="button" class="ghost sm" data-dkb="due">Set</button>
-  <label>Category <select id="dkBCat">${CATS.map(c=>`<option>${c}</option>`).join("")}</select></label><button type="button" class="ghost sm" data-dkb="cat">Set</button>
+  <label>Deadline <input type="date" id="dkBDue" value="${esc(dkBDueV)}"></label><button type="button" class="ghost sm" data-dkb="due">Set</button>
+  <label>Category <select id="dkBCat">${CATS.map(c=>`<option${c===dkBCatV?" selected":""}>${c}</option>`).join("")}</select></label><button type="button" class="ghost sm" data-dkb="cat">Set</button>
   <button type="button" class="ghost sm" data-dkb="done">Mark done</button><button type="button" class="linkb" data-dkb="clear">Clear</button></div>`}
 const bulkTxt=(ok,bad,good)=>bad?ok+" updated · "+bad+" failed":good;
 async function dkBulkCat(list,c){
@@ -2030,8 +2066,9 @@ const TPL0=[]; /* recurring-work templates are created in the app ("Save as temp
 const tplList=()=>Array.isArray(dkTpl)?dkTpl:TPL0;
 function dkTplHtml(){
  const L=tplList();
+ const val=(i,k,std)=>esc(dkTplVals?.i===i?dkTplVals[k]:std);
  return `<section class="dktpl"><h2><span>Recurring work</span><small>one click creates the task with its parts</small></h2><div class="dktl">${L.length?"":`<p class="dkok">No templates yet. Open a task and choose "Save as template for recurring work".</p>`}${L.map((t,i)=>`<div class="dkti2${dkTplOpen===i?" open":""}"><button type="button" class="dktb" data-tpl="${i}"><b>${esc(t.name)}</b><small>${esc(t.cat)} · ${t.subs.length?t.subs.length+" parts · ":""}${esc(effTxt(t.subs.reduce((m,x)=>m+x[1],0)||t.effort||60))}</small></button><button type="button" class="x" data-tpldel="${i}" aria-label="Remove template ${esc(t.name)}" title="Remove template">×</button>
-  ${dkTplOpen===i?`<form class="dktf" data-tplform="${i}"><label>Title <input name="t" value="${esc(t.title.replace("#",""))}" required></label><label>Deadline <input type="date" name="d" value="${ymd(addDays(today(),t.days||7))}"></label><button type="submit" class="aib">Create</button></form>`:""}</div>`).join("")}</div></section>`}
+  ${dkTplOpen===i?`<form class="dktf" data-tplform="${i}"><label>Title <input name="t" value="${val(i,"t",t.title.replace("#",""))}" required></label><label>Deadline <input type="date" name="d" value="${val(i,"d",ymd(addDays(today(),t.days||7)))}"></label><button type="submit" class="aib">Create</button></form>`:""}</div>`).join("")}</div></section>`}
 async function tplSave(L){const was=dkTpl;dkTpl=L;let ok=true;
  if(col){try{await col.doc("_templates").set({list:L})}catch(e){dkTpl=was;ok=false;fail(e)}}
  renderDesk();return ok}
@@ -2039,7 +2076,7 @@ async function tplCreate(i,title,due){
  const t=tplList()[i];if(!t||!col)return;const id=col.doc().id,subs=t.subs.map(([n])=>({t:n,d:false}));
  const effort=t.subs.reduce((m,x)=>m+x[1],0)||t.effort||60;
  if(!await put(id,{title:title.trim()||t.title.replace("#",""),cat:t.cat,due:due||"",time:"",effort,flexible:true,note:"",done:false,created:Date.now(),repeat:"",subs}))return;
- dkTplOpen=null;dkSel=id;toast("Task created · click Schedule parts to book its blocks");render()}
+ dkTplOpen=null;dkTplVals=null;dkSel=id;toast("Task created · click Schedule parts to book its blocks");render()}
 function renderArchive(){
  const L=$("list");L.classList.remove("compact","cmp");L.classList.add("desk");
  const q=st.q.trim().toLowerCase();
@@ -2057,8 +2094,8 @@ document.addEventListener("click",e=>{
  const pk=e.target.closest("[data-dkpick]");if(pk){e.stopImmediatePropagation();pk.checked?dkPick.add(pk.dataset.dkpick):dkPick.delete(pk.dataset.dkpick);const bar=$("list").querySelector(".dkbulk");const nb=dkBulkBar();if(bar){if(nb)bar.outerHTML=nb;else bar.remove()}else if(nb)$("list").querySelector(".dkbar").insertAdjacentHTML("afterend",nb);return}
  const al=e.target.closest("[data-dkall]");if(al){e.stopImmediatePropagation();const ids=[...$("list").querySelectorAll("[data-dkpick]")].map(x=>x.dataset.dkpick);if(al.checked)ids.forEach(i=>dkPick.add(i));else ids.forEach(i=>dkPick.delete(i));renderDesk();return}
  const bb=e.target.closest("[data-dkb]");if(bb){e.stopImmediatePropagation();dkBulk(bb.dataset.dkb);return}
- const tp=e.target.closest("[data-tpl]");if(tp){e.stopImmediatePropagation();const i=+tp.dataset.tpl;dkTplOpen=dkTplOpen===i?null:i;renderDesk();const f=$("list").querySelector("[data-tplform] input[name=t]");if(f){f.focus();const k=tplList()[i]?.title.indexOf("#");if(k>=0)f.setSelectionRange(k,k)}return}
- const td=e.target.closest("[data-tpldel]");if(td){e.stopImmediatePropagation();const L=tplList().slice();L.splice(+td.dataset.tpldel,1);dkTplOpen=null;tplSave(L);return}
+ const tp=e.target.closest("[data-tpl]");if(tp){e.stopImmediatePropagation();const i=+tp.dataset.tpl;dkTplOpen=dkTplOpen===i?null:i;dkTplVals=null;renderDesk();const f=$("list").querySelector("[data-tplform] input[name=t]");if(f){f.focus();const k=tplList()[i]?.title.indexOf("#");if(k>=0)f.setSelectionRange(k,k)}return}
+ const td=e.target.closest("[data-tpldel]");if(td){e.stopImmediatePropagation();const L=tplList().slice();L.splice(+td.dataset.tpldel,1);dkTplOpen=null;dkTplVals=null;tplSave(L);return}
  const sv=e.target.closest("[data-tplsave]");if(sv){e.stopImmediatePropagation();const it=items.get(sv.dataset.tplsave);if(!it)return;
   const subs=liveSubs(it).map(x=>{const c=x.child&&items.get(x.child);return[x.t,c?(+c.effort||pDur(c)||60):Math.round((+it.effort||60)/Math.max(1,liveSubs(it).length))]});
   const name=(it.title||"").replace(/\s*\d+\s*/," ").replace(/\s+/g," ").trim();
@@ -3657,14 +3694,14 @@ const rangeArgs=(cat,from,to)=>({calendarId:calIds[cat],startTime:iso(from),endT
 function watchToday(){
  const t=today(),tk=ymd(t);if(tKey===tk)return;
  tKey=tk;tWatch.forEach(u=>u());tWatch=[];tevs={};
- for(const cat of Object.keys(calIds))tWatch.push(watchEvents(rangeArgs(cat,t,addDays(t,1)),list=>{tevs[cat]=list;render()},e=>console.error(e)));
+ for(const cat of Object.keys(calIds))tWatch.push(watchEvents(rangeArgs(cat,t,addDays(t,1)),list=>{tevs[cat]=list;refresh()},e=>console.error(e)));
 }
 function watchRange(){
  if(!calIds||!mcp)return;
  watchToday();
  const [s,e]=rangeNow(),key=iso(s)+iso(e);if(key===rangeKey)return;rangeKey=key;
  watches.forEach(u=>u());watches=[];evs={};calBusy=true;
- const done=()=>{calBusy=Object.keys(calIds).some(k=>!evs[k])&&!calErr;render()};
+ const done=()=>{calBusy=Object.keys(calIds).some(k=>!evs[k])&&!calErr;refresh()};
  for(const cat of Object.keys(calIds)){
   watches.push(watchEvents(rangeArgs(cat,s,e),list=>{evs[cat]=list;calErr="";setTimeout(reconcile,0);done()},error=>{
    if(["needs_reauth","server_not_connected","blocked_by_policy","approval_required","not_in_manifest","consent_required"].includes(error?.code))evs[cat]=[];
@@ -4723,7 +4760,32 @@ async function loadPartBusy(p){
  const ctx=aiPP(p),to=addDays(ctx.until,15);if(p._busy&&p._busyTo>=+to)return;
  p._busy=await busyBetween(addDays(today(),-1),to);p._busyTo=+to;ctx.busy=p._busy;
 }
-function renderPending(msg){const dlg=$("aidlg"),dst=dlg?dlg.scrollTop:0;$("aiOut").querySelectorAll(".pplan[data-ai]").forEach(el=>{const p=pending[+el.dataset.ai],sc=el.querySelector(".ppdays");if(p?._pp&&p._pp._st!=null&&sc&&sc.scrollHeight>sc.clientHeight)p._pp._st=sc.scrollTop});renderPending0(msg);$("aiOut").querySelectorAll(".aiLt[data-tribox]").forEach(b=>triCalc(b));if(dlg)dlg.scrollTop=dst;$("aiOut").querySelectorAll(".pplan[data-ai]").forEach(el=>{const p=pending[+el.dataset.ai];if(p&&!aiLocked(p)){ppRender(el,aiPP(p));if(!p._busy&&!p._busyL){p._busyL=true;loadPartBusy(p).then(()=>renderPending()).catch(e=>console.error(e))}}})}
+/* the card field being typed in: what it takes to put value, cursor and focus back after a redraw */
+function aiFocus(){
+ const a=document.activeElement;if(!a||!$("aiOut").contains(a))return null;
+ const eud=a.classList.contains("eud"),field=eud?a.parentElement.querySelector("[data-eu]"):a;
+ const key=focusKey(field);if(!key)return null;
+ return {key,eud,value:a.value,typed:a.value!==a.defaultValue&&a.matches("input,textarea"),
+  src:a.dataset.src,from:a.selectionStart,to:a.selectionEnd};
+}
+function aiRefocus(f){
+ let el=$("aiOut").querySelector(f.key);if(f.eud)el=el?.parentElement.querySelector(".eud");
+ if(!el||el.disabled)return;
+ if(f.typed&&el.value!==f.value){
+  el.value=f.value;if(f.src)el.dataset.src=f.src;
+  /* a value set by script fires no change event of its own */
+  el.addEventListener("blur",()=>el.dispatchEvent(new Event("change",{bubbles:true})),{once:true});
+ }
+ el.focus({preventScroll:true});
+ if(f.from!=null)try{el.setSelectionRange(f.from,f.to)}catch(e){console.error(e)}
+}
+function renderPending(msg){
+ if(pointerDown)return afterClick(()=>renderPending(msg));
+ const focus=aiFocus();drawPending(msg);
+ /* date fields are wrapped just after drawing */
+ if(focus)queueMicrotask(()=>aiRefocus(focus));
+}
+function drawPending(msg){const dlg=$("aidlg"),dst=dlg?dlg.scrollTop:0;$("aiOut").querySelectorAll(".pplan[data-ai]").forEach(el=>{const p=pending[+el.dataset.ai],sc=el.querySelector(".ppdays");if(p?._pp&&p._pp._st!=null&&sc&&sc.scrollHeight>sc.clientHeight)p._pp._st=sc.scrollTop});renderPending0(msg);$("aiOut").querySelectorAll(".aiLt[data-tribox]").forEach(b=>triCalc(b));if(dlg)dlg.scrollTop=dst;$("aiOut").querySelectorAll(".pplan[data-ai]").forEach(el=>{const p=pending[+el.dataset.ai];if(p&&!aiLocked(p)){ppRender(el,aiPP(p));if(!p._busy&&!p._busyL){p._busyL=true;loadPartBusy(p).then(()=>renderPending()).catch(e=>console.error(e))}}})}
 /* saved or being saved: a card with an error stays editable */
 const aiLocked=p=>p.state==="ok"||p.state==="busy";
 function renderPending0(msg){
@@ -4888,6 +4950,16 @@ Gib den korrigierten Eintrag zurück (alle Felder, Unverändertes beibehalten). 
  }catch(err){p.rfBusy=false;p.rfErr=err&&err.code==="not_granted"?"AI is not available in this view.":"That didn't work. Please try again.";renderPending()}
 }
 $("aiOut").addEventListener("input",e=>{const f=e.target.closest("[data-rf]");if(f){const p=pending[+f.dataset.rf];if(p)p.rf=f.value}});
+/* title, note, place and part names are stored while typing, not only when the field is left */
+$("aiOut").addEventListener("input",e=>{
+ const f=e.target.closest("[data-e],[data-ps]");if(!f)return;const p=pending[+f.dataset.i];if(!p||aiLocked(p))return;
+ const v=f.value,k=f.dataset.e;
+ if(f.dataset.ps==="t"){const s=p.subs?.[+f.dataset.k];if(s&&v.trim())s.t=v.trim().slice(0,200)}
+ else if(k==="title"){if(v.trim())p.title=v.trim().slice(0,200)}
+ else if(k==="note"||k==="lNote")p.note=v.trim();
+ else if(k==="loc")p.location=v.trim();
+ else if(k==="since")p.since=v.trim();
+});
 $("aiOut").addEventListener("keydown",e=>{const f=e.target.closest("[data-rf]");if(f&&e.key==="Enter"){e.preventDefault();refine(+f.dataset.rf)}});
 $("aiOut").addEventListener("click",async e=>{
  const pa=e.target.closest("[data-padd]");if(pa){const p=pending[+pa.dataset.padd];if(p&&!aiLocked(p)){p.subs=p.subs||[];p.subs.push({t:"Part "+(p.subs.length+1),d:false,min:60,start:""});p.block=null;delete p.blockGuess;p.effort=p.subs.reduce((m,x)=>m+(x.min||60),0);renderPending();setTimeout(()=>{const ins=document.querySelectorAll(`#aiOut [data-i="${pa.dataset.padd}"][data-ps="t"]`);const l=ins[ins.length-1];l&&(l.focus(),l.select())},30)}return}
@@ -5003,7 +5075,7 @@ async function aiSaveTime(p){
 }
 
 // re-evaluate "heute/überfällig" when the date rolls over
-let lastDay=ymd(new Date());setInterval(()=>{if(ymd(new Date())!==lastDay){lastDay=ymd(new Date());render()}},60000);
+let lastDay=ymd(new Date());setInterval(()=>{if(ymd(new Date())!==lastDay){lastDay=ymd(new Date());refresh()}},60000);
 
 // ---------- Design (Auto/Hell/Dunkel) ----------
 let theme="auto";try{const s=JSON.parse(localStorage.getItem("todo-ui")||"null");if(["light","dark"].includes(s?.theme))theme=s.theme}catch(e){}
@@ -5099,7 +5171,7 @@ const timer=setTimeout(()=>{$("status").textContent=loaded?"Slow connection, dat
   for(const d of snap.docs){const x=d.data();if(d.id.startsWith("_tl_")){if(x&&typeof x.startMs==="number")tm.set(d.id.slice(4),{...x,id:d.id.slice(4)});continue}if(d.id==="_timer"){tt=x&&typeof x.startMs==="number"?{...x}:null;continue}if(d.id.startsWith("_ar_")){ar.set(d.id,x||{});continue}if(d.id.startsWith("_dp_")){dp[d.id.slice(4)]=x||{};continue}if(d.id==="_review"){rv=Array.isArray(x?.dismissed)?x.dismissed:[];continue}if(d.id==="_settings"){if(x?.hours)setWH(x.hours);continue}if(d.id==="_templates"){if(Array.isArray(x?.list))dkTpl=x.list;continue}if(x&&typeof x.title==="string")m.set(d.id,{...x,id:d.id})}
   items=m;tlMap=tm;tlTimer=tt;tlDismissed=new Set(rv);tlDayPlans=dp;tlArch=ar;tlPaintChip();loaded=true;if(!snap.metadata.fromCache){archReady=true;tlArchSoon()}if(calIds)setTimeout(reconcile,50);
   if(!snap.metadata.fromCache){clearTimeout(timer);$("status").textContent="Saved in your Claude account, the same on all devices.";$("status").classList.add("ok")}
-  render();
+  refresh();
  },err=>{clearTimeout(timer);loaded=true;$("status").textContent="Lost connection to storage. Reload the page.";render()});
 })();
 // ---- desktop app: own icon on the taskbar, install button
