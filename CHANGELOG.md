@@ -3,6 +3,7 @@
 ### Fixed
 - Stopping the timer no longer loses the session when a save fails: the timer keeps running until the time is stored, and stopping twice logs it only once.
 - Editing a logged entry with pauses keeps its start, end, pauses and source; the dialog shows the pause and net time under the times.
+- Undo after editing an entry restores that entry even if another one was opened since; Undo for timer changes no longer touches a timer started later.
 
 ### Removed
 - The outdated `ToDo-app.zip` is gone from the repository; use GitHub's **Code → Download ZIP** as described in `SETUP.md`.

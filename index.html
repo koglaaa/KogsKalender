@@ -2246,9 +2246,9 @@ $("lf").addEventListener("submit",async e=>{
  const course=$("lCourse").value.trim()||(par?it.title||"":"");
  const data={startMs:cand.startMs,endMs:cand.endMs,taskId:ev?"":logTask,title:ev?(ev.title||"Event"):it.title?(par?par.title+" › "+it.title:it.title):(course||$("lNote").value.trim()||"General work"),course,activity:$("lAct").value,note:$("lNote").value.trim(),source:"manual",edited:Date.now(),eventKey:ev?logTask:"",cat:ev?(ev.cat||""):""};
  try{
-  if(logEdit){const prev=tlMap.get(logEdit);const {id:_,...old}=prev;
-   Object.assign(data,tlEditTimes(prev,cand),{source:prev.source||"manual"});await col.doc("_tl_"+logEdit).update(data);
-   $("logdlg").close();toast("Saved "+tlWhen({...data}),async()=>{await col.doc("_tl_"+logEdit).update(old)},8000);}
+  if(logEdit){const eid=logEdit,prev=tlMap.get(eid);const {id:_,...old}=prev;
+   Object.assign(data,tlEditTimes(prev,cand),{source:prev.source||"manual"});await col.doc("_tl_"+eid).update(data);
+   $("logdlg").close();toast("Saved "+tlWhen({...data}),async()=>{await col.doc("_tl_"+eid).set(old)},8000);}
   else{data.created=Date.now();const nid=col.doc().id;await col.doc("_tl_"+nid).set(data);
    toast("Logged "+tlWhen(data),async()=>{await col.doc("_tl_"+nid).delete()},8000);
    if(next){const f=new Date(cand.endMs),bx=document.querySelector("#logdlg .lTimes");triClear(bx);$("lDate").value=ymd(f);$("lStart").value=hm(f);triReset(bx);$("lCourse").value="";$("lNote").value="";logWarned=false;$("lWarn").hidden=true;setTimeout(tlPaint,150);$("lCourse").focus()}
@@ -2308,12 +2308,18 @@ function tlPopOpen(){
  $("tlPop").hidden=false;$("tlChipSince").setAttribute("aria-expanded","true");tlPopCalc();$("tpIn").focus();$("tpIn").select();
 }
 function tlPopClose(){if($("tlPop").hidden)return;$("tlPop").hidden=true;$("tlChipSince").setAttribute("aria-expanded","false")}
+/* is the running timer still the one an Undo or action was offered for? */
+const tlIsTimer=t=>!!tlTimer&&(t.entryId?tlTimer.entryId===t.entryId:tlTimer.taskId===t.taskId&&tlTimer.blockKey===t.blockKey);
+async function tlRestart(t,fields){
+ if(!tlIsTimer(t))return toast("That timer is no longer running. Nothing was changed.");
+ try{await col.doc("_timer").update(fields)}catch(x){toast("Not saved: "+(x.message||x))}
+}
 async function tlPopSave(){
  const ms=tlPopCalc();if(ms==null||!tlTimer||!col)return;
  const t=tlTimer,old={startMs:t.startMs,pauses:t.pauses||[]};
  if(Math.abs(ms-t.startMs)<3e4){tlPopClose();return}
  try{await col.doc("_timer").update({startMs:ms,pauses:(t.pauses||[]).filter(p=>p.to>ms).map(p=>({from:Math.max(p.from,ms),to:p.to}))});
-  tlPopClose();toast("Start changed to "+hm(new Date(ms)),async()=>{if(tlTimer)await col.doc("_timer").update(old)},8000);
+  tlPopClose();toast("Start changed to "+hm(new Date(ms)),()=>tlRestart(t,old),8000);
  }catch(x){$("tpInfo").textContent="Not saved: "+(x.message||x);$("tpInfo").classList.add("warn")}
 }
 function tlMenuOpen(){tlPopClose();$("tlMenu").hidden=false;$("tlChipM").setAttribute("aria-expanded","true");$("tlMenu").querySelector("button:not([hidden])").focus()}
@@ -2327,8 +2333,10 @@ async function tlFinishNext(){
  const t=tlTimer;if(!t)return;const nx=tlNextBlock();
  if(!nx)return tlStop(true,"end");
  const res=await tlStop(true,"end");if(tlTimer)return;
- await tlStart(nx.taskId,nx.key,true);
- toast("✓ "+(t.title||"Task")+" done"+(res?" · "+tlFmt(tlMinutes(res.data)):"")+" · now: "+nx.title,async()=>{try{await col.doc("_timer").delete()}catch(e){}if(res)await col.doc("_tl_"+res.nid).delete();if(items.get(t.taskId)?.done)await toggle(t.taskId);await col.doc("_timer").set(t)},10000);
+ const started=await tlStart(nx.taskId,nx.key,true);
+ toast("✓ "+(t.title||"Task")+" done"+(res?" · "+tlFmt(tlMinutes(res.data)):"")+" · now: "+nx.title,async()=>{
+  if(tlTimer&&!(started&&tlIsTimer(started)))return toast("Another timer is running now. Nothing was undone.");
+  try{await col.doc("_timer").delete()}catch(e){}if(res)await col.doc("_tl_"+res.nid).delete();if(items.get(t.taskId)?.done)await toggle(t.taskId);await col.doc("_timer").set(t)},10000);
 }
 /* a calendar event as a time-tracking target: plan key "e:<event id>" */
 const tlEvKnown=new Map();
@@ -2346,9 +2354,10 @@ async function tlStart(taskId,blockKey,quiet,since){
   await col.doc("_timer").set(doc);if(since)quiet=true;
   let ps=null;if(blockKey){const d=new Date();d.setHours(0,0,0,0);const b=tlPlanItems(d).find(x=>x.key===blockKey);if(b&&Date.now()-b.s>=TL_LATE_MIN*6e4&&Date.now()-b.s<=4*36e5)ps=b.s}
   if(ev)it.title=ev.title;
-  if(quiet){}else if(ps)toast("Timer started · planned start was "+hm(new Date(ps)),null,10000,{label:"Started at "+hm(new Date(ps)),fn:async()=>{if(tlTimer)await col.doc("_timer").update({startMs:ps});}});
+  if(quiet){}else if(ps)toast("Timer started · planned start was "+hm(new Date(ps)),null,10000,{label:"Started at "+hm(new Date(ps)),fn:()=>tlRestart(doc,{startMs:ps})});
   else toast("Timer started: "+(it.title||"")+" · forgot to press Start? Click the time in the timer bar",null,6000);
- }catch(x){toast("Could not start the timer: "+(x.message||x))}
+  return doc;
+ }catch(x){toast("Could not start the timer: "+(x.message||x));return null}
 }
 async function tlPause(){const t=tlTimer;if(!t||t.pausedAt||!col)return;try{await col.doc("_timer").update({pausedAt:Date.now()})}catch(x){toast("Could not pause: "+(x.message||x))}}
 async function tlResume(){const t=tlTimer;if(!t||!t.pausedAt||!col)return;const now=Date.now(),short=now-t.pausedAt<TL_MIN_MS;try{await col.doc("_timer").update({pauses:short?(t.pauses||[]):[...(t.pauses||[]),{from:t.pausedAt,to:now}],pausedAt:null})}catch(x){toast("Could not resume: "+(x.message||x))}}
@@ -2440,7 +2449,9 @@ $("tpSave").addEventListener("click",tlPopSave);$("tpCancel").addEventListener("
 $("tpQs").addEventListener("click",e=>{const b=e.target.closest("[data-tq]");if(!b)return;$("tpIn").value=hm(new Date(+b.dataset.tq));tlPopCalc();$("tpIn").focus()});
 $("tlMenu").addEventListener("click",async e=>{const b=e.target.closest("[data-tm]");if(!b)return;tlMenuClose();const a=b.dataset.tm;
  if(a==="stop")return tlStop(false);if(a==="next")return tlFinishNext();if(a==="end")return tlStop(true,"end");if(a==="interrupt")return tlStop(true,"interrupt");
- if(a==="discard"&&tlTimer&&col){const old={...tlTimer};try{await col.doc("_timer").delete();toast("Timer discarded",async()=>{await col.doc("_timer").set(old)},8000)}catch(x){toast("Could not discard: "+(x.message||x))}}});
+ if(a==="discard"&&tlTimer&&col){const old={...tlTimer};try{await col.doc("_timer").delete();toast("Timer discarded",async()=>{
+   if(tlTimer)return toast("Another timer is running. The discarded one was not restored.");
+   await col.doc("_timer").set(old)},8000)}catch(x){toast("Could not discard: "+(x.message||x))}}});
 $("tlMenu").addEventListener("keydown",e=>{const bs=[...$("tlMenu").querySelectorAll("button:not([hidden])")],i=bs.indexOf(document.activeElement);
  if(e.key==="ArrowDown"){e.preventDefault();bs[(i+1)%bs.length].focus()}else if(e.key==="ArrowUp"){e.preventDefault();bs[(i-1+bs.length)%bs.length].focus()}});
 document.addEventListener("keydown",e=>{if(e.key!=="Escape")return;if(!$("tlPop").hidden){e.stopPropagation();tlPopClose();$("tlChipSince").focus()}else if(!$("tlMenu").hidden){e.stopPropagation();tlMenuClose();$("tlChipM").focus()}},true);
