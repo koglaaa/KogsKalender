@@ -36,6 +36,7 @@
 - The slot finder now finds a free time on a weekend day you choose, and suggests quarter-hour times only.
 - The **Archive** view has a "Course or part" filter for the list, the totals, the CSV button and the print, and a printed report ends with a signature and date line; the files on your PC stay complete. The old, unreachable hours window is gone.
 - The monthly, quarterly and yearly archives are much smaller now, so a busy year no longer reaches the storage limit, and a period with planned blocks but no logged time gets its own file. The CSV files look as before.
+- The folder of the hours archive on your PC can be changed in the Archive view ("Change folder"); new installations use Documents/KogsKalender/Hours archive. The app no longer moves any file on your PC to the Recycle Bin, and a personal path and name are gone from the public code.
 
 ### Removed
 - The outdated `ToDo-app.zip` is gone from the repository; use GitHub's **Code → Download ZIP** as described in `SETUP.md`.

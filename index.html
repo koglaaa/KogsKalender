@@ -1237,7 +1237,7 @@ body.tlOn{padding-bottom:72px}
 .tlTop{display:flex;align-items:center;gap:12px;margin:0 0 12px}
 .tlDisk{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin:0 0 12px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;font-size:13px}
 .tlDisk.warn{color:inherit;border-color:color-mix(in srgb,var(--warn) 45%,var(--line));background:color-mix(in srgb,var(--warn) 7%,transparent)}
-.tlDisk.ok{color:var(--mute)}.tlDisk code{font-size:12px}.tlDisk .tb{margin-left:auto}.tlDisk .bad{color:var(--red)}
+.tlDisk.ok{color:var(--mute)}.tlDisk code{font-size:12px}.tlDisk .tb{margin-left:auto}.tlDisk .tb+.tb{margin-left:0}.tlDisk .bad{color:var(--red)}
 .tlTop .segc .chip{min-width:34px;justify-content:center}
 .tlTop h2{font-size:19px;margin:0;font-weight:650;letter-spacing:-.01em}.tlTop h2 small{font-size:13px;font-weight:500;color:var(--acc);margin-left:4px}
 .tlGrid{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:14px;align-items:start}
@@ -1452,6 +1452,12 @@ body.printArch .print-only{display:block}}
 <ul class="cxl" id="cxL"></ul>
 <div class="dlo"><button type="button" class="ghost" id="cxDone">Done</button></div>
 </div></dialog>
+<dialog id="rootdlg" class="ddlg"><form class="dd" id="rootForm">
+<div class="ddh"><h3>Hours archive folder</h3><button type="button" class="x" id="rootX" aria-label="Close">×</button></div>
+<p class="cxsub">The CSV files on this computer go here. Leave it empty for the standard folder.
+ Files written before stay where they are.</p>
+<label>Folder <input id="rootIn" autocomplete="off" spellcheck="false" placeholder="~/Documents/…"></label>
+<div class="dlo"><button type="submit" class="aib">Save</button></div></form></dialog>
 <dialog id="whdlg" class="ddlg"><form class="dd whd" method="dialog" id="whForm">
 <div class="ddh"><h3>Working hours</h3><button type="button" class="x" id="whX" aria-label="Close">×</button></div>
 <p class="cxsub">Work outside these hours counts as "Outside hours". A change applies from today; earlier days keep their
@@ -3763,8 +3769,8 @@ async function tlArchWrite(entries,levels,purge){
 async function tlArchSync(){if(!col||!loaded)return;const f=await tlArchWrite([...tlMap.values()],["w"]);await tlDiskWrite(f).catch(e=>console.error(e));if(tlDisk.state==="ready"&&archReady&&!tlDisk.ensured){tlDisk.ensured=true;diskEnsureAll().catch(e=>console.error(e))}}
 /* hours archive on this PC (installed desktop app only): the same files as folders
    <root>/YYYY/YYYY-Qn/YYYY-MM Month/ with one CSV per week, month, quarter and year */
-const TL_DISK_ROOT="C:/GitHub/KogsKalender/Hours archive",TL_DISK_ALT="~/Documents/KogsKalender/Hours archive";
-let tlDisk={dk:null,state:"none",root:TL_DISK_ROOT,last:0,err:"",stale:tlDiskStale()};
+const TL_DISK_DEFAULT="~/Documents/KogsKalender/Hours archive";
+let tlDisk={dk:null,state:"none",root:TL_DISK_DEFAULT,last:0,err:"",stale:tlDiskStale()};
 /* archive documents whose CSV could not be written (usually open in Excel); written again at the next save */
 function tlDiskStale(){try{return new Set(JSON.parse(localStorage.getItem("todo-arch-stale")||"[]"))}catch(x){return new Set()}}
 function tlDiskKeepStale(){
@@ -3785,7 +3791,7 @@ function tlDiskRel(lv,key){
  if(lv==="q"){const y=+key.slice(0,4);return [y,key,key+".csv"]}
  return [key,key+".csv"];
 }
-/* RULE for every archive on the PC (Lukas 21.12): on start, and on the first load after an app update,
+/* RULE for every archive on the PC: on start, and on the first load after an app update,
    check that the archive's required folders and files exist and create only what is missing.
    Existing files are rewritten only when their data changed or the archive's file format (fmt) changed.
    A new archive registers once with diskArchive({id, fmt, root(), dirs(), files()}):
@@ -3802,8 +3808,7 @@ async function diskEnsure(spec){
  for(const x of spec.files()){
   if(!newFmt&&await fs.exists(x.path))continue;
   f+=await tlDiskPut(x.id,async()=>{
-   await fs.mkdir(x.path.slice(0,x.path.lastIndexOf("/")),{recursive:true});await fs.writeFile(x.path,x.data(),"utf8");
-   if(x.after)await x.after();return 1})}
+   await fs.mkdir(x.path.slice(0,x.path.lastIndexOf("/")),{recursive:true});await fs.writeFile(x.path,x.data(),"utf8");return 1})}
  tlDiskKeepStale();
  try{localStorage.setItem(key,String(spec.fmt))}catch(x){}
  return {dirs:d,files:f};
@@ -3814,8 +3819,6 @@ async function tlDiskFile(lv,key,doc,force){
  if(!force&&await fs.exists(path))return 0;
  await fs.mkdir(dir,{recursive:true});
  await fs.writeFile(path,tlDiskCsv(doc),"utf8");
- /* earlier version wrote two extra files per period: move them to the Recycle Bin */
- const base=path.replace(/\.csv$/,"");for(const x of [base+" plan vs actual.csv",base+" raw.json"])if(await fs.exists(x))await tlDisk.dk.shell.trashItem(x).catch(()=>{});
  return 1;
 }
 async function tlDiskWrite(files,all){
@@ -3839,17 +3842,43 @@ function tlDiskCsv(doc){
 diskArchive({id:"hours",fmt:3,
  dirs:()=>{const y=new Date().getFullYear();return [...Array(12).keys()].map(m=>{const rel=tlDiskRel("m",y+"-"+pad(m+1));return tlDisk.root+"/"+rel.slice(0,-1).join("/")})},
  files:()=>[...tlArch.keys()].filter(id=>/^_ar_[wmqy]_/.test(id)).map(id=>{const lv=id.slice(4,5),key=id.slice(6),path=tlDiskDocPath(lv,key);
-  return {id,path,data:()=>tlDiskCsv(tlArch.get(id)),after:async()=>{const fs=tlDisk.dk.fs,b=path.replace(/\.csv$/,"");for(const x of [b+" plan vs actual.csv",b+" raw.json"])if(await fs.exists(x))await tlDisk.dk.shell.trashItem(x).catch(()=>{})}}})});
+  return {id,path,data:()=>tlDiskCsv(tlArch.get(id))}})});
+/* Where the files go. Chosen under "Change folder" (kept on this computer), else the folder a private copy
+   used before (PRIVATE_DISK_ROOT) if it is there, else the standard one. The app never removes files. */
+function tlDiskChosen(){try{return localStorage.getItem("todo-arch-root")||""}catch(x){console.error(x);return ""}}
+const tlDiskBase=root=>root.replace(/\/Hours archive$/,"");
+async function tlDiskRoot(){
+ const own=tlDiskChosen();if(own)return own;
+ if(!PRIVATE_DISK_ROOT)return TL_DISK_DEFAULT;
+ let there=false;try{there=await tlDisk.dk.fs.exists(tlDiskBase(PRIVATE_DISK_ROOT))}catch(x){console.error(x)}
+ return there?PRIVATE_DISK_ROOT:TL_DISK_DEFAULT;
+}
+/* save the chosen folder ("" = automatic) and write the files there; returns why not, or "" */
+async function tlDiskSetRoot(text){
+ const root=text.trim().replace(/\\/g,"/").replace(/\/+$/,"");
+ if(root&&!/^([a-z]:|~)?\//i.test(root))return "Enter a full folder path, for example ~/Documents/Hours.";
+ try{if(root)localStorage.setItem("todo-arch-root",root);else localStorage.removeItem("todo-arch-root")}
+ catch(x){return "The folder could not be remembered on this computer."}
+ try{tlDisk.state="busy";await tlDiskSetup();if(archReady)await tlDiskWrite([],true)}
+ catch(x){tlDisk.state="error";tlDisk.err=String(x.message||x);return "Couldn't write to that folder: "+tlDisk.err}
+ return tlDiskBad();
+}
+function tlDiskRootOpen(){$("rootIn").value=tlDiskChosen();dlgErr("rootdlg","");$("rootdlg").showModal()}
+async function tlDiskRootSubmit(e){
+ e.preventDefault();dlgErr("rootdlg","");
+ const bad=await tlDiskSetRoot($("rootIn").value);renderTime();
+ if(bad)return dlgErr("rootdlg",bad);
+ $("rootdlg").close();toast("Hours archive folder saved");
+}
+$("rootForm").addEventListener("submit",tlDiskRootSubmit);
+$("rootX").addEventListener("click",()=>$("rootdlg").close());
 async function tlDiskSetup(){
  const fs=tlDisk.dk.fs;
- let os="";try{os=await tlDisk.dk.os.platform()}catch(x){}
- if(os!=="win32"||!await fs.exists(TL_DISK_ROOT.replace(/\/Hours archive$/,"")))tlDisk.root=TL_DISK_ALT;
- /* the app folder is a git repo: keep the hours out of it */
- const base=tlDisk.root.replace(/\/Hours archive$/,"");
- if(await fs.exists(base+"/.git")){let gi="";try{gi=await fs.readFile(base+"/.gitignore","utf8")}catch(x){}
+ tlDisk.root=await tlDiskRoot();
+ /* a folder "Hours archive" inside a git repo: keep the hours out of it */
+ const base=tlDiskBase(tlDisk.root);
+ if(base!==tlDisk.root&&await fs.exists(base+"/.git")){let gi="";try{gi=await fs.readFile(base+"/.gitignore","utf8")}catch(x){}
   if(!/^\/?Hours archive\/?$/m.test(gi))await fs.writeFile(base+"/.gitignore",(gi&&!gi.endsWith("\n")?gi+"\n":gi)+"# private work-hour files, never commit\nHours archive/\n","utf8")}
- /* only CSVs in the archive (Lukas): no README; an old one goes to the Recycle Bin */
- if(await fs.exists(tlDisk.root+"/README.txt"))await tlDisk.dk.shell.trashItem(tlDisk.root+"/README.txt").catch(()=>{});
  tlDisk.state="ready";try{localStorage.setItem("todo-arch-disk","1")}catch(x){}
  const r=await diskEnsureAll();tlDisk.last=Date.now();return r.files;
 }
@@ -3877,14 +3906,16 @@ async function tlDiskAsk(quiet){
  }catch(x){tlDisk.state="error";tlDisk.err=String(x.message||x);toast("Couldn't create the folders: "+tlDisk.err)}
  renderTime();
 }
+const tlDiskShow=root=>root.replace(/^~\//,"").replace(/\//g,"\\");
 function tlDiskBar(){
  const st=tlDisk.state;if(st==="none"||st==="off")return "";
- if(st==="ready")return `<div class="tlDisk ok"><b>On this PC:</b> <code>${esc(tlDisk.root.replace(/^~\//,"").replace(/\//g,"\\"))}</code>${tlDiskBad()?` <span class="bad">· ${tlDiskBad()}</span>`:tlDisk.err?` <span class="bad">· last write failed: ${esc(tlDisk.err)}</span>`:""}<button type="button" class="tb" data-tlgo="diskopen">Open folder</button></div>`;
+ const move='<button type="button" class="tb" data-tlgo="diskroot">Change folder</button>';
+ if(st==="ready")return `<div class="tlDisk ok"><b>On this PC:</b> <code>${esc(tlDiskShow(tlDisk.root))}</code>${tlDiskBad()?` <span class="bad">· ${tlDiskBad()}</span>`:tlDisk.err?` <span class="bad">· last write failed: ${esc(tlDisk.err)}</span>`:""}<button type="button" class="tb" data-tlgo="diskopen">Open folder</button>${move}</div>`;
  if(st==="reask")return tlView==="archive"?`<div class="tlDisk ok">After an app update the folder on this PC syncs again once you allow file access.<button type="button" class="tb" data-tlgo="disk">Allow and sync</button></div>`:"";
  if(st==="install")return tlView==="archive"?`<div class="tlDisk ok">The archive is kept in the app. To also have it as folders on your PC, open the installed desktop app (⚙ › Install app / Open app).</div>`:"";
  if(st==="busy")return `<div class="tlDisk">Creating the hours archive on this PC …</div>`;
- if(st==="error")return `<div class="tlDisk warn">Couldn't write the hours archive: ${esc(tlDisk.err)} <button type="button" class="tb" data-tlgo="disk">Try again</button></div>`;
- return `<div class="tlDisk warn"><span>The hours archive isn't on this PC yet. It goes to <code>C:\\GitHub\\KogsKalender\\Hours archive</code> (kept out of Git) with folders per year, quarter and month.</span><button type="button" class="tb pri" data-tlgo="disk">${st==="denied"?"Allow file access":"Create archive folders"}</button></div>`;
+ if(st==="error")return `<div class="tlDisk warn">Couldn't write the hours archive: ${esc(tlDisk.err)} <button type="button" class="tb" data-tlgo="disk">Try again</button>${move}</div>`;
+ return `<div class="tlDisk warn"><span>The hours archive isn't on this PC yet. It goes to <code>${esc(tlDiskShow(tlDiskChosen()||PRIVATE_DISK_ROOT||TL_DISK_DEFAULT))}</code> with folders per year, quarter and month.</span><button type="button" class="tb pri" data-tlgo="disk">${st==="denied"?"Allow file access":"Create archive folders"}</button></div>`;
 }
 let tlSaveUndo=null;
 /* merged sessions first, only then delete the originals: a failure in between loses no time */
@@ -4146,6 +4177,7 @@ $("time").addEventListener("click",async e=>{
    if(a==="start")return tlStart(t,k);
    if(a==="since")return tlPopOpen();
    if(a==="disk")return tlDiskAsk();
+   if(a==="diskroot")return tlDiskRootOpen();
    if(a==="diskopen")return tlDisk.dk?.shell?.openPath(tlDisk.root).catch(x=>toast("Couldn't open the folder: "+(x.message||x)));
    if(a==="full"){tlFull=!tlFull;try{localStorage.setItem("todo-tlfull",tlFull?"1":"0")}catch(x){}renderTime();return}
    if(a==="pause")return tlPause();
@@ -4572,6 +4604,10 @@ function errText(e){
  if(c==="not_granted"||c==="capability_disabled"||c==="held_export")return"Calendar is not available in this view. Open the page in Claude.";
  return"Calendar error: "+((e&&e.message)||"unknown");
 }
+/* For a private copy only: the folder where this installation kept its hours archive so far, written with "/"
+   and ending in the archive folder itself, e.g. "D:/…/Hours archive". It stays in use while the folder above
+   it exists on the computer. Empty in the public code. */
+const PRIVATE_DISK_ROOT="";
 async function getCalIds(){
  if(calIds)return calIds;
  mcp=mcp||await (window.claude?.use?.("mcp")??null);

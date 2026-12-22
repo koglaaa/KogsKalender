@@ -97,9 +97,10 @@ const mock = ({ seed, events, calendars, pageSize, dbHold }) => {
   window.claude = { use: async k => k === 'db' ? { collection: () => col } : k === 'mcp' ? mcp : null };
 };
 
-/* Temporary copy of the app with window.T (eval inside the app's own scope) and without web fonts. */
-function appCopy() {
-  const html = fs.readFileSync(path.join(__dirname, '..', '..', 'index.html'), 'utf8');
+/* Temporary copy of the app with window.T (eval inside the app's own scope) and without web fonts.
+   edit(html) can set up the copy differently, for example a constant a private copy fills in. */
+function appCopy(edit = html => html) {
+  const html = edit(fs.readFileSync(path.join(__dirname, '..', '..', 'index.html'), 'utf8'));
   const mark = '}\n\n/* European date';
   if (html.split(mark).length !== 2) throw new Error('hook position not found in index.html');
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'kk-')), file = path.join(dir, 'app.html');
@@ -122,9 +123,9 @@ async function launch() {
    Fails when the page throws an uncaught error. */
 async function app(seed, fn, {
   events = {}, now = '2026-12-22T14:00:00+01:00', tz = 'Europe/Vienna',
-  viewport = { width: 1440, height: 900 }, colorScheme = 'light', hash = '', calendars, pageSize, dbHold
+  viewport = { width: 1440, height: 900 }, colorScheme = 'light', hash = '', calendars, pageSize, dbHold, edit
 } = {}) {
-  const { dir, file } = appCopy();
+  const { dir, file } = appCopy(edit);
   let browser;
   try {
     browser = await launch();

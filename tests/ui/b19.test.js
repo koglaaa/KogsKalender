@@ -12,7 +12,7 @@ const fmt = page => page.evaluate(() => localStorage.getItem('todo-arch-fmt-hour
   await app(seed, async ({ page, T, go }) => {
     await page.evaluate(() => localStorage.setItem('todo-arch-fmt-hours', '2'));
     await fakeDisk(page);
-    const path = await T("tlDisk.root=TL_DISK_ALT;tlDiskDocPath('w','2026-W51')");
+    const path = await T("tlDisk.root=TL_DISK_DEFAULT;tlDiskDocPath('w','2026-W51')");
     await fakeDisk(page, { [path]: 'old format' });
     await T('tlDiskSetup()'); await go();
     assert.equal((await files(page))[path], 'old format', 'no data yet: the file is left alone');
