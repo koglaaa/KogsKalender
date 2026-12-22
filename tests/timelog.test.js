@@ -180,5 +180,12 @@ const w = T.tlClean([{ id: 'e1', taskId: '', eventKey: 'e:x', startMs: hm(9), en
   { id: 'e2', taskId: '', startMs: hm(11), endMs: hm(12) }]).warn;
 ok(w.length === 1 && w[0].id === 'e2', 'B26: no "no task" warning for work on a calendar event');
 
+// B6: a block that was moved today is not kept a second time; past days and calendar events are
+const rec = (key, day, start) => ({ key, day, planStart: start, planEnd: start + 36e5, plannedMin: 60 });
+const movedToday = T.tlBlockMerge([rec('t:a|15', '2026-12-22', at(22, 15, 0))], [rec('t:a|17', '2026-12-22', at(22, 17, 0))], '2026-12-22');
+ok(movedToday.length === 1 && movedToday[0].key === 't:a|17', 'B6: today\'s rescheduled block appears once');
+const kept = T.tlBlockMerge([rec('t:a|p', '2026-12-21', at(21, 15, 0)), rec('e:x', '2026-12-22', at(22, 9, 0))], [], '2026-12-22');
+ok(kept.length === 2, 'B6: a past block and an event that is not loaded stay');
+
 console.log(fail ? 'FAILURES ' + fail : 'ALL PASS');
 process.exit(fail ? 1 : 0);

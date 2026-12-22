@@ -1607,7 +1607,9 @@ function tlBlockRecs(blocks,list,now){
 /* archive merge for block records: plan fields of a past day are frozen once saved, actuals are recomputed */
 function tlBlockMerge(prev,live,todayStr){
  const L=new Map(live.map(r=>[r.key,r])),out=[];
- for(const p of prev||[]){const l=L.get(p.key);if(!l){out.push(p);continue}L.delete(p.key);
+ for(const p of prev||[]){const l=L.get(p.key);
+  /* gone from today or later: it was moved or removed. Events may simply not be loaded yet */
+  if(!l){if(p.day<todayStr||String(p.key).startsWith("e:"))out.push(p);continue}L.delete(p.key);
   out.push(p.day<todayStr?{...l,calStart:p.calStart,calEnd:p.calEnd,planStart:p.planStart,planEnd:p.planEnd,moved:p.moved,extra:p.extra,plannedMin:p.plannedMin,title:p.title||l.title,task:p.task||l.task,part:p.part||l.part}:l)}
  for(const l of L.values())out.push(l);
  return out.sort((a,b)=>a.planStart-b.planStart||String(a.key).localeCompare(String(b.key)));
