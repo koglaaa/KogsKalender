@@ -28,6 +28,9 @@ ok(/24/.test(T.tlValidate({ startMs: 0, endMs: 25 * 36e5 }, 1e15)), 'over 24 h r
 
 // S2 CSV
 ok(T.tlCell('=1+1') === "'=1+1", 'formula injection escaped');
+for (const v of [' =1+1', '   +1', '  -cmd', '\n@SUM(A1)', '\t x'])
+  ok(T.tlCell(v).replace(/^"/, '').startsWith("'"), 'formula after leading spaces: ' + JSON.stringify(v));
+ok(T.tlCell('  two words = fine') === '  two words = fine', 'other leading spaces stay as they are');
 ok(T.tlCell('a;b') === '"a;b"', 'semicolon quoted');
 ok(T.tlCell('say "hi"') === '"say ""hi"""', 'quotes doubled');
 ok(T.tlDecimal(90) === '1,50', 'decimal comma');

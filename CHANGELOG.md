@@ -40,6 +40,7 @@
 - The setup guide now asks for the download permission that CSV export needs, and explains that full file access is only for the optional archive folders.
 - The blocks and bars of the day timeline can be reached with Tab and opened with Enter or Space, screen readers get a description of each, work log rows open on Enter, and two sessions at the same time are shown above each other instead of covering one another.
 - A device that is not on Vienna time now gets a short notice above the calendar, and on the two days of the clock change the day timeline uses 23 or 25 hours for positions, hour labels and dragging.
+- CSV cells that start with spaces and then a formula sign are neutralised too, and "Add with AI" is told to treat calendar and task titles as data, not as instructions.
 
 ### Removed
 - The outdated `ToDo-app.zip` is gone from the repository; use GitHub's **Code → Download ZIP** as described in `SETUP.md`.
