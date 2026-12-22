@@ -1877,28 +1877,41 @@ function dkBulkBar(){
   <label>Deadline <input type="date" id="dkBDue"></label><button type="button" class="ghost sm" data-dkb="due">Set</button>
   <label>Category <select id="dkBCat">${CATS.map(c=>`<option>${c}</option>`).join("")}</select></label><button type="button" class="ghost sm" data-dkb="cat">Set</button>
   <button type="button" class="ghost sm" data-dkb="done">Mark done</button><button type="button" class="linkb" data-dkb="clear">Clear</button></div>`}
+const bulkTxt=(ok,bad,good)=>bad?ok+" updated · "+bad+" failed":good;
+async function dkBulkCat(list,c){
+ let ok=0,bad=0,moved=0;const warn=[];
+ for(const it of list){if(it.cat===c)continue;let plan=it.plan||null;
+  if(plan?.start&&parseDT(plan.end)>new Date()){try{plan=await placeBlock({...it,cat:c},parseDT(plan.start),parseDT(plan.end),undefined,warn);moved++}catch(e){console.error(e)}}
+  if(await put(it.id,{...bare(it),cat:c,...(plan?{plan}:{})}))ok++;
+  else{bad++;if(plan&&plan!==it.plan)warn.push(await dropBlock(plan,it.plan))}}
+ toast(bulkTxt(ok,bad,"Category set to "+c+(moved?" · "+moved+" block"+(moved>1?"s":"")+" moved":""))+warnTxt([...new Set(warn)]),null,bad||warn.length?10000:6000);
+}
 async function dkBulk(act){
  const list=[...dkPick].map(id=>items.get(id)).filter(it=>it&&!it.done);if(!list.length)return;
  if(act==="clear"){dkPick.clear();renderDesk();return}
- if(act==="done"){for(const it of list){await toggle(it.id)}dkPick.clear();toast(list.length+" task"+(list.length>1?"s":"")+" done");render();return}
- if(act==="due"){const v=$("dkBDue").value;if(!v){$("dkBDue").focus();return}for(const it of list)await put(it.id,{...bare(it),due:v});toast("Deadline set to "+dshort(parse(v))+" for "+list.length+" task"+(list.length>1?"s":""));return}
- if(act==="cat"){const c=$("dkBCat").value;let moved=0;for(const it of list){if(it.cat===c)continue;let plan=it.plan||null;
-   if(plan?.start&&parseDT(plan.end)>new Date()){try{plan=await placeBlock({...it,cat:c},parseDT(plan.start),parseDT(plan.end));moved++}catch(e){}}
-   await put(it.id,{...bare(it),cat:c,...(plan?{plan}:{})})}
-  toast("Category set to "+c+(moved?" · "+moved+" block"+(moved>1?"s":"")+" moved":""));return}
+ if(act==="done"){let ok=0,bad=0;
+  /* finishing a parent also closes its parts: never toggle one of those back open */
+  for(const it of list){if(items.get(it.id)?.done||await toggle(it.id))ok++;else bad++}
+  dkPick.clear();toast(bulkTxt(ok,bad,ok+" task"+(ok===1?"":"s")+" done"));render();return}
+ if(act==="due"){const v=$("dkBDue").value;if(!v){$("dkBDue").focus();return}let ok=0,bad=0;
+  for(const it of list){if(await put(it.id,{...bare(it),due:v}))ok++;else bad++}
+  toast(bulkTxt(ok,bad,"Deadline set to "+dshort(parse(v))+" for "+ok+" task"+(ok===1?"":"s")));return}
+ if(act==="cat")return dkBulkCat(list,$("dkBCat").value);
  if(act==="sched"){
   const targets=[];for(const it of list){const kids=kidDocs(it);if(kids.length){for(const k of kids)if(!k.done&&!k.plan)targets.push(k)}else if(!it.plan)targets.push(it)}
   if(!targets.length){toast("All selected tasks already have blocks.");return}
   toast("Finding free slots …");
   try{const far=targets.reduce((m,t)=>{const d=t.due||(items.get(t.parent)?.due)||"";const u=d?addDays(parse(d),1):addDays(today(),21);return u>m?u:m},addDays(today(),1));
-   const busy=(await busyBetween(new Date(),addDays(far,1))).map(x=>[x[0],x[1]]);const taken=[];let n=0,miss=[];
+   const busy=(await busyBetween(new Date(),addDays(far,1))).map(x=>[x[0],x[1]]);const taken=[],warn=[];let n=0,bad=0,miss=[];
    targets.sort((a,b)=>(a.due||items.get(a.parent)?.due||"9").localeCompare(b.due||items.get(b.parent)?.due||"9"));
    for(const t of targets){const d=t.due||items.get(t.parent)?.due||"",until=d?addDays(parse(d),1):addDays(today(),21),min=Math.max(15,+t.effort||60);
     const sl=findSlot([...busy,...taken].sort((x,y)=>x[0]-y[0]),new Date(),until,min);
     if(!sl){miss.push(t.title);continue}
-    const plan=await placeBlock(t,sl[0],sl[1],partOf(t)?partOf(t).title+" – "+partName(t):t.title);const dd={...bare(t),plan};delete dd.planGone;delete dd.lastPlan;await put(t.id,dd);taken.push(sl);n++}
+    const plan=await placeBlock(t,sl[0],sl[1],partOf(t)?partOf(t).title+" – "+partName(t):t.title,warn);const dd={...bare(t),plan};delete dd.planGone;delete dd.lastPlan;
+    if(!await put(t.id,dd)){bad++;warn.push(await dropBlock(plan,t.plan));continue}
+    taken.push(sl);n++}
    try{await mcp.invalidate(GC,"list_events")}catch(x){}
-   toast(n+" block"+(n===1?"":"s")+" booked"+(miss.length?" · no free slot before the deadline for "+miss.join(", "):""),null,miss.length?10000:6000);dkPick.clear();render()
+   toast(n+" block"+(n===1?"":"s")+" booked"+(bad?" · "+bad+" failed":"")+(miss.length?" · no free slot before the deadline for "+miss.join(", "):"")+warnTxt([...new Set(warn)]),null,miss.length||bad?10000:6000);dkPick.clear();render()
   }catch(e){toast(e&&e.code?errText(e):"Scheduling failed. Nothing more was booked.")}}
 }
 /* ---- templates for recurring work (stored in todos/_templates) */
@@ -1908,11 +1921,13 @@ function dkTplHtml(){
  const L=tplList();
  return `<section class="dktpl"><h2><span>Recurring work</span><small>one click creates the task with its parts</small></h2><div class="dktl">${L.length?"":`<p class="dkok">No templates yet. Open a task and choose "Save as template for recurring work".</p>`}${L.map((t,i)=>`<div class="dkti2${dkTplOpen===i?" open":""}"><button type="button" class="dktb" data-tpl="${i}"><b>${esc(t.name)}</b><small>${esc(t.cat)} · ${t.subs.length?t.subs.length+" parts · ":""}${esc(effTxt(t.subs.reduce((m,x)=>m+x[1],0)||t.effort||60))}</small></button><button type="button" class="x" data-tpldel="${i}" aria-label="Remove template ${esc(t.name)}" title="Remove template">×</button>
   ${dkTplOpen===i?`<form class="dktf" data-tplform="${i}"><label>Title <input name="t" value="${esc(t.title.replace("#",""))}" required></label><label>Deadline <input type="date" name="d" value="${ymd(addDays(today(),t.days||7))}"></label><button type="submit" class="aib">Create</button></form>`:""}</div>`).join("")}</div></section>`}
-async function tplSave(L){dkTpl=L;if(col){try{await col.doc("_templates").set({list:L})}catch(e){fail(e)}}renderDesk()}
+async function tplSave(L){const was=dkTpl;dkTpl=L;let ok=true;
+ if(col){try{await col.doc("_templates").set({list:L})}catch(e){dkTpl=was;ok=false;fail(e)}}
+ renderDesk();return ok}
 async function tplCreate(i,title,due){
  const t=tplList()[i];if(!t||!col)return;const id=col.doc().id,subs=t.subs.map(([n])=>({t:n,d:false}));
  const effort=t.subs.reduce((m,x)=>m+x[1],0)||t.effort||60;
- await put(id,{title:title.trim()||t.title.replace("#",""),cat:t.cat,due:due||"",time:"",effort,flexible:true,note:"",done:false,created:Date.now(),repeat:"",subs});
+ if(!await put(id,{title:title.trim()||t.title.replace("#",""),cat:t.cat,due:due||"",time:"",effort,flexible:true,note:"",done:false,created:Date.now(),repeat:"",subs}))return;
  dkTplOpen=null;dkSel=id;toast("Task created · click Schedule parts to book its blocks");render()}
 function renderArchive(){
  const L=$("list");L.classList.remove("compact","cmp");L.classList.add("desk");
@@ -1936,7 +1951,7 @@ document.addEventListener("click",e=>{
  const sv=e.target.closest("[data-tplsave]");if(sv){e.stopImmediatePropagation();const it=items.get(sv.dataset.tplsave);if(!it)return;
   const subs=(it.subs||[]).map(x=>{const c=x.child&&items.get(x.child);return[x.t,c?(+c.effort||pDur(c)||60):Math.round((+it.effort||60)/Math.max(1,(it.subs||[]).length))]});
   const name=(it.title||"").replace(/\s*\d+\s*/," ").replace(/\s+/g," ").trim();
-  const L=tplList().slice();L.push({name,title:(it.title||"").replace(/\d+/,"#"),cat:it.cat,days:it.due&&it.created?Math.max(1,Math.round((parse(it.due)-new Date(it.created))/864e5)):7,subs,effort:+it.effort||0});tplSave(L);toast("Saved as template: "+name);return}
+  const L=tplList().slice();L.push({name,title:(it.title||"").replace(/\d+/,"#"),cat:it.cat,days:it.due&&it.created?Math.max(1,Math.round((parse(it.due)-new Date(it.created))/864e5)):7,subs,effort:+it.effort||0});tplSave(L).then(ok=>{if(ok)toast("Saved as template: "+name)});return}
 },true);
 document.addEventListener("submit",e=>{const f=e.target.closest?.("[data-tplform]");if(!f)return;e.preventDefault();tplCreate(+f.dataset.tplform,f.elements.t.value,f.elements.d.value)},true);
 
@@ -1972,15 +1987,16 @@ function toast(msg,undo,ms,act){
  $("toast").classList.add("on");clearTimeout(toastT);toastT=setTimeout(()=>$("toast").classList.remove("on"),ms||(undo?8000:6000));
 }
 function fail(e){console.error(e);toast("Saving failed. Please try again.")}
-async function put(id,data){if(!col)return toast("No connection to storage.");
+/* true when stored or nothing to change; false (after saying so) when it could not be stored */
+async function put(id,data){if(!col){toast("No connection to storage.");return false}
  try{const prev=items.get(id),clean={...data};delete clean.id;
-  if(!prev){await col.doc(id).set(clean);return}
+  if(!prev){await col.doc(id).set(clean);return true}
   const ch={},same=(x,y)=>JSON.stringify(x)===JSON.stringify(y);
   for(const k of Object.keys(clean))if(!same(clean[k],prev[k]))ch[k]=clean[k];
   for(const k of Object.keys(prev))if(k!=="id"&&!(k in clean)&&prev[k]!=null)ch[k]=null;
-  if(!Object.keys(ch).length)return;
+  if(!Object.keys(ch).length)return true;
   /* only the changed fields: a parallel edit of other fields survives */
-  await col.doc(id).update(ch)}catch(e){fail(e)}}
+  await col.doc(id).update(ch);return true}catch(e){fail(e);return false}}
 const bare=it=>{const d={...it};delete d.id;return d};
 async function patch(id,fields){if(!col)return false;try{await col.doc(id).update(fields);return true}catch(e){fail(e);return false}}
 const APPMARK="Scheduled from ToDo";
@@ -1992,10 +2008,30 @@ const whOf=wk=>wk?[WH.w0,WH.w1]:[WH.d0,WH.d1];
 function atH(d,h){const x=new Date(d);x.setHours(Math.floor(h),Math.round((h%1)*60),0,0);return x}
 function isBlk(ev){const d=String(ev?.description||"");if(/ToDo: (no multi-day|no blocker)/i.test(d))return false;if(/ToDo: (multi-day|blocker)/i.test(d))return true;return !!ev?.start?.dateTime&&/\(Tag \d+\s*\/\s*\d+\)/i.test(ev?.summary||"")}
 const pKey=d=>ymd(d)+"T"+hm(d);
-function linkTimes(eid,a,b){if(!eid)return;for(const it of items.values())if(it.plan?.eventId===eid){const ns=pKey(a),ne=pKey(b);if(it.plan.start!==ns||it.plan.end!==ne)patch(it.id,{plan:{...it.plan,start:ns,end:ne}})}}
+async function linkTimes(eid,a,b){if(!eid)return true;const ns=pKey(a),ne=pKey(b);let ok=true;
+ for(const it of items.values())if(it.plan?.eventId===eid&&(it.plan.start!==ns||it.plan.end!==ne))ok=await patch(it.id,{plan:{...it.plan,start:ns,end:ne}})&&ok;
+ return ok}
+/* toast() is hidden behind an open dialog: show the reason inside it as well ("" removes it) */
+function dlgErr(id,msg){const f=$(id).querySelector("form")||$(id);let p=f.querySelector(".dlgErr");
+ if(!p){if(!msg)return;p=document.createElement("p");p.className="warn dlgErr";p.setAttribute("role","alert");f.appendChild(p)}
+ p.textContent=msg;p.hidden=!msg}
+const warnTxt=w=>w.length?" · "+w.join(" "):"";
+/* remove documents again after a failed multi-step change; returns how many are left */
+async function delDocs(ids){let left=0;for(const id of ids)try{await col.doc(id).delete()}catch(x){left++;console.error(x)}return left}
+/* a block whose link to the task could not be saved: remove a newly created one, else say that it exists */
+async function dropBlock(plan,old){
+ if(old?.eventId===plan.eventId)return "Saving failed: the block was moved in Google Calendar, but the task could not be updated.";
+ const unlinked="Saving failed: the block is in Google Calendar but not linked to the task.";
+ if(old?.eventId)return unlinked;
+ try{await mcp.callTool(GC,"delete_event",{eventId:plan.eventId,calendarId:plan.calId,notificationLevel:"NONE"});
+  try{await mcp.invalidate(GC,"list_events")}catch(x){console.error(x)}
+  return "Saving failed. The new calendar block was removed again."}
+ catch(x){return unlinked}
+}
 const evIdOf=r=>r?.payload?.id||r?.payload?.event?.id||"";
-/* one place that creates or moves a task's block; keeps tasks sharing the block in step and never leaves a second copy behind */
-async function placeBlock(it,a,b,title){
+/* one place that creates or moves a task's block; keeps tasks sharing the block in step and never leaves a second copy behind.
+   warn collects what went wrong besides the block itself, for the caller's message. */
+async function placeBlock(it,a,b,title,warn=[]){
  const ids=await getCalIds(),cal=ids[it.cat]||ids.Privat,old=it.plan&&it.plan.eventId?it.plan:null;let eventId=old?.eventId||"";
  if(eventId&&old.calId===cal){await mcp.callTool(GC,"update_event",{eventId,calendarId:cal,startTime:iso(a),endTime:iso(b),...(title?{summary:title}:{})})}
  else{
@@ -2004,7 +2040,8 @@ async function placeBlock(it,a,b,title){
   if(eventId&&old.calId){try{await mcp.callTool(GC,"delete_event",{eventId,calendarId:old.calId,notificationLevel:"NONE"})}catch(x){}}
   eventId=nid}
  const plan={eventId,calId:cal,start:pKey(a),end:pKey(b)};
- if(old)for(const o of items.values())if(o.id!==it.id&&o.plan?.eventId===old.eventId)patch(o.id,{plan:{...plan}});
+ if(old)for(const o of items.values())if(o.id!==it.id&&o.plan?.eventId===old.eventId)
+  if(!await patch(o.id,{plan:{...plan}}))warn.push("A task sharing this block could not be updated.");
  try{await mcp.invalidate(GC,"list_events")}catch(x){}
  return plan;
 }
@@ -2036,43 +2073,80 @@ function nextDue(it){
  step();while(d<today())step();
  return ymd(d);
 }
-async function reopenDoc(id,rel){const x=items.get(id);if(!x)return;const b=bare(x);b.done=false;delete b.doneAt;delete b.nextMade;if(rel){const np=await rel.restore().catch(()=>null);if(np){b.plan=np;delete b.lastPlan;delete b.planGone}}await put(id,b)}
-async function closeDoc(id){const x=items.get(id);if(!x||x.done)return null;const b=bare(x);b.done=true;b.doneAt=Date.now();let rel=null;if(x.plan){rel=await releaseBlock(x);if(rel){b.lastPlan=rel.plan;delete b.plan}}await put(id,b);return rel}
+const SAVEPART="Saving failed for part of this.";
+async function reopenDoc(id,rel){const x=items.get(id);if(!x)return false;const b=bare(x);b.done=false;delete b.doneAt;delete b.nextMade;
+ let np=null;if(rel){np=await rel.restore().catch(()=>null);if(np){b.plan=np;delete b.lastPlan;delete b.planGone}}
+ if(await put(id,b))return true;
+ if(np)toast(await dropBlock(np,null),null,10000);return false}
+/* mark done and remove its future block: the removed block (or null), false when it could not be saved */
+async function closeDoc(id){const x=items.get(id);if(!x||x.done)return null;const b=bare(x);b.done=true;b.doneAt=Date.now();let rel=null;
+ if(x.plan){rel=await releaseBlock(x);if(rel){b.lastPlan=rel.plan;delete b.plan}}
+ return await put(id,b)?rel:false}
+/* true when the task was ticked or reopened, false when nothing was done */
 async function toggle(id){
  if(!items.get(id)||!col||toggling.has(id))return false;
  toggling.add(id);
- try{return await toggleTask(id)}finally{toggling.delete(id)}
+ try{const it=items.get(id);return await(it.done?reopenTask(id,it):finishTask(id,it))}finally{toggling.delete(id)}
 }
-async function toggleTask(id){
- const it=items.get(id);
- const par=partOf(it);
- if(it.done){
-  const data=bare(it);data.done=false;delete data.doneAt;await put(id,data);
-  let back="";
-  if(it.lastPlan?.end&&!it.plan&&parseDT(it.lastPlan.end)>new Date()){try{const p=it.lastPlan,r2=await mcp.callTool(GC,"create_event",{summary:it.title,calendarId:p.calId,startTime:iso(parseDT(p.start)),endTime:iso(parseDT(p.end)),description:APPMARK}),nid=evIdOf(r2);if(nid){const d3={...data,plan:{...p,eventId:nid}};delete d3.lastPlan;delete d3.planGone;await put(id,d3);try{await mcp.invalidate(GC,"list_events")}catch(x){}back=" · block "+planTxt(d3.plan)+" is back"}}catch(x){}}
-  if(par&&par.done){const pd=bare(par);pd.done=false;delete pd.doneAt;await put(par.id,pd)}
-  toast((par?"Reopened part: "+partName(it):"Reopened: "+it.title)+back,async()=>{await closeDoc(id);if(par&&par.done)await put(par.id,{...bare(items.get(par.id)),done:true,doneAt:Date.now()})},6000);
-  return;
- }
- const data=bare(it);data.done=true;data.doneAt=Date.now();
- await put(id,data);
- let nextId=null;
- if(it.repeat&&REP[it.repeat]&&!it.nextMade){
-  const nx={...bare(it),done:false,due:nextDue(it),created:Date.now(),subs:(it.subs||[]).map(s=>({t:s.t,d:false}))};delete nx.doneAt;delete nx.plan;delete nx.nextMade;
-  nextId=col.doc().id;await put(nextId,nx);data.nextMade=true;await put(id,data);
- }
- let rel=null;if(it.plan){rel=await releaseBlock(it);if(rel){const d2={...data};d2.lastPlan=rel.plan;delete d2.plan;await put(id,d2)}}
- const kidsClosed=[];for(const k of kidDocs(it))if(!k.done)kidsClosed.push({id:k.id,rel:await closeDoc(k.id)});
- let parDone=false;
- if(par&&!par.done){const left=par.subs.filter(s=>s.child!==id&&!subDone(s));if(!left.length){const pd=bare(par);pd.done=true;pd.doneAt=Date.now();await put(par.id,pd);parDone=true}}
- const undo=async()=>{await reopenDoc(id,rel);if(nextId)try{await col.doc(nextId).delete()}catch(e){}for(const k of kidsClosed)await reopenDoc(k.id,k.rel);if(parDone)await reopenDoc(par.id,null)};
- const nxt=nextId?" · next on "+dshort(parse(items.get(nextId)?.due||nextDue(it))):"";
+/* reopening brings a removed future block back */
+async function restoreBlock(id,it,data){
+ if(!it.lastPlan?.end||it.plan||!(parseDT(it.lastPlan.end)>new Date()))return "";
+ try{const p=it.lastPlan,r2=await mcp.callTool(GC,"create_event",{summary:it.title,calendarId:p.calId,startTime:iso(parseDT(p.start)),endTime:iso(parseDT(p.end)),description:APPMARK}),nid=evIdOf(r2);
+  if(!nid)return "";
+  const d3={...data,plan:{...p,eventId:nid}};delete d3.lastPlan;delete d3.planGone;
+  if(!await put(id,d3))return " · "+await dropBlock(d3.plan,null);
+  try{await mcp.invalidate(GC,"list_events")}catch(x){console.error(x)}
+  return " · block "+planTxt(d3.plan)+" is back";
+ }catch(x){console.error(x);return " · its block could not be restored"}
+}
+async function reopenTask(id,it){
+ const par=partOf(it),data=bare(it);data.done=false;delete data.doneAt;
+ if(!await put(id,data))return false;
+ let back=await restoreBlock(id,it,data);
+ if(par&&par.done){const pd=bare(par);pd.done=false;delete pd.doneAt;if(!await put(par.id,pd))back+=" · "+SAVEPART}
+ toast((par?"Reopened part: "+partName(it):"Reopened: "+it.title)+back,async()=>{await closeDoc(id);if(par&&par.done)await put(par.id,{...bare(items.get(par.id)),done:true,doneAt:Date.now()})},6000);
+ return true;
+}
+/* the next copy of a repeating task; data is the finished task and gets nextMade */
+async function repeatTask(id,it,data,bad){
+ if(!(it.repeat&&REP[it.repeat]&&!it.nextMade))return null;
+ const nx={...bare(it),done:false,due:nextDue(it),created:Date.now(),subs:(it.subs||[]).map(s=>({t:s.t,d:false}))};delete nx.doneAt;delete nx.plan;delete nx.nextMade;
+ const nid=col.doc().id;
+ if(!await put(nid,nx)){bad.push("The next one could not be created.");return null}
+ data.nextMade=true;
+ if(await put(id,data))return nid;
+ delete data.nextMade;await delDocs([nid]);bad.push("The next one could not be created.");return null;
+}
+async function releaseDone(id,it,data,bad){
+ if(!it.plan)return null;
+ const rel=await releaseBlock(it);if(!rel)return null;
+ const d2={...data,lastPlan:rel.plan};delete d2.plan;
+ if(!await put(id,d2))bad.push("The block was removed, but the task could not be updated.");
+ return rel;
+}
+async function finishParent(id,par,bad){
+ if(!par||par.done||par.subs.some(s=>s.child!==id&&!subDone(s)))return false;
+ const pd=bare(par);pd.done=true;pd.doneAt=Date.now();
+ if(await put(par.id,pd))return true;
+ bad.push(SAVEPART);return false;
+}
+function doneMsg(id,it,par,parDone,kids,next){
+ if(par){const n=par.subs.length,k=par.subs.filter(s=>s.child===id||subDone(s)).length;return parDone?"All parts done: "+par.title+" is finished":"Part done: "+partName(it)+" · "+k+" of "+n}
+ return "Done: "+it.title+(kids?" · with "+kids+(kids===1?" open part":" open parts"):"")+next;
+}
+async function finishTask(id,it){
+ const par=partOf(it),data=bare(it),bad=[];data.done=true;data.doneAt=Date.now();
+ if(!await put(id,data))return false;
+ const nextId=await repeatTask(id,it,data,bad),rel=await releaseDone(id,it,data,bad);
+ const kidsClosed=[];for(const k of kidDocs(it))if(!k.done){const r=await closeDoc(k.id);if(r===false)bad.push(SAVEPART);else kidsClosed.push({id:k.id,rel:r})}
+ const parDone=await finishParent(id,par,bad);
+ const undo=async()=>{await reopenDoc(id,rel);if(nextId)await delDocs([nextId]);for(const k of kidsClosed)await reopenDoc(k.id,k.rel);if(parDone)await reopenDoc(par.id,null)};
+ const next=nextId?" · next on "+dshort(parse(items.get(nextId)?.due||nextDue(it))):"";
  const blk=rel?" · block "+planTxt(rel.plan)+" removed":kidsClosed.some(k=>k.rel)?" · open blocks removed":"";
- let msg;
- if(par){const n=par.subs.length,k=par.subs.filter(s=>s.child===id||subDone(s)).length;msg=parDone?"All parts done: "+par.title+" is finished":"Part done: "+partName(it)+" · "+k+" of "+n}
- else msg="Done: "+it.title+(kidsClosed.length?" · with "+kidsClosed.length+(kidsClosed.length===1?" open part":" open parts"):"")+nxt;
+ const msg=doneMsg(id,it,par,parDone,kidsClosed.length,next)+(par&&!parDone?"":blk)+warnTxt([...new Set(bad)]);
  const planMin=pDur(it);
- toast(msg+(par&&!parDone?"":blk),undo,8000,planMin>0&&!tlNoOffer&&!(par&&!parDone)?{label:"Log "+tlFmt(planMin)+" planned",fn:()=>openLog(id,null,{minutes:planMin,start:it.plan.start})}:null);
+ toast(msg,undo,8000,planMin>0&&!tlNoOffer&&!(par&&!parDone)?{label:"Log "+tlFmt(planMin)+" planned",fn:()=>openLog(id,null,{minutes:planMin,start:it.plan.start})}:null);
+ return true;
 }
 async function toggleSub(id,i,tst){
  const it=items.get(id);if(!it||!Array.isArray(it.subs)||!it.subs[i])return;
@@ -2080,12 +2154,13 @@ async function toggleSub(id,i,tst){
  const allDone=now&&!it.done&&data.subs.every(s=>s.child?!!items.get(s.child)?.done:s.d);
  const wasDone=!now&&it.done;
  if(allDone){data.done=true;data.doneAt=Date.now()}if(wasDone){data.done=false;delete data.doneAt}
- await put(id,data);
- let rel=null;if(allDone&&it.plan){rel=await releaseBlock(items.get(id));if(rel){const d2=bare(items.get(id));d2.lastPlan=rel.plan;delete d2.plan;await put(id,d2)}}
+ if(!await put(id,data))return;
+ let rel=null,bad="";if(allDone&&it.plan){rel=await releaseBlock(items.get(id));if(rel){const d2=bare(items.get(id));d2.lastPlan=rel.plan;delete d2.plan;if(!await put(id,d2))bad=" · "+SAVEPART}}
  if(!tst)return;
  const n=data.subs.length,k=data.subs.filter(s=>s.child?!!items.get(s.child)?.done:s.d).length,t=it.subs[i].t;
- const undo=async()=>{const x=items.get(id);if(!x)return;const b=bare(x);b.subs=x.subs.map((s,q)=>q===i?{...s,d:!now}:s);if(allDone){b.done=false;delete b.doneAt;if(rel){const np=await rel.restore().catch(()=>null);if(np){b.plan=np;delete b.lastPlan}}}if(wasDone){b.done=true;b.doneAt=Date.now()}await put(id,b)};
- toast(allDone?"All parts done: "+it.title+" is finished":now?"Part done: "+t+" · "+k+" of "+n:"Reopened part: "+t,undo,6000);
+ const undo=async()=>{const x=items.get(id);if(!x)return;const b=bare(x);b.subs=x.subs.map((s,q)=>q===i?{...s,d:!now}:s);if(allDone){b.done=false;delete b.doneAt;if(rel){const np=await rel.restore().catch(()=>null);if(np){b.plan=np;delete b.lastPlan}}}if(wasDone){b.done=true;b.doneAt=Date.now()}
+  if(!await put(id,b)&&rel&&b.plan)toast(await dropBlock(b.plan,null),null,10000)};
+ toast((allDone?"All parts done: "+it.title+" is finished":now?"Part done: "+t+" · "+k+" of "+n:"Reopened part: "+t)+bad,undo,6000);
 }
 
 function setCat(c){fCat=c;$("fCat").innerHTML=CATS.map(k=>`<button type="button" class="chip" data-fcat="${k}" aria-pressed="${k===c}"><span class="dot d-${k}"></span>${k}</button>`).join("");if($("fBlockNote"))syncBlock()}
@@ -2341,8 +2416,8 @@ async function tlFinishNext(){
  const t=tlTimer;if(!t)return;const nx=tlNextBlock();
  if(!nx)return tlStop(true,"end");
  const res=await tlStop(true,"end");if(tlTimer)return;
- const started=await tlStart(nx.taskId,nx.key,true);
- toast("✓ "+(t.title||"Task")+" done"+(res?" · "+tlFmt(tlMinutes(res.data)):"")+" · now: "+nx.title,async()=>{
+ const notDone=tlNotDone,started=await tlStart(nx.taskId,nx.key,true);
+ toast((notDone?(t.title||"Task")+": time logged, but not marked done":"✓ "+(t.title||"Task")+" done")+(res?" · "+tlFmt(tlMinutes(res.data)):"")+(started?" · now: "+nx.title:" · the next timer could not be started"),async()=>{
   if(tlTimer&&!(started&&tlIsTimer(started)))return toast("Another timer is running now. Nothing was undone.");
   try{await col.doc("_timer").delete()}catch(e){}if(res)await col.doc("_tl_"+res.nid).delete();if(items.get(t.taskId)?.done)await toggle(t.taskId);await col.doc("_timer").set(t)},10000);
 }
@@ -2367,11 +2442,14 @@ async function tlStart(taskId,blockKey,quiet,since){
   return doc;
  }catch(x){toast("Could not start the timer: "+(x.message||x));return null}
 }
-async function tlPause(){const t=tlTimer;if(!t||t.pausedAt||!col)return;try{await col.doc("_timer").update({pausedAt:Date.now()})}catch(x){toast("Could not pause: "+(x.message||x))}}
-async function tlResume(){const t=tlTimer;if(!t||!t.pausedAt||!col)return;const now=Date.now(),short=now-t.pausedAt<TL_MIN_MS;try{await col.doc("_timer").update({pauses:short?(t.pauses||[]):[...(t.pauses||[]),{from:t.pausedAt,to:now}],pausedAt:null})}catch(x){toast("Could not resume: "+(x.message||x))}}
-let tlStopping=false;
+async function tlPause(){const t=tlTimer;if(!t||t.pausedAt||!col)return false;try{await col.doc("_timer").update({pausedAt:Date.now()});return true}catch(x){toast("Could not pause: "+(x.message||x));return false}}
+async function tlResume(){const t=tlTimer;if(!t||!t.pausedAt||!col)return false;const now=Date.now(),short=now-t.pausedAt<TL_MIN_MS;try{await col.doc("_timer").update({pauses:short?(t.pauses||[]):[...(t.pauses||[]),{from:t.pausedAt,to:now}],pausedAt:null});return true}catch(x){toast("Could not resume: "+(x.message||x));return false}}
+let tlStopping=false,tlNotDone=false;
+/* the logged session ({nid,data}), null when nothing was logged, false when stopping failed.
+   tlNotDone: "end" logged the time but could not mark the task done. */
 async function tlStop(silent,mode){
- const t=tlTimer;if(!t||!col||tlStopping)return null;
+ const t=tlTimer;if(!t||!col)return null;if(tlStopping)return false;
+ tlNotDone=false;
  const now=Date.now(),endMs=t.pausedAt&&now-t.pausedAt>=TL_MIN_MS?t.pausedAt:now;let res=null;tlStopping=true;
  try{
   if(!(await col.doc("_timer").get()).exists){tlTimer=null;tlPaintChip();return null}
@@ -2382,13 +2460,13 @@ async function tlStop(silent,mode){
   await col.doc("_timer").delete();tlTimer=null;tlPaintChip();
   if(mode==="end"){
    const it=items.get(t.taskId);
-   if(it&&!it.done){tlNoOffer=true;try{await toggle(t.taskId)}finally{tlNoOffer=false}}
-   toast("Block ended"+(res?" · logged "+tlFmt(tlMinutes(res.data)):"")+" · task done",async()=>{if(res)await col.doc("_tl_"+res.nid).delete();if(items.get(t.taskId)?.done)await toggle(t.taskId)},8000);
+   if(it&&!it.done){tlNoOffer=true;try{tlNotDone=!await toggle(t.taskId)}finally{tlNoOffer=false}}
+   toast("Block ended"+(res?" · logged "+tlFmt(tlMinutes(res.data)):"")+(tlNotDone?" · the task could not be marked done":" · task done"),async()=>{if(res)await col.doc("_tl_"+res.nid).delete();if(items.get(t.taskId)?.done)await toggle(t.taskId)},8000);
    return res;
   }
   if(mode==="interrupt"){await tlShiftRest(t,res?tlMinutes(res.data):0,res);return res}
   if(!silent&&res)toast("Stopped · logged "+tlWhen(res.data),async()=>{await col.doc("_tl_"+res.nid).delete()},8000);
- }catch(x){toast("Could not stop the timer: "+(x.message||x))}
+ }catch(x){toast("Could not stop the timer: "+(x.message||x));res=false}
  finally{tlStopping=false}
  return res;
 }
@@ -2441,7 +2519,7 @@ $("svBody").addEventListener("click",e=>{const b=e.target.closest("[data-svedit]
 $("tlChipP").addEventListener("click",()=>tlTimer?.pausedAt?tlResume():tlPause());
 $("tlChipT").addEventListener("click",()=>{if(!isPhone())setTab("time")});
 /* just start: timer without a task, pick the task or event any time while it runs */
-async function tlGoNow(){if(tlTimer)return;await tlStart("","",true);toast("Timer started · pick the task in the timer bar whenever you like",null,5000)}
+async function tlGoNow(){if(tlTimer)return;if(await tlStart("","",true))toast("Timer started · pick the task in the timer bar whenever you like",null,5000)}
 $("tlGo").addEventListener("click",tlGoNow);
 $("tlChipA").addEventListener("pointerdown",()=>{const sa=$("tlChipA");sa.innerHTML=tlTaskOpts("");sa.options[0].textContent="General work · pick a task …"});
 $("tlChipA").addEventListener("change",async()=>{const v=$("tlChipA").value,t=tlTimer;if(!v||!t||!col)return;let upd;
@@ -2966,51 +3044,65 @@ function openForm(id){
  $("fbDate").value=pl?pl.start.slice(0,10):"";$("fbTime").value=pl?pl.start.slice(11,16):"";$("fbEnd").value=pl?pl.end.slice(11,16):"";triReset($("fBlockRow"),"e");
  {const T=$("fKind").querySelector('[data-tk="task"]'),E=$("fKind").querySelector('[data-tk="event"]');T.disabled=!!it;T.closest(".tk").title=it?"An existing task stays a task":"";E.nextElementSibling.textContent=it?"Time block":"Event"}
  setKind(pl?"both":"task");
- $("dlg").showModal();setTimeout(()=>$("fTitle").focus(),30);
+ dlgErr("dlg","");$("dlg").showModal();setTimeout(()=>$("fTitle").focus(),30);
 }
-$("f").addEventListener("submit",async e=>{
- e.preventDefault();
- const title=$("fTitle").value.trim();
- if(!title){$("fTitle").focus();$("fTitle").setCustomValidity("Please enter a title");$("fTitle").reportValidity();return}
- if(fKind==="event"&&!editId&&$("fBlockRow").classList.contains("tribad")){toast("Start + duration doesn't match the end. Clear the field that is wrong.");return}
- if(fKind==="event"&&!editId){
-  const d=$("fbDate").value,t=$("fbTime").value;
-  if(!/^\d{4}-\d{2}-\d{2}$/.test(d)||!/^\d{2}:\d{2}$/.test(t)){toast("Please pick a date and start time.");return}
-  if(!(+$("fbDur").value>0)){toast("Please enter a duration or an end time.");return}
-  const bs=parseDT(d+"T"+t),be=new Date(+bs+(+$("fbDur").value||60)*6e4);$("dlg").close();
-  try{const ids=await getCalIds(),cal=ids[fCat]||ids.Privat,note=$("fNote").value.trim();
-   const r0=await mcp.callTool(GC,"create_event",{summary:title,calendarId:cal,startTime:iso(bs),endTime:iso(be),...(note?{description:note}:{})});afterPlace(bs,be,title,[evIdOf(r0)]);
-   try{await mcp.invalidate(GC,"list_events")}catch(x){}
-   toast("Added to "+fCat+" calendar: "+dshort(bs)+" "+hm(bs)+"–"+hm(be));
-  }catch(err){toast("Adding the event failed: "+(err&&err.code?errText(err):"please try again."))}
-  return}
- const old=editId?items.get(editId):null;
+const fErr=msg=>{toast(msg);dlgErr("dlg",msg)};
+let fBusy=false;
+const fLock=on=>{fBusy=on;$("fSave").disabled=on};
+/* the block fields of the form: {bs,be}, or null after saying what is missing */
+function fBlockTimes(what){
+ if($("fBlockRow").classList.contains("tribad")){fErr("Start + duration doesn't match the end. Clear the field that is wrong.");return null}
+ const d=$("fbDate").value,t=$("fbTime").value;
+ if(!/^\d{4}-\d{2}-\d{2}$/.test(d)||!/^\d{2}:\d{2}$/.test(t)){fErr("Please pick a date and start time"+what+".");return null}
+ if(!(+$("fbDur").value>0)){fErr("Please enter a duration or an end time"+what+".");return null}
+ const bs=parseDT(d+"T"+t);return {bs,be:new Date(+bs+(+$("fbDur").value||60)*6e4)};
+}
+/* "Event" only: the form closes once Google has the event */
+async function fSaveEvent(title){
+ const tm=fBlockTimes("");if(!tm)return;const {bs,be}=tm;fLock(true);
+ try{const ids=await getCalIds(),cal=ids[fCat]||ids.Privat,note=$("fNote").value.trim();
+  const r0=await mcp.callTool(GC,"create_event",{summary:title,calendarId:cal,startTime:iso(bs),endTime:iso(be),...(note?{description:note}:{})});
+  $("dlg").close();afterPlace(bs,be,title,[evIdOf(r0)]);
+  try{await mcp.invalidate(GC,"list_events")}catch(x){console.error(x)}
+  toast("Added to "+fCat+" calendar: "+dshort(bs)+" "+hm(bs)+"–"+hm(be));
+ }catch(err){fErr("Adding the event failed: "+(err&&err.code?errText(err):(err&&err.message)||"please try again."))}
+ finally{fLock(false)}
+}
+function fData(title,old){
  const prevSubs=old?.subs||[];
  const subs=$("fSubs").value.split("\n").map(s=>s.trim()).filter(Boolean).slice(0,30).map(t=>{const p=prevSubs.find(p=>p.t===t);return p?.child?{t,d:false,child:p.child}:{t,d:!!(p&&p.d)}});
- const data={...(old?bare(old):{}),title,cat:fCat,due:$("fDue").value||"",time:$("fDue").value?($("fTime").value||""):"",effort:+$("fEff").value||0,
+ return {...(old?bare(old):{}),title,cat:fCat,due:$("fDue").value||"",time:$("fDue").value?($("fTime").value||""):"",effort:+$("fEff").value||0,
   repeat:$("fRep").value||"",flexible:$("fFlex").checked,note:$("fNote").value.trim(),subs,done:old?!!old.done:false,created:old?.created||Date.now()};
- const id=editId||col?.doc().id;
- const want=$("fBlock").checked,had=!!old?.plan;
- let bs=null,be=null;
- if(want&&$("fBlockRow").classList.contains("tribad")){toast("Start + duration doesn't match the end. Clear the field that is wrong.");return}
- if(want){const d=$("fbDate").value,t=$("fbTime").value;
-  if(!/^\d{4}-\d{2}-\d{2}$/.test(d)||!/^\d{2}:\d{2}$/.test(t)){toast("Please pick a date and start time for the calendar block.");return}
-  if(!(+$("fbDur").value>0)){toast("Please enter a duration or an end time for the calendar block.");return}
-  bs=parseDT(d+"T"+t);be=new Date(+bs+(+$("fbDur").value||60)*6e4);if(!data.effort)data.effort=+$("fbDur").value||60}
- if(!want&&had)delete data.plan;
+}
+/* create or move the block of a task that is already saved */
+async function fSaveBlock(id,data,old,bs,be){
+ const had=!!old?.plan,title=data.title,warn=[];
+ const same=had&&old.plan.start===pKey(bs)&&old.plan.end===pKey(be);
+ if(same&&old.title===title&&old.cat===data.cat)return;
+ try{
+  const plan=await placeBlock({...data,id,plan:had?old.plan:null},bs,be,(!had||old.title!==title)?title:"",warn);
+  const nd={...data,plan};delete nd.planGone;delete nd.lastPlan;
+  if(!await put(id,nd))return toast(await dropBlock(plan,had?old.plan:null),null,10000);
+  toast((had?"Block moved: ":"Blocked in calendar: ")+dshort(bs)+" "+hm(bs)+"–"+hm(be)+warnTxt(warn),null,warn.length?10000:6000);afterPlace(bs,be,title,[plan.eventId]);
+ }catch(err){toast("Task saved, but the calendar block failed: "+(err&&err.code?errText(err):(err&&err.message)||"please try Schedule."),null,10000)}
+}
+async function fSubmit(){
+ const title=$("fTitle").value.trim();
+ if(!title){$("fTitle").focus();$("fTitle").setCustomValidity("Please enter a title");$("fTitle").reportValidity();return}
+ if(fKind==="event"&&!editId)return fSaveEvent(title);
+ const old=editId?items.get(editId):null,data=fData(title,old),id=editId||col?.doc().id;
+ const want=$("fBlock").checked;let tm=null;
+ if(want){tm=fBlockTimes(" for the calendar block");if(!tm)return;if(!data.effort)data.effort=+$("fbDur").value||60}
+ if(!want&&old?.plan)delete data.plan;
+ if(!id)return fErr("No connection to storage.");
+ fLock(true);
+ const ok=await put(id,data);fLock(false);
+ if(!ok)return dlgErr("dlg","Saving failed. Nothing was changed; please try again.");
  $("dlg").close();
- if(!id){toast("No connection to storage.");return}
- await put(id,data);
- if(!old&&!want&&!data.done&&subs.length>=2)setTimeout(()=>openParts(id,null,{...data,id}),250);
- if(want){
-  const same=had&&old.plan.start===ymd(bs)+"T"+hm(bs)&&old.plan.end===ymd(be)+"T"+hm(be);
-  if(!same||(had&&(old.title!==title||old.cat!==data.cat)))try{
-   const plan=await placeBlock({...data,id,plan:had?old.plan:null},bs,be,(!had||old.title!==title)?title:"");
-   const nd={...data,plan};delete nd.planGone;delete nd.lastPlan;await put(id,nd);
-   toast((had?"Block moved: ":"Blocked in calendar: ")+dshort(bs)+" "+hm(bs)+"–"+hm(be));afterPlace(bs,be,title,[plan.eventId]);
-  }catch(err){toast("Task saved, but the calendar block failed: "+(err&&err.code?errText(err):(err&&err.message)||"please try Schedule."))}
- }
-});
+ if(!old&&!want&&!data.done&&data.subs.length>=2)setTimeout(()=>openParts(id,null,{...data,id}),250);
+ if(want)await fSaveBlock(id,data,old,tm.bs,tm.be);
+}
+$("f").addEventListener("submit",e=>{e.preventDefault();if(!fBusy)fSubmit()});
 $("fTitle").addEventListener("input",()=>$("fTitle").setCustomValidity(""));
 $("fCancel").addEventListener("click",()=>$("dlg").close());$("fPlan").addEventListener("click",()=>{const id=editId;$("dlg").close();if(id)openPlan(id)});
 $("fQuick").addEventListener("click",e=>{const b=e.target.closest("[data-qd]");if(!b)return;const v=b.dataset.qd;let d=null;
@@ -3019,21 +3111,23 @@ $("fQuick").addEventListener("click",e=>{const b=e.target.closest("[data-qd]");i
 $("fBlock").addEventListener("change",syncBlock);
 $("fKind").addEventListener("change",e=>{const t=$("fKind").querySelector('[data-tk="task"]').checked,v=$("fKind").querySelector('[data-tk="event"]').checked;if(!t&&!v){e.target.checked=true;toast("Tick Task, Event or both.");return}setKind(t&&v?"both":v?"event":"task")});
 
-$("fDup").addEventListener("click",async()=>{const it=items.get(editId);$("dlg").close();if(!it||!col)return;const d=bare(it);d.title=it.title+" (copy)";d.done=false;delete d.doneAt;delete d.plan;delete d.nextMade;d.created=Date.now();d.subs=(it.subs||[]).map(x=>({t:x.t,d:false}));const id=col.doc().id;await put(id,d);toast("Duplicated: "+it.title)});
+$("fDup").addEventListener("click",async()=>{const it=items.get(editId);$("dlg").close();if(!it||!col)return;const d=bare(it);d.title=it.title+" (copy)";d.done=false;delete d.doneAt;delete d.plan;delete d.nextMade;d.created=Date.now();d.subs=(it.subs||[]).map(x=>({t:x.t,d:false}));const id=col.doc().id;if(await put(id,d))toast("Duplicated: "+it.title)});
 $("fSplit").addEventListener("click",async()=>{
  const it=items.get(editId);if(!it||!col)return;const subs=(it.subs||[]).map(s=>({...s})),open=subs.filter(s=>!s.d&&!s.child);if(!open.length)return;
  $("dlg").close();
  const per=+it.effort?Math.max(15,Math.round(+it.effort/open.length/15)*15):0,made=[];
+ const giveUp=async()=>toast(await delDocs(made)?"Splitting failed. Some new parts could not be removed again.":"Splitting failed. Nothing was changed.",null,10000);
  for(const s of open){const id=col.doc().id;const d={title:it.title+" – "+s.t,cat:it.cat,due:it.due||"",time:it.time||"",effort:per,flexible:!!it.flexible,note:"",done:false,created:Date.now()+made.length,repeat:"",subs:[],parent:it.id};if(!made.length&&it.plan)d.plan={...it.plan};
-  await put(id,d);s.child=id;made.push(id)}
- const pd=bare(it);pd.subs=subs;pd.effort=0;delete pd.plan;await put(it.id,pd);
- toast("Split into "+made.length+" parts"+(it.plan?" (the existing block now belongs to the first part)":"")+". Schedule each one on its own; they still count toward "+it.title+".",async()=>{for(const id of made)try{await col.doc(id).delete()}catch(x){}await put(it.id,bare(it))},10000);
+  if(!await put(id,d))return giveUp();s.child=id;made.push(id)}
+ const pd=bare(it);pd.subs=subs;pd.effort=0;delete pd.plan;if(!await put(it.id,pd))return giveUp();
+ toast("Split into "+made.length+" parts"+(it.plan?" (the existing block now belongs to the first part)":"")+". Schedule each one on its own; they still count toward "+it.title+".",async()=>{if(await put(it.id,bare(it)))await delDocs(made)},10000);
 });
 $("fDel").addEventListener("click",async()=>{
  const id=editId,it=items.get(id);$("dlg").close();if(!it||!col)return;
  try{await col.doc(id).delete();
   const shared=it.plan&&[...items.values()].some(o=>o.id!==id&&!o.done&&o.plan?.eventId===it.plan.eventId);
-  let rel=null;const undo=async()=>{const d=bare(it);if(rel){const np=await rel.restore().catch(()=>null);if(np)d.plan=np}await put(id,d)};
+  let rel=null;const undo=async()=>{const d=bare(it);let np=null;if(rel){np=await rel.restore().catch(()=>null);if(np)d.plan=np}
+   if(!await put(id,d)&&np)toast(await dropBlock(np,null),null,10000)};
   toast("Deleted: "+it.title,undo,8000);
   if(it.plan&&!it.done)rel=await releaseBlock(it);
   toast("Deleted: "+it.title+(rel?" · its block "+planTxt(rel.plan)+" was removed from the calendar":it.plan&&!it.done?(shared?" · its block stays, another task uses it":" · its calendar block stays in Google"):""),undo,8000);
@@ -3205,9 +3299,9 @@ function applyLive(it,ev){
  if(ev.status==="cancelled"){return markGone(it)}
  if(!ev.start?.dateTime||!ev.end?.dateTime)return;
  const ns=pKey(new Date(ev.start.dateTime)),ne=pKey(new Date(ev.end.dateTime));
- if((ns!==p.start||ne!==p.end)&&!recDone.has(it.id+ns+ne)){recDone.add(it.id+ns+ne);patch(it.id,{plan:{...p,start:ns,end:ne}})}
+ if((ns!==p.start||ne!==p.end)&&!recDone.has(it.id+ns+ne)){recDone.add(it.id+ns+ne);patch(it.id,{plan:{...p,start:ns,end:ne}}).then(ok=>{if(!ok)recDone.delete(it.id+ns+ne)})}
 }
-function markGone(it){if(recDone.has(it.id+"gone"))return;recDone.add(it.id+"gone");const d=bare(it);d.lastPlan=d.plan;delete d.plan;d.planGone=true;put(it.id,d)}
+function markGone(it){if(recDone.has(it.id+"gone"))return;recDone.add(it.id+"gone");const d=bare(it);d.lastPlan=d.plan;delete d.plan;d.planGone=true;put(it.id,d).then(ok=>{if(!ok)recDone.delete(it.id+"gone")})}
 async function checkOne(it){
  const p=it.plan;try{const r=await mcp.callTool(GC,"get_event",{eventId:p.eventId,calendarId:p.calId},{cache:{staleTime:60000,gcTime:300000}});const ev=r?.payload?.event||r?.payload;
   if(ev&&ev.id)applyLive(it,ev);else markGone(it)}
@@ -3542,7 +3636,8 @@ async function saveQA(){
  const {day,startMin,dur,cat,kind}=qa;const bs=parse(day);bs.setHours(0,startMin,0,0);const be=new Date(+bs+dur*6e4);closeQA();
  try{const ids=await getCalIds(),cal=ids[cat]||ids.Privat;toast("Adding …");
   const r=await mcp.callTool(GC,"create_event",{summary:t,calendarId:cal,startTime:iso(bs),endTime:iso(be),...(kind==="task"?{description:APPMARK}:{})});
-  if(kind==="task"&&col){const eid=evIdOf(r);if(eid){const id=col.doc().id;await put(id,{title:t,cat,due:day,time:"",effort:dur,flexible:true,note:"",done:false,created:Date.now(),repeat:"",subs:[],plan:{eventId:eid,calId:cal,start:pKey(bs),end:pKey(be)}})}}
+  if(kind==="task"&&col){const eid=evIdOf(r);if(eid){const id=col.doc().id,plan={eventId:eid,calId:cal,start:pKey(bs),end:pKey(be)};
+    if(!await put(id,{title:t,cat,due:day,time:"",effort:dur,flexible:true,note:"",done:false,created:Date.now(),repeat:"",subs:[],plan}))return toast(await dropBlock(plan,null),null,10000)}}
   try{await mcp.invalidate(GC,"list_events")}catch(x){}
   const ov=overlapTxt(bs,be,evIdOf(r));toast((kind==="task"?"Task added with its block in ":"Added to ")+cat+": "+dshort(bs)+" "+hm(bs)+"–"+hm(be)+(ov?" · "+ov:""),null,ov?9000:6000);afterPlace(bs,be,t,[evIdOf(r)]);
  }catch(err){toast(err&&err.code?errText(err):"Couldn't add the event. Nothing was changed.")}
@@ -3613,7 +3708,7 @@ function openEvDetails(cat,id){
  $("dBody").innerHTML=`<div class="ddr"><span class="ddi">${IC.clock}</span><div>${esc(when)}</div></div><div class="ddr"><span class="dot d-${esc(cat)}"></span><div>${esc(cat)} calendar</div></div>${(()=>{const m=movInfo(ev,cat);return `<div class="ddr"><span class="ddi">${m.movable?"⇄":"▣"}</span><div>${m.movable?(m.kind==="task"?"Movable task block":"Movable tutoring block")+": moves aside when something fixed needs this time":"Fixed: task blocks move around it"}</div></div>`})()}${ev.location?`<div class="ddr"><span class="ddi">${IC.pin}</span><div>${esc(ev.location)}</div></div>`:""}${note?`<div class="ddr"><span class="ddi">${IC.note}</span><div class="ddn">${esc(note)}</div></div>`:""}${tasks.length?`<div class="ddtasks">${tasks.map(it=>`<div class="ddtk${it.done?" done":""}"><div><b>${esc(it.title)}</b><small>${isPart(it)?(()=>{const p=partOf(it);return "Part of "+esc(p.title)+" · "+p.subs.filter(subDone).length+" of "+p.subs.length+" done · "})():""}${it.done?"Done":it.due?"Due "+esc(dueTxt(it)):"No deadline"}${tasks.length>1?" · shares this block":""}</small></div><div class="ddtka">${it.done?"":`<button type="button" class="add ddfin" data-dfin="${esc(it.id)}">✓ ${isPart(it)?"Finish part":"Finish task"}</button>`}<button type="button" class="ghost" data-dedit="${esc(it.id)}">Task details</button></div></div>`).join("")}</div>`:""}`;
  const link=typeof ev.htmlLink==="string"&&ev.htmlLink.startsWith("https://")?ev.htmlLink:"";$("dOpen").hidden=!link;if(link)$("dOpen").href=link;
  $("dDel").textContent="Delete";delete $("dDel").dataset.sure;$("dDel").disabled=false;
- $("dTask").hidden=tasks.some(it=>!it.done)||!ev.id;$("dTask").disabled=false;
+ $("dTask").hidden=tasks.some(it=>!it.done)||!ev.id;$("dTask").disabled=false;dlgErr("ddlg","");
  $("dBlk").hidden=allDay||!ev.id;$("dBlk").disabled=false;$("dBlk").textContent=isBlk(ev)?"Show as normal event":"Show as multi-day";
  $("ddlg").showModal();
 }
@@ -3628,7 +3723,8 @@ $("dTask").addEventListener("click",async()=>{
  const last=allDay?new Date(+e0-1):e0;
  const d={title:ev.summary||"Event",cat:CATS.includes(cat)?cat:"Privat",due:ymd(last),time:allDay?"":hm(e0),effort:allDay?0:Math.round((e0-s0)/6e4),flexible:false,note:"",done:false,created:Date.now(),repeat:"",subs:[]};
  if(!allDay)d.plan={eventId:ev.id,calId:calIds?.[cat]||"",start:endKey(s0),end:endKey(e0)};
- $("dTask").disabled=true;const id=col.doc().id;await put(id,d);
+ $("dTask").disabled=true;dlgErr("ddlg","");const id=col.doc().id;
+ if(!await put(id,d)){$("dTask").disabled=false;return dlgErr("ddlg","Saving failed. The task was not added.")}
  $("ddlg").close();
  toast("Task added · due "+dshort(last)+(d.time?" "+d.time:""),async()=>{try{await col.doc(id).delete()}catch(x){}});
 });
@@ -3661,26 +3757,26 @@ function dlNext(){
  $("dldlg").dataset.id=q.id;$("dldlg").dataset.ne=+q.newEnd;$("dldlg").dataset.donly=q.dateOnly?"1":"";$("dldlg").showModal();$("dlNew").focus();
 }
 $("dlNew").addEventListener("click",()=>{const it=items.get($("dldlg").dataset.id),ne=new Date(+$("dldlg").dataset.ne);$("dldlg").close();
- if(it){const d=bare(it),don=!!$("dldlg").dataset.donly;d.due=ymd(ne);d.time=don?"":hm(ne);put(it.id,d);toast("Deadline moved to "+dshort(ne)+(don?"":" "+hm(ne)))}setTimeout(dlNext,150)});
+ if(it){const d=bare(it),don=!!$("dldlg").dataset.donly;d.due=ymd(ne);d.time=don?"":hm(ne);put(it.id,d).then(ok=>{if(ok)toast("Deadline moved to "+dshort(ne)+(don?"":" "+hm(ne)))})}setTimeout(dlNext,150)});
 $("dlOld").addEventListener("click",()=>{$("dldlg").close();setTimeout(dlNext,150)});
 $("dldlg").addEventListener("cancel",()=>setTimeout(dlNext,150));
 $("dEdit").addEventListener("click",()=>{if(!det)return;$("ddlg").close();openEvEdit(det.cat,det.id)});
 $("dDel").addEventListener("click",async()=>{
  if(!det)return;const b=$("dDel");if(!b.dataset.sure){b.dataset.sure="1";b.textContent="Delete for good?";return}
- b.disabled=true;b.textContent="Deleting …";const {cat,ev}=det;
+ b.disabled=true;b.textContent="Deleting …";const {cat,ev}=det;let unsaved=0;
  try{if(!calIds?.[cat]||!mcp)throw{code:"not_granted"};
   await mcp.callTool(GC,"delete_event",{eventId:ev.id,calendarId:calIds[cat],notificationLevel:"NONE"});
   evs[cat]=(evs[cat]||[]).filter(x=>x!==ev);if(tevs[cat])tevs[cat]=tevs[cat].filter(x=>x.id!==ev.id);
   const linked=[...items.values()].filter(it=>it.plan?.eventId===ev.id).map(it=>({id:it.id,plan:it.plan}));
-  for(const it of items.values())if(it.plan?.eventId===ev.id){const d=bare(it);delete d.plan;put(it.id,d)}
+  for(const l of linked){const d=bare(items.get(l.id));delete d.plan;if(!await put(l.id,d))unsaved++}
   $("ddlg").close();render();
-  toast("Deleted: "+(ev.summary||"Event")+(linked.length?" · "+linked.length+(linked.length>1?" tasks keep their deadlines":" task keeps its deadline"):""),async()=>{
+  toast("Deleted: "+(ev.summary||"Event")+(linked.length?" · "+linked.length+(linked.length>1?" tasks keep their deadlines":" task keeps its deadline"):"")+(unsaved?" · "+unsaved+" could not be updated":""),async()=>{
    try{const allDay=!ev.start?.dateTime,inp={summary:ev.summary||"Event",calendarId:calIds[cat]};
     if(allDay){inp.allDay=true;inp.startTime=ev.start.date+"T00:00:00";inp.endTime=(ev.end?.date||ymd(addDays(parse(ev.start.date),1)))+"T00:00:00"}else{inp.startTime=iso(evStart(ev));inp.endTime=iso(evEnd(ev))}
     if(ev.location)inp.location=ev.location;if(ev.description)inp.description=ev.description;
     const r=await mcp.callTool(GC,"create_event",inp),nid=evIdOf(r);
-    for(const l of linked){const it=items.get(l.id);if(it&&nid){const d=bare(it);d.plan={...l.plan,eventId:nid};put(l.id,d)}}
-    try{await mcp.invalidate(GC,"list_events")}catch(x){}toast("Restored: "+(ev.summary||"Event"));
+    let lost=0;for(const l of linked){const it=items.get(l.id);if(it&&nid){const d=bare(it);d.plan={...l.plan,eventId:nid};if(!await put(l.id,d))lost++}}
+    try{await mcp.invalidate(GC,"list_events")}catch(x){}toast("Restored: "+(ev.summary||"Event")+(lost?" · it could not be linked to its task again":""));
    }catch(x){toast(x&&x.code?errText(x):"Restoring failed. Please re-create it in Google Calendar.")}},10000);
   try{await mcp.invalidate(GC,"list_events")}catch(x){}
  }catch(err){b.disabled=false;b.textContent="Delete";delete b.dataset.sure;toast(err&&err.code?errText(err):"Deleting failed. Nothing was changed.")}
@@ -3886,28 +3982,51 @@ $("spSug").addEventListener("click",()=>{if(!spCtx)return;spCtx.pp.parts=spCtx.r
 $("spCancel").addEventListener("click",()=>$("spdlg").close());
 $("spf").addEventListener("submit",async e=>{e.preventDefault();if(!spCtx)return;const list=spCtx.rows.filter(r=>r.on&&r.start&&r.start!==r.had).map(r=>({key:r.key,a:parseDT(r.start),b:new Date(+parseDT(r.start)+r.min*6e4)}));if(!list.length)return;
  $("spOk").disabled=true;$("spOk").textContent="Booking …";const pid=spCtx.pid,obj=spCtx.obj;await bookParts(pid,list,obj);$("spdlg").close();spCtx=null});
+/* one part: save it (if it is still a line in the parent), block its time, link both. Throws with a message. */
+async function bookPart(it,subs,x,order,made,warn){
+ let c;
+ if(x.key.startsWith("sub:")){const s=subs[+x.key.split(":")[2]];if(!s||s.child)return null;const id=col.doc().id;
+  c={id,title:it.title+" – "+s.t,cat:it.cat,due:it.due||"",time:it.time||"",effort:Math.round((x.b-x.a)/6e4),flexible:!!it.flexible,note:"",done:false,created:Date.now()+order,repeat:"",subs:[],parent:it.id};
+  if(!await put(id,bare(c)))throw new Error("part not saved");s.child=id;made.push(id)}
+ else c=items.get(x.key);
+ if(!c)return null;
+ const prev=c.plan?{...c.plan}:null,plan=await placeBlock(c,x.a,x.b,c.title,warn);
+ const d={...bare(c),plan,effort:Math.round((x.b-x.a)/6e4)};delete d.planGone;delete d.lastPlan;
+ if(!await put(c.id,d)){warn.push(await dropBlock(plan,c.plan));throw new Error("block not linked")}
+ return {id:c.id,prev,plan,isNew:made.includes(c.id)};
+}
+/* take a booking back: moved blocks return, new blocks and new parts go */
+async function unbook(pid,before,placed,made,conv){
+ for(const p of placed){try{
+  if(p.prev){const c=items.get(p.id);if(c){const np=await placeBlock({...c,plan:p.plan},parseDT(p.prev.start),parseDT(p.prev.end));await put(p.id,{...bare(items.get(p.id)||c),plan:np})}}
+  else{await mcp.callTool(GC,"delete_event",{eventId:p.plan.eventId,calendarId:p.plan.calId,notificationLevel:"NONE"});
+   if(!p.isNew){const c=items.get(p.id);if(c){const d=bare(c);delete d.plan;await put(p.id,d)}}}
+ }catch(x){console.error(x)}}
+ if(conv&&!await put(pid,before))return;
+ await delDocs(made);
+ try{await mcp.invalidate(GC,"list_events")}catch(x){console.error(x)}
+}
 async function bookParts(pid,list,obj){
- const it=items.get(pid)||obj;if(!it||!col)return;const before=bare(it),subs=(it.subs||[]).map(s=>({...s})),made=[],placed=[];let conv=false,fails=0;
+ const it=items.get(pid)||obj;if(!it||!col)return;const before=bare(it),subs=(it.subs||[]).map(s=>({...s})),made=[],placed=[],warn=[];let fails=0;
  toast("Booking "+list.length+(list.length===1?" part":" parts")+" …");
  for(const x of list){
-  try{
-   let c;
-   if(x.key.startsWith("sub:")){const i=+x.key.split(":")[2],s=subs[i];if(!s||s.child)continue;const id=col.doc().id;
-    c={id,title:it.title+" – "+s.t,cat:it.cat,due:it.due||"",time:it.time||"",effort:Math.round((x.b-x.a)/6e4),flexible:!!it.flexible,note:"",done:false,created:Date.now()+made.length,repeat:"",subs:[],parent:it.id};
-    await put(id,bare(c));s.child=id;made.push(id);conv=true}
-   else c=items.get(x.key);
-   if(!c)continue;const prev=c.plan?{...c.plan}:null;
-   const plan=await placeBlock(c,x.a,x.b,c.title);const d={...bare(c),plan,effort:Math.round((x.b-x.a)/6e4)};delete d.planGone;delete d.lastPlan;await put(c.id,d);
-   placed.push({id:c.id,prev,plan,isNew:made.includes(c.id)});
-  }catch(err){fails++}
+  try{const r=await bookPart(it,subs,x,made.length,made,warn);if(r)placed.push(r)}
+  catch(err){console.error(err);fails++}
  }
- if(conv){const pd={...before,subs,effort:0};await put(pid,pd)}
- try{await mcp.invalidate(GC,"list_events")}catch(x){}
+ const conv=made.length>0;
+ if(conv&&!await put(pid,{...before,subs,effort:0})){
+  await unbook(pid,before,placed,made,false);partPick.delete(pid);render();
+  setTimeout(()=>toast("Booking failed: the task could not be updated, so the new parts were removed again.",null,10000),0);
+  return [];
+ }
+ try{await mcp.invalidate(GC,"list_events")}catch(x){console.error(x)}
  const first=list.map(x=>x.a).sort((a,b)=>a-b)[0];
- const undo=async()=>{for(const p of placed){try{if(p.prev){const c=items.get(p.id);if(c){const np=await placeBlock({...c,plan:p.plan},parseDT(p.prev.start),parseDT(p.prev.end));await put(p.id,{...bare(items.get(p.id)||c),plan:np})}}else{await mcp.callTool(GC,"delete_event",{eventId:p.plan.eventId,calendarId:p.plan.calId,notificationLevel:"NONE"});if(!p.isNew){const c=items.get(p.id);if(c){const d=bare(c);delete d.plan;await put(p.id,d)}}}}catch(x){}}
-  for(const id of made)try{await col.doc(id).delete()}catch(x){}if(conv)await put(pid,before);try{await mcp.invalidate(GC,"list_events")}catch(x){}};
+ const undo=()=>unbook(pid,before,placed,made,conv);
  partPick.delete(pid);render();
- setTimeout(()=>toast(placed.length?"Booked "+placed.length+(placed.length===1?" part":" parts")+(first?" from "+dshort(first)+" "+hm(first):"")+(fails?" · "+fails+" failed":""):"Booking failed. Nothing was changed.",placed.length?undo:null,10000),0);
+ const unbooked=made.filter(id=>!placed.some(p=>p.id===id)).length;
+ const msg=placed.length?"Booked "+placed.length+(placed.length===1?" part":" parts")+(first?" from "+dshort(first)+" "+hm(first):"")+(fails?" · "+fails+" failed":"")
+  :"Booking failed. "+(unbooked?unbooked+(unbooked===1?" part was":" parts were")+" created without a block.":"Nothing was changed.");
+ setTimeout(()=>toast(msg+warnTxt([...new Set(warn)]),placed.length?undo:null,10000),0);
  return placed;
 }
 function dropParts(data,at){
@@ -3978,12 +4097,12 @@ $("pf").addEventListener("submit",async e=>{
  e.preventDefault();const c=planCtx,it=c&&items.get(c.id);if(!it||!c.slot)return;
  $("pOk").disabled=true;$("pBody").insertAdjacentHTML("beforeend",`<p class="calnote">Adding …</p>`);
  try{
-  const [a,b]=c.slot,plan=await placeBlock(it,a,b);
+  const warn=[],[a,b]=c.slot,plan=await placeBlock(it,a,b,undefined,warn);
   const data=bare(it);data.plan=plan;delete data.planGone;delete data.lastPlan;
-  await put(c.id,data);
+  if(!await put(c.id,data))throw{message:await dropBlock(plan,it.plan),said:true};
   const ov=overlapTxt(a,b,plan.eventId);
-  $("pdlg").close();toast("Scheduled: "+it.title+", "+dshort(a)+" "+hm(a)+(ov?" · "+ov:""),null,ov?9000:6000);afterPlace(a,b,it.title,[plan.eventId]);
- }catch(err){$("pOk").disabled=false;$("pBody").insertAdjacentHTML("beforeend",`<p class="calnote" style="color:var(--red)">${esc(err&&err.code?errText(err):(err&&err.message)||"Adding failed.")} Please check Google Calendar before trying again.</p>`)}
+  $("pdlg").close();toast("Scheduled: "+it.title+", "+dshort(a)+" "+hm(a)+(ov?" · "+ov:"")+warnTxt(warn),null,ov||warn.length?9000:6000);afterPlace(a,b,it.title,[plan.eventId]);
+ }catch(err){$("pOk").disabled=false;$("pBody").insertAdjacentHTML("beforeend",`<p class="calnote" style="color:var(--red)">${esc(err&&err.code?errText(err):(err&&err.message)||"Adding failed.")}${err&&err.said?"":" Please check Google Calendar before trying again."}</p>`)}
 });
 
 // ---------- AI input ----------
@@ -4261,9 +4380,9 @@ async function cxMove(c){
  const [s,e]=c.slot,os=c.s,oe=c.e,cal=calIds?.[c.cat];
  try{if(!cal||!mcp)throw{code:"not_granted"};
   await mcp.callTool(GC,"update_event",{eventId:c.ev.id,calendarId:cal,startTime:iso(s),endTime:iso(e)});
-  linkTimes(c.ev.id,s,e);c.busy=false;c.done="Moved to "+slotTxt(c.slot);
+  const linked=await linkTimes(c.ev.id,s,e);c.busy=false;c.done="Moved to "+slotTxt(c.slot)+(linked?"":" · task not updated");
   try{await mcp.invalidate(GC,"list_events")}catch(x){}
-  toast("Moved “"+(c.tasks[0]?.title||c.ev.summary||"Block")+"” to "+slotTxt(c.slot),async()=>{try{await mcp.callTool(GC,"update_event",{eventId:c.ev.id,calendarId:cal,startTime:iso(os),endTime:iso(oe)});linkTimes(c.ev.id,os,oe);c.done="Moved back";cxRender();try{await mcp.invalidate(GC,"list_events")}catch(x){}}catch(x){toast("Moving back failed.")}},8000);
+  toast("Moved “"+(c.tasks[0]?.title||c.ev.summary||"Block")+"” to "+slotTxt(c.slot)+(linked?"":" · the task could not be updated"),async()=>{try{await mcp.callTool(GC,"update_event",{eventId:c.ev.id,calendarId:cal,startTime:iso(os),endTime:iso(oe)});const ok=await linkTimes(c.ev.id,os,oe);c.done="Moved back"+(ok?"":" · task not updated");cxRender();try{await mcp.invalidate(GC,"list_events")}catch(x){}}catch(x){toast("Moving back failed.")}},8000);
  }catch(err){c.busy=false;c.done="";toast(err&&err.code?errText(err):"Moving failed. Nothing was changed.")}
  cxRender();
 }
@@ -4381,7 +4500,7 @@ $("aiOut").addEventListener("click",async e=>{
     if(p.block){try{const ids=await getCalIds(),cal=ids[p.cat]||ids.Privat;
       const r=await mcp.callTool(GC,"create_event",{summary:p.title,calendarId:cal,startTime:p.block.start+":00",endTime:p.block.end+":00",description:APPMARK});evAdded=true;const nid=evIdOf(r);
       if(!nid)throw{message:"Block created in Google, but it could not be linked. Check Google Calendar before retrying."};
-      await patch(p.savedId,{plan:{eventId:nid,calId:cal,start:p.block.start,end:p.block.end}})}
+      if(!await patch(p.savedId,{plan:{eventId:nid,calId:cal,start:p.block.start,end:p.block.end}}))throw{message:"it was created in Google, but could not be linked to the task."}}
      catch(be){p.state="";p.err="Task saved. The calendar block failed: "+(be&&be.code?errText(be):(be&&be.message)||"error")+" Press Add to retry only the block.";renderPending();continue}}
    }else{
     const ids=await getCalIds();if(!ids[p.cat])throw{message:"Calendar “"+p.cat+"” not found."};
@@ -4404,12 +4523,14 @@ async function aiSaveTime(p){
   try{
    if(p.action==="start"){let since=null;if(p.since){const a=tlParseHM(p.since);if(!a){p.err="Since: enter a time like 09:10.";return}const d=new Date();d.setHours(a[0],a[1],0,0);since=+d;if(since>Date.now()+6e4){p.err="Since is in the future.";return}}
     const r=p.ref||"",ev=r.startsWith("e:");let bk="";if(!ev&&r){try{bk=(tlPlanItems(today()).find(x=>x.kind==="task"&&x.taskId===r&&!x.done)||{}).key||""}catch(e){}}
-    await tlStart(ev?"":r,ev?r:bk,false,since||undefined);p.okMsg="Timer started"+(since?" at "+hm(new Date(since)):"")}
+    if(!await tlStart(ev?"":r,ev?r:bk,false,since||undefined))throw new Error("the timer could not be started.");p.okMsg="Timer started"+(since?" at "+hm(new Date(since)):"")}
    else{if(!t){p.state="err";p.err="No timer is running.";return}
-    if(p.action==="pause"){if(t.pausedAt){p.state="err";p.err="The timer is already paused.";return}await tlPause();p.okMsg="Timer paused"}
-    else if(p.action==="resume"){if(!t.pausedAt){p.state="err";p.err="The timer is not paused.";return}await tlResume();p.okMsg="Timer resumed"}
-    else if(p.action==="finish"){const r=await tlStop(true,"end");p.okMsg="Block ended"+(r?" · logged "+tlFmt(tlMinutes(r.data)):"")+(t.taskId?" · task done":"")}
-    else{const r=await tlStop(true);p.okMsg=r?"Stopped · logged "+tlFmt(tlMinutes(r.data)):"Stopped · under 1 minute, nothing logged"}}
+    if(p.action==="pause"){if(t.pausedAt){p.state="err";p.err="The timer is already paused.";return}if(!await tlPause())throw new Error("the timer could not be paused.");p.okMsg="Timer paused"}
+    else if(p.action==="resume"){if(!t.pausedAt){p.state="err";p.err="The timer is not paused.";return}if(!await tlResume())throw new Error("the timer could not be resumed.");p.okMsg="Timer resumed"}
+    else{const fin=p.action==="finish",r=await tlStop(true,fin?"end":undefined);
+     if(r===false)throw new Error("the timer could not be stopped.");
+     p.okMsg=!fin?(r?"Stopped · logged "+tlFmt(tlMinutes(r.data)):"Stopped · under 1 minute, nothing logged")
+      :"Block ended"+(r?" · logged "+tlFmt(tlMinutes(r.data)):"")+(!t.taskId?"":tlNotDone?" · the task could not be marked done":" · task done")}}
    p.state="ok";
   }catch(x){p.state="err";p.err="Didn't work: "+(x.message||x)}
   return}
@@ -4438,7 +4559,7 @@ const TH={auto:"Auto",light:"Light",dark:"Dark"};
  $("whX").addEventListener("click",()=>$("whdlg").close());
  $("whReset").addEventListener("click",()=>fill(WH0));
  $("whForm").addEventListener("submit",async e=>{e.preventDefault();const F=f(),x={};for(const k of ["d0","d1","w0","w1"])x[k]=fromT(F.elements[k].value);for(const k of ["wmax","daycap"])x[k]=+F.elements[k].value;setWH(x);$("whdlg").close();render();
-  if(col){try{await col.doc("_settings").set({hours:WH})}catch(err){}}toast("Working hours saved")});
+  if(col){try{await col.doc("_settings").set({hours:WH})}catch(err){return fail(err)}}toast("Working hours saved")});
 }
 function applyTheme(){if(theme==="auto")delete document.documentElement.dataset.theme;else document.documentElement.dataset.theme=theme;$("theme").textContent="Theme: "+TH[theme];const m=document.querySelector('[data-set="theme"]');if(m)m.textContent="Theme: "+TH[theme]}
 $("setM").addEventListener("toggle",()=>{if(!$("setM").open)return;const i=document.querySelector('[data-set="inst"]');i.hidden=$("instApp").hidden;i.textContent=$("instApp").textContent;document.querySelector('[data-set="theme"]').textContent=$("theme").textContent});
