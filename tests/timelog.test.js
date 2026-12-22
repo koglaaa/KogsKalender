@@ -168,5 +168,17 @@ ok(T.tlOverlapMin([{ s: hm(9), e: hm(10) }], twin) === 60, 'B25: two sessions at
 ok(T.tlOverlapMin([{ s: hm(9), e: hm(10) }, { s: hm(9, 30), e: hm(10) }], [twin[0]]) === 60, 'B25: blocks too');
 ok(T.tlSum(twin) === 120, 'B25: worked stays the sum of all sessions');
 
+// B26: an entry that names its block stays with it
+const two = [{ key: 'k1', taskId: 't', s: hm(9), e: hm(10) }, { key: 'k2', taskId: 't', s: hm(15), e: hm(16) },
+  { key: 'o', taskId: 'other', s: hm(12), e: hm(13) }];
+const named = T.tlAssign(two, [{ taskId: 't', blockKey: 'k2', startMs: hm(9), endMs: hm(10) },
+  { taskId: 't', blockKey: 'o', startMs: hm(9, 5), endMs: hm(10) },
+  { taskId: 't', blockKey: 'gone', startMs: hm(14), endMs: hm(15) }]);
+ok(named.get('k2').length === 2 && named.get('k1').length === 1, 'B26: blockKey first, then the nearest block');
+ok(named.get('o').length === 0, 'B26: a block of another task is not taken over');
+const w = T.tlClean([{ id: 'e1', taskId: '', eventKey: 'e:x', startMs: hm(9), endMs: hm(10) },
+  { id: 'e2', taskId: '', startMs: hm(11), endMs: hm(12) }]).warn;
+ok(w.length === 1 && w[0].id === 'e2', 'B26: no "no task" warning for work on a calendar event');
+
 console.log(fail ? 'FAILURES ' + fail : 'ALL PASS');
 process.exit(fail ? 1 : 0);

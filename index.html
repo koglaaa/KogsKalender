@@ -1496,7 +1496,7 @@ function tlClean(list){
   if(p&&(p.taskId||"")===(e.taskId||"")&&(p.course||"")===(e.course||"")&&(p.title||"")===(e.title||"")&&e.startMs>=p.endMs&&e.startMs-p.endMs<TL_MIN_MS){
    p.mergedFrom=[...(p.mergedFrom||[]),e.id,...(e.mergedFrom||[])];p.endMs=Math.max(p.endMs,e.endMs);p.pauses=[...p.pauses,...e.pauses];if(!p.note&&e.note)p.note=e.note;if(p.source!==e.source)p.source="timer";upd.set(p.id,p);del.add(e.id);upd.delete(e.id);merged.push([p.id,e.id]);continue}
   out.push(e)}
- for(const e of out){if(e.endMs-e.startMs>12*36e5)warn.push({id:e.id,why:"longer than 12 hours"});if(!e.taskId)warn.push({id:e.id,why:"no task"})}
+ for(const e of out){if(e.endMs-e.startMs>12*36e5)warn.push({id:e.id,why:"longer than 12 hours"});if(!e.taskId&&!e.eventKey)warn.push({id:e.id,why:"no task"})}
  for(let i=0;i<out.length;i++)for(let j=i+1;j<out.length&&out[j].startMs<out[i].endMs;j++)if((out[j].taskId||"")!==(out[i].taskId||""))warn.push({id:out[j].id,why:"overlaps another task"});
  return {keep:out,upd,del,merged,short,pz,warn};
 }
@@ -1569,7 +1569,16 @@ function tlOverlapMin(ivs,list){
  for(const iv of tlUnion(ivs))for(const sg of worked){const a=Math.max(iv.s,sg.s),b=Math.min(iv.e,sg.e);if(b>a)t+=b-a}
  return Math.round(t/6e4);
 }
-function tlAssign(blocks,list){const m=new Map(blocks.map(b=>[b.key,[]]));for(const e of list){const c=blocks.filter(b=>(b.taskId&&b.taskId===e.taskId)||(e.eventKey&&b.key===e.eventKey));if(!c.length)continue;const d=b=>e.startMs<b.s?b.s-e.startMs:e.startMs>b.e?e.startMs-b.e:0;c.sort((x,y)=>d(x)-d(y));m.get(c[0].key).push(e)}return m}
+/* each entry goes to the block it names, if that block is one of its task or event; else to the nearest one */
+function tlAssign(blocks,list){
+ const m=new Map(blocks.map(b=>[b.key,[]]));
+ for(const e of list){
+  const c=blocks.filter(b=>(b.taskId&&b.taskId===e.taskId)||(e.eventKey&&b.key===e.eventKey));
+  if(!c.length)continue;
+  const d=b=>e.startMs<b.s?b.s-e.startMs:e.startMs>b.e?e.startMs-b.e:0;
+  m.get((c.find(b=>b.key===e.blockKey)||c.sort((x,y)=>d(x)-d(y))[0]).key).push(e)}
+ return m;
+}
 const TL_LATE_MIN=5;
 /* editing a logged entry. Same length: the entry moves as a whole, with its seconds and pauses.
    New length: the typed times count and the pauses are clipped to them. */
@@ -2362,7 +2371,9 @@ $("lf").addEventListener("submit",async e=>{
  const data={startMs:cand.startMs,endMs:cand.endMs,taskId:ev?"":logTask,title:ev?(ev.title||"Event"):it.title?(par?par.title+" › "+it.title:it.title):(course||$("lNote").value.trim()||"General work"),course,activity:$("lAct").value,note:$("lNote").value.trim(),source:"manual",edited:Date.now(),eventKey:ev?logTask:"",cat:ev?(ev.cat||""):""};
  try{
   if(logEdit){const eid=logEdit,prev=tlMap.get(eid);const {id:_,...old}=prev;
-   Object.assign(data,tlEditTimes(prev,cand),{source:prev.source||"manual"});await col.doc("_tl_"+eid).update(data);
+   Object.assign(data,tlEditTimes(prev,cand),{source:prev.source||"manual"});
+   /* given to another task or event: the old block no longer applies */
+   if((prev.taskId||"")!==data.taskId||(prev.eventKey||"")!==data.eventKey)data.blockKey=data.eventKey;await col.doc("_tl_"+eid).update(data);
    $("logdlg").close();toast("Saved "+tlWhen({...data}),async()=>{await col.doc("_tl_"+eid).set(old)},8000);}
   else{data.created=Date.now();const nid=col.doc().id;await col.doc("_tl_"+nid).set(data);
    toast("Logged "+tlWhen(data),async()=>{await col.doc("_tl_"+nid).delete()},8000);
@@ -2855,7 +2866,8 @@ function renderTime(){
  const keep=el.querySelector(".tlScroll")?.scrollLeft,keepSide=el.querySelector(".tlSide")?.scrollTop;
  const plan=tlPlanItems(day),tasks=plan.filter(x=>x.kind==="task");
  const ents=[...tlMap.values()].filter(e=>e.startMs<d1&&e.endMs>d0&&tlKeep(e)).sort((a,b)=>a.startMs-b.startMs);
- const run=tlTimer&&tlTimer.startMs<d1&&(tlTimer.pausedAt||now)>d0?{id:"_run",taskId:tlTimer.taskId,title:tlTimer.title,startMs:tlTimer.startMs,endMs:tlTimer.pausedAt||now,pauses:tlTimer.pauses||[],running:true}:null;
+ const run=tlTimer&&tlTimer.startMs<d1&&(tlTimer.pausedAt||now)>d0?{id:"_run",taskId:tlTimer.taskId,title:tlTimer.title,startMs:tlTimer.startMs,endMs:tlTimer.pausedAt||now,pauses:tlTimer.pauses||[],
+  eventKey:tlTimer.eventKey||"",cat:tlTimer.cat||"",blockKey:tlTimer.blockKey||"",running:true}:null;
  const acts=run?[...ents,run]:ents;
  const pct=ms=>((Math.min(Math.max(ms,d0),d1)-d0)/864e5*100).toFixed(3)+"%";
  const wid=(a,b)=>((Math.min(b,d1)-Math.max(a,d0))/864e5*100).toFixed(3)+"%";
@@ -3049,10 +3061,12 @@ $("time").addEventListener("click",async e=>{
    if(a==="log")return openLog(null,null,{});
    if(a==="logfor")return openLog(t,null,{});
    if(a==="logplan"){const day=new Date(tlDayD||today());day.setHours(0,0,0,0);const b=tlPlanItems(day).find(x=>x.key===k);if(!b)return;
-    const data={startMs:b.s,endMs:b.e,taskId:b.taskId||"",title:b.title,course:"",activity:b.kind==="event"?tlActFor(b.title):TL_ACTS[0],note:"",source:"plan",created:Date.now(),edited:Date.now()};if(b.kind==="event"){data.eventKey=b.key;data.cat=b.cat||""}
+    const data={startMs:b.s,endMs:b.e,taskId:b.taskId||"",title:b.title,course:"",activity:b.kind==="event"?tlActFor(b.title):TL_ACTS[0],note:"",source:"plan",
+     blockKey:b.key,created:Date.now(),edited:Date.now()};if(b.kind==="event"){data.eventKey=b.key;data.cat=b.cat||""}
     const nid=col.doc().id;await col.doc("_tl_"+nid).set(data);toast("Logged planned "+tlWhen(data),async()=>{await col.doc("_tl_"+nid).delete()},8000);return}
    if(a==="rlog"){const c=tlRevCache.find(x=>x.key===k);if(!c)return;
-    const data={startMs:c.startMs,endMs:c.endMs,taskId:c.id,title:c.title,course:"",activity:TL_ACTS[0],note:"",source:"plan",created:Date.now(),edited:Date.now()};
+    const data={startMs:c.startMs,endMs:c.endMs,taskId:c.id,title:c.title,course:"",activity:TL_ACTS[0],note:"",source:"plan",
+     blockKey:"t:"+c.key,created:Date.now(),edited:Date.now()};
     const nid=col.doc().id;await col.doc("_tl_"+nid).set(data);toast("Logged planned "+tlWhen(data),async()=>{await col.doc("_tl_"+nid).delete()},8000);return}
    if(a==="rno"){await tlReviewSet(k,true);toast("Marked not worked",async()=>{await tlReviewSet(k,false)},6000);return}
   }catch(x){toast("Could not save: "+(x.message||x))}
