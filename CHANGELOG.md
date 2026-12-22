@@ -1,5 +1,8 @@
 ## Unreleased: experimental (Save logs, delay split)
 
+### Removed
+- The outdated `ToDo-app.zip` is gone from the repository; use GitHub's **Code → Download ZIP** as described in `SETUP.md`.
+
 ### Added
 - **Just start working**: when no timer runs, a "▶ Start work" button sits bottom-left on every tab (shortcut `w`). It starts the timer right away without a task. While it runs, the timer bar shows "General work · pick a task …": pick the task, part or calendar event whenever you like and the whole session counts for it. If you never pick one, it is logged as "General work".
 - **Time tracking for calendar events**: any event (not only task blocks) can be tracked. Click it in the Time tab for ▶ Start, "Log as planned" or "Log other time …"; the Log dialog has a "Calendar events" group (today and yesterday). Entries keep the event (eventKey, category) and show in the plan vs actual analysis like task blocks.

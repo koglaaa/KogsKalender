@@ -40,8 +40,6 @@ On the GitHub page of this repository:
 1. Click the green **Code** button, then **Download ZIP**.
 2. Unzip it. You only need two files from it: **`index.html`** and **`icon-512.png`**.
 
-(`ToDo-app.zip` in the repository contains the same files.)
-
 ## Step 4: Choose your app name
 
 Open [`SETUP-PROMPT.md`](SETUP-PROMPT.md). Its first line under the divider reads:
