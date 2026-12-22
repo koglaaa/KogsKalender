@@ -4030,18 +4030,23 @@ $("spSug").addEventListener("click",()=>{if(!spCtx)return;spCtx.pp.parts=spCtx.r
 $("spCancel").addEventListener("click",()=>$("spdlg").close());
 $("spf").addEventListener("submit",async e=>{e.preventDefault();if(!spCtx)return;const list=spCtx.rows.filter(r=>r.on&&r.start&&r.start!==r.had).map(r=>({key:r.key,a:parseDT(r.start),b:new Date(+parseDT(r.start)+r.min*6e4)}));if(!list.length)return;
  $("spOk").disabled=true;$("spOk").textContent="Booking …";const pid=spCtx.pid,obj=spCtx.obj;await bookParts(pid,list,obj);$("spdlg").close();spCtx=null});
-/* one part: save it (if it is still a line in the parent), block its time, link both. Throws with a message. */
-async function bookPart(it,subs,x,order,made,warn){
+/* one part: save it (if it is still a line in the parent), block its time, link both. Throws with a message.
+   m remembers the saved part (id), its event (plan) and success (done) across tries. */
+async function bookPart(it,subs,x,order,made,warn,m){
  let c;
- if(x.key.startsWith("sub:")){const s=subs[+x.key.split(":")[2]];if(!s||s.child)return null;const id=col.doc().id;
-  c={id,title:it.title+" – "+s.t,cat:it.cat,due:it.due||"",time:it.time||"",effort:Math.round((x.b-x.a)/6e4),flexible:!!it.flexible,note:"",done:false,created:Date.now()+order,repeat:"",subs:[],parent:it.id};
-  if(!await put(id,bare(c)))throw new Error("part not saved");s.child=id;made.push(id)}
+ if(x.key.startsWith("sub:")){const s=subs[+x.key.split(":")[2]];if(!s||(s.child&&s.child!==m.id))return null;const id=m.id||col.doc().id;
+  c=items.get(id)||{id,title:it.title+" – "+s.t,cat:it.cat,due:it.due||"",time:it.time||"",effort:Math.round((x.b-x.a)/6e4),flexible:!!it.flexible,note:"",done:false,created:Date.now()+order,repeat:"",subs:[],parent:it.id};
+  if(!m.id){if(!await put(id,bare(c)))throw new Error("part not saved");m.id=id}
+  s.child=id;made.push(id)}
  else c=items.get(x.key);
- if(!c)return null;
- const prev=c.plan?{...c.plan}:null,plan=await placeBlock(c,x.a,x.b,c.title,warn);
- const d={...bare(c),plan,effort:Math.round((x.b-x.a)/6e4)};delete d.planGone;delete d.lastPlan;
- if(!await put(c.id,d)){warn.push(await dropBlock(plan,c.plan));throw new Error("block not linked")}
- return {id:c.id,prev,plan,isNew:made.includes(c.id)};
+ if(!c||m.done)return null;
+ const prev=c.plan?{...c.plan}:null,sig=[+x.a,+x.b].join("|");
+ if(!m.plan||m.sig!==sig)m.plan=await placeBlock(m.plan?{...c,plan:m.plan}:c,x.a,x.b,c.title,warn);
+ m.sig=sig;
+ const d={...bare(c),plan:m.plan,effort:Math.round((x.b-x.a)/6e4)};delete d.planGone;delete d.lastPlan;
+ if(!await put(c.id,d)){if(!m.keep)warn.push(await dropBlock(m.plan,c.plan));throw new Error("block not linked")}
+ m.done=true;
+ return {id:c.id,prev,plan:m.plan,isNew:made.includes(c.id)};
 }
 /* take a booking back: moved blocks return, new blocks and new parts go */
 async function unbook(pid,before,placed,made,conv){
@@ -4054,15 +4059,18 @@ async function unbook(pid,before,placed,made,conv){
  await delDocs(made);
  try{await mcp.invalidate(GC,"list_events")}catch(x){console.error(x)}
 }
-async function bookParts(pid,list,obj){
+async function bookParts(pid,list,obj,memo){
  const it=items.get(pid)||obj;if(!it||!col)return;const before=bare(it),subs=(it.subs||[]).map(s=>({...s})),made=[],placed=[],warn=[];let fails=0;
  toast("Booking "+list.length+(list.length===1?" part":" parts")+" …");
  for(const x of list){
-  try{const r=await bookPart(it,subs,x,made.length,made,warn);if(r)placed.push(r)}
+  const m=memo?(memo[x.key]=memo[x.key]||{keep:true}):{};
+  try{const r=await bookPart(it,subs,x,made.length,made,warn,m);if(r)placed.push(r)}
   catch(err){console.error(err);fails++;if(/not found in Google/.test(err?.message))warn.push(err.message)}
  }
  const conv=made.length>0;
- if(conv&&!await put(pid,{...before,subs,effort:0})){
+ const linked=!conv||await put(pid,{...before,subs,effort:0});
+ if(memo)memo.linked=linked;
+ if(!linked&&!memo){
   await unbook(pid,before,placed,made,false);partPick.delete(pid);render();
   setTimeout(()=>toast("Booking failed: the task could not be updated, so the new parts were removed again.",null,10000),0);
   return [];
@@ -4072,7 +4080,7 @@ async function bookParts(pid,list,obj){
  const undo=()=>unbook(pid,before,placed,made,conv);
  partPick.delete(pid);render();
  const unbooked=made.filter(id=>!placed.some(p=>p.id===id)).length;
- const msg=placed.length?"Booked "+placed.length+(placed.length===1?" part":" parts")+(first?" from "+dshort(first)+" "+hm(first):"")+(fails?" · "+fails+" failed":"")
+ const msg=placed.length?"Booked "+placed.length+(placed.length===1?" part":" parts")+(first?" from "+dshort(first)+" "+hm(first):"")+(fails?" · "+fails+" failed":"")+(linked?"":" · the task could not be updated")
   :"Booking failed. "+(unbooked?unbooked+(unbooked===1?" part was":" parts were")+" created without a block.":"Nothing was changed.");
  setTimeout(()=>toast(msg+warnTxt([...new Set(warn)]),placed.length?undo:null,10000),0);
  return placed;
@@ -4309,15 +4317,15 @@ function setPvMode(p,m){
 }
 function pvTime(p,i){
  const a=`data-i="${i}"`,st=p.state==="ok"?`<div class="ok">${esc(p.okMsg||"Done")}</div>`:p.state==="err"?`<div class="err">${esc(p.err)}</div>`:p.state==="busy"?`<div class="k">Saving …</div>`:p.err?`<div class="${p.warn?"w":"err"}">${esc(p.err)}</div>`:"";
- const rm=p.state?"":`<button class="x" type="button" data-rm="${i}" aria-label="Discard this entry">×</button>`;
+ const rm=aiLocked(p)?"":`<button class="x" type="button" data-rm="${i}" aria-label="Discard this entry">×</button>`;
  const who=r=>{if(!r)return p.title||"No task (general work)";if(r.startsWith("e:")){const x=tlEvFind(r);return x?x.title+" (event)":"Calendar event"}const it=items.get(r),par=it?.parent?items.get(it.parent):null;return it?(par?par.title+" › ":"")+it.title:p.title};
  if(p.kind==="timer"){const t=tlTimer,lab={start:"Start timer",stop:"Stop timer",pause:"Pause timer",resume:"Resume timer",finish:"End block · task done"}[p.action];
-  const d=p.state?"":p.action==="start"?(t?"Stops the running timer ("+(t.title||"no task")+") first.":"")
+  const d=aiLocked(p)?"":p.action==="start"?(t?"Stops the running timer ("+(t.title||"no task")+") first.":"")
    :t?(t.title||"No task")+" · running since "+hm(new Date(t.startMs))+(t.pausedAt?" · paused":""):"No timer is running.";
-  const body=p.state?"":p.action==="start"?`<div class="ed"><label class="wide">Task or event<select ${a} data-e="lRef">${tlTaskOpts(p.ref)}</select></label><label>Since<input type="text" ${a} data-e="since" value="${esc(p.since)}" placeholder="now" inputmode="numeric" maxlength="5" autocomplete="off"></label></div>`:"";
+  const body=aiLocked(p)?"":p.action==="start"?`<div class="ed"><label class="wide">Task or event<select ${a} data-e="lRef">${tlTaskOpts(p.ref)}</select></label><label>Since<input type="text" ${a} data-e="since" value="${esc(p.since)}" placeholder="now" inputmode="numeric" maxlength="5" autocomplete="off"></label></div>`:"";
   return `<div class="pv aiT"><div><div class="k">Timer</div><div class="t">${esc(lab)}${p.action==="start"?": "+esc(who(p.ref)):""}</div>${d?`<div class="d">${esc(d)}</div>`:""}</div>${rm}${body}${st}</div>`}
  const v=p.ls||{},src=k=>v[k]?' data-src="user"':"";
- const body=p.state?"":`<div class="ed"><label class="wide">Task or event<select ${a} data-e="lRef">${tlTaskOpts(p.ref,p.date?parse(p.date):null)}</select></label><label>Activity<select ${a} data-e="lAct"><option value="">automatic</option>${TL_ACTS.map(x=>`<option${x===p.activity?" selected":""}>${x}</option>`).join("")}</select></label></div>
+ const body=aiLocked(p)?"":`<div class="ed"><label class="wide">Task or event<select ${a} data-e="lRef">${tlTaskOpts(p.ref,p.date?parse(p.date):null)}</select></label><label>Activity<select ${a} data-e="lAct"><option value="">automatic</option>${TL_ACTS.map(x=>`<option${x===p.activity?" selected":""}>${x}</option>`).join("")}</select></label></div>
 <div class="ed tri aiLt" data-tribox data-trilive ${a}><label>Date<input type="date" ${a} data-e="lDate" value="${esc(p.date)}"></label><label>Start<input ${a} data-e="lS" data-tri="s"${src("s")} value="${esc(v.s||"")}" inputmode="numeric" placeholder="09:00" maxlength="5" autocomplete="off" class="${v.s?"":"miss"}"></label><label>Duration<input ${a} data-e="lD" data-tri="d" data-fmt="hm"${src("d")} value="${esc(v.d||"")}" placeholder="1h30, 90" autocomplete="off"></label><label>End<input ${a} data-e="lE" data-tri="e"${src("e")} value="${esc(v.e||"")}" inputmode="numeric" placeholder="10:30" maxlength="5" autocomplete="off"></label></div>
 <div class="ed"><label class="wide">Note<input type="text" ${a} data-e="lNote" value="${esc(p.note||"")}"></label></div>`;
  const c=aiLogCand(p),dd=c?dshort(new Date(c.startMs))+" "+hm(new Date(c.startMs))+"–"+hm(new Date(c.endMs))+" · "+tlFmt(Math.round((c.endMs-c.startMs)/6e4)):"Needs a start and a duration or end";
@@ -4335,11 +4343,11 @@ function pvHtml(p,i){
  if(p.kind==="event"){k="Event · Google Calendar "+p.cat;d=p.allDay?(p.date===p.lastDate?dshort(parse(p.date))+" all day":dshort(parse(p.date))+" to "+dshort(parse(p.lastDate))+" all day"):fmtDT(p.start)+" – "+hm(parseDT(p.end));if(p.location)d+=" · "+p.location}
  else{k=(pvMode(p)==="both"?((p.subs||[]).length&&!p.block?"Task with a block per part · ":"Task with time block · "):"Task · ")+p.cat;d=[p.due?"due "+dueTxt({due:p.due,time:p.time}):"no deadline",p.effort?effTxt(p.effort):"",p.repeat?REP[p.repeat]:"",p.subs.length?p.subs.length+" parts":""].filter(Boolean).join(" · ")}
  const stLine=!p.state&&p.err?`<div class="err">${esc(p.err)}</div>`:p.state==="ok"?`<div class="ok">${esc(p.okMsg||"Added"+(p.kind==="event"?" to Google Calendar":""))}</div>`:p.state==="err"?`<div class="err">${esc(p.err)}</div>`:p.state==="busy"?`<div class="k">Adding …</div>`:"";
- const clash=(p.clash||[]).length&&!p.state?`<div class="cxin"><div class="w">Overlaps with ${p.clash.length===1?"1 entry":p.clash.length+" entries"}${p.clash.some(c=>c.movable&&!c.done)?". Task blocks can make room:":""}</div><ul class="cxl">${p.clash.map(cxRow).join("")}</ul></div>`:"";
+ const clash=(p.clash||[]).length&&!aiLocked(p)?`<div class="cxin"><div class="w">Overlaps with ${p.clash.length===1?"1 entry":p.clash.length+" entries"}${p.clash.some(c=>c.movable&&!c.done)?". Task blocks can make room:":""}</div><ul class="cxl">${p.clash.map(cxRow).join("")}</ul></div>`:"";
 const DUR=[15,30,45,60,90,120,180,240,360,480];
 function partsEd(p,i){const subs=p.subs||[];if(!subs.length)return"";
- return `<div class="pts"><div class="ptsh"><b>Parts</b><span>${subs.length} · ${esc(effTxt(subs.reduce((m,s)=>m+(s.min||60),0)))}${p.notBefore?" · from "+esc(dshort(parse(p.notBefore))):""}</span><button type="button" class="linkb" data-psug="${i}">${p.psBusy?"Looking …":"Suggest again"}</button></div><div class="pplist">`+subs.map((s,k)=>{const a=`data-i="${i}" data-k="${k}"`,st=s.start?parseDT(s.start):null,en=st?new Date(+st+(s.min||60)*6e4):null;
-  return `<div class="pli pla"><span class="plsw c${k%PPC}"></span><input class="pln" type="text" ${a} data-ps="t" value="${esc(s.t)}" aria-label="Part name"><select ${a} data-ps="m" aria-label="Length">${bdOpts(s.min||60)}</select><span class="plw">${st?esc(WD[st.getDay()]+" "+st.getDate()+"."+(st.getMonth()+1)+". "+hm(st)+"–"+hm(en)):"not placed"}</span><button type="button" class="x" data-prm="${i}:${k}" aria-label="Remove part ${esc(s.t)}">×</button></div>`}).join("")+`</div><div class="pplan" data-ai="${i}"></div></div>`}
+ return `<div class="pts"><div class="ptsh"><b>Parts</b><span>${subs.length} · ${esc(effTxt(subs.reduce((m,s)=>m+(s.min||60),0)))}${p.notBefore?" · from "+esc(dshort(parse(p.notBefore))):""}</span><button type="button" class="linkb" data-psug="${i}">${p.psBusy?"Looking …":"Suggest again"}</button></div><div class="pplist">`+subs.map((s,k)=>{const a=`data-i="${i}" data-k="${k}"`,fix=Object.keys(p.booked||{}).some(x=>p.booked[x].id)?" disabled":"",st=s.start?parseDT(s.start):null,en=st?new Date(+st+(s.min||60)*6e4):null;
+  return `<div class="pli pla"><span class="plsw c${k%PPC}"></span><input class="pln" type="text" ${a} data-ps="t" value="${esc(s.t)}" aria-label="Part name"${fix}><select ${a}${fix} data-ps="m" aria-label="Length">${bdOpts(s.min||60)}</select><span class="plw">${st?esc(WD[st.getDay()]+" "+st.getDate()+"."+(st.getMonth()+1)+". "+hm(st)+"–"+hm(en)):"not placed"}</span><button type="button" class="x" data-prm="${i}:${k}"${fix} aria-label="Remove part ${esc(s.t)}">×</button></div>`}).join("")+`</div><div class="pplan" data-ai="${i}"></div></div>`}
 function aiPP(p){p._pp=p._pp||{sel:null};Object.assign(p._pp,{parts:p.subs||[],busy:p._busy||[],from:p.notBefore?parse(p.notBefore):new Date(),until:p.due?dlEnd(p):addDays(today(),21),due:p.due||"",onChange:()=>renderPending()});return p._pp}
 window.suggestParts=(...x)=>suggestParts(...x);window.aiPP=(...x)=>aiPP(...x);
 async function suggestParts(i,all){const p=pending[i];if(!p||!(p.subs||[]).length)return;p.psBusy=true;renderPending();
@@ -4356,21 +4364,23 @@ function edHtml(p,i){
  const s0=parseDT(p.start),dur=Math.max(15,Math.round((parseDT(p.end)-s0)/6e4));
  return top+`<div class="ed"><label class="wide">Place<input type="text" ${a} data-e="loc" value="${esc(p.location||"")}"></label></div><div class="ed tri" data-tribox data-trifire><label>Date<input type="date" ${a} data-e="evDate" value="${esc(p.start.slice(0,10))}"></label><label>Start<input type="time" ${a} data-e="evTime" data-tri="s" data-src="user" value="${esc(p.start.slice(11,16))}"></label><label>Duration<select ${a} data-e="evDur" data-tri="d" data-src="user">${durOpts(dur,false)}</select></label><label class="calcl">End<input type="time" class="calc" data-src="calc" ${a} data-e="evEnd" data-tri="e" value="${esc(p.end.slice(11,16))}"></label></div>`;
 }
- return `<div class="pv"><div><div class="k">${esc(k)}</div><div class="t">${esc(p.title)}</div><div class="d">${esc(d)}</div>${p.note?`<div class="d">${esc(p.note)}</div>`:""}</div>${p.state?"":`<button class="x" type="button" data-rm="${i}" aria-label="Discard: ${esc(p.title)}">×</button>`}${p.state||p.savedId?"":(()=>{const m=pvMode(p);return `<div class="tks" data-pki="${i}" role="group" aria-label="What to create"><label class="tk"><input type="checkbox" data-pkt="task"${m!=="event"?" checked":""}><span>Task</span></label><label class="tk"><input type="checkbox" data-pkt="event"${m!=="task"?" checked":""}><span>Event</span></label><span class="tkh">${m==="both"&&(p.subs||[]).length&&!p.block?"Each part gets its own block in the calendar.":m==="both"?"The event becomes the task's time block.":m==="event"?"Only an event in Google Calendar, no task.":""}</span></div>`})()}${(()=>{if(p.state)return"";const bs=p.kind==="event"?(p.allDay?null:p.start):p.block?.start,be=p.kind==="event"?p.end:p.block?.end;
+ return `<div class="pv"><div><div class="k">${esc(k)}</div><div class="t">${esc(p.title)}</div><div class="d">${esc(d)}</div>${p.note?`<div class="d">${esc(p.note)}</div>`:""}</div>${aiLocked(p)?"":`<button class="x" type="button" data-rm="${i}" aria-label="Discard: ${esc(p.title)}">×</button>`}${aiLocked(p)||p.savedId?"":(()=>{const m=pvMode(p);return `<div class="tks" data-pki="${i}" role="group" aria-label="What to create"><label class="tk"><input type="checkbox" data-pkt="task"${m!=="event"?" checked":""}><span>Task</span></label><label class="tk"><input type="checkbox" data-pkt="event"${m!=="task"?" checked":""}><span>Event</span></label><span class="tkh">${m==="both"&&(p.subs||[]).length&&!p.block?"Each part gets its own block in the calendar.":m==="both"?"The event becomes the task's time block.":m==="event"?"Only an event in Google Calendar, no task.":""}</span></div>`})()}${(()=>{if(aiLocked(p))return"";const bs=p.kind==="event"?(p.allDay?null:p.start):p.block?.start,be=p.kind==="event"?p.end:p.block?.end;
   if(p.blockGuess)return `<div class="w">${p.when?`Couldn't work out a time for “${esc(p.when)}”.`:"No time given for the block."} Placed it at ${esc(fmtDT(bs))} for now: please set the start below.</div>`;
   const past=bs&&parseDT(bs)<new Date()?`<div class="w">The ${p.kind==="event"?"event":"block"} starts in the past.</div>`:"";
-  return (p.when&&bs?`<div class="wn">Read “${esc(p.when)}” as ${esc(fmtDT(bs))}–${esc(hm(parseDT(be)))}</div>`:"")+past})()}${p.state?"":edHtml(p,i)}${p.state?"":`<div class="rf"><input type="text" data-rf="${i}" value="${esc(p.rf||"")}" placeholder="Tell the AI what to change, e.g. “3 parts of 2 h each”, “due Friday”" aria-label="Clarify this entry with AI"${p.rfBusy?" disabled":""}><button type="button" class="aib sec" data-rfgo="${i}"${p.rfBusy?" disabled":""}>${p.rfBusy?"Updating …":"Update"}</button>${p.kind==="todo"?`<button type="button" class="aib sec" data-padd="${i}">+ Part</button>`:""}</div>${p.rfErr?`<div class="err">${esc(p.rfErr)}</div>`:""}`}${clash}${stLine}</div>`;
+  return (p.when&&bs?`<div class="wn">Read “${esc(p.when)}” as ${esc(fmtDT(bs))}–${esc(hm(parseDT(be)))}</div>`:"")+past})()}${aiLocked(p)?"":edHtml(p,i)}${aiLocked(p)?"":`<div class="rf"><input type="text" data-rf="${i}" value="${esc(p.rf||"")}" placeholder="Tell the AI what to change, e.g. “3 parts of 2 h each”, “due Friday”" aria-label="Clarify this entry with AI"${p.rfBusy?" disabled":""}><button type="button" class="aib sec" data-rfgo="${i}"${p.rfBusy?" disabled":""}>${p.rfBusy?"Updating …":"Update"}</button>${p.kind==="todo"&&!p.savedId?`<button type="button" class="aib sec" data-padd="${i}">+ Part</button>`:""}</div>${p.rfErr?`<div class="err">${esc(p.rfErr)}</div>`:""}`}${clash}${stLine}</div>`;
 }
 /* appointments for the parts of an "Add with AI" card, loaded again when its deadline moved further out */
 async function loadPartBusy(p){
  const ctx=aiPP(p),to=addDays(ctx.until,15);if(p._busy&&p._busyTo>=+to)return;
  p._busy=await busyBetween(addDays(today(),-1),to);p._busyTo=+to;ctx.busy=p._busy;
 }
-function renderPending(msg){const dlg=$("aidlg"),dst=dlg?dlg.scrollTop:0;$("aiOut").querySelectorAll(".pplan[data-ai]").forEach(el=>{const p=pending[+el.dataset.ai],sc=el.querySelector(".ppdays");if(p?._pp&&p._pp._st!=null&&sc&&sc.scrollHeight>sc.clientHeight)p._pp._st=sc.scrollTop});renderPending0(msg);$("aiOut").querySelectorAll(".aiLt[data-tribox]").forEach(b=>triCalc(b));if(dlg)dlg.scrollTop=dst;$("aiOut").querySelectorAll(".pplan[data-ai]").forEach(el=>{const p=pending[+el.dataset.ai];if(p&&!p.state){ppRender(el,aiPP(p));if(!p._busy&&!p._busyL){p._busyL=true;loadPartBusy(p).then(()=>renderPending()).catch(e=>console.error(e))}}})}
+function renderPending(msg){const dlg=$("aidlg"),dst=dlg?dlg.scrollTop:0;$("aiOut").querySelectorAll(".pplan[data-ai]").forEach(el=>{const p=pending[+el.dataset.ai],sc=el.querySelector(".ppdays");if(p?._pp&&p._pp._st!=null&&sc&&sc.scrollHeight>sc.clientHeight)p._pp._st=sc.scrollTop});renderPending0(msg);$("aiOut").querySelectorAll(".aiLt[data-tribox]").forEach(b=>triCalc(b));if(dlg)dlg.scrollTop=dst;$("aiOut").querySelectorAll(".pplan[data-ai]").forEach(el=>{const p=pending[+el.dataset.ai];if(p&&!aiLocked(p)){ppRender(el,aiPP(p));if(!p._busy&&!p._busyL){p._busyL=true;loadPartBusy(p).then(()=>renderPending()).catch(e=>console.error(e))}}})}
+/* saved or being saved: a card with an error stays editable */
+const aiLocked=p=>p.state==="ok"||p.state==="busy";
 function renderPending0(msg){
  if(!pending.length&&!msg){$("aiOut").innerHTML="";if($("aidlg").open)$("aidlg").close();return}
- const open=pending.some(p=>!p.state);
- $("aiOut").innerHTML=pending.map(pvHtml).join("")+((pending.length||msg)?`<div class="aiacts">${open?`<button class="aib" type="button" id="aiSave">${pending.filter(p=>!p.state).length>1?"Add all":"Add"}</button>`:""}${pending.length?`<button class="aib sec" type="button" id="aiClear">${open?"Discard":"Done"}</button>`:""}${msg?`<span class="aimsg">${esc(msg)}</span>`:""}</div>`:"");
+ const todo=pending.filter(p=>!aiLocked(p)),open=todo.length>0;
+ $("aiOut").innerHTML=pending.map(pvHtml).join("")+((pending.length||msg)?`<div class="aiacts">${open?`<button class="aib" type="button" id="aiSave">${todo.every(p=>p.state==="err")?"Try again":todo.length>1?"Add all":"Add"}</button>`:""}${pending.length?`<button class="aib sec" type="button" id="aiClear">${open?"Discard":"Done"}</button>`:""}${msg?`<span class="aimsg">${esc(msg)}</span>`:""}</div>`:"");
 }
 // ---------- Dynamic calendar ----------
 // Uni and Privat events are fixed. Task blocks (any event linked to an open task) and unlinked Tutoring work blocks can move,
@@ -4462,7 +4472,7 @@ $("aidlg").addEventListener("close",()=>{if(!pending.some(p=>p.state==="busy")){
 $("ai2").addEventListener("submit",e=>{e.preventDefault();const t=$("aiq2").value.trim();if(!t)return;$("aiq").value=t;$("aiq2").value="";$("ai").requestSubmit()});
 $("ai").addEventListener("submit",async e=>{
  e.preventDefault();const text=$("aiq").value.trim();if(!text)return $("aiq").focus();
- aiOpen(text);if(!pending.some(p=>!p.state))$("aiOut").innerHTML=`<p class="aiload">Reading your entry and checking your calendar …</p>`;else $("aiOut").insertAdjacentHTML("afterbegin",`<p class="aiload">Reading …</p>`);
+ aiOpen(text);if(!pending.some(p=>!aiLocked(p)))$("aiOut").innerHTML=`<p class="aiload">Reading your entry and checking your calendar …</p>`;else $("aiOut").insertAdjacentHTML("afterbegin",`<p class="aiload">Reading …</p>`);
  const btn=$("aiBtn");btn.disabled=true;btn.textContent="Thinking …";
  try{
   const sample=await (window.claude?.use?.("sample")??null);
@@ -4472,19 +4482,19 @@ $("ai").addEventListener("submit",async e=>{
   const list=resolveRefs(mergeTaskBlocks((Array.isArray(out?.items)?out.items:[]).map(clean).filter(Boolean))).slice(0,20);
   if(list.filter(x=>x.kind==="todo").length===1)fixFromText(list.find(x=>x.kind==="todo"),text);
   if(!list.length)renderPending("I didn't find an event, a task or worked time in that.");
-  else{pending=pending.filter(p=>!p.state).concat(list);renderPending("Please check and add.");$("aiq").value="";list.forEach(checkClash);list.forEach(p=>{if(p.kind==="todo"&&p.partBlocks&&(p.subs||[]).some(s=>!s.start))suggestParts(pending.indexOf(p),false)})}
+  else{pending=pending.filter(p=>p.state!=="ok").concat(list);renderPending("Please check and add.");$("aiq").value="";list.forEach(checkClash);list.forEach(p=>{if(p.kind==="todo"&&p.partBlocks&&(p.subs||[]).some(s=>!s.start))suggestParts(pending.indexOf(p),false)})}
  }catch(err){
   renderPending(err&&err.code==="not_granted"?"AI is not available in this view. Open the page in Claude.":err&&err.code==="rate_limited"?"Too many requests right now. Please try again shortly.":"That didn't work. Please try again.");
  }finally{btn.disabled=false;btn.textContent="Add with AI"}
 });
 $("aiOut").addEventListener("change",e=>{
- const ps=e.target.closest("[data-ps]");if(ps){const p=pending[+ps.dataset.i],s=p?.subs?.[+ps.dataset.k];if(!s||p.state)return;const f=ps.dataset.ps;
+ const ps=e.target.closest("[data-ps]");if(ps){const p=pending[+ps.dataset.i],s=p?.subs?.[+ps.dataset.k];if(!s||aiLocked(p))return;const f=ps.dataset.ps;
   if(f==="t"){if(ps.value.trim())s.t=ps.value.trim().slice(0,200);return}
   if(f==="m"){s.min=+ps.value||60;p.effort=p.subs.reduce((m,x)=>m+(x.min||60),0)}
   renderPending();return}
- const tk=e.target.closest("[data-pkt]");if(tk){const box=tk.closest("[data-pki]"),p=pending[+box.dataset.pki];if(!p||p.state)return;const t=box.querySelector('[data-pkt="task"]').checked,v=box.querySelector('[data-pkt="event"]').checked;if(!t&&!v){tk.checked=true;return}
+ const tk=e.target.closest("[data-pkt]");if(tk){const box=tk.closest("[data-pki]"),p=pending[+box.dataset.pki];if(!p||aiLocked(p))return;const t=box.querySelector('[data-pkt="task"]').checked,v=box.querySelector('[data-pkt="event"]').checked;if(!t&&!v){tk.checked=true;return}
   if(p.kind==="todo"&&(p.subs||[]).length&&t){if(v){p.partBlocks=true;suggestParts(+box.dataset.pki,false)}else{p.partBlocks=false;p.subs.forEach(x=>x.start="");renderPending()}return}setPvMode(p,t&&v?"both":v?"event":"task");p.clash=[];renderPending();checkClash(p);return}
- const f=e.target.closest("[data-e]");if(!f)return;const p=pending[+f.dataset.i];if(!p||p.state)return;const v=f.value,k=f.dataset.e;
+ const f=e.target.closest("[data-e]");if(!f)return;const p=pending[+f.dataset.i];if(!p||aiLocked(p))return;const v=f.value,k=f.dataset.e;
  if(p.kind==="log"||p.kind==="timer"){p.err="";p.warn=false;p.warned=false;
   if(k==="lRef"){p.ref=v;renderPending();return}if(k==="lAct"){p.activity=v;return}if(k==="lNote"){p.note=v.trim();return}if(k==="since"){p.since=v.trim();return}
   if(k==="lDate"){if(okDate(v))p.date=v;}
@@ -4513,7 +4523,7 @@ $("aiOut").addEventListener("change",e=>{
  renderPending();
 });
 async function refine(i){
- const p=pending[i];if(!p||p.state||p.rfBusy)return;const q=(p.rf||"").trim();if(!q)return;
+ const p=pending[i];if(!p||aiLocked(p)||p.rfBusy)return;const q=(p.rf||"").trim();if(!q)return;
  p.rfBusy=true;p.rfErr="";renderPending();
  try{
   const sample=await (window.claude?.use?.("sample")??null);if(!sample)throw{code:"not_granted"};
@@ -4523,37 +4533,34 @@ Der Nutzer ergänzt/korrigiert dazu: """${q.slice(0,1000)}"""
 Gib den korrigierten Eintrag zurück (alle Felder, Unverändertes beibehalten). Falls die Ergänzung klar mehrere Einträge verlangt, mehrere. Ein Termin kann zur Aufgabe werden und umgekehrt, wenn der Nutzer das sagt.`);
   const list=resolveRefs((Array.isArray(out?.items)?out.items:[]).map(clean).filter(Boolean)).slice(0,10);
   if(!list.length){p.rfBusy=false;p.rfErr="Couldn't apply that. Try rephrasing.";renderPending();return}
+  const first=list.find(x=>x.kind===p.kind);
+  if(first)for(const k of ["savedId","blockPlan","blockSig","booked","state","err"])if(p[k]!==undefined)first[k]=p[k];
   pending.splice(i,1,...list);renderPending("Updated. Please check and add.");list.forEach(checkClash);list.forEach(p=>{if(p.kind==="todo"&&p.partBlocks&&(p.subs||[]).some(s=>!s.start))suggestParts(pending.indexOf(p),false)});
  }catch(err){p.rfBusy=false;p.rfErr=err&&err.code==="not_granted"?"AI is not available in this view.":"That didn't work. Please try again.";renderPending()}
 }
 $("aiOut").addEventListener("input",e=>{const f=e.target.closest("[data-rf]");if(f){const p=pending[+f.dataset.rf];if(p)p.rf=f.value}});
 $("aiOut").addEventListener("keydown",e=>{const f=e.target.closest("[data-rf]");if(f&&e.key==="Enter"){e.preventDefault();refine(+f.dataset.rf)}});
 $("aiOut").addEventListener("click",async e=>{
- const pa=e.target.closest("[data-padd]");if(pa){const p=pending[+pa.dataset.padd];if(p&&!p.state){p.subs=p.subs||[];p.subs.push({t:"Part "+(p.subs.length+1),d:false,min:60,start:""});p.block=null;delete p.blockGuess;p.effort=p.subs.reduce((m,x)=>m+(x.min||60),0);renderPending();setTimeout(()=>{const ins=document.querySelectorAll(`#aiOut [data-i="${pa.dataset.padd}"][data-ps="t"]`);const l=ins[ins.length-1];l&&(l.focus(),l.select())},30)}return}
- const pr=e.target.closest("[data-prm]");if(pr){const [i,k]=pr.dataset.prm.split(":").map(Number),p=pending[i];if(p&&!p.state){p.subs.splice(k,1);p.effort=p.subs.reduce((m,x)=>m+(x.min||60),0)||p.effort;renderPending()}return}
+ const pa=e.target.closest("[data-padd]");if(pa){const p=pending[+pa.dataset.padd];if(p&&!aiLocked(p)){p.subs=p.subs||[];p.subs.push({t:"Part "+(p.subs.length+1),d:false,min:60,start:""});p.block=null;delete p.blockGuess;p.effort=p.subs.reduce((m,x)=>m+(x.min||60),0);renderPending();setTimeout(()=>{const ins=document.querySelectorAll(`#aiOut [data-i="${pa.dataset.padd}"][data-ps="t"]`);const l=ins[ins.length-1];l&&(l.focus(),l.select())},30)}return}
+ const pr=e.target.closest("[data-prm]");if(pr){const [i,k]=pr.dataset.prm.split(":").map(Number),p=pending[i];if(p&&!aiLocked(p)){p.subs.splice(k,1);p.effort=p.subs.reduce((m,x)=>m+(x.min||60),0)||p.effort;renderPending()}return}
  const pg=e.target.closest("[data-psug]");if(pg){suggestParts(+pg.dataset.psug,true);return}
  const rg=e.target.closest("[data-rfgo]");if(rg){refine(+rg.dataset.rfgo);return}
  const rm=e.target.closest("[data-rm]");if(rm){pending.splice(+rm.dataset.rm,1);renderPending();return}
  if(e.target.id==="aiClear"){pending=[];renderPending();if($("aidlg").open)$("aidlg").close();return}
  if(e.target.id!=="aiSave")return;
- const guess=pending.filter(p=>!p.state&&p.blockGuess);
+ const guess=pending.filter(p=>!aiLocked(p)&&p.blockGuess);
  if(guess.length&&!e.target.dataset.sureg){e.target.dataset.sureg="1";e.target.textContent="Add with this time";const m=document.createElement("span");m.className="aimsg";m.textContent="Please check the block time first ("+guess.map(p=>p.title).join(", ")+").";e.target.parentNode.appendChild(m);return}
- const miss=pending.filter(p=>!p.state&&p.kind==="todo"&&(!p.due||!p.effort));
+ const miss=pending.filter(p=>!aiLocked(p)&&p.kind==="todo"&&(!p.due||!p.effort));
  if(miss.length&&!e.target.dataset.sure){e.target.dataset.sure="1";e.target.textContent="Add anyway";const m=document.createElement("span");m.className="aimsg";m.textContent=miss.length+(miss.length>1?" tasks are":" task is")+" missing a deadline or duration.";e.target.parentNode.appendChild(m);return}
  e.target.disabled=true;let evAdded=false;
  for(const p of pending){
-  if(p.state)continue;
+  if(aiLocked(p))continue;
   if(p.kind==="log"||p.kind==="timer"){await aiSaveTime(p);renderPending();continue}
   p.state="busy";renderPending();
   try{
    if(p.kind==="todo"){
-    if(!col)throw{message:"No connection to task storage."};
-    const ref=p.savedId?col.doc(p.savedId):col.doc(),doc={title:p.title,cat:p.cat,due:p.due,time:p.time,effort:p.effort||(p.subs||[]).reduce((m,s)=>m+(s.min||0),0)||(p.block?Math.round((parseDT(p.block.end)-parseDT(p.block.start))/6e4):0),repeat:p.repeat,subs:(p.subs||[]).map(s=>({t:s.t,d:false})),flexible:false,note:p.note,done:false,created:Date.now()};
-    if(!p.savedId){await ref.set(doc);p.savedId=ref.id}
-    const timed=(p.subs||[]).map((s,k)=>s.start?{key:"sub:"+p.savedId+":"+k,a:parseDT(s.start),b:new Date(+parseDT(s.start)+(s.min||60)*6e4)}:null).filter(Boolean);
-    if(timed.length&&!p.partsBooked){p.partsBooked=true;await bookParts(p.savedId,timed,{...doc,id:p.savedId});evAdded=true}
-    if(p.block){try{evAdded=true;await aiBlock(p)}
-     catch(be){p.state="";p.err="Task saved. The calendar block failed: "+(be&&be.code?errText(be):(be&&be.message)||"error")+" Press Add to retry only the block.";renderPending();continue}}
+    if(p.block||(p.subs||[]).some(s=>s.start))evAdded=true;
+    await aiSaveTodo(p);
    }else{
     const inp={summary:p.title,calendarId:calFor(await getCalIds(),p.cat)};
     if(p.allDay){inp.allDay=true;inp.startTime=p.date+"T00:00:00";inp.endTime=ymd(addDays(parse(p.lastDate),1))+"T00:00:00"}
@@ -4562,27 +4569,62 @@ $("aiOut").addEventListener("click",async e=>{
     await mcp.callTool(GC,"create_event",inp);evAdded=true;
    }
    p.state="ok";
-  }catch(err){p.state="err";p.err=err&&err.code?errText(err)+" Not added.":(err&&err.message)||"Error while adding."}
+  }catch(err){p.state="err";p.err=aiError(p,err)}
   renderPending();
  }
  if(evAdded&&mcp){try{await mcp.invalidate(GC,"list_events")}catch(e){}}
 });
 
+function aiError(p,err){
+ const why=err&&err.code?errText(err):(err&&err.message)||"Error while adding.";
+ if(p.kind!=="todo")return err&&err.code?why+" Not added.":why;
+ return p.savedId?"Task saved. "+why:why+" Not added.";
+}
+/* the task document of a card */
+function aiDoc(p){
+ const effort=p.effort||(p.subs||[]).reduce((m,s)=>m+(s.min||0),0)||(p.block?Math.round((parseDT(p.block.end)-parseDT(p.block.start))/6e4):0);
+ return {title:p.title,cat:p.cat,due:p.due,time:p.time,effort,repeat:p.repeat,subs:(p.subs||[]).map(s=>({t:s.t,d:false})),flexible:false,note:p.note,done:false,created:Date.now()};
+}
+/* task, then its parts or its block. The card remembers what worked (savedId, booked, blockPlan),
+   so trying again does only what is missing. Throws with a message. */
+async function aiSaveTodo(p){
+ if(!col)throw{message:"No connection to task storage."};
+ const doc=aiDoc(p);p.okMsg="";
+ if(!p.savedId){const ref=col.doc();await ref.set(doc);p.savedId=ref.id}
+ else{const {subs,done,created,effort,...edits}=doc;                 // what was changed on the card since
+  await col.doc(p.savedId).update(Object.values(p.booked||{}).some(m=>m.id)?edits:{...edits,effort,subs})}
+ await aiParts(p,doc);
+ if(p.block)try{await aiBlock(p)}
+  catch(e){throw{message:"The calendar block failed: "+(e&&e.code?errText(e):(e&&e.message)||"error")}}
+}
+async function aiParts(p,doc){
+ const timed=(p.subs||[]).map((s,k)=>s.start?{key:"sub:"+p.savedId+":"+k,a:parseDT(s.start),b:new Date(+parseDT(s.start)+(s.min||60)*6e4)}:null).filter(Boolean);
+ if(!timed.length)return;
+ p.booked=p.booked||{};
+ const missing=()=>timed.filter(x=>!p.booked[x.key]?.done).length;
+ if(!missing()&&p.booked.linked)return;
+ await bookParts(p.savedId,timed,{...doc,id:p.savedId},p.booked);
+ const n=missing();
+ if(n)throw{message:n+" of "+timed.length+(timed.length===1?" part":" parts")+" could not be booked."};
+ if(!p.booked.linked)throw{message:"The parts were booked, but the task could not be updated."};
+}
 /* the block of an "Add with AI" task. p.blockPlan remembers the event once it exists, so that
    trying again only moves or links it and never creates a second one. */
 async function aiBlock(p){
- const {start,end}=p.block,sig=[p.cat,p.title,start,end].join("|");
+ const {start,end}=p.block,sig=[p.cat,p.title,start,end].join("|"),warn=[];
  if(!p.blockPlan){
   const cal=calFor(await getCalIds(),p.cat);
   const r=await mcp.callTool(GC,"create_event",{summary:p.title,calendarId:cal,startTime:start+":00",endTime:end+":00",description:APPMARK}),nid=evIdOf(r);
   if(!nid){p.okMsg="Task added without its block: the event is in Google Calendar but could not be linked.";return}
   p.blockPlan={eventId:nid,calId:cal,start,end};
- }else if(p.blockSig!==sig)p.blockPlan=await placeBlock({title:p.title,cat:p.cat,plan:p.blockPlan,id:p.savedId},parseDT(start),parseDT(end),p.title);
+ }else if(p.blockSig!==sig)p.blockPlan=await placeBlock({title:p.title,cat:p.cat,plan:p.blockPlan,id:p.savedId},parseDT(start),parseDT(end),p.title,warn);
  p.blockSig=sig;
  if(!await patch(p.savedId,{plan:p.blockPlan}))throw new Error("it is in Google Calendar, but could not be linked to the task.");
+ if(warn.length)p.okMsg="Added"+warnTxt(warn);
 }
 async function aiSaveTime(p){
  if(!col){p.state="err";p.err="No connection to storage.";return}
+ if(p.state==="err"){p.state="";p.err=""}
  if(p.kind==="timer"){const t=tlTimer;
   try{
    if(p.action==="start"){let since=null;if(p.since){const a=tlParseHM(p.since);if(!a){p.err="Since: enter a time like 09:10.";return}const d=new Date();d.setHours(a[0],a[1],0,0);since=+d;if(since>Date.now()+6e4){p.err="Since is in the future.";return}}
