@@ -5,7 +5,7 @@ const { spawn } = require('child_process');
 
 const root = path.join(__dirname, '..'), PARALLEL = 4, TIMEOUT_MS = 180000;
 const filter = process.argv[2] || '';
-const files = ['tests/timelog.test.js',
+const files = ['tests/timelog.test.js', 'tests/build.test.js',
   ...fs.readdirSync(path.join(__dirname, 'ui')).filter(f => f.endsWith('.test.js')).sort().map(f => 'tests/ui/' + f)
 ].filter(f => f.includes(filter));
 if (!files.length) { console.log('no test file matches "' + filter + '"'); process.exit(1); }

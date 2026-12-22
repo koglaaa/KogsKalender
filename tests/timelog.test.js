@@ -1,9 +1,9 @@
-// Run: node tests/timelog.test.js  (reads the pure time-log block from index.html)
+// Run: node tests/timelog.test.js  (reads the pure time-log block from src/js/core-time.js)
 process.env.TZ = 'Europe/Vienna'; // the clock-change checks need a zone with summer time
 const fs = require('fs');
 const path = require('path');
-const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
-const core = html.match(/\/\*TL-CORE-START\*\/([\s\S]*?)\/\*TL-CORE-END\*\//)[1];
+const source = fs.readFileSync(path.join(__dirname, '..', 'src', 'js', 'core-time.js'), 'utf8');
+const core = source.match(/\/\*TL-CORE-START\*\/([\s\S]*?)\/\*TL-CORE-END\*\//)[1];
 const T = new Function(core + ';return {tlMinutes,tlOverlap,tlConflicts,tlSum,tlFmt,tlBuild,tlValidate,tlCell,tlDecimal,tlDmy,tlDay,tlRange,tlInRange,tlOutsideMin,tlDaysFrom,tlNewHours,tlWeekendMin,tlUnlogged,tlPauseMin,tlSegments,tlRestMin,tlFreeSlot,tlPushBack,tlGaps,tlOverlapMin,tlAssign,tlNet,tlKeep,tlTaskGroups,tlCsvTasks,tlWeekKey,tlMonthKey,tlArchMerge,tlClean,tlLvlKey,tlDelaySplit,tlBlockRecs,tlBlockMerge,tlFrozen,tlRealTime,tfTime,parseDur,tfDate,tfNew,tfCalc,tfClash,tfFix,tfPickLen,tfDue,tfStep,tfDayGuess,tfHM,tfLen}')();
 let fail = 0;
 const ok = (c, m) => { if (!c) { fail++; console.log('FAIL', m); } else console.log('ok', m); };

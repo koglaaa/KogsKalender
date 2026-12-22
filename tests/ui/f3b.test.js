@@ -119,8 +119,9 @@ tests.ai = () => run(async h => {
       aiOpen('');renderPending()`), action);
     await go(500);
     const label = await page.locator('#aiOut .aiT .t').innerText();
-    await T('aiSaveTime(pending[0])'); await go(2000);
-    return [label, await T('pending[0].okMsg||pending[0].err')];
+    /* keep the card itself: a late close of the dialog may empty the list, which made this test fail on a busy machine */
+    await T('window.__card=pending[0];aiSaveTime(window.__card)'); await go(2000);
+    return [label, await T('window.__card.okMsg||window.__card.err')];
   };
   await h.start('a', key('a', 22, 14), 48);
   const [label, msg] = await say('stop');
