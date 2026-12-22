@@ -297,5 +297,6 @@ module.exports = {
   narrow: { fn: narrow, opts: { viewport: { width: 900, height: 800 } } },
   calTrouble: { fn: calTrouble, opts: { calendars: [] } },
   empty: { fn: empty, docs: () => ({}), opts: { events: { u: [], t: [], p: [] } } },
+  ...require('./golden-forms.js'),
   ...require('./golden-ai.js')
 };
