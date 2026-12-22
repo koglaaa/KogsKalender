@@ -10116,6 +10116,14 @@ function taskProblems(form) {
     error = form.block.error;
   return [{ field: "block", message: error + (/^Please (pick|enter)/.test(error) ? what : "") + "." }];
 }
+/* form: {title, allDay, touched, times}; times is what the event form's time row reads. An all-day event and
+   untouched times are not sent, so their fields are not checked. */
+function eventProblems({ title, allDay, touched, times }) {
+  if (!title) return [{ field: "title", message: "Please enter a title." }];
+  if (!times.date) return [{ field: "date", message: "Please enter a valid date (dd.mm.yyyy)." }];
+  if (!allDay && touched && times.error) return [{ field: "times", message: times.error + "." }];
+  return [];
+}
 const BK = [
   ["over", "Overdue"],
   ["today", "Today"],
@@ -19846,30 +19854,45 @@ function evTimeArgs(args, ev, t) {
   args.endTime = iso(en);
   return { st, en };
 }
-function evTextArgs(args, ev, title) {
-  if (title !== (ev.summary || "")) args.summary = title;
-  const loc = $("eLoc").value.trim();
-  if (loc !== (ev.location || "")) args.location = loc;
-  const note = $("eNote").value.trim();
-  if (note !== edit.note0) args.description = note;
+function evTextArgs(args, ev, form) {
+  if (form.title !== (ev.summary || "")) args.summary = form.title;
+  if (form.loc !== (ev.location || "")) args.location = form.loc;
+  if (form.note !== edit.note0) args.description = form.note;
 }
-/* what the form changes: { args, st, en }, or { error } */
-function evChanges() {
-  const { cat, ev, allDay } = edit;
-  const title = $("eTitle").value.trim();
-  if (!title) return { error: "Please enter a title." };
-  const t = evTimes.read(),
-    d = t.date;
-  if (!d) return { error: "Please enter a valid date (dd.mm.yyyy)." };
+/* what the event form holds, as plain data */
+function readEventForm() {
+  return {
+    title: $("eTitle").value.trim(),
+    loc: $("eLoc").value.trim(),
+    note: $("eNote").value.trim(),
+    allDay: edit.allDay,
+    touched: evTouched,
+    times: evTimes.read(),
+  };
+}
+/* what a checked form changes: { args, st, en } */
+function evChanges(form) {
+  const { cat, ev } = edit;
   const args = { eventId: ev.id, calendarId: calIds?.[cat] };
-  evTextArgs(args, ev, title);
-  if (allDay) evDayArgs(args, ev, d);
-  else if (evTouched) {
-    if (t.error) return { error: t.error + "." };
-    return { args, title, ...evTimeArgs(args, ev, t) };
-  }
-  return { args, title, st: null, en: null };
+  evTextArgs(args, ev, form);
+  if (form.allDay) evDayArgs(args, ev, form.times.date);
+  else if (form.touched) return { args, ...evTimeArgs(args, ev, form.times) };
+  return { args, st: null, en: null };
 }
+/* {ok} once Google has the change, else {ok: false, error} */
+async function saveEvent(args) {
+  try {
+    await mcp.callTool(GC, "update_event", args);
+    return { ok: true };
+  } catch (x) {
+    return { ok: false, error: x && x.code ? errText(x) : "Saving failed. Nothing was changed." };
+  }
+}
+/* the "Save" button: waiting, or ready for a click */
+const evWait = (on) => {
+  $("eSave").disabled = on;
+  $("eSave").textContent = on ? "Saving …" : "Save";
+};
 /* show the change at once; the calendar answers later */
 function evApply(ev, args, st, en) {
   if (args.summary) ev.summary = args.summary;
@@ -19885,32 +19908,31 @@ function evApply(ev, args, st, en) {
 $("ef").addEventListener("submit", async (e) => {
   e.preventDefault();
   if (!edit) return;
-  const { ev } = edit;
-  const { error, args, title, st, en } = evChanges();
-  if (error) return evErr(error);
+  const { ev } = edit,
+    form = readEventForm(),
+    [problem] = eventProblems(form);
+  if (problem) return evErr(problem.message);
+  const { args, st, en } = evChanges(form);
   if (Object.keys(args).length <= 2) {
     $("edlg").close();
     return;
   }
   if (!args.calendarId || !mcp) return evErr("Google Calendar is not connected here.");
-  $("eSave").disabled = true;
-  $("eSave").textContent = "Saving …";
+  evWait(true);
+  const r = await saveEvent(args);
+  if (!r.ok) {
+    evWait(false);
+    return evErr(r.error);
+  }
+  evApply(ev, args, st, en);
+  $("edlg").close();
+  render();
+  toast("Saved: " + form.title);
+  if (st) afterPlace(st, en, form.title, [ev.id]);
   try {
-    await mcp.callTool(GC, "update_event", args);
-    evApply(ev, args, st, en);
-    $("edlg").close();
-    render();
-    toast("Saved: " + title);
-    if (st) afterPlace(st, en, title, [ev.id]);
-    try {
-      await mcp.invalidate(GC, "list_events");
-    } catch {
-      /* the next refresh of the calendar shows the change */
-    }
-  } catch (x) {
-    $("eSave").disabled = false;
-    $("eSave").textContent = "Save";
-    evErr(x && x.code ? errText(x) : "Saving failed. Nothing was changed.");
+    await mcp.invalidate(GC, "list_events");
+  } catch {
+    /* the next refresh of the calendar shows the change */
   }
 });
 function planAt(e) {
