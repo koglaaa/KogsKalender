@@ -38,7 +38,7 @@ You can either create calendars with these names in Google Calendar (**Other cal
 On the GitHub page of this repository:
 
 1. Click the green **Code** button, then **Download ZIP**.
-2. Unzip it. You only need two files from it: **`index.html`** and **`icon-512.png`**.
+2. Unzip it. You only need two files from it: **`index.html`** and **`icon-512.png`**. (The other files are the source code and the tests; see "How the source is organised" in the README.)
 
 ## Step 4: Choose your app name
 

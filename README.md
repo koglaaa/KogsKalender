@@ -45,3 +45,26 @@ Easiest: create calendars with these names in Google Calendar. If you want other
 - Time zone is Europe/Vienna, working hours default to Monday–Friday 08–20 and weekend planning to 10–18 (change under ⚙ → Working hours).
 - The interface is English; "Add with AI" understands German and English.
 - Your data lives only in your own artifact. This file contains no tasks, events or calendar IDs.
+
+## How the source is organised
+
+To use the app you only need `index.html` (and `icon-512.png`); you can skip this section.
+
+`index.html` is built from the files in `src/`, so do not edit it by hand: change `src/`, then run `node build.js` and commit both. No packages are needed for the build. If you only renamed your own copy by editing `index.html`, that is fine; the rule is for changes to this repository.
+
+| Path | Holds |
+|---|---|
+| `src/index.template.html` | page structure and dialogs, with a mark where the styles and the script go |
+| `src/styles/*.css` | styles |
+| `src/js/core-time.js` | pure time calculations, without page or database access |
+| `src/js/store.js`, `google*.js` | saving, undo and settings; Google Calendar |
+| `src/js/tasks-*.js`, `calendar*.js`, `planner*.js` | task lists and form; week and month view; slot finder and parts |
+| `src/js/timer*.js`, `time-*.js`, `archive*.js` | timer and log; Time tab and time fields; reports, CSV and files on the computer |
+| `src/js/ai*.js` | "Add with AI" |
+| `src/js/private.js` | private settings, all empty here |
+
+The files are joined in the order listed in `build.js`, as if they were one script: a new file has to be added to that list.
+
+- `node build.js --check` fails when `index.html` does not match `src/`. GitHub runs it, the tests and a syntax check on every push and pull request.
+- `npm test` runs all tests (needs Node 22 and Playwright with Chromium).
+- A private copy keeps its own `private.js` outside this repository and builds with `node build.js --private <file.js> --out <file.html>`. The folder `private/` and files named `*.private.js` are ignored by git.
