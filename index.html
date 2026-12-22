@@ -1307,6 +1307,7 @@ body.tlOn{padding-bottom:72px}
 .tlA{top:4px;background:var(--c);border:0;color:light-dark(#fff,#0f1115)}
 .tlA.run{background-image:repeating-linear-gradient(45deg,transparent 0 6px,rgba(255,255,255,.25) 6px 12px)}
 .tlA:hover,.tlP:hover{filter:brightness(.96);z-index:3}
+.tlB:focus-visible{outline:3px solid var(--ink);outline-offset:1px;z-index:6}
 .tlMk{position:relative}
 .tlM{position:absolute;top:4px;height:25px;font-size:12.5px;line-height:25px;white-space:nowrap;font-variant-numeric:tabular-nums;font-weight:700;padding:0 5px;box-sizing:border-box;min-width:4px}
 .tlM.inh{color:var(--ink,inherit);font-weight:600;border-left:3px solid var(--mute);background:repeating-linear-gradient(-45deg,color-mix(in srgb,var(--mute) 10%,transparent) 0 3px,color-mix(in srgb,var(--mute) 32%,transparent) 3px 5px)}
@@ -3969,6 +3970,31 @@ function tlSelLabel(sel){const [k,v]=sel.split(":"),rg=tlSelRange(sel),a=new Dat
 function tlArchAll(){const out=[];for(const [id,x] of tlArch)if(id.startsWith("_ar_w_"))for(const e of x.entries||[])out.push(e);return out}
 
 /* ---- Time tab: day timeline plan vs actual (web only) ---- */
+/* what a screen reader says for a bar of the day timeline */
+function tlBarLabel(kind,title,from,to,notes){
+ return [kind,title,hm(new Date(from))+" to "+hm(new Date(to)),...(notes||[]).filter(Boolean)].join(", ");
+}
+function tlPlanNotes(x,z,prog){
+ const late=z&&z.own>=TL_LATE_MIN?z.own+" minutes late":"",early=z&&z.delay<=-1?-z.delay+" minutes early":"";
+ const carried=z?.inh?z.inh+" minutes carried over":"";
+ return [late,early,carried,z?.missed&&"not logged",x.done&&"done",x.moved&&"moved in planner",x.muted&&"muted",prog];
+}
+/* sessions at the same time share the row: for each id its place and the number of places in that group */
+function tlStack(list){
+ const out=new Map();let group=[],ends=[],until=-Infinity;
+ const close=()=>{for(const g of group)out.set(g.id,{row:g.row,n:ends.length});group=[];ends=[]};
+ for(const e of [...list].sort((a,b)=>a.startMs-b.startMs)){
+  if(e.startMs>=until)close();
+  let row=0;while(ends[row]>e.startMs)row++;
+  ends[row]=e.endMs;until=Math.max(until,e.endMs);group.push({id:e.id,row});
+ }
+ close();return out;
+}
+/* top and height of a session in the Worked row; nothing to set when it is alone */
+function tlStackCss(at){
+ if(!at||at.n<2)return "";const h=38/at.n;
+ return `;top:${(4+at.row*h).toFixed(2)}px;height:${(h-1).toFixed(2)}px`;
+}
 function renderTime(){
  const el=$("time");if(!el)return;
  if(!loaded){el.innerHTML='<p class="empty">Loading …</p>';return}
@@ -3976,6 +4002,7 @@ function renderTime(){
  const day=new Date(tlDayD);day.setHours(0,0,0,0);
  const d0=day.getTime(),d1=addDays(day,1).getTime(),now=Date.now(),isToday=ymd(day)===ymd(new Date());
  const keep=el.querySelector(".tlScroll")?.scrollLeft,keepSide=el.querySelector(".tlSide")?.scrollTop;
+ const held=document.activeElement,heldKey=held?.matches?.("#time .tlIn [tabindex],#time tr[data-tledit]")?focusKey(held):"";
  const plan=tlPlanItems(day),tasks=plan.filter(x=>x.kind==="task");
  const ents=[...tlMap.values()].filter(e=>e.startMs<d1&&e.endMs>d0&&tlKeep(e)).sort((a,b)=>a.startMs-b.startMs);
  const run=tlTimer&&tlTimer.startMs<d1&&(tlTimer.pausedAt||now)>d0?{id:"_run",taskId:tlTimer.taskId,title:tlTimer.title,startMs:tlTimer.startMs,endMs:tlTimer.pausedAt||now,pauses:tlTimer.pauses||[],
@@ -4010,12 +4037,16 @@ function renderTime(){
   return it&&(z?.first!=null||x.e>now)?tlProgText(tlProgOf(it)):""};
  /* a running block that takes longer grows until now (or until it was paused) */
  const grown=x=>x.kind==="task"&&run&&x.key===tlTimer.blockKey&&run.startMs<x.e&&run.endMs>x.e?run.endMs:x.e;
- const bar=(x0,cls,extra)=>{const x={...x0,e:grown(x0)},pg=prog(x0);if(x.e>x0.e)cls+=" grown";return `<div class="tlB ${cls}" data-tlsel="${esc(x.key)}" style="left:${pct(x.s)};width:${wid(x.s,x.e)};top:${x.row*H+TOP}px;--c:var(${tlCatVar(x.cat)})" title="${tip(x)}${pg?" · "+pg:""}">${extra||""}<span>${esc(x.title)}</span>${pg?`<small class="tlPg">${pg.replace(/( · )?(session.*)$/,(m,dot,s)=>dot?`<span class="pgS"> · ${s}</span>`:s)}</small>`:""}<small>${hm(new Date(x.s))}–${hm(new Date(x.e))}</small></div>`};
+ const bar=(x0,cls,extra)=>{const x={...x0,e:grown(x0)},pg=prog(x0);if(x.e>x0.e)cls+=" grown";const kind=x.kind==="task"?"Planned block":"Calendar event",notes=tlPlanNotes(x0,st_.get(x0.key),pg.replace(/ · /g,", "));
+  const lab=tlBarLabel(kind,x.title,x0.s,x0.e,notes);
+  return `<div class="tlB ${cls}" role="button" tabindex="0" aria-label="${esc(lab)}" aria-pressed="${tlSel===x.key}" data-tlsel="${esc(x.key)}" style="left:${pct(x.s)};width:${wid(x.s,x.e)};top:${x.row*H+TOP}px;--c:var(${tlCatVar(x.cat)})" title="${tip(x)}${pg?" · "+pg:""}">${extra||""}<span>${esc(x.title)}</span>${pg?`<small class="tlPg">${pg.replace(/( · )?(session.*)$/,(m,dot,s)=>dot?`<span class="pgS"> · ${s}</span>`:s)}</small>`:""}<small>${hm(new Date(x.s))}–${hm(new Date(x.e))}</small></div>`};
  const evHtml=evL.items.map(x=>{if(x.kind==="task"){const z=st_.get(x.key);return bar(x,`tlP task${x.done?" done":""}${x.moved?" moved":""}${z?.missed?" missed":""}${tlSel===x.key?" sel":""}`,x.done?"<b>✓</b>":"")}return bar(x,`tlP event${x.muted?" muted":""}${tlSel===x.key?" sel":""}`)}).join("")
   +multi.map(x=>`<div class="tlMulti" style="left:${pct(x.s)};width:${wid(x.s,x.e)};top:${evL.n*H+TOP+2}px;--c:var(${tlCatVar(x.cat)})" title="${tip(x)}"></div>`).join("");
- const actHtml=acts.map(e=>{const c=tlCatVar(items.get(e.taskId)?.cat||e.cat||(e.taskId?"":"x"));const segs=tlSegments(e);
-  const pzs=(e.pauses||[]).filter(p=>Math.min(p.to,e.endMs)>Math.max(p.from,e.startMs)).map(p=>`<div class="tlPz" style="left:${pct(Math.max(p.from,e.startMs))};width:${wid(Math.max(p.from,e.startMs),Math.min(p.to,e.endMs))}" title="Pause ${tlFmt(Math.round((Math.min(p.to,e.endMs)-Math.max(p.from,e.startMs))/6e4))}"></div>`).join("");
-  return segs.map(sg=>`<div class="tlB tlA${e.running?" run":""}" data-tledit="${esc(e.id)}" style="left:${pct(sg.s)};width:${wid(sg.s,sg.e)};--c:var(${c})" title="${esc(e.title||"")} · ${hm(new Date(sg.s))}–${hm(new Date(sg.e))}${e.running?" (running)":" · click to edit"}"><span>${esc(e.title||"")}</span><small>${hm(new Date(sg.s))}–${hm(new Date(sg.e))}</small></div>`).join("")+pzs}).join("")
+ const stack=tlStack(acts);
+ const actHtml=acts.map(e=>{const css=tlStackCss(stack.get(e.id)),c=tlCatVar(items.get(e.taskId)?.cat||e.cat||(e.taskId?"":"x"));const segs=tlSegments(e);
+  const pzs=(e.pauses||[]).filter(p=>Math.min(p.to,e.endMs)>Math.max(p.from,e.startMs)).map(p=>`<div class="tlPz" style="left:${pct(Math.max(p.from,e.startMs))};width:${wid(Math.max(p.from,e.startMs),Math.min(p.to,e.endMs))}${css}" title="Pause ${tlFmt(Math.round((Math.min(p.to,e.endMs)-Math.max(p.from,e.startMs))/6e4))}"></div>`).join("");
+  const act=e.running?`role="img"`:`role="button" tabindex="0"`,what=e.running?"Running timer":"Worked";
+  return segs.map(sg=>`<div class="tlB tlA${e.running?" run":""}" ${act} aria-label="${esc(tlBarLabel(what,e.title||"General work",sg.s,sg.e))}" data-tledit="${esc(e.id)}" data-from="${sg.s}" style="left:${pct(sg.s)};width:${wid(sg.s,sg.e)};--c:var(${c})${css}" title="${esc(e.title||"")} · ${hm(new Date(sg.s))}–${hm(new Date(sg.e))}${e.running?" (running)":" · click to edit"}"><span>${esc(e.title||"")}</span><small>${hm(new Date(sg.s))}–${hm(new Date(sg.e))}</small></div>`).join("")+pzs}).join("")
   +gaps.map(g=>`<div class="tlG" style="left:${pct(g.from)};width:${wid(g.from,g.to)}" title="No time logged ${hm(new Date(g.from))}–${hm(new Date(g.to))} · click or drag here to add time">${g.min>=20?tlFmt(g.min):""}</div>`).join("");
  const mk=tasks.map(b=>{const z=st_.get(b.key);let h="";
   if(z.delay!=null&&z.delay>=1){const pv=z.from?tasks.find(x=>x.key===z.from):null,mid=b.s+z.inh*6e4;
@@ -4080,6 +4111,7 @@ function renderTime(){
  fitPanes(el);
  const sd=el.querySelector(".tlSide");if(sd&&keepSide)sd.scrollTop=keepSide;
  const sc=el.querySelector(".tlScroll");if(sc)sc.scrollLeft=tlFull?0:keep!=null?keep:sc.scrollWidth*7/24;
+ if(heldKey)el.querySelector(heldKey)?.focus({preventScroll:true});
 }
 /* fitted panes end 14 px above the window edge; the floating timer bar sits over them and their lists get room to scroll past it */
 function fitBottom(){return innerHeight-14}
@@ -4166,6 +4198,12 @@ $("time").addEventListener("input",e=>{
  if(e.target.id!=="arF")return;
  const at=e.target.selectionStart;tlArchFilter=e.target.value;renderTime();
  $("arF").focus();$("arF").setSelectionRange(at,at);
+});
+/* Enter or Space on a bar, Enter on a work log row: the same as a click */
+$("time").addEventListener("keydown",e=>{
+ const t=e.target,bar=t.matches('.tlIn [role="button"]'),row=t.matches("tr[data-tledit]");
+ if(!(bar&&(e.key==="Enter"||e.key===" "))&&!(row&&e.key==="Enter"))return;
+ e.preventDefault();if(!e.repeat)t.click();
 });
 /* the Time tab's day: n days further, or today for 0 */
 function tlGoDay(n){tlDayD=n?addDays(tlDayD||today(),n):today();tlSel=null;rangeKey="";watchRange();renderTime()}

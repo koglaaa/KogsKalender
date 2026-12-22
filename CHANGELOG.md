@@ -38,6 +38,7 @@
 - The monthly, quarterly and yearly archives are much smaller now, so a busy year no longer reaches the storage limit, and a period with planned blocks but no logged time gets its own file. The CSV files look as before.
 - The folder of the hours archive on your PC can be changed in the Archive view ("Change folder"); new installations use Documents/KogsKalender/Hours archive. The app no longer moves any file on your PC to the Recycle Bin, and a personal path and name are gone from the public code.
 - The setup guide now asks for the download permission that CSV export needs, and explains that full file access is only for the optional archive folders.
+- The blocks and bars of the day timeline can be reached with Tab and opened with Enter or Space, screen readers get a description of each, work log rows open on Enter, and two sessions at the same time are shown above each other instead of covering one another.
 
 ### Removed
 - The outdated `ToDo-app.zip` is gone from the repository; use GitHub's **Code → Download ZIP** as described in `SETUP.md`.
