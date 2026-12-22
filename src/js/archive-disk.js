@@ -263,13 +263,17 @@ async function tlDiskSetup() {
   /* a folder "Hours archive" inside a git repo: keep the hours out of it */
   const base = tlDiskBase(tlDisk.root);
   if (base !== tlDisk.root && (await fs.exists(base + "/.git"))) {
-    let gi = "";
+    const there = await fs.exists(base + "/.gitignore");
+    let gi = there ? null : "";
     try {
-      gi = await fs.readFile(base + "/.gitignore", "utf8");
-    } catch {
-      /* no .gitignore yet. Note: one that exists but cannot be read is written anew */
+      if (there) gi = await fs.readFile(base + "/.gitignore", "utf8");
+    } catch (x) {
+      console.error(x);
     }
-    if (!/^\/?Hours archive\/?$/m.test(gi))
+    /* a file that cannot be read is never written over */
+    if (gi == null)
+      toast('Please add "Hours archive/" to .gitignore yourself; the file could not be read.', null, 10000);
+    else if (!/^\/?Hours archive\/?$/m.test(gi))
       await fs.writeFile(
         base + "/.gitignore",
         (gi && !gi.endsWith("\n") ? gi + "\n" : gi) + "# private work-hour files, never commit\nHours archive/\n",

@@ -1,6 +1,8 @@
 ## Unreleased: experimental (Save logs, delay split)
 
 ### Fixed
+- Undo now says so when a removed calendar block could not be created again, also after deleting a single task or ticking the last part.
+- A `.gitignore` that cannot be read is no longer overwritten when the hours archive is set up; the app asks you to add the line yourself.
 - Stopping the timer no longer loses the session when a save fails: the timer keeps running until the time is stored, and stopping twice logs it only once.
 - Editing a logged entry with pauses keeps its start, end, pauses and source; the dialog shows the pause and net time under the times. Moving an entry to another time or day takes its pauses along.
 - Undo after editing an entry restores that entry even if another one was opened since; Undo for timer changes no longer touches a timer started later.

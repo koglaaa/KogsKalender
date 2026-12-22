@@ -300,7 +300,9 @@ async function toggleSub(id, i, tst) {
       b.done = true;
       b.doneAt = Date.now();
     }
-    if (!(await put(id, b)) && rel && b.plan) toast(await dropBlock(b.plan, null), null, 10000);
+    if (!(await put(id, b))) {
+      if (rel && b.plan) toast(await dropBlock(b.plan, null), null, 10000);
+    } else if (rel && !b.plan) toast("Undo: " + blocksLost(1), null, 10000);
   };
   toast(
     (allDone

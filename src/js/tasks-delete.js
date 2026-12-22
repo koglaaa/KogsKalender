@@ -29,6 +29,7 @@ async function deleteTask(it) {
     const np = rel ? await rel.restore().catch(() => null) : null;
     const left = await revertSteps(log, np ? new Map([[rel.plan.eventId, np]]) : undefined);
     if (left) toast("Undo failed for part of this." + (np ? " " + (await dropBlock(np, null)) : ""), null, 10000);
+    else if (rel && !np) toast("Undo: " + blocksLost(1), null, 10000);
   };
   toast("Deleted: " + it.title, undo, 8000);
   if (it.plan && !it.done) rel = await releaseBlock(it);
@@ -58,6 +59,7 @@ const delRows = (it) =>
     .map((s, i) => ({ s, key: subKey(s, i), c: s.child ? items.get(s.child) : null }))
     .filter((r) => !r.s.child || r.c);
 const nWord = (n, w) => n + " " + w + (n === 1 ? "" : "s");
+const blocksLost = (n) => "Restored, but " + nWord(n, "calendar block") + " could not be created again.";
 function delStatus({ s, c }) {
   if (subDone(s)) return "done";
   if (!c?.plan?.start) return "";
@@ -175,11 +177,7 @@ async function undoDelete(log, rels) {
     const stuck = new Set(log.map((s) => s.prev?.plan?.eventId));
     for (const [old, np] of plans) if (stuck.has(old)) unlinked += " " + (await dropBlock(np, null));
   }
-  return left
-    ? "Some changes could not be restored." + unlinked
-    : bad
-      ? "Restored, but " + nWord(bad, "calendar block") + " could not be created again."
-      : "";
+  return left ? "Some changes could not be restored." + unlinked : bad ? blocksLost(bad) : "";
 }
 function delMsg(it, p, rels, left) {
   const head = p.group

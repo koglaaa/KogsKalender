@@ -12381,7 +12381,9 @@ async function toggleSub(id, i, tst) {
       b.done = true;
       b.doneAt = Date.now();
     }
-    if (!(await put(id, b)) && rel && b.plan) toast(await dropBlock(b.plan, null), null, 10000);
+    if (!(await put(id, b))) {
+      if (rel && b.plan) toast(await dropBlock(b.plan, null), null, 10000);
+    } else if (rel && !b.plan) toast("Undo: " + blocksLost(1), null, 10000);
   };
   toast(
     (allDone
@@ -15167,13 +15169,17 @@ async function tlDiskSetup() {
   /* a folder "Hours archive" inside a git repo: keep the hours out of it */
   const base = tlDiskBase(tlDisk.root);
   if (base !== tlDisk.root && (await fs.exists(base + "/.git"))) {
-    let gi = "";
+    const there = await fs.exists(base + "/.gitignore");
+    let gi = there ? null : "";
     try {
-      gi = await fs.readFile(base + "/.gitignore", "utf8");
-    } catch {
-      /* no .gitignore yet. Note: one that exists but cannot be read is written anew */
+      if (there) gi = await fs.readFile(base + "/.gitignore", "utf8");
+    } catch (x) {
+      console.error(x);
     }
-    if (!/^\/?Hours archive\/?$/m.test(gi))
+    /* a file that cannot be read is never written over */
+    if (gi == null)
+      toast('Please add "Hours archive/" to .gitignore yourself; the file could not be read.', null, 10000);
+    else if (!/^\/?Hours archive\/?$/m.test(gi))
       await fs.writeFile(
         base + "/.gitignore",
         (gi && !gi.endsWith("\n") ? gi + "\n" : gi) + "# private work-hour files, never commit\nHours archive/\n",
@@ -16778,6 +16784,7 @@ async function deleteTask(it) {
     const np = rel ? await rel.restore().catch(() => null) : null;
     const left = await revertSteps(log, np ? new Map([[rel.plan.eventId, np]]) : undefined);
     if (left) toast("Undo failed for part of this." + (np ? " " + (await dropBlock(np, null)) : ""), null, 10000);
+    else if (rel && !np) toast("Undo: " + blocksLost(1), null, 10000);
   };
   toast("Deleted: " + it.title, undo, 8000);
   if (it.plan && !it.done) rel = await releaseBlock(it);
@@ -16807,6 +16814,7 @@ const delRows = (it) =>
     .map((s, i) => ({ s, key: subKey(s, i), c: s.child ? items.get(s.child) : null }))
     .filter((r) => !r.s.child || r.c);
 const nWord = (n, w) => n + " " + w + (n === 1 ? "" : "s");
+const blocksLost = (n) => "Restored, but " + nWord(n, "calendar block") + " could not be created again.";
 function delStatus({ s, c }) {
   if (subDone(s)) return "done";
   if (!c?.plan?.start) return "";
@@ -16924,11 +16932,7 @@ async function undoDelete(log, rels) {
     const stuck = new Set(log.map((s) => s.prev?.plan?.eventId));
     for (const [old, np] of plans) if (stuck.has(old)) unlinked += " " + (await dropBlock(np, null));
   }
-  return left
-    ? "Some changes could not be restored." + unlinked
-    : bad
-      ? "Restored, but " + nWord(bad, "calendar block") + " could not be created again."
-      : "";
+  return left ? "Some changes could not be restored." + unlinked : bad ? blocksLost(bad) : "";
 }
 function delMsg(it, p, rels, left) {
   const head = p.group
