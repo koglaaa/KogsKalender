@@ -3100,9 +3100,10 @@ async function fSubmit(){
  if(!title){$("fTitle").focus();$("fTitle").setCustomValidity("Please enter a title");$("fTitle").reportValidity();return}
  if(fKind==="event"&&!editId)return fSaveEvent(title);
  const old=editId?items.get(editId):null,data=fData(title,old),id=editId||col?.doc().id;
- const want=$("fBlock").checked;let tm=null;
- if(want){tm=fBlockTimes(" for the calendar block");if(!tm)return;if(!data.effort)data.effort=+$("fbDur").value||60}
- if(!want&&old?.plan)delete data.plan;
+ const want=$("fBlock").checked,tm=want?fBlockTimes(" for the calendar block"):null;
+ if(want&&!tm)return;
+ if(want)data.effort=data.effort||+$("fbDur").value||60;
+ else if(old?.plan)delete data.plan;
  if(!id)return fErr("No connection to storage.");
  fLock(true);
  const ok=await put(id,data);fLock(false);
@@ -4076,14 +4077,20 @@ async function bookParts(pid,list,obj,memo){
   return [];
  }
  try{await mcp.invalidate(GC,"list_events")}catch(x){console.error(x)}
- const first=list.map(x=>x.a).sort((a,b)=>a-b)[0];
  const undo=()=>unbook(pid,before,placed,made,conv);
  partPick.delete(pid);render();
- const unbooked=made.filter(id=>!placed.some(p=>p.id===id)).length;
- const msg=placed.length?"Booked "+placed.length+(placed.length===1?" part":" parts")+(first?" from "+dshort(first)+" "+hm(first):"")+(fails?" · "+fails+" failed":"")+(linked?"":" · the task could not be updated")
-  :"Booking failed. "+(unbooked?unbooked+(unbooked===1?" part was":" parts were")+" created without a block.":"Nothing was changed.");
- setTimeout(()=>toast(msg+warnTxt([...new Set(warn)]),placed.length?undo:null,10000),0);
+ const msg=bookedMsg(list,placed,made,fails,linked)+warnTxt([...new Set(warn)]);
+ setTimeout(()=>toast(msg,placed.length?undo:null,10000),0);
  return placed;
+}
+function bookedMsg(list,placed,made,fails,linked){
+ if(!placed.length){
+  const n=made.filter(id=>!placed.some(p=>p.id===id)).length;
+  return "Booking failed. "+(n?n+(n===1?" part was":" parts were")+" created without a block.":"Nothing was changed.");
+ }
+ const first=list.map(x=>x.a).sort((a,b)=>a-b)[0];
+ return "Booked "+placed.length+(placed.length===1?" part":" parts")+(first?" from "+dshort(first)+" "+hm(first):"")
+  +(fails?" · "+fails+" failed":"")+(linked?"":" · the task could not be updated");
 }
 function dropParts(data,at){
  if(typeof data!=="string")return false;let pid=null,keys=null;
