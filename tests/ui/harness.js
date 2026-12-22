@@ -17,8 +17,11 @@ function loadPlaywright() {
 const { chromium } = loadPlaywright();
 
 /* Runs inside the page before the app. Everything it exposes starts with __ . */
-const mock = ({ seed, events, calendars, pageSize, dbHold }) => {
-  const docs = new Map(Object.entries(seed)), subs = [], wait = ms => new Promise(r => setTimeout(r, ms));
+const mock = ({ seed, events, calendars, pageSize, dbHold, persist, tourDone }) => {
+  if (tourDone) localStorage.setItem('todo-tour-seen', JSON.stringify(tourDone));
+  /* persist: documents survive page.reload(), as they do on the server */
+  const kept = persist && sessionStorage.getItem('mock-db');
+  const docs = new Map(Object.entries(kept ? JSON.parse(kept) : seed)), subs = [], wait = ms => new Promise(r => setTimeout(r, ms));
   let n = 0;
   window.__docs = docs;
   window.__log = [];                  // successful database writes: [op, id, value]
@@ -34,6 +37,7 @@ const mock = ({ seed, events, calendars, pageSize, dbHold }) => {
     await wait(3);
     if (window.__dbFail(kind, id)) throw new Error('mock: ' + kind + ' ' + id + ' failed');
     apply();
+    if (persist) sessionStorage.setItem('mock-db', JSON.stringify(Object.fromEntries(docs)));
     window.__log.push([kind, id, structuredClone(value)]);
     emit();
   };
@@ -97,6 +101,10 @@ const mock = ({ seed, events, calendars, pageSize, dbHold }) => {
   window.claude = { use: async k => k === 'db' ? { collection: () => col } : k === 'mcp' ? mcp : null };
 };
 
+/* every release id of the feature tour: tests see it as already watched unless they ask for it (tour: true) */
+const releaseIds = () => [...fs.readFileSync(path.join(__dirname, '..', '..', 'src', 'js', 'releases.js'), 'utf8')
+  .matchAll(/^ {4}id: "([^"]+)"/gm)].map(m => m[1]);
+
 /* Temporary copy of the app with window.T (eval inside the app's own scope) and without web fonts.
    edit(html) can set up the copy differently, for example a constant a private copy fills in. */
 function appCopy(edit = html => html) {
@@ -124,7 +132,7 @@ async function launch() {
    Fails when the page throws an uncaught error. */
 async function app(seed, fn, {
   events = {}, now = '2026-12-22T14:00:00+01:00', tz = 'Europe/Vienna',
-  viewport = { width: 1440, height: 900 }, colorScheme = 'light', hash = '', calendars, pageSize, dbHold, edit
+  viewport = { width: 1440, height: 900 }, colorScheme = 'light', hash = '', calendars, pageSize, dbHold, edit, tour = false, persist = false
 } = {}) {
   const { dir, file } = appCopy(edit);
   let browser;
@@ -132,6 +140,9 @@ async function app(seed, fn, {
     browser = await launch();
     const context = await browser.newContext({ viewport, colorScheme, timezoneId: tz });
     await context.route(/^https?:/, route => route.abort());
+    /* storage of a file: page can get lost on reload, so a test that reloads gets a web address */
+    const url = persist ? 'http://app.test/' : 'file://' + file;
+    if (persist) await context.route(url + '**', route => route.fulfill({ path: file, contentType: 'text/html' }));
     const page = await context.newPage(), errs = [];
     page.on('pageerror', e => errs.push(String(e.stack || e)));
     page.setDefaultTimeout(10000);
@@ -139,9 +150,11 @@ async function app(seed, fn, {
        background timers (the archive save after 3 s) fire in the middle of a test */
     await page.clock.install({ time: new Date(+new Date(now) - 1000) });
     await page.clock.pauseAt(new Date(now));
-    await page.addInitScript(mock, { seed, events, calendars, pageSize, dbHold });
+    const done = tour ? null : releaseIds();
+    const docsAtStart = done ? { _tour: { seen: done }, ...seed } : seed;
+    await page.addInitScript(mock, { seed: docsAtStart, events, calendars, pageSize, dbHold, persist, tourDone: done });
     const go = (ms = 300) => page.clock.runFor(ms);
-    await page.goto('file://' + file + hash);
+    await page.goto(url + hash);
     await go(500);
     const T = code => page.evaluate(c => { const r = window.T(c); return r instanceof Promise ? undefined : r; }, code);
     const docs = () => page.evaluate(() => Object.fromEntries(window.__docs));

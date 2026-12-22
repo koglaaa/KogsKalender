@@ -20,7 +20,7 @@
 </head>
 <body>
 <header><div class="wrap"><div class="hero">
-<div class="htop"><h1>ToDo</h1><div class="sum" id="sum"></div><button id="addHdr" class="hbtn" type="button" aria-label="New task">New task</button><button id="instApp" class="instb" type="button" hidden>Install app</button><button id="hrsB" type="button" class="hrsb" title="Working hours">Hours</button><button id="theme" type="button">Theme: Auto</button><details class="setm" id="setM"><summary aria-label="Settings" title="Settings"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></summary><div class="setp" role="menu"><button type="button" role="menuitem" data-set="hours">Working hours …</button><button type="button" role="menuitem" data-set="theme">Theme: Auto</button><button type="button" role="menuitem" data-set="inst" hidden>Install app</button></div></details></div>
+<div class="htop"><h1>ToDo</h1><div class="sum" id="sum"></div><button id="addHdr" class="hbtn" type="button" aria-label="New task">New task</button><button id="instApp" class="instb" type="button" hidden>Install app</button><button id="hrsB" type="button" class="hrsb" title="Working hours">Hours</button><button id="theme" type="button">Theme: Auto</button><details class="setm" id="setM"><summary aria-label="Settings" title="Settings"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></summary><div class="setp" role="menu"><button type="button" role="menuitem" data-set="hours">Working hours …</button><button type="button" role="menuitem" data-set="tour">What's new</button><button type="button" role="menuitem" data-set="theme">Theme: Auto</button><button type="button" role="menuitem" data-set="inst" hidden>Install app</button></div></details></div>
 <form id="ai" novalidate>
 <input id="aiq" autocomplete="off" placeholder="Enter an event or task …" aria-label="Describe an event or task in your own words">
 <button id="mic" type="button" aria-label="Dictate" hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
@@ -208,6 +208,18 @@
 </form></dialog>
 <dialog id="mvdlg" aria-labelledby="mvTitle"><div class="mvBox"><h2 id="mvTitle">Move the rest</h2><p id="mvSub" class="muted"></p><div class="mvList"><button type="button" data-mv="tom">Tomorrow<small id="mvTomTxt"></small></button><button type="button" data-mv="pick">Pick a time …<small>Choose day, start and length</small></button><button type="button" data-mv="later">Decide later<small>No block, the task shows under “To plan”</small></button></div><p id="mvErr" class="err" role="alert" hidden></p><div class="mvAct"><button type="button" data-mv="cancel">Cancel</button></div></div></dialog>
 <div id="pgPop" hidden role="dialog" aria-label="Set progress by hand"><label for="pgIn">Done so far, in %</label><div class="tpRow"><input id="pgIn" inputmode="numeric" autocomplete="off" maxlength="3"><button type="button" id="pgSave" class="pri">Save</button></div><div id="pgInfo"></div></div>
+<dialog id="tourDlg" aria-labelledby="tourH" aria-describedby="tourT">
+<div id="tourProbe"></div><div id="tourEnd"></div><div id="tourSpot"></div>
+<div id="tourCard">
+<div id="tourN"></div>
+<h2 id="tourH"></h2>
+<p id="tourT"></p>
+<div id="tourArt" aria-hidden="true" inert></div>
+<div id="tourList" tabindex="0" role="region" aria-label="List of all changes"></div>
+<div id="tourActs"></div>
+<p id="tourLive" class="trSr" aria-live="polite"></p>
+</div>
+</dialog>
 <div id="toast" role="status"><span id="tMsg"></span><button id="tLog" type="button" style="display:none"></button><button id="tUndo" type="button">Undo</button></div>
 
 <script>

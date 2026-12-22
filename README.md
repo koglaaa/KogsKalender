@@ -61,6 +61,7 @@ To use the app you only need `index.html` (and `icon-512.png`); you can skip thi
 | `src/js/tasks-*.js`, `calendar*.js`, `planner*.js` | task lists and form; week and month view; slot finder and parts |
 | `src/js/timer*.js`, `time-*.js`, `archive*.js` | timer and log; Time tab and time fields; reports, CSV and files on the computer |
 | `src/js/ai*.js` | "Add with AI" |
+| `src/js/releases.js`, `tour.js` | "What's new": the texts of each release (add one entry per release) and the tour that shows them |
 | `src/js/private.js` | private settings, all empty here |
 
 The files are joined in the order listed in `build.js`, as if they were one script: a new file has to be added to that list.

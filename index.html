@@ -8306,6 +8306,413 @@ body.tlOn {
 .arGoneT td:last-child {
   text-decoration: none;
 }
+/* ---- F7: feature tour ---- */
+#tourDlg {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: visible;
+  background: transparent;
+  box-shadow: none;
+  animation: none;
+  transform: none;
+}
+#tourDlg::backdrop {
+  background: transparent;
+  backdrop-filter: none;
+  animation: none;
+}
+#tourProbe,
+#tourEnd {
+  position: fixed;
+  width: 100px;
+  height: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+#tourProbe {
+  left: 0;
+  top: 0;
+}
+#tourEnd {
+  right: 0;
+  bottom: 0;
+}
+#tourSpot {
+  position: fixed;
+  border-radius: 8px;
+  pointer-events: none;
+  box-shadow:
+    0 0 0 3px var(--acc),
+    0 0 0 9999px rgba(8, 11, 24, 0.5);
+}
+#tourSpot.none {
+  box-shadow: 0 0 0 9999px rgba(8, 11, 24, 0.5);
+}
+#tourCard {
+  position: fixed;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 380px;
+  max-width: calc(100vw - 24px);
+  padding: 18px 20px 16px;
+  background: var(--bg);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.3);
+  animation: trIn 0.18s ease-out;
+}
+#tourCard.start {
+  width: 440px;
+}
+#tourCard.wide {
+  width: 620px;
+}
+@keyframes trIn {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #tourCard {
+    animation: none;
+  }
+}
+#tourN {
+  font-size: 12px;
+  color: var(--mute);
+  font-variant-numeric: tabular-nums;
+  margin-bottom: -6px;
+}
+#tourN:empty {
+  display: none;
+}
+#tourH {
+  margin: 0;
+  color: var(--ink);
+  font-size: 18px;
+  font-weight: 650;
+  line-height: 1.25;
+}
+#tourCard.start #tourH {
+  font-size: 22px;
+}
+#tourT {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+}
+#tourArt[hidden],
+#tourT[hidden],
+#tourList[hidden] {
+  display: none;
+}
+#tourList {
+  flex: 1 1 auto;
+  min-height: 80px;
+  max-height: 520px;
+  overflow-y: auto;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  padding: 0 6px 8px 0;
+  font-size: 13.5px;
+  line-height: 1.45;
+}
+#tourList h4 {
+  margin: 12px 0 4px;
+  font-size: 13px;
+  color: var(--acc);
+}
+#tourList ul {
+  margin: 0;
+  padding-left: 18px;
+}
+#tourList li {
+  margin: 3px 0;
+}
+#tourList small {
+  color: var(--mute);
+}
+#tourActs {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+}
+#tourActs button {
+  min-height: 38px;
+  padding: 0 16px;
+  border-radius: 10px;
+  font-size: 14px;
+}
+#tourActs .trLink {
+  margin-right: auto;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: var(--mute);
+  text-decoration: underline;
+  cursor: pointer;
+}
+#tourCard.start #tourActs {
+  justify-content: flex-start;
+}
+#tourCard.start #tourActs .trLink {
+  margin: 0 0 0 auto;
+}
+.trSr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* still pictures of things that are not on screen */
+#tourArt {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+  font-size: 13px;
+  pointer-events: none;
+  user-select: none;
+}
+.trLine,
+.trBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.trMute {
+  color: var(--mute);
+  margin-right: 4px;
+}
+#tourArt .plBar i {
+  padding: 0 3px;
+  text-overflow: clip;
+}
+.trChip,
+.trBtn,
+.trInput {
+  display: inline-block;
+  padding: 3px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--bg);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.trBtn {
+  border-radius: 8px;
+  padding: 5px 9px;
+}
+.trInput {
+  border-radius: 8px;
+  padding: 5px 10px;
+}
+.trChip.on,
+.trBtn.on {
+  background: var(--acc);
+  border-color: var(--acc);
+  color: var(--accink);
+}
+.trBtn.red {
+  background: var(--red);
+  border-color: var(--red);
+  color: var(--bg);
+}
+.trInput.calc {
+  border-style: dashed;
+  font-style: italic;
+  color: var(--mute);
+}
+.trInput.off,
+.trInput.trWide {
+  color: var(--mute);
+}
+.trInput.trWide {
+  flex: 1;
+}
+.trDay {
+  display: grid;
+  grid-template-columns: 68px minmax(0, 1fr) 36px;
+  align-items: center;
+  gap: 8px;
+}
+.trDay b {
+  font-weight: 500;
+  white-space: nowrap;
+}
+#tourArt .plBar {
+  background: var(--bg);
+}
+.trDay .plF {
+  color: var(--acc);
+}
+.trMore {
+  color: var(--acc);
+  text-align: center;
+}
+.trKeys {
+  color: var(--mute);
+  font-size: 12px;
+}
+.trKeys span {
+  display: inline-flex;
+  align-items: center;
+  margin-right: 8px;
+  white-space: nowrap;
+}
+#tourArt .plKey {
+  margin: 0 5px 0 0;
+}
+.trFields {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.trField {
+  display: grid;
+  gap: 3px;
+}
+.trField small {
+  color: var(--mute);
+}
+.trBar {
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--bg);
+}
+.trBar b {
+  flex-basis: 60%;
+}
+.trBar strong {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+.trDot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #d92d20;
+}
+.trToast {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--ink);
+  color: var(--bg);
+}
+.trToast span {
+  flex: 1;
+}
+.trTask {
+  display: inline-flex;
+  gap: 8px;
+  align-items: baseline;
+}
+.trPct {
+  color: var(--acc);
+  text-decoration: underline dotted;
+}
+.trMenu {
+  display: grid;
+  justify-self: end;
+  min-width: 170px;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg);
+}
+.trMenu span {
+  padding: 4px 10px;
+  border-radius: 6px;
+}
+.trMenu span.on {
+  background: color-mix(in srgb, var(--acc) 14%, transparent);
+}
+.trHours {
+  display: grid;
+  grid-template-columns: 1fr auto auto auto;
+  align-items: center;
+  gap: 6px 8px;
+}
+.trHours b {
+  font-weight: 500;
+}
+.trHours em {
+  font-style: normal;
+  color: var(--mute);
+}
+.trBox {
+  display: grid;
+  gap: 6px;
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+}
+.trBox > span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.trBox > .trSub {
+  padding-left: 22px;
+}
+.trRadio,
+.trCheck {
+  width: 14px;
+  height: 14px;
+  border: 1.5px solid var(--mute);
+  border-radius: 50%;
+}
+.trCheck {
+  border-radius: 3px;
+  background: var(--acc);
+  border-color: var(--acc);
+}
+.trRadio.on {
+  border: 4px solid var(--acc);
+}
+.trEnd {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+}
+.trSig {
+  color: var(--mute);
+  font-size: 12px;
+}
+@media (max-width: 700px) {
+  #setM [data-set="tour"] {
+    display: none;
+  }
+}
+@media print {
+  #tourDlg {
+    display: none;
+  }
+}
 /* printing the Archive: only the report, in light colours, with a line to sign */
 @media print {
   :root:has(body.printArch) {
@@ -8400,7 +8807,7 @@ body.tlOn {
 </head>
 <body>
 <header><div class="wrap"><div class="hero">
-<div class="htop"><h1>ToDo</h1><div class="sum" id="sum"></div><button id="addHdr" class="hbtn" type="button" aria-label="New task">New task</button><button id="instApp" class="instb" type="button" hidden>Install app</button><button id="hrsB" type="button" class="hrsb" title="Working hours">Hours</button><button id="theme" type="button">Theme: Auto</button><details class="setm" id="setM"><summary aria-label="Settings" title="Settings"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></summary><div class="setp" role="menu"><button type="button" role="menuitem" data-set="hours">Working hours …</button><button type="button" role="menuitem" data-set="theme">Theme: Auto</button><button type="button" role="menuitem" data-set="inst" hidden>Install app</button></div></details></div>
+<div class="htop"><h1>ToDo</h1><div class="sum" id="sum"></div><button id="addHdr" class="hbtn" type="button" aria-label="New task">New task</button><button id="instApp" class="instb" type="button" hidden>Install app</button><button id="hrsB" type="button" class="hrsb" title="Working hours">Hours</button><button id="theme" type="button">Theme: Auto</button><details class="setm" id="setM"><summary aria-label="Settings" title="Settings"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></summary><div class="setp" role="menu"><button type="button" role="menuitem" data-set="hours">Working hours …</button><button type="button" role="menuitem" data-set="tour">What's new</button><button type="button" role="menuitem" data-set="theme">Theme: Auto</button><button type="button" role="menuitem" data-set="inst" hidden>Install app</button></div></details></div>
 <form id="ai" novalidate>
 <input id="aiq" autocomplete="off" placeholder="Enter an event or task …" aria-label="Describe an event or task in your own words">
 <button id="mic" type="button" aria-label="Dictate" hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
@@ -8588,6 +8995,18 @@ body.tlOn {
 </form></dialog>
 <dialog id="mvdlg" aria-labelledby="mvTitle"><div class="mvBox"><h2 id="mvTitle">Move the rest</h2><p id="mvSub" class="muted"></p><div class="mvList"><button type="button" data-mv="tom">Tomorrow<small id="mvTomTxt"></small></button><button type="button" data-mv="pick">Pick a time …<small>Choose day, start and length</small></button><button type="button" data-mv="later">Decide later<small>No block, the task shows under “To plan”</small></button></div><p id="mvErr" class="err" role="alert" hidden></p><div class="mvAct"><button type="button" data-mv="cancel">Cancel</button></div></div></dialog>
 <div id="pgPop" hidden role="dialog" aria-label="Set progress by hand"><label for="pgIn">Done so far, in %</label><div class="tpRow"><input id="pgIn" inputmode="numeric" autocomplete="off" maxlength="3"><button type="button" id="pgSave" class="pri">Save</button></div><div id="pgInfo"></div></div>
+<dialog id="tourDlg" aria-labelledby="tourH" aria-describedby="tourT">
+<div id="tourProbe"></div><div id="tourEnd"></div><div id="tourSpot"></div>
+<div id="tourCard">
+<div id="tourN"></div>
+<h2 id="tourH"></h2>
+<p id="tourT"></p>
+<div id="tourArt" aria-hidden="true" inert></div>
+<div id="tourList" tabindex="0" role="region" aria-label="List of all changes"></div>
+<div id="tourActs"></div>
+<p id="tourLive" class="trSr" aria-live="polite"></p>
+</div>
+</dialog>
 <div id="toast" role="status"><span id="tMsg"></span><button id="tLog" type="button" style="display:none"></button><button id="tUndo" type="button">Undo</button></div>
 
 <script>
@@ -22937,6 +23356,605 @@ addEventListener("resize", () => {
 });
 placeChrome();
 render();
+/* ---- What the feature tour shows: content only. Newest first; add one entry per release, never change old ids. ----
+   A step: tab (plan, aufgaben, time or none), targets (first visible selector gets highlighted), title, text,
+   art (name in TOUR_ART, a still picture of something that is not on screen), artUnless (no picture when visible). */
+const artRow = (day, bar, free) =>
+  `<div class="trDay"><b>${day}</b><div class="plBar">${bar}</div><span class="plF">${free}</span></div>`;
+const artBlock = (cls, left, width, text) => `<i class="${cls}" style="left:${left}%;width:${width}%">${text}</i>`;
+const artField = (label, value, calc) =>
+  `<span class="trField"><small>${label}</small><span class="trInput${calc ? " calc" : ""}">${value}</span></span>`;
+const TOUR_ART = {
+  planner: () =>
+    '<div class="trLine"><span class="trMute">Next free</span><span class="trChip on">Tue 14:30</span>' +
+    '<span class="trChip">Wed 08:00</span></div>' +
+    artRow("Tue 22.12.", artBlock("plB", 8, 12, "") + artBlock("plSel", 48, 24, "14:30"), "14:30") +
+    artRow("Wed 23.12.", artBlock("plB", 34, 34, "Lesson"), "08:00") +
+    '<div class="trMore">Show 1 more month</div>',
+  flex: () =>
+    artRow("Thu 24.12.", artBlock("plB", 3, 34, "Seminar") + artBlock("plSel", 44, 28, "10:00"), "14:00") +
+    artRow("", artBlock("plB fx mv", 60, 36, "Reading"), "") +
+    '<div class="trLine trKeys"><span><i class="plKey plB"></i>fixed</span><span><i class="plKey plB fx"></i>flexible</span>' +
+    '<span><i class="plKey plB fx mv"></i>moves</span><span><i class="plKey plSel"></i>new block</span></div>',
+  time: () =>
+    '<div class="trFields">' +
+    artField("Start", "09:30") +
+    artField("Duration", "1:30") +
+    artField("End", "11:00", true) +
+    "</div>" +
+    '<div class="trLine"><span class="trChip">30 min</span><span class="trChip">45 min</span>' +
+    '<span class="trChip on">1 h 30</span><span class="trChip">End at deadline</span></div>',
+  timerButtons: () =>
+    '<div class="trBar"><span class="trDot"></span><b>Grade practice quiz</b><strong>0:42:10</strong>' +
+    '<span class="trBtn">❚❚ Pause</span><span class="trBtn">→ Continue later</span>' +
+    '<span class="trBtn">✓ Finish</span></div>',
+  restToast: () =>
+    '<div class="trToast"><span>Logged 1:10 · rest 0:50 tomorrow 09:00</span><u>Change</u><u>Undo</u></div>',
+  progress: () =>
+    '<div class="trLine"><span class="trTask"><b>Read chapter three</b><span class="trPct">40%</span>' +
+    "<span>· session 1/2</span></span></div>",
+  hours: () =>
+    '<div class="trMenu"><span class="on">Working hours …</span><span>Theme: Auto</span></div>' +
+    '<div class="trHours"><b>Monday</b><span class="trInput">08:00</span><em>to</em><span class="trInput">20:00</span>' +
+    '<b>Saturday</b><span class="trInput off">–</span><em>to</em><span class="trInput off">–</span></div>',
+  deleteParts: () =>
+    '<div class="trBox"><b>Delete “Prepare course”?</b><span><i class="trRadio"></i>Delete everything</span>' +
+    '<span><i class="trRadio on"></i>Keep some parts</span><span class="trSub"><i class="trCheck"></i>Slides · done</span>' +
+    '<div class="trEnd"><span class="trBtn">Cancel</span><span class="trBtn red">Delete</span></div></div>',
+  bulk: () =>
+    '<div class="trLine trBulk"><b>3 selected</b><span class="trBtn">Schedule</span>' +
+    '<span class="trBtn on">Mark done</span></div>' +
+    '<div class="trToast"><span>3 tasks done</span><u>Undo</u></div>',
+  filter: () =>
+    '<div class="trLine"><span class="trInput trWide">Course or part</span><span class="trBtn">Print</span>' +
+    '<span class="trBtn on">CSV</span></div><div class="trSig">Signature: ______________ &nbsp; Date: ________</div>',
+};
+const RELEASES = [
+  {
+    id: "2026-12-a",
+    title: "What's new",
+    steps: [
+      {
+        tab: "plan",
+        targets: ["#plan [data-plan]"],
+        art: "planner",
+        title: "A slot planner that reaches further",
+        text:
+          "Schedule and Reschedule now show the four next free times and a list of days. " +
+          "Use More to look up to 12 months ahead, or type a date.",
+      },
+      {
+        tab: "plan",
+        art: "flex",
+        title: "Fixed and flexible blocks",
+        text:
+          "In the planner, a new block moves a flexible (dashed) appointment out of its way; grey ones stay put. " +
+          "You can also drag flexible blocks, and one Undo puts everything back.",
+      },
+      {
+        tab: "plan",
+        targets: ["#addTop", "#addHdr"],
+        art: "time",
+        title: "Faster time fields",
+        text:
+          "Forms with a start, duration and end accept 930 or 1h30, and arrow keys change them. " +
+          "The third value is suggested in italics, and one click fixes a mismatch.",
+      },
+      {
+        tab: "time",
+        targets: ["#tlChip", "#tlGo"],
+        art: "timerButtons",
+        artUnless: "#tlChipF:not([hidden])",
+        title: "Three ways to stop",
+        text:
+          "A task timer has Pause, Continue later and Finish. " +
+          "Continue later logs the time, keeps the task open and plans the rest.",
+      },
+      {
+        tab: "time",
+        art: "restToast",
+        title: "The rest is planned for you",
+        text:
+          "After Continue later, a message shows where the rest went, with Change and Undo. " +
+          "This planned rest is never written to Google Calendar.",
+      },
+      {
+        tab: "time",
+        targets: ["#time .tlWrap"],
+        title: "Running over moves later blocks",
+        text:
+          "When you work past the end of a block, it grows in the Plan row. " +
+          "Later task blocks it covers move back, and the message tells you.",
+      },
+      {
+        tab: "time",
+        targets: ["#time .tlPg", "#time .tlWrap"],
+        art: "progress",
+        title: "See how far you are",
+        text:
+          "Partly finished tasks show their progress on blocks and in the task list. " +
+          "Click the percentage to set it yourself.",
+      },
+      {
+        tab: "time",
+        targets: ["#time .kpis:not(.arK) .kpi:last-child"],
+        title: "Outside hours",
+        text:
+          "This figure replaces “After 20:00”. " +
+          "It counts all work outside your working hours, including early mornings, nights and days off.",
+      },
+      {
+        targets: ["#setM > summary"],
+        art: "hours",
+        title: "Working hours for each day",
+        text:
+          "Open the gear and choose Working hours to set every day. " +
+          "A change applies from today; earlier days keep their figures.",
+      },
+      {
+        tab: "aufgaben",
+        art: "deleteParts",
+        title: "Deleting a task with parts",
+        text:
+          "The app now asks first: delete everything, or keep ticked parts as tasks or as one group. " +
+          "One Undo brings everything back.",
+      },
+      {
+        tab: "aufgaben",
+        targets: ["#list [data-dkall]"],
+        art: "bulk",
+        title: "Undo “Mark done” for several tasks",
+        text:
+          "Tick tasks in the list and choose Mark done. " +
+          "One Undo now brings them all back, with their calendar blocks.",
+      },
+      {
+        tab: "time",
+        targets: ['#time [data-tlgo="view"][data-v="archive"]'],
+        art: "filter",
+        title: "Filter the Archive by course",
+        text:
+          "In the Archive, type under Course or part to narrow the list, totals, CSV and print. " +
+          "Printouts end with a signature and date line.",
+      },
+    ],
+    changes: {
+      new: [
+        "The slot planner offers the next free times, a list of days and up to 12 months ahead.",
+        "The planner shows fixed and flexible appointments, and flexible ones make room for a new block.",
+        "“Schedule parts” has the same More steps and marks.",
+        "Every form with a start, duration and end has the new time fields.",
+        "Task timers have Pause, Continue later and Finish.",
+        "“Change” moves the planned rest, and a past block without logged time has “Move”.",
+        "Work that runs over its block moves later task blocks back.",
+        "Partly finished tasks show their progress, which you can also set by hand.",
+        "Working hours can be set for each day of the week.",
+        "“Outside hours” replaces “After 20:00” and counts all work outside your working hours.",
+        "Deleting a task with parts asks what to keep.",
+        "“Mark done” for several tasks has one Undo.",
+        "The Archive has a “Course or part” filter and a signature line on printouts.",
+        "The day timeline works with the keyboard and screen readers, and simultaneous sessions no longer overlap.",
+        "The hours archive folder on your PC can be changed with “Change folder” in the Archive.",
+      ],
+      fixed: [
+        "Stopping the timer no longer loses time when saving fails, and stopping twice logs it once.",
+        "Editing a logged entry keeps its pauses, start, end and source.",
+        "Undo after editing restores the right entry and leaves a later timer alone.",
+        "An entry moved to another week no longer shows as deleted in the old one.",
+        "“Save logs” no longer loses or double-counts time, and only merges the same kind of work.",
+        "A failed update no longer overwrites changes made on another device.",
+        "Failed saves are reported, and your typed text stays in the form.",
+        "Changing a category no longer leaves the old calendar event behind unnoticed.",
+        "No calendar block or event is created without its task or twice on a retry.",
+        "The slot planner no longer suggests times that are already taken.",
+        "A missing Uni or Tutoring calendar is reported, and large calendars are read completely.",
+        "An unclear answer from Google no longer removes a task's block.",
+        "“Add with AI” keeps a failed entry and lets you try again.",
+        "Overlapping pauses or sessions are counted only once.",
+        "Logged and running work stays linked to its block or calendar event.",
+        "A block rescheduled today is counted once in the archive.",
+        "Archive work figures follow the entries you change, delete or restore.",
+        "Future work and impossible dates can no longer be logged.",
+        "CSV files on your PC get format changes, and a file open elsewhere is written again later.",
+        "Deleting or renaming parts keeps the parent task correct.",
+        "Background refreshes no longer wipe what you are typing.",
+        "Blocks moved again and again in Google are followed every time.",
+        "On the Time tab, arrow keys and “t” move the visible day.",
+        "The app moves on to the new day after midnight, also after sleep.",
+        "Monthly tasks keep their day, and repeating tasks create only one next copy.",
+        "Copies of a task no longer inherit its old calendar block.",
+        "A free time can be found on a chosen weekend day.",
+        "Times are correct on clock-change days, and you are told when the device is not on Vienna time.",
+        "CSV cells cannot run as spreadsheet formulas.",
+      ],
+      inside: [
+        "Monthly, quarterly and yearly archives are much smaller.",
+        "The app no longer moves any file on your PC to the Recycle Bin.",
+        "“Add with AI” treats calendar and task titles only as data.",
+        "Personal details and the old hours window were removed from the code.",
+        "The code is split into parts and checked automatically on every change.",
+        "The setup guide was corrected and the outdated ZIP file removed.",
+      ],
+    },
+  },
+];
+/* ---- F7: one-time feature tour. Shows RELEASES not yet seen; the only document it writes is _tour. ---- */
+const TOUR_DOC = "_tour",
+  TOUR_SEEN = "todo-tour-seen",
+  TOUR_POS = "todo-tour",
+  TOUR_CAL_WAIT = 3000;
+const TOUR_GROUPS = [
+  ["new", "New"],
+  ["fixed", "Fixed"],
+  ["inside", "Under the hood"],
+];
+/* the running tour, or null */
+let tour = null;
+let tourWait = { since: 0, busy: false, timer: 0 };
+
+function tourLocal(key, fallback) {
+  try {
+    return JSON.parse(localStorage.getItem(key) || "null") ?? fallback;
+  } catch {
+    return fallback;
+  }
+}
+function tourStore(key, value) {
+  try {
+    if (value == null) localStorage.removeItem(key);
+    else localStorage.setItem(key, JSON.stringify(value));
+  } catch (e) {
+    console.error(e);
+  }
+}
+const tourExisting = () => items.size > 0 || tlMap.size > 0;
+const tourKeepLocal = (ids) => tourStore(TOUR_SEEN, [...new Set([...tourLocal(TOUR_SEEN, []), ...ids])]);
+async function tourSeenIds() {
+  const snap = await col.doc(TOUR_DOC).get(),
+    stored = snap.exists && Array.isArray(snap.data().seen) ? snap.data().seen : [];
+  return new Set([...stored, ...tourLocal(TOUR_SEEN, [])]);
+}
+async function tourMarkSeen(ids) {
+  try {
+    const ref = col.doc(TOUR_DOC),
+      snap = await ref.get(),
+      old = snap.exists ? snap.data() : {};
+    await ref.set({ ...old, seen: [...new Set([...(old.seen || []), ...ids])] });
+  } catch (e) {
+    console.error(e);
+    tourKeepLocal(ids);
+  }
+}
+
+/* ----- when it starts by itself ----- */
+const tourMenuOpen = () =>
+  $("setM").open || $("fMenu").open || ["tlMenu", "tlPop", "pgPop"].some((id) => !$(id).hidden);
+/* true while the tour has to stay out of the way */
+const tourBlocked = () =>
+  document.hidden ||
+  isPhone() ||
+  pointerDown ||
+  !!hold ||
+  !!document.querySelector("dialog[open]") ||
+  !!document.activeElement?.matches?.(TYPING) ||
+  tourMenuOpen();
+/* data from the server is there, and the calendar has answered or had its time */
+function tourDataReady() {
+  if (!col || !loaded || !archReady) return false;
+  if (!tourWait.since) tourWait.since = Date.now();
+  return (calStarted && !calBusy) || Date.now() - tourWait.since >= TOUR_CAL_WAIT;
+}
+const tourStopWaiting = () => clearInterval(tourWait.timer);
+async function tourAuto() {
+  if (tourWait.busy || tour || !tourDataReady() || tourBlocked()) return;
+  tourWait.busy = true;
+  try {
+    const seen = await tourSeenIds(),
+      releases = RELEASES.filter((r) => !seen.has(r.id));
+    if (!releases.length) return tourStopWaiting();
+    if (!tourExisting()) {
+      /* a new user: nothing to announce, only the entry under the gear */
+      tourKeepLocal(releases.map((r) => r.id));
+      return tourStopWaiting();
+    }
+    if (tour || tourBlocked()) return;
+    tourStopWaiting();
+    tourOpen(releases, false);
+  } catch (e) {
+    console.error(e); /* not known whether it was seen: try again at the next opening */
+    tourStopWaiting();
+  } finally {
+    tourWait.busy = false;
+  }
+}
+
+/* ----- opening and closing ----- */
+function tourOpen(releases, replay) {
+  const ids = releases.map((r) => r.id),
+    saved = tourLocal(TOUR_POS, null),
+    steps = releases.flatMap((r) => r.steps);
+  const resume = !replay && saved && String(saved.ids) === String(ids) && saved.i >= 0;
+  tour = {
+    ids,
+    releases,
+    replay,
+    steps,
+    i: -1,
+    back: tourPlace(),
+    focus: document.activeElement,
+  };
+  $("tourDlg").showModal();
+  tour.timer = setInterval(tourTick, 200);
+  tourShow(resume ? Math.min(saved.i, steps.length) : -1);
+}
+/* where the user is, to come back to */
+const tourPlace = () => ({
+  tab,
+  view: tlView,
+  y: scrollY,
+  grid: document.querySelector("#plan .pwrap.ov>.pgrid")?.scrollTop,
+  line: document.querySelector("#time .tlScroll")?.scrollLeft,
+});
+function tourGo(t, view) {
+  const viewChanged = t === "time" && tlView !== view;
+  if (t === tab && !viewChanged) return;
+  if (viewChanged) tlView = view;
+  tab = t;
+  renderTabs();
+  if (t !== "aufgaben") startCal();
+  render();
+  tlPaintChip();
+}
+function tourReturn(back) {
+  tlView = back.view;
+  tourGo(back.tab, back.view);
+  if (tab === "time") renderTime();
+  const settle = () => {
+    scrollTo(0, back.y);
+    const grid = document.querySelector("#plan .pwrap.ov>.pgrid"),
+      line = document.querySelector("#time .tlScroll");
+    if (grid && back.grid != null) grid.scrollTop = back.grid;
+    if (line && back.line != null) line.scrollLeft = back.line;
+  };
+  settle();
+  setTimeout(settle, 80);
+}
+function tourClose() {
+  const t = tour;
+  tour = null;
+  clearInterval(t.timer);
+  if ($("tourDlg").open) $("tourDlg").close();
+  tourReturn(t.back);
+  if (t.focus?.isConnected) t.focus.focus({ preventScroll: true });
+}
+/* skipped or finished: seen. Nothing is stored for a new user or when there was nothing unseen. */
+async function tourDone() {
+  const { ids } = tour;
+  tourStore(TOUR_POS, null);
+  tourStopWaiting();
+  tourClose();
+  if (!col || !tourExisting()) return;
+  try {
+    const seen = await tourSeenIds();
+    if (ids.some((id) => !seen.has(id))) await tourMarkSeen(ids);
+  } catch (e) {
+    console.error(e);
+    tourKeepLocal(ids);
+  }
+}
+/* "Not now": the start card comes again at the next opening */
+function tourLater() {
+  tourStore(TOUR_POS, null);
+  tourClose();
+}
+
+/* ----- the cards ----- */
+const tourBtn = (act, text, cls = "ghost") =>
+  `<button type="button" class="${cls}" data-tour="${act}">${text}</button>`;
+function tourStartHtml() {
+  const { releases, replay } = tour;
+  const what = releases.length > 1 ? "A few updates have arrived" : "The app has been updated";
+  return {
+    title: releases[0].title,
+    text: what + ". A short tour shows you what changed. It changes nothing in your data.",
+    acts:
+      tourBtn("next", "Start tour", "aib") +
+      (replay
+        ? tourBtn("close", "Close")
+        : tourBtn("later", "Not now, show me later") + tourBtn("skip", "Skip", "trLink")),
+  };
+}
+function tourListHtml() {
+  const many = tour.releases.length > 1;
+  return TOUR_GROUPS.map(([key, name]) => {
+    const rows = tour.releases.flatMap((r) =>
+      (r.changes[key] || []).map((x) => `<li>${esc(x)}${many ? ` <small>${esc(r.id)}</small>` : ""}</li>`),
+    );
+    return rows.length ? `<h4>${name}</h4><ul>${rows.join("")}</ul>` : "";
+  }).join("");
+}
+function tourContent() {
+  const { i, steps } = tour;
+  if (i < 0) return tourStartHtml();
+  const nav = tourBtn("back", "Back") + tourBtn("next", i === steps.length ? "Done" : "Next", "aib");
+  const last = i === steps.length,
+    skip = last ? "" : tourBtn(tour.replay ? "close" : "skip", "Skip tour", "trLink");
+  return {
+    title: last ? "All changes" : steps[i].title,
+    text: last ? "" : steps[i].text,
+    list: last ? tourListHtml() : "",
+    count: i + 1 + " of " + (steps.length + 1),
+    acts: skip + nav,
+  };
+}
+function tourShow(i) {
+  tour.i = i;
+  const step = tour.steps[i];
+  tour.scrolled = false;
+  if (step?.tab) tourGo(step.tab, "day");
+  if (!tour.replay && i >= 0) tourStore(TOUR_POS, { ids: tour.ids, i });
+  const c = tourContent();
+  $("tourH").textContent = c.title;
+  $("tourT").textContent = c.text;
+  $("tourT").hidden = !c.text;
+  $("tourN").textContent = c.count || "";
+  $("tourList").innerHTML = c.list || "";
+  $("tourList").hidden = !c.list;
+  $("tourList").scrollTop = 0;
+  $("tourActs").innerHTML = c.acts;
+  $("tourLive").textContent = [c.count && "Step " + c.count, c.title, c.text].filter(Boolean).join(". ");
+  $("tourCard").classList.toggle("start", i < 0);
+  $("tourCard").classList.toggle("wide", !!c.list);
+  tourArt(step);
+  $("tourActs").querySelector('[data-tour="next"]').focus({ preventScroll: true });
+  tourPosition();
+}
+function tourArt(step) {
+  const skip = !step?.art || (step.artUnless && tourVisible(document.querySelector(step.artUnless)));
+  $("tourArt").hidden = skip;
+  $("tourArt").innerHTML = skip ? "" : TOUR_ART[step.art]();
+}
+
+/* ----- highlight and card position ----- */
+const tourVisible = (el) => !!el && el.getClientRects().length > 0 && el.getBoundingClientRect().width > 0;
+function tourTarget() {
+  const step = tour.steps[tour.i];
+  for (const sel of step?.targets || []) {
+    const el = document.querySelector(sel);
+    if (tourVisible(el)) return el;
+  }
+  return null;
+}
+/* Measured in the units of getBoundingClientRect: `unit` of them make one CSS pixel (page zoom). */
+function tourView() {
+  const a = $("tourProbe").getBoundingClientRect(),
+    b = $("tourEnd").getBoundingClientRect();
+  return { unit: a.width / 100 || 1, w: b.right, h: b.bottom };
+}
+/* beside the target where it fits, else where it covers the least of it */
+function tourSpotFor(r, cw, ch, v) {
+  const gap = 14 * v.unit,
+    edge = 12 * v.unit,
+    clampX = (x) => Math.max(edge, Math.min(v.w - cw - edge, x)),
+    clampY = (y) => Math.max(edge, Math.min(v.h - ch - edge, y));
+  if (!r) return { x: clampX((v.w - cw) / 2), y: clampY((v.h - ch) / 2) };
+  const tries = [
+    { x: clampX(r.left), y: r.bottom + gap },
+    { x: r.right + gap, y: clampY(r.top) },
+    { x: r.left - gap - cw, y: clampY(r.top) },
+    { x: clampX(r.left), y: r.top - gap - ch },
+    { x: clampX(v.w), y: clampY(v.h) },
+    { x: clampX(0), y: clampY(v.h) },
+    { x: clampX(v.w), y: clampY(0) },
+  ].map((p) => ({ x: clampX(p.x), y: clampY(p.y) }));
+  const covered = (p) =>
+    Math.max(0, Math.min(p.x + cw, r.right) - Math.max(p.x, r.left)) *
+    Math.max(0, Math.min(p.y + ch, r.bottom) - Math.max(p.y, r.top));
+  return tries.reduce((best, p) => (covered(p) < covered(best) ? p : best));
+}
+function tourPosition() {
+  if (!tour || !$("tourDlg").open) return;
+  const el = tourTarget(),
+    v = tourView();
+  if (el && !tour.scrolled) {
+    el.scrollIntoView({ block: "nearest", inline: "nearest" });
+    tour.scrolled = true;
+  }
+  const r = el?.getBoundingClientRect(),
+    spot = $("tourSpot"),
+    card = $("tourCard");
+  spot.classList.toggle("none", !r);
+  Object.assign(spot.style, {
+    left: (r ? r.left : 0) / v.unit + "px",
+    top: (r ? r.top : 0) / v.unit + "px",
+    width: (r ? r.width : 0) / v.unit + "px",
+    height: (r ? r.height : 0) / v.unit + "px",
+  });
+  card.style.maxHeight = v.h / v.unit - 24 + "px";
+  const c = card.getBoundingClientRect(),
+    p = tourSpotFor(tour.i < 0 ? null : r, c.width, c.height, v);
+  card.style.left = p.x / v.unit + "px";
+  card.style.top = p.y / v.unit + "px";
+}
+/* keeps the highlight on its target after redraws; steps aside for the app's own dialogs and narrow windows */
+function tourTick() {
+  if (!tour) return;
+  const dlg = $("tourDlg"),
+    away = isPhone() || [...document.querySelectorAll("dialog[open]")].some((d) => d !== dlg);
+  if (away) {
+    if (dlg.open) dlg.close();
+    return;
+  }
+  if (!dlg.open) {
+    dlg.showModal();
+    tourShow(tour.i);
+    return;
+  }
+  tourPosition();
+}
+
+/* ----- buttons and keys ----- */
+function tourAct(act) {
+  if (!tour) return;
+  if (act === "next") {
+    if (tour.i >= tour.steps.length) return tourDone();
+    return tourShow(tour.i + 1);
+  }
+  if (act === "back") {
+    if (tour.i >= 0) tourShow(tour.i - 1);
+    return;
+  }
+  if (act === "skip") return tourDone();
+  if (act === "later") return tourLater();
+  if (act === "close") tourClose();
+}
+/* Esc */
+const tourEsc = () => tourAct(tour.replay ? "close" : "skip");
+function tourTab(e) {
+  const list = [...$("tourCard").querySelectorAll("button, #tourList:not([hidden])")],
+    i = list.indexOf(document.activeElement),
+    n = list.length;
+  e.preventDefault();
+  list[(i + (e.shiftKey ? -1 : 1) + n) % n].focus();
+}
+const TOUR_KEYS = { ArrowRight: "next", ArrowLeft: "back" };
+/* runs before every other key handler: the app's shortcuts do nothing during the tour */
+addEventListener(
+  "keydown",
+  (e) => {
+    if (!tour || !$("tourDlg").open) return;
+    e.stopPropagation();
+    if (e.ctrlKey || e.metaKey || e.altKey) {
+      if (e.key.toLowerCase() === "k") e.preventDefault();
+      return;
+    }
+    if (e.key === "Tab") return tourTab(e);
+    const act = TOUR_KEYS[e.key] || (e.key === "Enter" && !e.target.closest?.("button") ? "next" : "");
+    if (e.key !== "Escape" && !act) return;
+    e.preventDefault();
+    if (e.repeat) return;
+    if (act) tourAct(act);
+    else tourEsc();
+  },
+  true,
+);
+$("tourDlg").addEventListener("cancel", (e) => {
+  e.preventDefault();
+  if (tour) tourEsc();
+});
+$("tourDlg").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-tour]");
+  if (b) tourAct(b.dataset.tour);
+});
+addEventListener("resize", () => tourTick());
+$("setM").addEventListener("click", (e) => {
+  if (!e.target.closest('[data-set="tour"]') || tour) return;
+  $("setM").open = false;
+  $("setM").querySelector("summary").focus();
+  tourStopWaiting();
+  tourOpen(RELEASES, true);
+});
+tourWait.timer = setInterval(tourAuto, 250);
 }
 
 /* European date (dd.mm.yyyy) and 24 h time fields */

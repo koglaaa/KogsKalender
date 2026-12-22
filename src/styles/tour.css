@@ -1,0 +1,407 @@
+/* ---- F7: feature tour ---- */
+#tourDlg {
+  position: fixed;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  max-width: none;
+  max-height: none;
+  margin: 0;
+  padding: 0;
+  border: 0;
+  overflow: visible;
+  background: transparent;
+  box-shadow: none;
+  animation: none;
+  transform: none;
+}
+#tourDlg::backdrop {
+  background: transparent;
+  backdrop-filter: none;
+  animation: none;
+}
+#tourProbe,
+#tourEnd {
+  position: fixed;
+  width: 100px;
+  height: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+#tourProbe {
+  left: 0;
+  top: 0;
+}
+#tourEnd {
+  right: 0;
+  bottom: 0;
+}
+#tourSpot {
+  position: fixed;
+  border-radius: 8px;
+  pointer-events: none;
+  box-shadow:
+    0 0 0 3px var(--acc),
+    0 0 0 9999px rgba(8, 11, 24, 0.5);
+}
+#tourSpot.none {
+  box-shadow: 0 0 0 9999px rgba(8, 11, 24, 0.5);
+}
+#tourCard {
+  position: fixed;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  width: 380px;
+  max-width: calc(100vw - 24px);
+  padding: 18px 20px 16px;
+  background: var(--bg);
+  color: var(--ink);
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.3);
+  animation: trIn 0.18s ease-out;
+}
+#tourCard.start {
+  width: 440px;
+}
+#tourCard.wide {
+  width: 620px;
+}
+@keyframes trIn {
+  from {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #tourCard {
+    animation: none;
+  }
+}
+#tourN {
+  font-size: 12px;
+  color: var(--mute);
+  font-variant-numeric: tabular-nums;
+  margin-bottom: -6px;
+}
+#tourN:empty {
+  display: none;
+}
+#tourH {
+  margin: 0;
+  color: var(--ink);
+  font-size: 18px;
+  font-weight: 650;
+  line-height: 1.25;
+}
+#tourCard.start #tourH {
+  font-size: 22px;
+}
+#tourT {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+}
+#tourArt[hidden],
+#tourT[hidden],
+#tourList[hidden] {
+  display: none;
+}
+#tourList {
+  flex: 1 1 auto;
+  min-height: 80px;
+  max-height: 520px;
+  overflow-y: auto;
+  border-top: 1px solid var(--line);
+  border-bottom: 1px solid var(--line);
+  padding: 0 6px 8px 0;
+  font-size: 13.5px;
+  line-height: 1.45;
+}
+#tourList h4 {
+  margin: 12px 0 4px;
+  font-size: 13px;
+  color: var(--acc);
+}
+#tourList ul {
+  margin: 0;
+  padding-left: 18px;
+}
+#tourList li {
+  margin: 3px 0;
+}
+#tourList small {
+  color: var(--mute);
+}
+#tourActs {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 8px;
+  margin-top: 4px;
+}
+#tourActs button {
+  min-height: 38px;
+  padding: 0 16px;
+  border-radius: 10px;
+  font-size: 14px;
+}
+#tourActs .trLink {
+  margin-right: auto;
+  padding: 0 4px;
+  border: 0;
+  background: none;
+  color: var(--mute);
+  text-decoration: underline;
+  cursor: pointer;
+}
+#tourCard.start #tourActs {
+  justify-content: flex-start;
+}
+#tourCard.start #tourActs .trLink {
+  margin: 0 0 0 auto;
+}
+.trSr {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
+/* still pictures of things that are not on screen */
+#tourArt {
+  display: grid;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+  font-size: 13px;
+  pointer-events: none;
+  user-select: none;
+}
+.trLine,
+.trBar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.trMute {
+  color: var(--mute);
+  margin-right: 4px;
+}
+#tourArt .plBar i {
+  padding: 0 3px;
+  text-overflow: clip;
+}
+.trChip,
+.trBtn,
+.trInput {
+  display: inline-block;
+  padding: 3px 10px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  background: var(--bg);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.trBtn {
+  border-radius: 8px;
+  padding: 5px 9px;
+}
+.trInput {
+  border-radius: 8px;
+  padding: 5px 10px;
+}
+.trChip.on,
+.trBtn.on {
+  background: var(--acc);
+  border-color: var(--acc);
+  color: var(--accink);
+}
+.trBtn.red {
+  background: var(--red);
+  border-color: var(--red);
+  color: var(--bg);
+}
+.trInput.calc {
+  border-style: dashed;
+  font-style: italic;
+  color: var(--mute);
+}
+.trInput.off,
+.trInput.trWide {
+  color: var(--mute);
+}
+.trInput.trWide {
+  flex: 1;
+}
+.trDay {
+  display: grid;
+  grid-template-columns: 68px minmax(0, 1fr) 36px;
+  align-items: center;
+  gap: 8px;
+}
+.trDay b {
+  font-weight: 500;
+  white-space: nowrap;
+}
+#tourArt .plBar {
+  background: var(--bg);
+}
+.trDay .plF {
+  color: var(--acc);
+}
+.trMore {
+  color: var(--acc);
+  text-align: center;
+}
+.trKeys {
+  color: var(--mute);
+  font-size: 12px;
+}
+.trKeys span {
+  display: inline-flex;
+  align-items: center;
+  margin-right: 8px;
+  white-space: nowrap;
+}
+#tourArt .plKey {
+  margin: 0 5px 0 0;
+}
+.trFields {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.trField {
+  display: grid;
+  gap: 3px;
+}
+.trField small {
+  color: var(--mute);
+}
+.trBar {
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--bg);
+}
+.trBar b {
+  flex-basis: 60%;
+}
+.trBar strong {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+.trDot {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: #d92d20;
+}
+.trToast {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 14px;
+  border-radius: 12px;
+  background: var(--ink);
+  color: var(--bg);
+}
+.trToast span {
+  flex: 1;
+}
+.trTask {
+  display: inline-flex;
+  gap: 8px;
+  align-items: baseline;
+}
+.trPct {
+  color: var(--acc);
+  text-decoration: underline dotted;
+}
+.trMenu {
+  display: grid;
+  justify-self: end;
+  min-width: 170px;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg);
+}
+.trMenu span {
+  padding: 4px 10px;
+  border-radius: 6px;
+}
+.trMenu span.on {
+  background: color-mix(in srgb, var(--acc) 14%, transparent);
+}
+.trHours {
+  display: grid;
+  grid-template-columns: 1fr auto auto auto;
+  align-items: center;
+  gap: 6px 8px;
+}
+.trHours b {
+  font-weight: 500;
+}
+.trHours em {
+  font-style: normal;
+  color: var(--mute);
+}
+.trBox {
+  display: grid;
+  gap: 6px;
+  padding: 12px;
+  border-radius: 12px;
+  background: var(--bg);
+  border: 1px solid var(--line);
+}
+.trBox > span {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.trBox > .trSub {
+  padding-left: 22px;
+}
+.trRadio,
+.trCheck {
+  width: 14px;
+  height: 14px;
+  border: 1.5px solid var(--mute);
+  border-radius: 50%;
+}
+.trCheck {
+  border-radius: 3px;
+  background: var(--acc);
+  border-color: var(--acc);
+}
+.trRadio.on {
+  border: 4px solid var(--acc);
+}
+.trEnd {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+}
+.trSig {
+  color: var(--mute);
+  font-size: 12px;
+}
+@media (max-width: 700px) {
+  #setM [data-set="tour"] {
+    display: none;
+  }
+}
+@media print {
+  #tourDlg {
+    display: none;
+  }
+}

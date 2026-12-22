@@ -48,6 +48,7 @@
 - The outdated `ToDo-app.zip` is gone from the repository; use GitHub's **Code → Download ZIP** as described in `SETUP.md`.
 
 ### Added
+- After an update, a short guided tour shows what changed, once per account; "What's new" under the gear opens it again.
 - The timer of a task has three buttons, Pause, Continue later and Finish; "Continue later" logs the time, keeps the task open and puts the rest into the next free time in the planner (never into Google Calendar, never past 22:00).
 - The message after it has "Change" (tomorrow, pick a time, decide later) and one "Undo" for everything; the same choices are on the new block's card, and a past block without logged time has "Move".
 - Work that runs longer than its block shows the block growing, and later task blocks it covers move back in the planner; "Finish" names the later blocks it removes.
