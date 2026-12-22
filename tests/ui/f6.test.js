@@ -92,6 +92,16 @@ async function noEstimate(d, name) {
   assert.deepEqual(await d.all(), ['14:00', '', ''], name);
 }
 
+/* a log records what happened: the estimate is a length button, never a suggested value */
+async function estimateButtonOnly(d, name) {
+  assert.deepEqual(await d.all(), ['', '', ''], name + ': nothing is assumed');
+  assert.deepEqual(await d.host.locator('.tfBtns button.est').allInnerTexts(), ['1:30'], name);
+  await d.type('s', '9');
+  assert.deepEqual(await d.all(), ['09:00', '', ''], name + ': start only');
+  await d.press('Length 1:30');
+  assert.deepEqual(await d.all(), ['09:00', '1:30', '10:30'], name + ': one click');
+}
+
 const ids = (date, s, d, e) => ({ date, s, d, e });
 const FORM = ids('#fbDate', '#fbTime', '#fbDur', '#fbEnd'), EV = ids('#eDate', '#eStart', '#eDur', '#eEnd');
 const LOG = ids('#lDate', '#lStart', '#lDur', '#lEnd');
@@ -214,8 +224,8 @@ const openTask = async ({ page, T, go }, id) => {
     const { page, T, go, docs } = ctx;
     await T("openLog('a',null,{})"); await go();
     const d = driver(ctx, '#lTimes', LOG);
-    assert.deepEqual([await d.val('date'), ...await d.all()], ['', '', '1:30', '']);
-    await table(d, { est: true, due: false, after: '#lNote', name: 'log dialog' });
+    await estimateButtonOnly(d, 'log dialog');
+    await table(d, { est: false, due: false, after: '#lNote', name: 'log dialog' });
     await page.selectOption('#lTaskSel', 'n'); await go();
     await noEstimate(d, 'log dialog');
     await d.clear(); await d.type('s', '9'); assert.equal(await d.val('date'), '22.12.2026');
@@ -252,7 +262,8 @@ const openTask = async ({ page, T, go }, id) => {
     await table(b, { est: true, due: true, after: up(0), name: 'AI block' });
     await table(e, { est: false, due: false, after: up(1), name: 'AI event' });
     await noEstimate(e, 'AI event');
-    await table(l, { est: true, due: false, after: up(2), name: 'AI log' });
+    await estimateButtonOnly(l, 'AI log');
+    await table(l, { est: false, due: false, after: up(2), name: 'AI log' });
     await noEstimate(n, 'AI log');
 
     // the cards follow their rows
@@ -263,6 +274,8 @@ const openTask = async ({ page, T, go }, id) => {
     const meetLine = page.locator('#aiOut .pv').nth(1).locator(':scope > div .d').first();
     assert.match(await meetLine.innerText(), /15:00 – 15:45/);
     await l.clear(); await l.type('s', '9');
+    assert.deepEqual(await l.all(), ['09:00', '', ''], 'AI log: a start alone assumes no length');
+    await l.press('Length 1:30');
     assert.match(await page.locator('#aiOut .pv').nth(2).locator(':scope > div .d').first().innerText(),
       /09:00–10:30/);
     await n.clear(); await n.type('s', '11'); await n.type('d', '1h'); await n.type('e', '1400');

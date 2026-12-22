@@ -2520,7 +2520,7 @@ function bdOpts(v){const D=[15,30,45,60,90,120,180,240,360,480],l=D.includes(v)|
   ids      {date,s,d,e} element ids of the inputs          attrs(k)  extra HTML attributes of input k
   labels   {date,s,d,e} texts of the labels                miss      keys of inputs to mark as "please check"
   state    object from tfNew(); the component works in it, so a redraw can hand it back
-  estimate()  minutes suggested as the length, 0 = none    deadline() {date,time}|null; time "" = end of work
+  estimate()  minutes suggested as the length, 0 = none (past: only offered as a length button)   deadline() {date,time}|null; time "" = end of work
   past     logged time: a missing date is looked for backwards, no past-start or deadline warning
   guess    false: never suggest a date                     extra     [{label,fn(api)}] more buttons
   warnPast flag a past start even before the user changes anything
@@ -2575,8 +2575,10 @@ function tfTakeDate(c,t){
  st.date=d||"";st.src.date=t?"user":"";
  if(t&&!d)st.raw.date=t;
 }
+/* the estimate as a suggested length. Never for logged time: a log records what really happened */
+const tfEst=c=>c.o.past?0:+c.o.estimate?.()||0;
 function tfRecalc(c){
- tfCalc(c.st,+c.o.estimate?.()||0);
+ tfCalc(c.st,tfEst(c));
  if(c.o.guess!==false)tfDayGuess(c.st,Date.now(),c.o.past);
 }
 function tfVal(c){
@@ -2700,7 +2702,7 @@ function tfKey(c,e){
  if(e.key==="Enter"){tfRead(c,i,false);return}
  if(e.key!=="ArrowUp"&&e.key!=="ArrowDown")return;
  e.preventDefault();
- const up=e.key==="ArrowUp",est=+c.o.estimate?.()||0,st=c.st;
+ const up=e.key==="ArrowUp",est=tfEst(c),st=c.st;
  if(st.raw[k]==null&&i.value!==i.dataset.shown)tfTake(c,k,i.value);
  if(k==="date"){
   const d=st.date?addDays(parse(st.date),up?1:-1):today();
@@ -2710,7 +2712,7 @@ function tfKey(c,e){
 }
 function tfClick(c,e){
  const b=e.target.closest("button");if(!b||!c.host.contains(b))return;
- const q=b.dataset,st=c.st,est=+c.o.estimate?.()||0;let to="";
+ const q=b.dataset,st=c.st,est=tfEst(c);let to="";
  if(b.classList.contains("tfPick"))return tfPick(c);
  if(q.tfextra!=null)return c.o.extra[+q.tfextra].fn(c.api);
  if(q.tfx){delete st.raw[q.tfx];st.v[q.tfx]=null;st.src[q.tfx]="";to=q.tfx}
