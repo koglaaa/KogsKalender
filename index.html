@@ -124,6 +124,7 @@ li.ev .tm{font-size:14px;color:var(--mute);font-variant-numeric:tabular-nums;pad
 li.ev a{color:inherit;text-decoration:none}li.ev a:hover .t{text-decoration:underline}
 .calnote{color:var(--mute);font-size:14px;padding:16px 0}
 .calnote button{margin-left:8px}
+.calnote.tznote{padding:0 0 8px;font-size:13px}
 #wLbl{font-weight:600;padding:0 6px}
 [hidden]{display:none!important}
 @media(prefers-reduced-motion:no-preference){.ck span{transition:background .15s}}
@@ -1290,7 +1291,7 @@ body.tlOn{padding-bottom:72px}
 .tlLbls div:first-child,.tlLbls div:nth-child(3){border-bottom-color:transparent}
 .tlLbls .tlMkL{flex-direction:column;align-items:stretch;justify-content:flex-start;padding-top:4px;font-weight:500}.tlMkL span{height:25px;line-height:25px;margin-bottom:3px;font-size:11.5px}
 .tlScroll{overflow-x:auto;overflow-y:hidden}
-.tlIn{position:relative;width:calc(100% * 24 / 15);min-width:1100px;background-image:repeating-linear-gradient(to right,var(--line) 0 1px,transparent 1px calc(100% / 24))}
+.tlIn{position:relative;width:calc(100% * 24 / 15);min-width:1100px;background-image:repeating-linear-gradient(to right,var(--line) 0 1px,transparent 1px calc(100% / var(--hours,24)))}
 .tlIn.full{width:100%;min-width:900px}
 .tlAxis{position:relative;height:29px;border-bottom:1px solid var(--line);background:var(--bg)}
 .tlH{position:absolute;top:7px;font-size:11.5px;padding-left:4px;color:var(--mute);font-variant-numeric:tabular-nums;white-space:nowrap}
@@ -1698,6 +1699,16 @@ function tlWindowMin(list,win){
   for(;+d<sg.e;d.setDate(d.getDate()+1))for(const [a,b] of win(d)){
    const x=Math.max(sg.s,a),y=Math.min(sg.e,b);if(y>x)t+=y-x}}
  return Math.round(t/6e4);
+}
+/* true when this device's clock and the clock of the zone differ at any half day from `from` to `to` */
+function tlZoneDiffers(from,to,zone){
+ const fmt=new Intl.DateTimeFormat("en-US",{timeZone:zone,hourCycle:"h23",year:"numeric",month:"numeric",
+  day:"numeric",hour:"numeric",minute:"numeric"});
+ for(let t=Math.floor(from/6e4)*6e4;t<=to;t+=432e5){
+  const p={};for(const x of fmt.formatToParts(t))p[x.type]=+x.value;
+  if(Date.UTC(p.year,p.month-1,p.day,p.hour,p.minute)-t!==-new Date(t).getTimezoneOffset()*6e4)return true;
+ }
+ return false;
 }
 /* wall-clock hour h (decimal, 24 = next midnight) of the day d */
 const tlAtH=(d,h)=>new Date(d.getFullYear(),d.getMonth(),d.getDate(),0,Math.round(h*60)).getTime();
@@ -4008,8 +4019,10 @@ function renderTime(){
  const run=tlTimer&&tlTimer.startMs<d1&&(tlTimer.pausedAt||now)>d0?{id:"_run",taskId:tlTimer.taskId,title:tlTimer.title,startMs:tlTimer.startMs,endMs:tlTimer.pausedAt||now,pauses:tlTimer.pauses||[],
   eventKey:tlTimer.eventKey||"",cat:tlTimer.cat||"",blockKey:tlTimer.blockKey||"",running:true}:null;
  const acts=run?[...ents,run]:ents;
- const pct=ms=>((Math.min(Math.max(ms,d0),d1)-d0)/864e5*100).toFixed(3)+"%";
- const wid=(a,b)=>((Math.min(b,d1)-Math.max(a,d0))/864e5*100).toFixed(3)+"%";
+ /* a day with a clock change has 23 or 25 hours */
+ const len=d1-d0;
+ const pct=ms=>((Math.min(Math.max(ms,d0),d1)-d0)/len*100).toFixed(3)+"%";
+ const wid=(a,b)=>((Math.min(b,d1)-Math.max(a,d0))/len*100).toFixed(3)+"%";
  for(const x of plan)if(x.kind==="event"&&acts.some(e=>e.eventKey===x.key))tasks.push(x);tasks.sort((a,b)=>a.s-b.s);
  const byBlk=tlAssign(tasks,acts);
  const st_=new Map(tasks.map(b=>{const es=byBlk.get(b.key)||[];const first=es.length?Math.min(...es.map(e=>e.startMs)):null,last=es.length?Math.max(...es.map(e=>e.endMs)):null;
@@ -4031,7 +4044,8 @@ function renderTime(){
  const gaps=tlGaps(acts,10,180);
  const tip=x=>esc(x.title)+" · "+hm(new Date(x.s))+"–"+hm(new Date(x.e))+(x.moved?" (moved in planner, calendar unchanged)":"");
  const H=44,TOP=4;
- const axis=[...Array(25).keys()].map(h=>`<span class="tlH" style="left:${(h/24*100).toFixed(3)}%">${pad(h)}:00</span>`).join("");
+ const hours=Math.round(len/36e5);
+ const axis=[...Array(hours+1).keys()].map(h=>`<span class="tlH" style="left:${pct(d0+h*36e5)}">${h===hours?"24:00":hm(new Date(d0+h*36e5))}</span>`).join("");
  /* progress on an ended block with logged time, and on later blocks of the same task */
  const prog=x=>{const z=st_.get(x.key),it=x.kind==="task"&&items.get(x.taskId);
   return it&&(z?.first!=null||x.e>now)?tlProgText(tlProgOf(it)):""};
@@ -4101,7 +4115,7 @@ function renderTime(){
  <div class="tlGrid" data-fit><div class="tlMain">
   <section class="pn"><div class="pnh">Day timeline${leg}<span class="pnr"><button type="button" class="tb${tlFull?" on":""}" data-tlgo="full" aria-pressed="${tlFull}">${tlFull?"Whole day":"07–22"}</button></span></div>
   <div class="tlWrap"><div class="tlLbls"><div style="height:29px"></div><div style="height:${hEv}px">Plan</div><div class="tlMkL" style="height:${hMk}px"><span title="Start: how far the first session started from the planned start (late, carried over, early)">Start</span><span title="End: how much longer than planned the block ran">End</span></div><div style="height:${hAc}px">Worked</div></div>
-  <div class="tlScroll"><div class="tlIn${tlFull?" full":""}"><div class="tlAxis">${axis}</div>
+  <div class="tlScroll"><div class="tlIn${tlFull?" full":""}" style="--hours:${hours}"><div class="tlAxis">${axis}</div>
    <div class="tlLane ev" style="height:${hEv}px">${evHtml}</div>
    <div class="tlMk" style="height:${hMk}px">${mk}</div>
    <div class="tlLane ac" style="height:${hAc}px" data-tladd="1">${actHtml}<div class="tlDrag" hidden></div></div>${nowL}</div></div></div>
@@ -4110,7 +4124,7 @@ function renderTime(){
   <aside class="tlSide">${selCard}${nowCard}${revCard}${dlCard}${cCard}</aside></div>`;
  fitPanes(el);
  const sd=el.querySelector(".tlSide");if(sd&&keepSide)sd.scrollTop=keepSide;
- const sc=el.querySelector(".tlScroll");if(sc)sc.scrollLeft=tlFull?0:keep!=null?keep:sc.scrollWidth*7/24;
+ const sc=el.querySelector(".tlScroll");if(sc)sc.scrollLeft=tlFull?0:keep!=null?keep:sc.scrollWidth*parseFloat(pct(new Date(day).setHours(7)))/100;
  if(heldKey)el.querySelector(heldKey)?.focus({preventScroll:true});
 }
 /* fitted panes end 14 px above the window edge; the floating timer bar sits over them and their lists get room to scroll past it */
@@ -4182,12 +4196,13 @@ let tlDragSt=null;
 $("time").addEventListener("pointerdown",e=>{
  const lane=e.target.closest(".tlLane.ac");if(!lane||e.button!==0||e.target.closest(".tlA"))return;
  const r=lane.getBoundingClientRect(),day=new Date(tlDayD||today());day.setHours(0,0,0,0);
- const at=x=>{const f=Math.min(1,Math.max(0,(x-r.left)/r.width));return day.getTime()+Math.round(f*1440/5)*5*6e4};
- tlDragSt={lane,r,at,a:at(e.clientX),b:at(e.clientX),moved:false,day};lane.setPointerCapture(e.pointerId);e.preventDefault();
+ const len=addDays(day,1)-day;
+ const at=x=>{const f=Math.min(1,Math.max(0,(x-r.left)/r.width));return day.getTime()+Math.round(f*len/3e5)*3e5};
+ tlDragSt={lane,r,at,len,a:at(e.clientX),b:at(e.clientX),moved:false,day};lane.setPointerCapture(e.pointerId);e.preventDefault();
 });
 $("time").addEventListener("pointermove",e=>{const d=tlDragSt;if(!d)return;d.b=d.at(e.clientX);if(Math.abs(d.b-d.a)>=5*6e4)d.moved=true;if(!d.moved)return;
  const g=d.lane.querySelector(".tlDrag"),s0=Math.min(d.a,d.b),e0=Math.max(d.a,d.b),t0=d.day.getTime();
- g.hidden=false;g.style.left=((s0-t0)/864e5*100)+"%";g.style.width=((e0-s0)/864e5*100)+"%";g.textContent=hm(new Date(s0))+"–"+hm(new Date(e0))+" · "+tlFmt(Math.round((e0-s0)/6e4))});
+ g.hidden=false;g.style.left=((s0-t0)/d.len*100)+"%";g.style.width=((e0-s0)/d.len*100)+"%";g.textContent=hm(new Date(s0))+"–"+hm(new Date(e0))+" · "+tlFmt(Math.round((e0-s0)/6e4))});
 $("time").addEventListener("pointerup",e=>{const d=tlDragSt;if(!d)return;tlDragSt=null;
  let s0=Math.min(d.a,d.b),e0=Math.max(d.a,d.b);if(!d.moved){s0=Math.floor(d.a/9e5)*9e5;e0=s0+36e5}
  if(e0-s0<5*6e4)return;
@@ -4778,7 +4793,15 @@ function evHtml(x){
  const eb=ev.id?`<button type="button" class="pedit" data-editev="${esc(ev.id)}" data-editcat="${esc(x.cat)}" aria-label="Edit ${esc(ev.summary||"event")}" title="Edit">✎</button>`:"";
  return `<li class="ev c-${esc(x.cat)}">${eb}<span class="tm">${esc(tm)}</span><div class="evb" role="button" tabindex="0" data-e1="${esc(ev.id||"")}" data-c1="${esc(x.cat)}">${body}</div>${prog}</li>`;
 }
-function calTop(){
+/* the app sends times without a zone (B21): say so where the calendar's state is shown */
+function tzNote(){
+ const [s,e]=rangeNow(),now=Date.now();
+ if(!tlZoneDiffers(now,now,"Europe/Vienna")&&!tlZoneDiffers(+s,+e,"Europe/Vienna"))return"";
+ return'<p class="calnote tznote">This device is not on Vienna time. Times are shown in its own time zone '
+  +'and can be off in Google Calendar.</p>';
+}
+function calTop(){return tzNote()+calState()}
+function calState(){
  if(calBusy&&gridView())return"";
  if(calErr)return`<p class="calnote">${esc(calErr)} <button class="ghost" type="button" data-retry="1">Try again</button></p>`;
  if(calBusy)return`<p class="calnote">Loading events from Google Calendar …</p>`;

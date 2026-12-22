@@ -39,6 +39,7 @@
 - The folder of the hours archive on your PC can be changed in the Archive view ("Change folder"); new installations use Documents/KogsKalender/Hours archive. The app no longer moves any file on your PC to the Recycle Bin, and a personal path and name are gone from the public code.
 - The setup guide now asks for the download permission that CSV export needs, and explains that full file access is only for the optional archive folders.
 - The blocks and bars of the day timeline can be reached with Tab and opened with Enter or Space, screen readers get a description of each, work log rows open on Enter, and two sessions at the same time are shown above each other instead of covering one another.
+- A device that is not on Vienna time now gets a short notice above the calendar, and on the two days of the clock change the day timeline uses 23 or 25 hours for positions, hour labels and dragging.
 
 ### Removed
 - The outdated `ToDo-app.zip` is gone from the repository; use GitHub's **Code → Download ZIP** as described in `SETUP.md`.
