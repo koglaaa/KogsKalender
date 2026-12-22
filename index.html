@@ -1355,12 +1355,15 @@ body.tlOn{padding-bottom:72px}
 @media print{:root:has(body.printArch){color-scheme:light!important}
 body.printArch{background:var(--bg);padding:0!important;margin:0}
 body.printArch *:not(:has(.arRep)):not(.arRep):not(.arRep *){display:none!important}
-body.printArch :has(.arRep){display:block!important;margin:0!important;padding:0!important;border:0;max-width:none!important;width:auto!important;height:auto!important;max-height:none!important;min-height:0!important;overflow:visible!important}
+body.printArch :has(.arRep){display:block!important;margin:0!important;padding:0!important;border:0;
+ max-width:none!important;width:auto!important;height:auto!important;max-height:none!important;min-height:0!important;
+ overflow:visible!important}
 body.printArch .arRep{display:block;height:auto!important;max-height:none!important;overflow:visible;border:0}
 body.printArch .arRep .pnb{overflow:visible}body.printArch .arRep .pnb::after{display:none}
 body.printArch .arK .kpi:nth-child(5){border-top:0;border-left:1px solid var(--line)}
 body.printArch .print-only{display:block}}
-.arF{width:170px;min-height:32px;padding:0 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit;font-size:13px;font-weight:400}
+.arF{width:170px;min-height:32px;padding:0 10px;border:1px solid var(--line);border-radius:8px;
+ background:var(--bg);color:var(--ink);font:inherit;font-size:13px;font-weight:400}
 
 @media (max-width:1400px){.kpis{grid-template-columns:repeat(4,minmax(0,1fr))}.kpi:nth-child(5){border-left:0}.kpi:nth-child(n+5){border-top:1px solid var(--line)}.tlGrid{grid-template-columns:minmax(0,1fr) 320px}}
 #tlChip.long{border-color:#b42318}#tlChip.long #tlChipE{color:#b42318}
