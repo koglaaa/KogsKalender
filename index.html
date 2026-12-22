@@ -486,6 +486,17 @@ li.item.flying{background:var(--bg);border:1px solid var(--line);border-radius:1
 .pv .tks .tk{min-height:32px;font-size:13px}
 .pv .wn{grid-column:1/-1;font-size:13px;color:var(--mute);margin-top:2px}
 .cxd{width:min(500px,calc(100vw - 24px))}
+.deld{max-height:calc(100vh - 40px);overflow:auto;gap:8px}.deld h3{font-size:18px;overflow-wrap:anywhere}
+.deld .delr{display:flex;align-items:center;gap:10px;min-height:32px;color:var(--ink);font-size:14px}
+.deld input[type=radio],.deld input[type=checkbox]{width:18px;height:18px;min-height:0;flex:none;margin:0;accent-color:var(--acc)}
+.deld #delKeep{display:grid;gap:10px;padding-left:28px}.deld #delKeep[hidden]{display:none}
+.deld ul{list-style:none;margin:0;padding:0;overflow-wrap:anywhere}.deld li small{color:var(--mute)}
+.deld fieldset{border:0;border-top:1px solid var(--line);margin:0;padding:8px 0 0;display:grid;gap:4px;min-width:0}
+.deld legend{float:left;width:100%;padding:0;font-size:13px;color:var(--mute)}.deld legend+*{clear:both}
+.deld .delas{display:flex;gap:18px;flex-wrap:wrap}
+.deld input[type=text]{flex:1;min-width:0;min-height:36px;font-size:14px}.deld input:disabled{opacity:.5}
+.delacts{display:flex;justify-content:flex-end;gap:8px;margin-top:6px}
+.delacts button{min-height:42px}#delYes{background:var(--red);color:var(--bg)}#delYes:disabled{opacity:.5}
 li.item.hasparts,.cmp li.item.hasparts{align-items:start!important}li.item.hasparts>.ck{align-self:start!important}li.item.hasparts>.acts2{align-self:start!important}
 li.part.picked{background:color-mix(in srgb,var(--acc) 14%,transparent);box-shadow:inset 0 0 0 1.5px var(--acc)}
 li.part[draggable=true]{cursor:grab}
@@ -1341,6 +1352,18 @@ body.tlOn{padding-bottom:72px}
 <span>One block</span><label class="w2">at most <select name="wmax"><option value="60">1 h</option><option value="120">2 h</option><option value="180">3 h</option><option value="240">4 h</option><option value="360">6 h</option></select></label></div>
 <div class="dlo"><button type="button" class="ghost" id="whReset">Reset</button><button type="submit" class="aib" id="whSave">Save</button></div>
 </form></dialog>
+<dialog id="delDlg" class="ddlg" aria-labelledby="delH"><form class="dd deld" id="delForm">
+<div class="ddh"><h3 id="delH"></h3><button type="button" class="x" id="delX" aria-label="Close">×</button></div>
+<label class="delr"><input type="radio" name="mode" value="all" checked> Delete everything</label>
+<label class="delr"><input type="radio" name="mode" value="keep"> Keep some parts</label>
+<div id="delKeep" hidden><ul id="delList"></ul>
+<fieldset><legend>Keep the ticked parts as</legend>
+<div class="delas"><label class="delr"><input type="radio" name="as" value="tasks" checked> separate tasks</label>
+<label class="delr"><input type="radio" name="as" value="group"> one group</label></div>
+<label class="delr">Name: <input type="text" name="gname" maxlength="200"></label></fieldset></div>
+<div class="delacts"><button type="button" class="ghost" id="delNo">Cancel</button><button type="submit" class="aib" id="delYes">Delete</button></div>
+</form></dialog>
+
 <dialog id="dldlg" class="ddlg"><div class="dd">
 <div class="ddh"><h3 id="dlT">New deadline?</h3></div>
 <p class="dlp" id="dlP"></p>
@@ -2187,10 +2210,10 @@ async function placeBlock(it,a,b,title,warn=[]){
  return plan;
 }
 /* Finishing or deleting a task: remove its future block if the app created it (description "Scheduled from ToDo") and no other open task shares it. Past blocks and blocks made by hand stay. */
-async function releaseBlock(it){
+async function releaseBlock(it,gone){
  const p=it.plan;if(!p?.eventId||!p.calId)return null;
  if(parseDT(p.start)<=new Date())return null;
- if([...items.values()].some(o=>o.id!==it.id&&!o.done&&o.plan?.eventId===p.eventId))return null;
+ if([...items.values()].some(o=>o.id!==it.id&&!gone?.has(o.id)&&!o.done&&o.plan?.eventId===p.eventId))return null;
  try{await getCalIds();
   const r=await mcp.callTool(GC,"get_event",{eventId:p.eventId,calendarId:p.calId});const ev=r?.payload?.event||r?.payload;
   if(!ev||!ev.id||ev.status==="cancelled"||!String(ev.description||"").includes(APPMARK))return null;
@@ -3342,8 +3365,123 @@ async function deleteTask(it){
   it.plan&&!it.done?kept:""),undo,8000);
 }
 $("fDel").addEventListener("click",()=>{
- const it=items.get(editId);$("dlg").close();if(it&&col)deleteTask(it);
+ const it=items.get(editId);$("dlg").close();if(!it||!col)return;
+ if(liveSubs(it).some(s=>s.child))openDelete(it);else deleteTask(it);
 });
+
+/* ---------- Deleting a task that has parts ---------- */
+let delId=null;
+const subKey=(s,i)=>s.child||"line:"+i;
+const delRows=it=>(it.subs||[]).map((s,i)=>({s,key:subKey(s,i),c:s.child?items.get(s.child):null}))
+ .filter(r=>!r.s.child||r.c);
+const nWord=(n,w)=>n+" "+w+(n===1?"":"s");
+function delStatus({s,c}){
+ if(subDone(s))return "done";
+ if(!c?.plan?.start)return "";
+ const d=parseDT(c.plan.start);return WD[d.getDay()]+" "+d.getDate()+"."+(d.getMonth()+1)+". "+hm(d);
+}
+function openDelete(it){
+ delId=it.id;const f=$("delForm"),rows=delRows(it);f.reset();
+ $("delH").textContent='Delete "'+it.title+'" and its '+nWord(rows.length,"part")+"?";
+ $("delList").innerHTML=rows.map(r=>{const st=delStatus(r);
+  return `<li><label class="delr"><input type="checkbox" value="${esc(r.key)}"><span>${esc(r.s.t)}${
+   st?` <small>· ${esc(st)}</small>`:""}</span></label></li>`}).join("");
+ f.elements.gname.value=it.title;dlgErr("delDlg","");delSync();$("delDlg").showModal();
+ f.querySelector('input[name="mode"]:checked').focus();
+}
+/* what the dialog says: {keep: keys of the ticked parts, group: keep them under the parent, name} */
+function delChoice(){
+ const f=$("delForm"),keeping=f.elements.mode.value==="keep";
+ const keep=new Set(keeping?[...$("delList").querySelectorAll("input:checked")].map(x=>x.value):[]);
+ return {keeping,keep,group:keeping&&f.elements.as.value==="group",name:f.elements.gname.value.trim()};
+}
+function delSync(){
+ const it=items.get(delId);if(!it)return;
+ const ch=delChoice(),parts=delRows(it).filter(r=>!ch.keep.has(r.key)).length,tasks=ch.group?0:1;
+ $("delKeep").hidden=!ch.keeping;
+ $("delForm").elements.gname.disabled=!ch.group;
+ const what=[tasks?"1 task":"",parts?nWord(parts,"part"):""].filter(Boolean).join(" and ");
+ $("delYes").textContent=what?"Delete "+what:"Nothing to delete";$("delYes").disabled=!what;
+}
+/* a ticked part that becomes a task of its own: the steps that do it */
+function freeSteps(it,r){
+ const own=c=>({cat:c.cat||it.cat,due:c.due||it.due||"",time:c.due?c.time||"":it.time||""});
+ const title=it.title+" – "+r.s.t;
+ if(r.c){const prev=bare(r.c),next={...prev,...own(prev),title:prev.title.includes(r.s.t)?prev.title:title};
+  delete next.parent;return[{id:r.c.id,prev,next}]}
+ const next={title,...own({}),cat:it.cat,effort:0,flexible:!!it.flexible,note:"",done:!!r.s.d,repeat:"",subs:[],
+  created:Date.now()};
+ if(next.done)next.doneAt=it.doneAt||Date.now();
+ return[{id:col.doc().id,prev:null,next}];
+}
+/* all writes for the choice, parts first and the parent last; gone holds the tasks that are deleted */
+function delPlan(it,ch){
+ const rows=delRows(it),kept=rows.filter(r=>ch.keep.has(r.key)),out=rows.filter(r=>!ch.keep.has(r.key));
+ const gone=new Set(out.filter(r=>r.c).map(r=>r.c.id)),prev=bare(it);
+ const steps=ch.group?[]:kept.flatMap(r=>freeSteps(it,r));
+ let group=null;
+ if(ch.group){group={...prev,title:ch.name||it.title,subs:kept.map(r=>r.s)};
+  steps.push({id:it.id,prev,next:group})}
+ for(const r of out)if(r.c)steps.push({id:r.c.id,prev:bare(r.c),next:null});
+ if(!ch.group){steps.push(...unlinkSteps(it),{id:it.id,prev,next:null});gone.add(it.id)}
+ return {steps,gone,group,kept:kept.length,parts:out.length};
+}
+/* remove the future blocks of the deleted tasks (and of a parent that stays as a group), each event once */
+async function releaseAll(list,gone){
+ const out=[],seen=new Set();
+ for(const x of list){
+  if(x.done||!x.plan?.eventId||seen.has(x.plan.eventId))continue;
+  seen.add(x.plan.eventId);
+  const r=await releaseBlock(x,gone);if(r)out.push(r);
+ }
+ return out;
+}
+/* bring removed blocks back, then take the writes back; returns a text when something could not be restored */
+async function undoDelete(log,rels){
+ const plans=new Map();let bad=0;
+ for(const r of rels){const np=await r.restore().catch(()=>null);if(np)plans.set(r.plan.eventId,np);else bad++}
+ const left=await revertSteps(log,plans);
+ let unlinked="";
+ if(left){const stuck=new Set(log.map(s=>s.prev?.plan?.eventId));
+  for(const [old,np] of plans)if(stuck.has(old))unlinked+=" "+await dropBlock(np,null)}
+ return left?"Some changes could not be restored."+unlinked
+  :bad?"Restored, but "+nWord(bad,"calendar block")+" could not be created again.":"";
+}
+function delMsg(it,p,rels,left){
+ const head=p.group?"Deleted "+nWord(p.parts,"part")+" of "+p.group.title
+  :"Deleted: "+it.title+(p.parts?" and "+nWord(p.parts,"part"):"")+
+   (p.kept?" · "+nWord(p.kept,"part")+" kept as "+(p.kept===1?"a task":"tasks"):"");
+ return head+(rels.length?" · "+nWord(rels.length,"calendar block")+" removed":"")+
+  (left?" · "+nWord(left,"block")+" stay"+(left===1?"s":"")+" in Google":"");
+}
+async function deleteWithParts(it,ch){
+ const p=delPlan(it,ch),log=[];
+ const releasing=[...p.gone].map(id=>items.get(id)).concat(p.group?[it]:[]).filter(x=>x?.plan?.eventId&&!x.done);
+ /* a live refresh must not report a block that is being removed here as "removed in Google" */
+ const mute=releasing.map(x=>x.id+x.plan.eventId+"gone");mute.forEach(n=>recDone.add(n));
+ let rels=[],ok=await runSteps(p.steps,log);
+ if(ok){
+  rels=await releaseAll(releasing,p.gone);
+  if(p.group&&it.plan&&rels.some(r=>r.plan.eventId===it.plan.eventId)){
+   const next={...p.group};delete next.plan;ok=await runSteps([{id:it.id,prev:p.group,next}],log)}
+ }
+ const unmute=()=>mute.forEach(n=>recDone.delete(n));
+ if(!ok){
+  const bad=await undoDelete(log,rels);unmute();
+  return toast("Deleting failed. "+(bad||"Nothing was changed."),null,10000);
+ }
+ const events=new Set(releasing.filter(x=>parseDT(x.plan.start)>new Date()).map(x=>x.plan.eventId));
+ toast(delMsg(it,p,rels,events.size-rels.length),async()=>{
+  const bad=await undoDelete(log,rels);unmute();if(bad)toast("Undo: "+bad,null,10000)},10000);
+}
+$("delForm").addEventListener("input",delSync);
+$("delForm").addEventListener("change",delSync);
+$("delForm").addEventListener("submit",e=>{
+ e.preventDefault();const it=items.get(delId),ch=delChoice();$("delDlg").close();
+ if(it&&col)deleteWithParts(it,ch);else toast("This task no longer exists.");
+});
+$("delX").addEventListener("click",()=>$("delDlg").close());
+$("delNo").addEventListener("click",()=>$("delDlg").close());
 $("fCat").addEventListener("click",e=>{const b=e.target.closest("[data-fcat]");if(b)setCat(b.dataset.fcat)});
 $("tUndo").addEventListener("click",()=>{const f=undoFn;undoFn=null;$("toast").classList.remove("on");f&&f()});
 $("list").addEventListener("click",e=>{if(e.target.closest("[data-clearf]")){st.q="";$("q").value="";st.cat="all";st.view="all";st.f={...FDEF};save();render()}});
