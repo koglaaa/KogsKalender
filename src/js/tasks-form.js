@@ -1,0 +1,317 @@
+function openForm(id) {
+  editId = id || null;
+  const it = id ? items.get(id) : null;
+  $("fh").textContent = it ? "Edit task" : "New task";
+  $("fTitle").value = it?.title || "";
+  $("fDue").value = it?.due || "";
+  $("fTime").value = it?.time || "";
+  {
+    const ev = +(it?.effort || 0);
+    $("fEff")
+      .querySelectorAll("option[data-cu]")
+      .forEach((o) => o.remove());
+    if (ev && ![...$("fEff").options].some((o) => +o.value === ev)) {
+      const o = document.createElement("option");
+      o.value = String(ev);
+      o.textContent = effTxt(ev);
+      o.dataset.cu = "1";
+      $("fEff").insertBefore(o, $("fEff").querySelector('option[value="__c"]'));
+    }
+    $("fEff").value = String(ev);
+    if ($("fEff").selectedIndex < 0) $("fEff").value = "0";
+  }
+  $("fRep").value = it?.repeat && REP[it.repeat] ? it.repeat : "";
+  $("fFlex").checked = !!it?.flexible;
+  $("fNote").value = it?.note || "";
+  $("fSubs").value = liveSubs(it)
+    .map((s) => s.t)
+    .join("\n");
+  setCat(it?.cat || (st.cat !== "all" ? st.cat : "Uni"));
+  $("fDel").style.display = it ? "" : "none";
+  $("fLog").style.display = it ? "" : "none";
+  $("fStart").style.display = it && !it.done ? "" : "none";
+  if (it) {
+    const n = tlSum(tlFor(id));
+    $("fLog").textContent = "Log time" + (n ? " · " + tlFmt(n) : "");
+  }
+  $("fSplit").style.display =
+    it && !it.done && (it.subs || []).filter((s) => !s.d && !s.child).length >= 1 && !it.parent ? "" : "none";
+  $("fDup").style.display = it ? "" : "none";
+  $("fPlan").style.display = it && !it.done ? "" : "none";
+  const pl = it?.plan?.start && it.plan.end ? it.plan : null,
+    pd = pl ? Math.max(15, Math.round((parseDT(pl.end) - parseDT(pl.start)) / 6e4)) : 0;
+  $("fBlock").checked = !!pl;
+  $("fBlock").dataset.had = pl ? "1" : "";
+  fBlockFields().set(pl ? { date: pl.start.slice(0, 10), s: tfTime(pl.start.slice(11, 16)), d: pd } : {});
+  {
+    const T = $("fKind").querySelector('[data-tk="task"]'),
+      E = $("fKind").querySelector('[data-tk="event"]');
+    T.disabled = !!it;
+    T.closest(".tk").title = it ? "An existing task stays a task" : "";
+    E.nextElementSibling.textContent = it ? "Time block" : "Event";
+  }
+  setKind(pl ? "both" : "task");
+  dlgErr("dlg", "");
+  $("dlg").showModal();
+  setTimeout(() => $("fTitle").focus(), 30);
+}
+const fErr = (msg) => {
+  toast(msg);
+  dlgErr("dlg", msg);
+};
+let fBusy = false;
+const fLock = (on) => {
+  fBusy = on;
+  $("fSave").disabled = on;
+};
+/* the block fields of the form: {bs,be}, or null after saying what is missing */
+function fBlockTimes(what) {
+  const v = fbFields.read();
+  if (v.error) {
+    fErr(v.error + (/^Please (pick|enter)/.test(v.error) ? what : "") + ".");
+    return null;
+  }
+  return { bs: new Date(v.startMs), be: new Date(v.endMs), min: v.dur };
+}
+/* "Event" only: the form closes once Google has the event */
+async function fSaveEvent(title) {
+  const tm = fBlockTimes("");
+  if (!tm) return;
+  const { bs, be } = tm;
+  fLock(true);
+  try {
+    const ids = await getCalIds(),
+      cal = calFor(ids, fCat),
+      note = $("fNote").value.trim();
+    const r0 = await mcp.callTool(GC, "create_event", {
+      summary: title,
+      calendarId: cal,
+      startTime: iso(bs),
+      endTime: iso(be),
+      ...(note ? { description: note } : {}),
+    });
+    $("dlg").close();
+    afterPlace(bs, be, title, [evIdOf(r0)]);
+    try {
+      await mcp.invalidate(GC, "list_events");
+    } catch (x) {
+      console.error(x);
+    }
+    toast("Added to " + fCat + " calendar: " + dshort(bs) + " " + hm(bs) + "–" + hm(be));
+  } catch (err) {
+    fErr("Adding the event failed: " + (err && err.code ? errText(err) : (err && err.message) || "please try again."));
+  } finally {
+    fLock(false);
+  }
+}
+/* the lines of the form as subs. Old subs are matched by exact text first, each once; the remaining lines take the
+   remaining linked parts in order. A linked part without a line stays, and its name goes into warn. */
+function formSubs(text, old, warn) {
+  const lines = text
+      .split("\n")
+      .map((s) => s.trim())
+      .filter(Boolean)
+      .slice(0, 30),
+    rest = liveSubs(old);
+  const take = (i) => (i < 0 ? null : rest.splice(i, 1)[0]);
+  const found = lines.map((t) => take(rest.findIndex((p) => p.t === t)));
+  const subs = lines.map((t, i) => {
+    const p = found[i] || take(rest.findIndex((p) => p.child));
+    return p?.child ? { t, d: false, child: p.child } : { t, d: !!(found[i] && p.d) };
+  });
+  const lost = rest.filter((p) => p.child);
+  if (lost.length)
+    warn.push(
+      lost.map((p) => '"' + p.t + '"').join(", ") +
+        (lost.length > 1
+          ? " were kept: they have their own tasks. Delete a task to remove its part."
+          : " was kept: it has its own task. Delete that task to remove the part."),
+    );
+  return [...subs, ...lost];
+}
+function fData(title, old, warn) {
+  const subs = formSubs($("fSubs").value, old, warn);
+  return {
+    ...(old ? bare(old) : {}),
+    title,
+    cat: fCat,
+    due: $("fDue").value || "",
+    time: $("fDue").value ? $("fTime").value || "" : "",
+    effort: +$("fEff").value || 0,
+    repeat: $("fRep").value || "",
+    flexible: $("fFlex").checked,
+    note: $("fNote").value.trim(),
+    subs,
+    done: old ? !!old.done : false,
+    created: old?.created || Date.now(),
+  };
+}
+/* create or move the block of a task that is already saved */
+async function fSaveBlock(id, data, old, bs, be, warn = []) {
+  const had = !!old?.plan,
+    title = data.title;
+  const same = had && old.plan.start === pKey(bs) && old.plan.end === pKey(be);
+  if (same && old.title === title && old.cat === data.cat)
+    return warn.length ? toast(warn.join(" "), null, 10000) : undefined;
+  try {
+    const plan = await placeBlock(
+      { ...data, id, plan: had ? old.plan : null },
+      bs,
+      be,
+      !had || old.title !== title ? title : "",
+      warn,
+    );
+    const nd = { ...data, plan };
+    delete nd.planGone;
+    delete nd.lastPlan;
+    if (!(await put(id, nd))) return toast(await dropBlock(plan, had ? old.plan : null), null, 10000);
+    toast(
+      (had ? "Block moved: " : "Blocked in calendar: ") + dshort(bs) + " " + hm(bs) + "–" + hm(be) + warnTxt(warn),
+      null,
+      warn.length ? 10000 : 6000,
+    );
+    afterPlace(bs, be, title, [plan.eventId]);
+  } catch (err) {
+    toast(
+      "Task saved, but the calendar block failed: " +
+        (err && err.code ? errText(err) : (err && err.message) || "please try Schedule."),
+      null,
+      10000,
+    );
+  }
+}
+/* the block ticked in the form: {bs,be}, null for none, false when its fields are not complete */
+function fWantedBlock(data, old) {
+  if (!$("fBlock").checked) {
+    if (old?.plan) delete data.plan;
+    return null;
+  }
+  const tm = fBlockTimes(" for the calendar block");
+  if (!tm) return false;
+  if (!data.effort) data.effort = tm.min;
+  return tm;
+}
+async function fSubmit() {
+  const title = $("fTitle").value.trim();
+  if (!title) {
+    $("fTitle").focus();
+    $("fTitle").setCustomValidity("Please enter a title");
+    $("fTitle").reportValidity();
+    return;
+  }
+  if (fKind === "event" && !editId) return fSaveEvent(title);
+  const old = editId ? items.get(editId) : null,
+    warn = [],
+    data = fData(title, old, warn),
+    id = editId || col?.doc().id;
+  const want = $("fBlock").checked,
+    tm = fWantedBlock(data, old);
+  if (tm === false) return;
+  if (!id) return fErr("No connection to storage.");
+  fLock(true);
+  const ok = await put(id, data);
+  fLock(false);
+  if (!ok) return dlgErr("dlg", "Saving failed. Nothing was changed; please try again.");
+  $("dlg").close();
+  if (!old && !want && !data.done && data.subs.length >= 2) setTimeout(() => openParts(id, null, { ...data, id }), 250);
+  if (want) await fSaveBlock(id, data, old, tm.bs, tm.be, warn);
+  else if (warn.length) toast(warn.join(" "), null, 10000);
+}
+$("f").addEventListener("submit", (e) => {
+  e.preventDefault();
+  if (!fBusy) fSubmit();
+});
+$("fTitle").addEventListener("input", () => $("fTitle").setCustomValidity(""));
+$("fCancel").addEventListener("click", () => $("dlg").close());
+$("fPlan").addEventListener("click", () => {
+  const id = editId;
+  $("dlg").close();
+  if (id) openPlan(id);
+});
+$("fQuick").addEventListener("click", (e) => {
+  const b = e.target.closest("[data-qd]");
+  if (!b) return;
+  const v = b.dataset.qd;
+  let d = null;
+  if (v === "mon") {
+    d = addDays(today(), (8 - today().getDay()) % 7 || 7);
+  } else if (v !== "") d = addDays(today(), +v);
+  $("fDue").value = d ? ymd(d) : "";
+  if (!d) $("fTime").value = "";
+});
+$("fBlock").addEventListener("change", syncBlock);
+$("fKind").addEventListener("change", (e) => {
+  const t = $("fKind").querySelector('[data-tk="task"]').checked,
+    v = $("fKind").querySelector('[data-tk="event"]').checked;
+  if (!t && !v) {
+    e.target.checked = true;
+    toast("Tick Task, Event or both.");
+    return;
+  }
+  setKind(t && v ? "both" : v ? "event" : "task");
+});
+
+$("fDup").addEventListener("click", async () => {
+  const it = items.get(editId);
+  $("dlg").close();
+  if (!it || !col) return;
+  const d = { ...cloneTask(it), title: it.title + " (copy)" };
+  if (await put(col.doc().id, d)) toast("Duplicated: " + it.title);
+});
+$("fSplit").addEventListener("click", async () => {
+  const it = items.get(editId);
+  if (!it || !col) return;
+  const subs = (it.subs || []).map((s) => ({ ...s })),
+    open = subs.filter((s) => !s.d && !s.child);
+  if (!open.length) return;
+  $("dlg").close();
+  const per = +it.effort ? Math.max(15, Math.round(+it.effort / open.length / 15) * 15) : 0,
+    made = [];
+  const giveUp = async () =>
+    toast(
+      (await delDocs(made))
+        ? "Splitting failed. Some new parts could not be removed again."
+        : "Splitting failed. Nothing was changed.",
+      null,
+      10000,
+    );
+  for (const s of open) {
+    const id = col.doc().id;
+    const d = {
+      title: it.title + " – " + s.t,
+      cat: it.cat,
+      due: it.due || "",
+      time: it.time || "",
+      effort: per,
+      flexible: !!it.flexible,
+      note: "",
+      done: false,
+      created: Date.now() + made.length,
+      repeat: "",
+      subs: [],
+      parent: it.id,
+    };
+    if (!made.length && it.plan) d.plan = { ...it.plan };
+    if (!(await put(id, d))) return giveUp();
+    s.child = id;
+    made.push(id);
+  }
+  const pd = bare(it);
+  pd.subs = subs;
+  pd.effort = 0;
+  delete pd.plan;
+  if (!(await put(it.id, pd))) return giveUp();
+  toast(
+    "Split into " +
+      made.length +
+      " parts" +
+      (it.plan ? " (the existing block now belongs to the first part)" : "") +
+      ". Schedule each one on its own; they still count toward " +
+      it.title +
+      ".",
+    async () => {
+      if (await put(it.id, bare(it))) await delDocs(made);
+    },
+    10000,
+  );
+});

@@ -1,0 +1,195 @@
+/* v11 calendar polish */
+.pcol.past .pbody > *:not(.pwin) {
+  opacity: 0.5;
+}
+.pcol.past .phead b {
+  color: var(--mute);
+}
+.ptimes .hl:first-child span {
+  top: 1px;
+}
+.mc.today {
+  background: var(--bg);
+}
+.mc.picked {
+  box-shadow: inset 0 0 0 2px var(--acc);
+}
+.mc .ld {
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--mute);
+  padding: 2px 2px 0;
+}
+.mc .ld i {
+  display: block;
+  height: 4px;
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--acc) 55%, transparent);
+  flex: none;
+  max-width: 60%;
+}
+.mc .ld.hi i {
+  background: var(--red);
+}
+.mc .ld.hi span {
+  color: var(--red);
+  font-weight: 600;
+}
+.mdlist {
+  margin-top: 16px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  padding: 6px 16px 10px;
+  background: var(--bg);
+}
+.mdlist h2 {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+@media (max-width: 600px) {
+  .mc .ld span {
+    display: none;
+  }
+  .mc .ld {
+    width: 100%;
+    justify-content: center;
+  }
+  .mc .ld i {
+    max-width: 80%;
+  }
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .pev.c-Uni {
+    background: color-mix(in srgb, var(--uni) 26%, var(--bg));
+  }
+  :root:not([data-theme="light"]) .pev.c-Tutoring {
+    background: color-mix(in srgb, var(--tut) 24%, var(--bg));
+  }
+  :root:not([data-theme="light"]) .pev.c-Privat {
+    background: color-mix(in srgb, var(--pri) 24%, var(--bg));
+  }
+  :root:not([data-theme="light"]) .pev {
+    border-left-width: 4px;
+  }
+}
+:root[data-theme="dark"] .pev.c-Uni {
+  background: color-mix(in srgb, var(--uni) 26%, var(--bg));
+}
+:root[data-theme="dark"] .pev.c-Tutoring {
+  background: color-mix(in srgb, var(--tut) 24%, var(--bg));
+}
+:root[data-theme="dark"] .pev.c-Privat {
+  background: color-mix(in srgb, var(--pri) 24%, var(--bg));
+}
+:root[data-theme="dark"] .pev {
+  border-left-width: 4px;
+}
+.pbody .pedit.pe2 {
+  position: absolute;
+  right: 6px;
+  left: auto;
+  top: 0;
+  z-index: 4;
+  opacity: 0;
+}
+.pbody .pev:hover + .pedit.pe2,
+.pbody .pedit.pe2:hover,
+.pbody .pedit.pe2:focus-visible {
+  opacity: 1;
+}
+@media (hover: none) {
+  .pbody .pedit.pe2 {
+    opacity: 0.85;
+  }
+}
+.pev {
+  -webkit-touch-callout: none;
+  touch-action: manipulation;
+}
+.pbody.hasblk .pev:not(.blk) {
+  left: calc(var(--bo) + 3px);
+  z-index: 2;
+}
+.pev.blk {
+  right: 3px;
+  padding: 0;
+  border: 0;
+  background: none !important;
+  pointer-events: none;
+  overflow: visible;
+  z-index: 1;
+}
+.pev.blk .mdh {
+  pointer-events: auto;
+  display: block;
+  position: relative;
+  height: 46px;
+  overflow: hidden;
+  padding: 2px 6px 2px 8px;
+  border-radius: 6px 6px 6px 0;
+  font-size: 12px;
+  line-height: 1.25;
+  color: var(--ink);
+  border-left: 6px solid;
+}
+.pev.blk .mdh small {
+  display: block;
+  color: var(--mute);
+}
+.pev.blk .mds {
+  pointer-events: auto;
+  position: absolute;
+  left: 0;
+  top: 46px;
+  bottom: 0;
+  width: 6px;
+  border-radius: 0 0 4px 4px;
+}
+.pev.blk.c-Privat .mdh {
+  background: color-mix(in srgb, var(--pri) 18%, var(--bg));
+  border-color: var(--pri);
+}
+.pev.blk.c-Privat .mds {
+  background: var(--pri);
+}
+.pev.blk.c-Uni .mdh {
+  background: color-mix(in srgb, var(--uni) 18%, var(--bg));
+  border-color: var(--uni);
+}
+.pev.blk.c-Uni .mds {
+  background: var(--uni);
+}
+.pev.blk.c-Tutoring .mdh {
+  background: color-mix(in srgb, var(--tut) 18%, var(--bg));
+  border-color: var(--tut);
+}
+.pev.blk.c-Tutoring .mds {
+  background: var(--tut);
+}
+.cwk {
+  display: inline-block;
+  margin-left: 8px;
+  padding: 1px 7px;
+  border: 1px solid var(--line);
+  border-radius: 999px;
+  font-size: 0.78em;
+  font-weight: 600;
+  color: var(--mute);
+  vertical-align: 2px;
+}
+.mc {
+  position: relative;
+}
+.mc .cwm {
+  position: absolute;
+  top: 6px;
+  left: 8px;
+  font-size: 10.5px;
+  font-weight: 600;
+  color: var(--mute);
+}
+
