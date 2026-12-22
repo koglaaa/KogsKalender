@@ -3340,29 +3340,33 @@ function applyLive(it,ev){
  const ns=pKey(new Date(ev.start.dateTime)),ne=pKey(new Date(ev.end.dateTime));
  if((ns!==p.start||ne!==p.end)&&!recDone.has(it.id+ns+ne)){recDone.add(it.id+ns+ne);patch(it.id,{plan:{...p,start:ns,end:ne}}).then(ok=>{if(!ok)recDone.delete(it.id+ns+ne)})}
 }
-function markGone(it){if(recDone.has(it.id+"gone"))return;recDone.add(it.id+"gone");const d=bare(it);d.lastPlan=d.plan;delete d.plan;d.planGone=true;put(it.id,d).then(ok=>{if(!ok)recDone.delete(it.id+"gone")})}
+function markGone(it){const note=it.id+it.plan.eventId+"gone";if(recDone.has(note))return;recDone.add(note);const d=bare(it);d.lastPlan=d.plan;delete d.plan;d.planGone=true;put(it.id,d).then(ok=>{if(!ok)recDone.delete(note)})}
+const chkNote=(it,p)=>it.id+"chk"+p.eventId+p.start;
 async function checkOne(it){
  const p=it.plan;
+ /* unclear answer (empty, or a failed call): forget the note, so the next refresh asks again */
+ const again=()=>recDone.delete(chkNote(it,p));
  /* the app may have moved the block while Google was answering: then the answer is about an old event */
  const current=()=>{const c=items.get(it.id);return c?.plan?.eventId===p.eventId&&c.plan.calId===p.calId?c:null};
  try{const r=await mcp.callTool(GC,"get_event",{eventId:p.eventId,calendarId:p.calId},{cache:{staleTime:60000,gcTime:300000}});const ev=r?.payload?.event||r?.payload,now=current();
   if(!now)return;
-  if(ev&&ev.id)applyLive(now,ev);else markGone(now)}
- catch(e){const now=current();if(now&&goneErr(e))markGone(now)}
+  if(ev&&(ev.id||ev.status==="cancelled"))applyLive(now,{id:p.eventId,...ev});else again()}
+ catch(e){const now=current();if(!now||!goneErr(e))return again();markGone(now)}
 }
 function reconcile(){
  if(!loaded||!calIds||!mcp||calErr)return;
- const [s,e]=rangeNow(),byId=new Map();for(const l of Object.values(evs))for(const ev of l||[])if(ev?.id)byId.set(ev.id,ev);
+ /* by calendar and id: an invitation can have the same id in two calendars */
+ const [s,e]=rangeNow(),byId=new Map();for(const [cat,l] of Object.entries(evs))for(const ev of l||[])if(ev?.id)byId.set(calIds[cat]+"|"+ev.id,ev);
  const ready=Object.keys(calIds).every(k=>evs[k]);
  const toCheck=[];
  for(const it of items.values()){const p=it.plan;if(it.done||!p?.eventId||!p.calId)continue;
-  const ev=byId.get(p.eventId);if(ev){applyLive(it,ev);continue}
+  const ev=byId.get(p.calId+"|"+p.eventId);if(ev){applyLive(it,ev);continue}
   const ps=parseDT(p.start);
   if(ready&&ps>=s&&ps<e)toCheck.push(it);
   else if(!verified&&parseDT(p.end)>=addDays(today(),-1))toCheck.push(it);
  }
  verified=true;
- (async()=>{for(const it of toCheck.slice(0,40)){if(recDone.has(it.id+"chk"+it.plan.start))continue;recDone.add(it.id+"chk"+it.plan.start);await checkOne(it)}})();
+ (async()=>{for(const it of toCheck){if(!it.plan)continue;const note=chkNote(it,it.plan);if(recDone.has(note))continue;recDone.add(note);await checkOne(it)}})();
 }
 const evStart=ev=>ev.start?.dateTime?new Date(ev.start.dateTime):ev.start?.date?parse(ev.start.date):null;
 const evEnd=ev=>ev.end?.dateTime?new Date(ev.end.dateTime):ev.end?.date?parse(ev.end.date):null;
