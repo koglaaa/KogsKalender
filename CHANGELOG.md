@@ -39,6 +39,7 @@
 - The outdated `ToDo-app.zip` is gone from the repository; use GitHub's **Code → Download ZIP** as described in `SETUP.md`.
 
 ### Added
+- A partly finished task shows its progress (for example `40% · session 1/2`) on its blocks in the Time tab and in the task row; click the percentage to set it by hand.
 - **Slot planner that reaches further**: "Schedule" and "Reschedule" now show the four next free times, a list of days with a date, start, length and end above it, and "More" to go on to 2, 5 and 12 months; a typed date is shown directly.
 - The planner shows fixed appointments in grey and flexible blocks dashed. A new block that lands on a flexible one moves it before its own deadline (only on screen until you save), you can drag flexible blocks yourself, and one Undo puts everything back.
 - "Schedule parts" has the same "More" steps, so parts can be placed further out, and marks fixed and flexible appointments.
