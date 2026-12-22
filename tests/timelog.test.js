@@ -4,7 +4,7 @@ const fs = require('fs');
 const path = require('path');
 const source = fs.readFileSync(path.join(__dirname, '..', 'src', 'js', 'core-time.js'), 'utf8');
 const core = source.match(/\/\*TL-CORE-START\*\/([\s\S]*?)\/\*TL-CORE-END\*\//)[1];
-const T = new Function(core + ';return {tlMinutes,tlOverlap,tlConflicts,tlSum,tlFmt,tlBuild,tlValidate,tlCell,tlDecimal,tlDmy,tlDay,tlRange,tlInRange,tlOutsideMin,tlDaysFrom,tlNewHours,tlWeekendMin,tlUnlogged,tlPauseMin,tlSegments,tlRestMin,tlFreeSlot,tlPushBack,tlGaps,tlOverlapMin,tlAssign,tlNet,tlKeep,tlTaskGroups,tlCsvTasks,tlWeekKey,tlMonthKey,tlArchMerge,tlClean,tlLvlKey,tlDelaySplit,tlBlockRecs,tlBlockMerge,tlFrozen,tlRealTime,tfTime,parseDur,tfDate,tfNew,tfCalc,tfClash,tfFix,tfPickLen,tfDue,tfStep,tfDayGuess,tfHM,tfLen}')();
+const T = new Function(core + ';return {tlMinutes,tlOverlap,tlConflicts,tlSum,tlFmt,tlBuild,tlValidate,tlCell,tlDecimal,tlDmy,tlDay,tlRange,tlInRange,tlOutsideMin,tlDaysFrom,tlNewHours,tlWeekendMin,tlUnlogged,tlPauseMin,tlSegments,tlRestMin,tlFreeSlot,tlPushBack,tlGaps,tlOverlapMin,tlAssign,tlNet,tlKeep,tlTaskGroups,tlCsvTasks,tlWeekKey,tlMonthKey,tlArchMerge,tlClean,tlLvlKey,tlDelaySplit,tlBlockRecs,tlBlockMerge,tlFrozen,tlRealTime,tfTime,parseDur,tfDate,tfNew,tfCalc,tfClash,tfFix,tfPickLen,tfDue,tfStep,tfDayGuess,tfHM,tfLen,timeModel,tlLanes}')();
 let fail = 0;
 const ok = (c, m) => { if (!c) { fail++; console.log('FAIL', m); } else console.log('ok', m); };
 const at = (d, h, m) => new Date(2026, 11, d, h, m).getTime();
@@ -329,6 +329,37 @@ ok(guess({ s: 900 }).date === '2026-12-22' && guess({ s: 900 }).src.date === 'ca
 ok(guess({ s: 540 }).date === '2026-12-23', 'F6 tomorrow when the time has passed');
 ok(guess({ s: 540 }, true).date === '2026-12-22' && guess({ s: 900 }, true).date === '2026-12-21', 'F6 past: yesterday');
 ok(guess({ e: 540 }).date === '2026-12-23' && guess({ d: 60 }).date === '', 'F6 only a time gives a day');
+
+// C3: the model of the Time tab's day, without a page
+const block = (key, h1, h2, extra = {}) => ({ key, kind: 'task', taskId: key, s: at(21, h1, 0), e: at(21, h2, 0), ...extra });
+const dayPlan = [block('t:1', 8, 9), block('t:2', 9, 10), block('t:3', 10, 11, { done: true }),
+  { key: 'e:x', kind: 'event', s: at(21, 8, 30), e: at(21, 9, 30) },
+  { key: 'e:y', kind: 'event', s: at(21, 15, 0), e: at(21, 16, 0) },
+  { key: 'e:m', kind: 'multi', s: at(21, 8, 0), e: at(21, 22, 0) }];
+const worked = [{ id: '2', taskId: 't:2', blockKey: 't:2', startMs: at(21, 9, 40), endMs: at(21, 10, 20), pauses: [] },
+  { id: '1', taskId: 't:1', blockKey: 't:1', startMs: at(21, 8, 10), endMs: at(21, 9, 30), pauses: [] },
+  { id: 'y', eventKey: 'e:y', startMs: at(21, 15, 0), endMs: at(21, 15, 30), pauses: [] },
+  { id: 'gone', startMs: at(20, 9, 0), endMs: at(20, 10, 0) }];
+const model = (timer, now = at(21, 18, 0)) => T.timeModel(new Date(at(21, 13, 0)),
+  { now, plan: dayPlan, entries: worked, timer, hours: vers });
+let m = model(null);
+ok(m.isToday && m.d0 === at(21, 0, 0) && m.d1 === at(22, 0, 0), 'C3 day borders');
+ok(m.ents.map(e => e.id).join() === '1,2,y' && m.run === null && m.acts === m.ents, 'C3 sessions of the day, in order');
+ok(m.blocks.map(b => b.key).join() === 't:1,t:2,t:3,e:y', 'C3 blocks: tasks and events that were worked on');
+ok(m.lanes.n === 2 && m.lanes.items.length === 5 && m.multi.length === 1, 'C3 overlapping plan items get rows');
+ok(m.stats.get('t:1').delay === 10 && m.stats.get('t:1').own === 10, 'C3 own delay');
+ok(m.stats.get('t:2').delay === 40 && m.stats.get('t:2').inh === 30 && m.stats.get('t:2').own === 10
+  && m.stats.get('t:2').from === 't:1', 'C3 carried delay');
+ok(m.stats.get('t:3').missed === false && m.stats.get('e:y').act === 30, 'C3 done block not missed');
+ok(JSON.stringify(m.kpis) === JSON.stringify({ planned: 240, plannedSoFar: 240, actual: 150, onPlan: m.kpis.onPlan,
+  pauses: 0, late: 2, lateAvg: 10, early: 0, carried: 30, missed: 0, outside: 0 }), 'C3 figures ' + JSON.stringify(m.kpis));
+m = model({ taskId: 'a', title: 'A', startMs: at(21, 17, 0), blockKey: 't:3' });
+ok(m.run.endMs === at(21, 18, 0) && m.acts.length === 4 && m.runBlockKey === 't:3', 'C3 running timer counts until now');
+ok(model({ startMs: at(21, 17, 0), pausedAt: at(21, 17, 20) }).run.endMs === at(21, 17, 20), 'C3 paused timer');
+ok(model({ startMs: at(22, 1, 0) }, at(22, 2, 0)).run === null, 'C3 timer of another day');
+const later = model(null, at(23, 12, 0));
+ok(!later.isToday && later.kpis.plannedSoFar === 240, 'C3 a past day counts all of its plan');
+ok(model(null, at(20, 12, 0)).kpis.plannedSoFar === 0, 'C3 a future day has nothing so far');
 
 console.log(fail ? 'FAILURES ' + fail : 'ALL PASS');
 process.exit(fail ? 1 : 0);

@@ -46,6 +46,22 @@ function tlStackCss(at) {
   const h = 38 / at.n;
   return `;top:${(4 + at.row * h).toFixed(2)}px;height:${(h - 1).toFixed(2)}px`;
 }
+/* what has the focus on the timeline or in the work log, to give it back after the redraw */
+function tlHeldKey() {
+  const held = document.activeElement;
+  return held?.matches?.("#time .tlIn [tabindex],#time tr[data-tledit]") ? focusKey(held) : "";
+}
+/* the side column and the timeline stay where they were scrolled; a new timeline starts at 07:00 */
+function tlRestoreView(el, m, keep, keepSide, heldKey) {
+  const sd = el.querySelector(".tlSide");
+  if (sd && keepSide) sd.scrollTop = keepSide;
+  const sc = el.querySelector(".tlScroll");
+  if (sc) {
+    const seven = (sc.scrollWidth * parseFloat(tlPct(m, new Date(m.day).setHours(7)))) / 100;
+    sc.scrollLeft = tlFull ? 0 : keep != null ? keep : seven;
+  }
+  if (heldKey) el.querySelector(heldKey)?.focus({ preventScroll: true });
+}
 function renderTime() {
   const el = $("time");
   if (!el) return;
@@ -54,351 +70,28 @@ function renderTime() {
     return;
   }
   if (!tlDayD) tlDayD = today();
-  const day = new Date(tlDayD);
-  day.setHours(0, 0, 0, 0);
-  const d0 = day.getTime(),
-    d1 = addDays(day, 1).getTime(),
-    now = Date.now(),
-    isToday = ymd(day) === ymd(new Date());
-  const keep = el.querySelector(".tlScroll")?.scrollLeft,
-    keepSide = el.querySelector(".tlSide")?.scrollTop;
-  const held = document.activeElement,
-    heldKey = held?.matches?.("#time .tlIn [tabindex],#time tr[data-tledit]") ? focusKey(held) : "";
-  const plan = tlPlanItems(day),
-    tasks = plan.filter((x) => x.kind === "task");
-  const ents = [...tlMap.values()]
-    .filter((e) => e.startMs < d1 && e.endMs > d0 && tlKeep(e))
-    .sort((a, b) => a.startMs - b.startMs);
-  const run =
-    tlTimer && tlTimer.startMs < d1 && (tlTimer.pausedAt || now) > d0
-      ? {
-          id: "_run",
-          taskId: tlTimer.taskId,
-          title: tlTimer.title,
-          startMs: tlTimer.startMs,
-          endMs: tlTimer.pausedAt || now,
-          pauses: tlTimer.pauses || [],
-          eventKey: tlTimer.eventKey || "",
-          cat: tlTimer.cat || "",
-          blockKey: tlTimer.blockKey || "",
-          running: true,
-        }
-      : null;
-  const acts = run ? [...ents, run] : ents;
-  /* a day with a clock change has 23 or 25 hours */
-  const len = d1 - d0;
-  const pct = (ms) => (((Math.min(Math.max(ms, d0), d1) - d0) / len) * 100).toFixed(3) + "%";
-  const wid = (a, b) => (((Math.min(b, d1) - Math.max(a, d0)) / len) * 100).toFixed(3) + "%";
-  for (const x of plan) if (x.kind === "event" && acts.some((e) => e.eventKey === x.key)) tasks.push(x);
-  tasks.sort((a, b) => a.s - b.s);
-  const byBlk = tlAssign(tasks, acts);
-  const st_ = new Map(
-    tasks.map((b) => {
-      const es = byBlk.get(b.key) || [];
-      const first = es.length ? Math.min(...es.map((e) => e.startMs)) : null,
-        last = es.length ? Math.max(...es.map((e) => e.endMs)) : null;
-      return [
-        b.key,
-        {
-          es,
-          first,
-          last,
-          delay: first == null ? null : Math.round((first - b.s) / 6e4),
-          act: tlSum(es),
-          missed: first == null && b.e < now && !b.done,
-        },
-      ];
-    }),
-  );
-  const lanes = (list) => {
-    const rows = [];
-    return {
-      items: list.map((x) => {
-        let r = 0;
-        while (rows[r] != null && rows[r] > x.s) r++;
-        rows[r] = x.e;
-        return { ...x, row: r };
-      }),
-      n: Math.max(1, rows.length),
-    };
-  };
-  const evL = lanes(plan.filter((x) => x.kind !== "multi")),
-    multi = plan.filter((x) => x.kind === "multi");
-  const dsp = tlDelaySplit(
-    tasks.map((b) => ({ key: b.key, s: b.s, first: st_.get(b.key).first, last: st_.get(b.key).last })),
-  );
-  for (const b of tasks) {
-    const z = st_.get(b.key),
-      d = dsp.get(b.key);
-    z.inh = d ? d.inh : 0;
-    z.own = d ? d.own : null;
-    z.from = d ? d.from : null;
-  }
-  const late = tasks.filter((b) => {
-    const z = st_.get(b.key);
-    return z.own != null && z.own >= TL_LATE_MIN;
-  });
-  const earlyN = tasks.filter((b) => {
-    const z = st_.get(b.key);
-    return z.delay != null && z.delay <= -1;
-  }).length;
-  const inhTot = tasks.reduce((m, b) => m + (st_.get(b.key).inh || 0), 0);
-  const bMin = (b) => Math.round((b.e - b.s) / 6e4);
-  const planned = tasks.reduce((m, b) => m + bMin(b), 0),
-    actual = tlSum(acts);
-  const cut = isToday ? now : d1 <= now ? d1 : d0;
-  const soFarBlocks = tasks.filter((b) => b.s < cut).map((b) => ({ s: b.s, e: Math.min(b.e, cut) }));
-  const plannedSoFar = soFarBlocks.reduce((m, b) => m + Math.round((b.e - b.s) / 6e4), 0);
-  const onPlan = tlOverlapMin(soFarBlocks, acts),
-    pz = acts.reduce((m, e) => m + tlPauseMin(e), 0),
-    outside = tlOutside(acts);
-  const missed = tasks.filter((b) => st_.get(b.key).missed);
-  const gaps = tlGaps(acts, 10, 180);
-  const tip = (x) =>
-    esc(x.title) +
-    " · " +
-    hm(new Date(x.s)) +
-    "–" +
-    hm(new Date(x.e)) +
-    (x.moved ? " (moved in planner, calendar unchanged)" : "");
-  const H = 44,
-    TOP = 4;
-  const hours = Math.round(len / 36e5);
-  const axis = [...Array(hours + 1).keys()]
-    .map(
-      (h) =>
-        `<span class="tlH" style="left:${pct(d0 + h * 36e5)}">${h === hours ? "24:00" : hm(new Date(d0 + h * 36e5))}</span>`,
-    )
-    .join("");
-  /* progress on an ended block with logged time, and on later blocks of the same task */
-  const prog = (x) => {
-    const z = st_.get(x.key),
-      it = x.kind === "task" && items.get(x.taskId);
-    return it && (z?.first != null || x.e > now) ? tlProgText(tlProgOf(it)) : "";
-  };
-  /* a running block that takes longer grows until now (or until it was paused) */
-  const grown = (x) =>
-    x.kind === "task" && run && x.key === tlTimer.blockKey && run.startMs < x.e && run.endMs > x.e ? run.endMs : x.e;
-  const bar = (x0, cls, extra) => {
-    const x = { ...x0, e: grown(x0) },
-      pg = prog(x0);
-    if (x.e > x0.e) cls += " grown";
-    const kind = x.kind === "task" ? "Planned block" : "Calendar event",
-      notes = tlPlanNotes(x0, st_.get(x0.key), pg.replace(/ · /g, ", "));
-    const lab = tlBarLabel(kind, x.title, x0.s, x0.e, notes);
-    return `<div class="tlB ${cls}" role="button" tabindex="0" aria-label="${esc(lab)}" aria-pressed="${tlSel === x.key}" data-tlsel="${esc(x.key)}" style="left:${pct(x.s)};width:${wid(x.s, x.e)};top:${x.row * H + TOP}px;--c:var(${tlCatVar(x.cat)})" title="${tip(x)}${pg ? " · " + pg : ""}">${extra || ""}<span>${esc(x.title)}</span>${pg ? `<small class="tlPg">${pg.replace(/( · )?(session.*)$/, (m, dot, s) => (dot ? `<span class="pgS"> · ${s}</span>` : s))}</small>` : ""}<small>${hm(new Date(x.s))}–${hm(new Date(x.e))}</small></div>`;
-  };
-  const evHtml =
-    evL.items
-      .map((x) => {
-        if (x.kind === "task") {
-          const z = st_.get(x.key);
-          return bar(
-            x,
-            `tlP task${x.done ? " done" : ""}${x.moved ? " moved" : ""}${z?.missed ? " missed" : ""}${tlSel === x.key ? " sel" : ""}`,
-            x.done ? "<b>✓</b>" : "",
-          );
-        }
-        return bar(x, `tlP event${x.muted ? " muted" : ""}${tlSel === x.key ? " sel" : ""}`);
-      })
-      .join("") +
-    multi
-      .map(
-        (x) =>
-          `<div class="tlMulti" style="left:${pct(x.s)};width:${wid(x.s, x.e)};top:${evL.n * H + TOP + 2}px;--c:var(${tlCatVar(x.cat)})" title="${tip(x)}"></div>`,
-      )
-      .join("");
-  const stack = tlStack(acts);
-  const actHtml =
-    acts
-      .map((e) => {
-        const css = tlStackCss(stack.get(e.id)),
-          c = tlCatVar(items.get(e.taskId)?.cat || e.cat || (e.taskId ? "" : "x"));
-        const segs = tlSegments(e);
-        const pzs = (e.pauses || [])
-          .filter((p) => Math.min(p.to, e.endMs) > Math.max(p.from, e.startMs))
-          .map(
-            (p) =>
-              `<div class="tlPz" style="left:${pct(Math.max(p.from, e.startMs))};width:${wid(Math.max(p.from, e.startMs), Math.min(p.to, e.endMs))}${css}" title="Pause ${tlFmt(Math.round((Math.min(p.to, e.endMs) - Math.max(p.from, e.startMs)) / 6e4))}"></div>`,
-          )
-          .join("");
-        const act = e.running ? `role="img"` : `role="button" tabindex="0"`,
-          what = e.running ? "Running timer" : "Worked";
-        return (
-          segs
-            .map(
-              (sg) =>
-                `<div class="tlB tlA${e.running ? " run" : ""}" ${act} aria-label="${esc(tlBarLabel(what, e.title || "General work", sg.s, sg.e))}" data-tledit="${esc(e.id)}" data-from="${sg.s}" style="left:${pct(sg.s)};width:${wid(sg.s, sg.e)};--c:var(${c})${css}" title="${esc(e.title || "")} · ${hm(new Date(sg.s))}–${hm(new Date(sg.e))}${e.running ? " (running)" : " · click to edit"}"><span>${esc(e.title || "")}</span><small>${hm(new Date(sg.s))}–${hm(new Date(sg.e))}</small></div>`,
-            )
-            .join("") + pzs
-        );
-      })
-      .join("") +
-    gaps
-      .map(
-        (g) =>
-          `<div class="tlG" style="left:${pct(g.from)};width:${wid(g.from, g.to)}" title="No time logged ${hm(new Date(g.from))}–${hm(new Date(g.to))} · click or drag here to add time">${g.min >= 20 ? tlFmt(g.min) : ""}</div>`,
-      )
-      .join("");
-  const mk = tasks
-    .map((b) => {
-      const z = st_.get(b.key);
-      let h = "";
-      if (z.delay != null && z.delay >= 1) {
-        const pv = z.from ? tasks.find((x) => x.key === z.from) : null,
-          mid = b.s + z.inh * 6e4;
-        if (z.inh)
-          h += `<span class="tlM inh" style="left:${pct(b.s)};width:${wid(b.s, mid)}" title="Started ${z.delay} min after plan: ${z.inh} min carried over because ${esc(pv?.title || "the previous block")} ran late${z.own > 0 ? ", " + z.own + " min own delay" : ", no own delay"}">+${z.inh}′ carried</span>`;
-        if (z.own >= 1)
-          h += `<span class="tlM ${z.own >= TL_LATE_MIN ? "late" : "minor"}" style="left:${pct(mid)};width:${wid(mid, z.first)}" title="Own delay ${z.own} min${z.own < TL_LATE_MIN ? " (under " + TL_LATE_MIN + " min, counts as on time)" : ""}">+${z.own}′ ${z.inh ? "own" : "late"}</span>`;
-      } else if (z.delay != null && z.delay <= -1)
-        h += `<span class="tlM early" style="left:${pct(z.first)};width:${wid(z.first, b.s)}" title="Started ${-z.delay} min before the planned start"><b>−${-z.delay}′ early</b></span>`;
-      else if (z.missed)
-        h += `<span class="tlM miss" style="left:${pct(b.s)};width:${wid(b.s, b.e)}">not logged</span>`;
-      if (z.last != null) {
-        const extra = z.act - bMin(b);
-        if (extra >= TL_LATE_MIN) {
-          const st0 = Math.max(z.first, z.last - extra * 6e4);
-          h += `<span class="tlM over" style="left:${pct(st0)};width:${wid(st0, z.last)}" title="Worked ${extra} min longer than planned">+${extra}′ longer</span>`;
-        }
-      }
-      return h;
-    })
-    .join("");
-  const nowL = isToday ? `<div class="tlNow" style="left:${pct(now)}"><span>${hm(new Date(now))}</span></div>` : "";
-  const hEv = evL.n * H + TOP * 2 + (multi.length ? 8 : 0),
-    hMk = 62,
-    hAc = H + TOP * 2;
-  const fmtD = (v) => (v < 0 ? "−" : "+") + tlFmt(Math.abs(v));
-  const kpi = (l, v, sub, cls, ttl) =>
-    `<div class="kpi${cls ? " " + cls : ""}"${ttl ? ` title="${esc(ttl)}"` : ""}><span>${l}</span><b>${v}</b>${sub ? `<small>${sub}</small>` : ""}</div>`;
-  const lateAvg = late.length ? Math.round(late.reduce((m, b) => m + st_.get(b.key).own, 0) / late.length) : 0;
-  const kpis = `<div class="kpis">${kpi(isToday ? "Planned so far" : "Planned", tlFmt(isToday ? plannedSoFar : planned), isToday ? "of " + tlFmt(planned) + " today" : "")}
-  ${kpi("Worked", tlFmt(actual), (isToday || d1 <= now) && plannedSoFar ? fmtD(actual - plannedSoFar) + " vs plan" : "", (isToday || d1 <= now) && plannedSoFar && actual < plannedSoFar - 15 ? "warn" : "")}
-  ${kpi("On plan", plannedSoFar ? Math.round((onPlan / plannedSoFar) * 100) + " %" : "–", "worked inside planned blocks", "", "Share of the planned time so far that you actually worked during the block")}
-  ${kpi("Late starts", String(late.length), (late.length ? "⌀ +" + lateAvg + " min own" : "own delay from 5 min") + (inhTot ? " · " + inhTot + " min carried" : "") + (earlyN ? " · " + earlyN + " early" : ""), late.length ? "bad" : "", "Only your own delay counts. Delay carried over from a block that ran late is shown separately.")}
-  ${kpi("Pauses", tlFmt(pz))}
-  ${kpi("Not logged", String(missed.length), missed.length ? "past blocks" : "", missed.length ? "warn" : "")}
-  ${kpi("Outside hours", tlFmt(outside), "", outside ? "bad" : "")}</div>`;
-  // side: now / selected / review / deadlines / week
-  let nowCard;
-  if (tlTimer) {
-    const tm = tlMinutes({ startMs: tlTimer.startMs, endMs: tlTimer.pausedAt || now, pauses: tlTimer.pauses || [] });
-    nowCard = `<section class="pn"><div class="pnh">${tlTimer.pausedAt ? "Paused" : "Working on"}<span class="pnr"><span class="tlLive${tlTimer.pausedAt ? " off" : ""}"></span></span></div><div class="pnb"><div class="tlNowT">${esc(tlTimer.title || "General work")}</div><div class="tlBig">${tlFmt(tm)}</div>
-  <div class="muted">since <button type="button" class="tlLink" data-tlgo="since" title="Change start time">${hm(new Date(tlTimer.startMs))} ✎</button> · pause or end it in the timer bar</div></div></section>`;
-  } else {
-    const nx = tasks.filter((b) => !b.done && b.e > now).sort((a, b) => a.s - b.s)[0];
-    nowCard = `<section class="pn"><div class="pnh">Next up</div><div class="pnb">${nx ? `<div class="tlNowT">${esc(nx.title)}</div><div class="muted">${hm(new Date(nx.s))}–${hm(new Date(nx.e))}${nx.moved ? " · moved" : ""}</div><div class="tlBtns"><button type="button" class="pri" data-tlgo="start" data-k="${esc(nx.key)}" data-t="${esc(nx.taskId)}">▶ Start</button></div>` : `<div class="muted">No more planned blocks ${isToday ? "today" : "this day"}.</div>`}</div></section>`;
-  }
-  const sel = plan.find((x) => x.key === tlSel);
-  let selCard = "";
-  if (sel) {
-    const z = st_.get(sel.key),
-      row = (l, v, c) => `<span>${l}</span><b${c ? ` class="${c}"` : ""}>${v}</b>`;
-    const mvBtn = tlCanMove(sel, !!z?.es.length)
-      ? `<button type="button" data-tlgo="mvrest" data-k="${esc(sel.key)}">${sel.e > now ? "Change …" : "Move …"}</button>`
-      : "";
-    selCard =
-      `<section class="pn tlSelP"><div class="pnh"><span class="dot" style="background:var(${tlCatVar(sel.cat)})"></span>${sel.kind === "task" ? "Planned block" : "Calendar event"}<span class="pnr"><button type="button" class="x" data-tlsel="${esc(sel.key)}" aria-label="Close">×</button></span></div><div class="pnb"><div class="tlNowT">${esc(sel.title)}</div><div class="tlNums">${row("Planned", hm(new Date(sel.s)) + "–" + hm(new Date(sel.e)) + (sel.moved ? " · moved" : ""))}${sel.extra ? row("In calendar", "not in Google, planner only") : sel.moved ? row("In calendar", hm(new Date(sel.os)) + "–" + hm(new Date(sel.oe))) : ""}${z ? row("Worked", z.first != null ? hm(new Date(z.first)) + "–" + hm(new Date(z.last)) + " · " + tlFmt(z.act) : "–") : ""}${z && z.delay != null ? row("Start", (z.delay > 0 ? "+" : z.delay < 0 ? "−" : "") + Math.abs(z.delay) + " min" + (z.inh ? " = " + z.inh + " carried + " + z.own + " own" : ""), z.own >= TL_LATE_MIN ? "over" : "") : ""}${z && z.inh ? row("Carried from", esc(tasks.find((x) => x.key === z.from)?.title || "previous block")) : ""}${z && z.first != null ? row("vs planned", fmtD(z.act - bMin(sel)), z.act > bMin(sel) + 5 ? "over" : "") : ""}${sel.kind === "task" && progHtml(items.get(sel.taskId) || {}) ? row("Progress", progHtml(items.get(sel.taskId))) : ""}</div>` +
-      (sel.kind === "task"
-        ? `<div class="tlBtns">${!sel.done && (!tlTimer || tlTimer.taskId !== sel.taskId) ? `<button type="button" class="pri" data-tlgo="start" data-k="${esc(sel.key)}" data-t="${esc(sel.taskId)}">▶ Start</button>` : ""}${!z?.es.length && sel.e <= now ? `<button type="button" data-tlgo="logplan" data-k="${esc(sel.key)}">Log as planned</button>` : ""}<button type="button" data-tlgo="logfor" data-t="${esc(sel.taskId)}">Log other time …</button>${mvBtn}</div>`
-        : sel.kind === "event"
-          ? `<div class="tlBtns">${!tlTimer || tlTimer.eventKey !== sel.key ? `<button type="button" class="pri" data-tlgo="start" data-k="${esc(sel.key)}" data-t="">▶ Start</button>` : ""}${!z?.es.length && sel.e <= now ? `<button type="button" data-tlgo="logplan" data-k="${esc(sel.key)}">Log as planned</button>` : ""}<button type="button" data-tlgo="logfor" data-t="${esc(sel.key)}">Log other time …</button></div>`
-          : "") +
-      `</div></section>`;
-  }
-  tlRevCache = tlUnlogged(
-    tlCandidates().filter((c) => c.startMs >= d0 && c.startMs < d1),
-    [...tlMap.values()],
-    tlDismissed,
-  );
-  const revCard = tlRevCache.length
-    ? `<section class="pn"><div class="pnh">To review<small>${tlRevCache.length} block${tlRevCache.length === 1 ? "" : "s"} without time</small></div><div class="pnb">${tlRevCache.map((c) => `<div class="tlRow"><span><b class="tnum">${hm(new Date(c.startMs))}</b> ${esc(c.title)}</span><span class="tlBtns" style="margin:0"><button type="button" data-tlgo="rlog" data-k="${esc(c.key)}" title="Log the planned time">Log</button><button type="button" data-tlgo="rno" data-k="${esc(c.key)}" title="I did not work on it">Skip</button></span></div>`).join("")}</div></section>`
-    : "";
-  const t0 = today(),
-    t7 = addDays(t0, 8);
-  const dls = [...items.values()]
-    .filter((it) => !it.done && !isPart(it) && it.due && parse(it.due) >= t0 && parse(it.due) < t7)
-    .sort((a, b) => a.due.localeCompare(b.due))
-    .slice(0, 8);
-  const dlCard = `<section class="pn"><div class="pnh">Deadlines<small>next 7 days</small></div><div class="pnb">${
-    dls.length
-      ? dls
-          .map((it) => {
-            const est = estOf(it) || 0,
-              pl = tlPlannedFor(it),
-              dn = tlSum(tlFor(it.id).concat(...kidDocs(it).map((k) => tlFor(k.id))));
-            return `<div class="tlDl"><span class="dot" style="background:var(${tlCatVar(it.cat)})"></span><span class="tlDlT">${esc(it.title)}</span><span class="tlDlD">${esc(dshort(parse(it.due)))}</span><span class="tlDlB" title="Worked ${tlFmt(dn)} · planned ${tlFmt(pl)}${est ? " · estimate " + tlFmt(est) : ""}"><i class="pl" style="width:${est ? Math.min(100, (pl / est) * 100).toFixed(0) : pl ? 100 : 0}%"></i><i class="wk" style="width:${est ? Math.min(100, (dn / est) * 100).toFixed(0) : 0}%"></i></span><small class="${est && pl < est ? "over" : ""}">${est ? tlFmt(pl) + " / " + tlFmt(est) : tlFmt(pl)}</small></div>`;
-          })
-          .join("")
-      : '<div class="muted">No deadlines in the next 7 days.</div>'
-  }</div></section>`;
-  const wr = tlRange("week", d0),
-    wk = tlInRange([...tlMap.values()], wr),
-    byC = {};
-  for (const e of wk) {
-    const k = e.course || items.get(e.taskId)?.cat || "Other";
-    byC[k] = (byC[k] || 0) + tlMinutes(e);
-  }
-  const wTot = tlSum(wk) || 1,
-    wkEnd = tlWeekendMin(wk),
-    wLate = tlOutside(wk);
-  const cCard = `<section class="pn"><div class="pnh">This week<small>${tlFmt(tlSum(wk))} worked</small><span class="pnr"><button type="button" class="tb" data-tlgo="report">Report</button></span></div><div class="pnb">${
-    Object.keys(byC).length
-      ? Object.entries(byC)
-          .sort((a, b) => b[1] - a[1])
-          .map(
-            ([k, v]) =>
-              `<div class="tlRow"><span>${esc(k)}</span><b class="tnum">${tlFmt(v)}</b></div><div class="tlBar"><i style="width:${((v / wTot) * 100).toFixed(1)}%;--c:var(${tlCatVar(k)})"></i></div>`,
-          )
-          .join("")
-      : '<div class="muted">Nothing logged this week.</div>'
-  }
-  <div class="tlNums tlLim"><span>Weekend (max 3:00)</span><b class="${wkEnd > TL_WEEKEND_LIMIT ? "over" : ""}">${tlFmt(wkEnd)}</b><span>Outside hours</span><b class="${wLate ? "over" : ""}">${tlFmt(wLate)}</b></div></div></section>`;
-  const srcTxt = (x) => (x === "timer" ? "Timer" : x === "plan" ? "As planned" : "Added");
-  const entRows = tlTaskGroups(ents, tlInfo)
-    .map((g) => {
-      const cat = items.get(g.sessions[0].taskId)?.cat || items.get(items.get(g.sessions[0].taskId)?.parent)?.cat;
-      return (
-        `<tr class="tlGrp"><td colspan="5"><span class="dot" style="background:var(${tlCatVar(cat)})"></span><b>${esc(g.task)}</b> <small>${g.sessions.length} session${g.sessions.length === 1 ? "" : "s"}</small></td><td class="num muted">${g.pause ? tlFmt(g.pause) : ""}</td><td class="num"><b>${tlFmt(g.net)}</b></td></tr>` +
-        g.sessions
-          .map(
-            (e, i) =>
-              `<tr data-tledit="${esc(e.id)}" tabindex="0"><td class="tnum">${i + 1}. ${hm(new Date(e.startMs))}–${hm(new Date(e.endMs))}</td><td>${esc(e.part || "")}</td><td>${esc(e.activity || "")}</td><td class="muted">${srcTxt(e.source)}</td><td class="muted">${esc(e.note || "")}</td><td class="num muted">${tlPauseMin(e) ? tlFmt(tlPauseMin(e)) : ""}</td><td class="num">${tlFmt(tlMinutes(e))}</td></tr>`,
-          )
-          .join("")
-      );
-    })
-    .join("");
-  const leg = `<span class="tlLeg"><i class="lg ev"></i>Calendar event <i class="lg tk"></i>Task block <i class="lg mv"></i>Moved <i class="lg ac"></i>Worked <i class="lg lt"></i>Late (own) <i class="lg ih"></i>Carried over <i class="lg ea"></i>Early</span>`;
   if (tlView === "archive") {
     renderArchiveView(el);
     return;
   }
-  el.innerHTML = `<div class="tlTop">${tlViewSeg()}<div class="segc"><button type="button" class="chip" data-tlday="-1" aria-label="Previous day">‹</button><button type="button" class="chip" data-tlday="0">Today</button><button type="button" class="chip" data-tlday="1" aria-label="Next day">›</button></div><h2>${esc(dshort(day))} ${day.getFullYear()}${isToday ? " <small>today</small>" : ""}</h2>
-  <span class="pnr"><button type="button" class="tb" data-tlgo="report">Week report</button><button type="button" class="tb" data-tlgo="save" title="Check, clean up and save the weekly, monthly, quarterly and yearly files">Save logs</button><button type="button" class="tb pri" data-tlgo="log">+ Add time</button></span></div>${tlDisk.state === "ready" ? "" : tlDiskBar()}
- ${kpis}
- <div class="tlGrid" data-fit><div class="tlMain">
-  <section class="pn"><div class="pnh">Day timeline${leg}<span class="pnr"><button type="button" class="tb${tlFull ? " on" : ""}" data-tlgo="full" aria-pressed="${tlFull}">${tlFull ? "Whole day" : "07–22"}</button></span></div>
-  <div class="tlWrap"><div class="tlLbls"><div style="height:29px"></div><div style="height:${hEv}px">Plan</div><div class="tlMkL" style="height:${hMk}px"><span title="Start: how far the first session started from the planned start (late, carried over, early)">Start</span><span title="End: how much longer than planned the block ran">End</span></div><div style="height:${hAc}px">Worked</div></div>
-  <div class="tlScroll"><div class="tlIn${tlFull ? " full" : ""}" style="--hours:${hours}"><div class="tlAxis">${axis}</div>
-   <div class="tlLane ev" style="height:${hEv}px">${evHtml}</div>
-   <div class="tlMk" style="height:${hMk}px">${mk}</div>
-   <div class="tlLane ac" style="height:${hAc}px" data-tladd="1">${actHtml}<div class="tlDrag" hidden></div></div>${nowL}</div></div></div>
-  <div class="tlHint">Click a block for details · click an orange bar to edit it · <b>click or drag in the Worked row to add time you forgot</b></div></section>
-  <section class="pn tlEntP"><div class="pnh">Work log<small>by task · ${ents.length} session${ents.length === 1 ? "" : "s"} · ${tlFmt(tlSum(ents))}</small><span class="pnr"><button type="button" class="tb" data-tlgo="log">+ Add time</button></span></div><div class="pnb flush">${ents.length ? `<table class="tlEnt"><thead><tr><th>Session</th><th>Part / course</th><th>Activity</th><th>Source</th><th>Note</th><th class="num">Pause</th><th class="num">Net</th></tr></thead><tbody>${entRows}</tbody></table>` : `<div class="tlEmpty">Nothing logged on this day.<br><button type="button" class="tb pri" data-tlgo="log">+ Add time</button> or drag in the Worked row above.</div>`}</div></section></div>
-  <aside class="tlSide">${selCard}${nowCard}${revCard}${dlCard}${cCard}</aside></div>`;
+  const keep = el.querySelector(".tlScroll")?.scrollLeft,
+    keepSide = el.querySelector(".tlSide")?.scrollTop,
+    heldKey = tlHeldKey();
+  const m = timeModel(tlDayD, {
+    now: Date.now(),
+    plan: tlPlanItems(new Date(tlDayD)),
+    entries: [...tlMap.values()],
+    timer: tlTimer,
+    hours: hourVersions(),
+  });
+  tlRevCache = tlUnlogged(
+    tlCandidates().filter((c) => c.startMs >= m.d0 && c.startMs < m.d1),
+    [...tlMap.values()],
+    tlDismissed,
+  );
+  el.innerHTML = dayHtml(m, tlRevCache);
   fitPanes(el);
-  const sd = el.querySelector(".tlSide");
-  if (sd && keepSide) sd.scrollTop = keepSide;
-  const sc = el.querySelector(".tlScroll");
-  if (sc)
-    sc.scrollLeft = tlFull
-      ? 0
-      : keep != null
-        ? keep
-        : (sc.scrollWidth * parseFloat(pct(new Date(day).setHours(7)))) / 100;
-  if (heldKey) el.querySelector(heldKey)?.focus({ preventScroll: true });
+  tlRestoreView(el, m, keep, keepSide, heldKey);
 }
 /* fitted panes end 14 px above the window edge; the floating timer bar sits over them and their lists get room to scroll past it */
 function fitBottom() {
@@ -446,174 +139,6 @@ function tlArchCsv(rg) {
   const ids = new Set(list.map((e) => e.id)),
     ofList = (b) => (b.sessions?.length ? b.sessions.some((i) => ids.has(i)) : tlArchMatch({ part: b.part }));
   return tlCsvTasks(list, (x) => ({ task: x.task, part: x.part }), tlArchNeedle() ? blocks.filter(ofList) : blocks);
-}
-function renderArchiveView(el) {
-  const all = tlArchAll(),
-    now = Date.now();
-  if (!tlArchSel) tlArchSel = "w:" + tlWeekKey(now);
-  // folder tree from the stored weeks (+ the current week)
-  const wk = new Set([...tlArch.keys()].filter((k) => k.startsWith("_ar_w_")).map((k) => k.slice(6)));
-  wk.add(tlWeekKey(now));
-  const tree = new Map();
-  for (const w of wk) {
-    const rg = tlChunkRange("w", w);
-    for (let d = rg.from; d < rg.to; d += 864e5) {
-      const x = new Date(d),
-        y = x.getFullYear(),
-        m = x.getMonth(),
-        q = Math.floor(m / 3) + 1;
-      if (!tree.has(y)) tree.set(y, new Map());
-      const Q = tree.get(y);
-      if (!Q.has(q)) Q.set(q, new Map());
-      const M = Q.get(q);
-      if (!M.has(m)) M.set(m, new Set());
-      M.get(m).add(w);
-    }
-  }
-  const filtered = !!tlArchNeedle(),
-    sumIn = (sel) => {
-      const rg = tlSelRange(sel);
-      return all
-        .filter((e) => !e.removed && e.startMs >= rg.from && e.startMs < rg.to && tlArchMatch(e))
-        .reduce((m, e) => m + (e.net || 0), 0);
-    };
-  const sk = tlSelRange(tlArchSel),
-    [k0, v0] = tlArchSel.split(":"),
-    d0 = new Date(sk.from);
-  const autoOpen = [
-    "y:" + d0.getFullYear(),
-    "q:" + d0.getFullYear() + "-Q" + (Math.floor(d0.getMonth() / 3) + 1),
-    "m:" + tlMonthKey(sk.from),
-  ];
-  const RK = { y: 0, q: 1, m: 2, w: 3 };
-  for (const o of autoOpen) if (RK[o.split(":")[0]] <= RK[k0]) tlArchOpen.add(o);
-  const node = (sel, label, depth, kids) => {
-    const open = tlArchOpen.has(sel),
-      n = sumIn(sel);
-    return `<div class="arN d${depth}"><button type="button" class="arI${sel === tlArchSel ? " on" : ""}" data-tlgo="asel" data-v="${esc(sel)}">${kids != null ? `<span class="arTw${open ? " open" : ""}" data-tlgo="atog" data-v="${esc(sel)}" aria-label="${open ? "Close" : "Open"} folder">▸</span>` : `<span class="arTw leaf">·</span>`}<span class="arL">${esc(label)}</span><small>${n ? tlFmt(n) : "–"}</small></button>${kids != null && open ? kids() : ""}</div>`;
-  };
-  const treeHtml = [...tree.keys()]
-    .sort((a, b) => b - a)
-    .map((y) =>
-      node("y:" + y, String(y), 0, () =>
-        [...tree.get(y).keys()]
-          .sort((a, b) => b - a)
-          .map((q) =>
-            node("q:" + y + "-Q" + q, QN[q - 1], 1, () =>
-              [...tree.get(y).get(q).keys()]
-                .sort((a, b) => b - a)
-                .map((m) =>
-                  node("m:" + y + "-" + String(m + 1).padStart(2, "0"), MONL[m], 2, () =>
-                    [...tree.get(y).get(q).get(m)]
-                      .sort()
-                      .reverse()
-                      .map((w) => {
-                        const rg = tlChunkRange("w", w),
-                          a = new Date(rg.from),
-                          b = addDays(new Date(rg.to), -1);
-                        return node(
-                          "w:" + w,
-                          "Week " +
-                            +w.split("-W")[1] +
-                            " · " +
-                            a.getDate() +
-                            "." +
-                            (a.getMonth() + 1) +
-                            ".–" +
-                            b.getDate() +
-                            "." +
-                            (b.getMonth() + 1) +
-                            ".",
-                          3,
-                          null,
-                        );
-                      })
-                      .join(""),
-                  ),
-                )
-                .join(""),
-            ),
-          )
-          .join(""),
-      ),
-    )
-    .join("");
-  // report for the selected folder
-  const copy = k0 !== "w" ? tlArch.get("_ar_" + k0 + "_" + v0) : null,
-    fromWeeks = all.filter((e) => e.startMs >= sk.from && e.startMs < sk.to);
-  const inSel = copy ? copy.entries || [] : fromWeeks,
-    kept = inSel.filter((e) => !e.removed),
-    ok = kept.filter(tlArchMatch),
-    gone = inSel.filter((e) => e.removed && tlArchMatch(e));
-  const wkNet = fromWeeks.filter((e) => !e.removed).reduce((m, e) => m + (e.net || 0), 0),
-    cpNet = copy ? copy.net || 0 : 0;
-  const behind =
-    k0 !== "w" &&
-    (!copy
-      ? fromWeeks.length > 0
-      : cpNet !== wkNet ||
-        JSON.stringify(
-          fromWeeks
-            .filter((e) => !e.removed)
-            .map((e) => e.id)
-            .sort(),
-        ) !== JSON.stringify(kept.map((e) => e.id).sort()));
-  const net = ok.reduce((m, e) => m + (e.net || 0), 0),
-    groups = tlTaskGroups(ok, (e) => ({ task: e.task, part: e.part }));
-  const wkEnd = tlWeekendMin(ok),
-    late = tlOutside(ok),
-    days = new Set(ok.map((e) => tlDay(e.startMs))).size;
-  const kpi = (l, v, sub, cls) =>
-    `<div class="kpi${cls ? " " + cls : ""}"><span>${l}</span><b>${v}</b>${sub ? `<small>${sub}</small>` : ""}</div>`;
-  const big = k0 === "y" || k0 === "q";
-  let body;
-  if (!ok.length)
-    body = `<div class="tlEmpty">${filtered ? "Nothing matches the filter in this period." : "Nothing logged in this period."}</div>`;
-  else if (big) {
-    // summary: tasks × sub-periods
-    const subs = [];
-    if (k0 === "y") for (let m = 0; m < 12; m++) subs.push(["m:" + v0 + "-" + String(m + 1).padStart(2, "0"), MON[m]]);
-    else {
-      const [y, q] = v0.split("-Q").map(Number);
-      for (let m = (q - 1) * 3; m < q * 3; m++) subs.push(["m:" + y + "-" + String(m + 1).padStart(2, "0"), MONL[m]]);
-    }
-    const used = subs.filter(([s]) => {
-      const r = tlSelRange(s);
-      return ok.some((e) => e.startMs >= r.from && e.startMs < r.to);
-    });
-    const cell = (g, s) => {
-      const r = tlSelRange(s);
-      const n = g.sessions.filter((e) => e.startMs >= r.from && e.startMs < r.to).reduce((m, e) => m + (e.net || 0), 0);
-      return n ? tlFmt(n) : "";
-    };
-    body = `<table class="tlEnt arSum"><thead><tr><th>Task</th><th class="num">Sessions</th>${used.map(([s, l]) => `<th class="num"><button type="button" class="linkb" data-tlgo="asel" data-v="${s}">${l}</button></th>`).join("")}<th class="num">Total</th><th class="num">Hours</th></tr></thead><tbody>${groups.map((g) => `<tr><td><b>${esc(g.task)}</b></td><td class="num">${g.sessions.length}</td>${used.map(([s]) => `<td class="num">${cell(g, s)}</td>`).join("")}<td class="num"><b>${tlFmt(g.net)}</b></td><td class="num muted">${tlDecimal(g.net)}</td></tr>`).join("")}
-   <tr class="tlTot"><td>Total</td><td class="num">${ok.length}</td>${used.map(([s]) => `<td class="num">${tlFmt(sumIn(s))}</td>`).join("")}<td class="num"><b>${tlFmt(net)}</b></td><td class="num">${tlDecimal(net)}</td></tr></tbody></table>`;
-  } else {
-    const rows = groups
-      .map(
-        (g) =>
-          `<tr class="tlGrp"><td colspan="5"><b>${esc(g.task)}</b> <small>${g.sessions.length} session${g.sessions.length === 1 ? "" : "s"}</small></td><td class="num muted">${g.pause ? tlFmt(g.pause) : ""}</td><td class="num"><b>${tlFmt(g.net)}</b></td><td class="num muted">${tlDecimal(g.net)}</td></tr>` +
-          g.sessions
-            .map(
-              (e, i) =>
-                `<tr><td class="tnum">${i + 1}. ${esc(dshort(new Date(e.startMs)))}</td><td class="tnum">${hm(new Date(e.startMs))}–${hm(new Date(e.endMs))}</td><td>${esc(e.part || "")}</td><td>${esc(e.activity || "")}</td><td class="muted">${esc(e.note || "")}</td><td class="num muted">${tlPauseMin(e) ? tlFmt(tlPauseMin(e)) : ""}</td><td class="num">${tlFmt(tlMinutes(e))}</td><td></td></tr>`,
-            )
-            .join(""),
-      )
-      .join("");
-    body = `<table class="tlEnt"><thead><tr><th>Session</th><th>Time</th><th>Part / course</th><th>Activity</th><th>Note</th><th class="num">Pause</th><th class="num">Net</th><th class="num">Hours</th></tr></thead><tbody>${rows}<tr class="tlTot"><td colspan="6">Total</td><td class="num"><b>${tlFmt(net)}</b></td><td class="num">${tlDecimal(net)}</td></tr></tbody></table>`;
-  }
-  const wDoc = k0 === "w" ? tlArch.get("_ar_w_" + v0) : copy;
-  el.innerHTML = `<div class="tlTop">${tlViewSeg()}<h2>Archive</h2><span class="muted">Weekly files save automatically. Save logs cleans up and copies the sessions into the monthly, quarterly and yearly files.</span><span class="pnr"><button type="button" class="tb pri" data-tlgo="save">Save logs</button></span></div>${tlDiskBar()}
- <div class="arGrid"><section class="pn" data-fit><div class="pnh">Folders<small>net hours${filtered ? " · filtered" : ""}</small></div><div class="pnb arList">${treeHtml}</div></section>
- <section class="pn arRep" data-fit><div class="pnh">${esc(tlSelLabel(tlArchSel))}${wDoc?.updated ? `<small>saved ${esc(dshort(new Date(wDoc.updated)))} ${hm(new Date(wDoc.updated))}</small>` : ""}<span class="pnr noprint"><input type="search" id="arF" class="arF" value="${esc(tlArchFilter)}" placeholder="Course or part" aria-label="Course or part contains" autocomplete="off"><button type="button" class="tb" data-tlgo="aprint">Print</button><button type="button" class="tb pri" data-tlgo="acsv">CSV</button></span></div>
-  <div class="pnb"><div class="kpis arK">${kpi("Total", tlFmt(net), tlDecimal(net) + " h")}${kpi("Sessions", String(ok.length), days ? days + " day" + (days === 1 ? "" : "s") : "")}${kpi("Tasks", String(groups.length))}${kpi("Weekend", tlFmt(wkEnd), k0 === "w" && !filtered ? "max 3:00" : "", k0 === "w" && !filtered && wkEnd > TL_WEEKEND_LIMIT ? "bad" : "")}${kpi("Outside hours", tlFmt(late), "", late ? "bad" : "")}</div>
-  ${filtered ? `<p class="print-only">Only course or part containing “${esc(tlArchFilter.trim())}”.</p>` : ""}
-  ${behind ? `<div class="arBehind">${copy ? "This saved file is behind the weekly files (weeks: " + tlFmt(wkNet) + ", file: " + tlFmt(cpNet) + ")." : "Not saved as a file yet. Shown from the weekly files."} <button type="button" class="tb pri" data-tlgo="save">Save logs</button></div>` : ""}
-  ${body}
-  ${gone.length ? `<h4 class="arGone">Deleted entries · kept in the archive</h4><table class="tlEnt arGoneT"><tbody>${gone.map((e) => `<tr><td>${esc(dshort(new Date(e.startMs)))} ${hm(new Date(e.startMs))}–${hm(new Date(e.endMs))}</td><td>${esc(e.task)}${e.part ? " › " + esc(e.part) : ""}</td><td class="num">${tlFmt(e.net || 0)}</td><td class="muted">deleted ${esc(dshort(new Date(e.removed)))}</td><td class="num noprint"><button type="button" class="tb" data-tlgo="arestore" data-k="${esc(e.id)}">Restore</button></td></tr>`).join("")}</tbody></table>` : ""}
-  <p class="sig print-only">Signature: ______________________ &nbsp; Date: ____________</p></div></section></div>`;
-  fitPanes(el);
 }
 function tlPlannedFor(it) {
   let m = 0;

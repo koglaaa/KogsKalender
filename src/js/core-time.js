@@ -838,4 +838,111 @@ function tfDayGuess(st, now, past) {
   st.src.date = "calc";
   return st;
 }
+/* ---- model of one day on the Time tab: everything it shows, worked out from data alone ---- */
+/* the running timer as an entry that ends now (or when it was paused); null when it is not on that day */
+function tlRunEntry(t, now, from, to) {
+  if (!t || t.startMs >= to || (t.pausedAt || now) <= from) return null;
+  return {
+    id: "_run",
+    taskId: t.taskId,
+    title: t.title,
+    startMs: t.startMs,
+    endMs: t.pausedAt || now,
+    pauses: t.pauses || [],
+    eventKey: t.eventKey || "",
+    cat: t.cat || "",
+    blockKey: t.blockKey || "",
+    running: true,
+  };
+}
+/* rows for things that overlap: each gets the first row that is free at its start */
+function tlLanes(list) {
+  const rows = [];
+  return {
+    items: list.map((x) => {
+      let r = 0;
+      while (rows[r] != null && rows[r] > x.s) r++;
+      rows[r] = x.e;
+      return { ...x, row: r };
+    }),
+    n: Math.max(1, rows.length),
+  };
+}
+/* for every block: its sessions, when work started and ended, and the start delay split */
+function tlBlockStats(blocks, acts, now) {
+  const byBlk = tlAssign(blocks, acts);
+  const out = new Map(
+    blocks.map((b) => {
+      const es = byBlk.get(b.key) || [];
+      const first = es.length ? Math.min(...es.map((e) => e.startMs)) : null,
+        last = es.length ? Math.max(...es.map((e) => e.endMs)) : null;
+      const delay = first == null ? null : Math.round((first - b.s) / 6e4);
+      return [b.key, { es, first, last, delay, act: tlSum(es), missed: first == null && b.e < now && !b.done }];
+    }),
+  );
+  const split = tlDelaySplit(blocks.map((b) => ({ ...out.get(b.key), key: b.key, s: b.s })));
+  for (const b of blocks) {
+    const d = split.get(b.key);
+    Object.assign(out.get(b.key), { inh: d ? d.inh : 0, own: d ? d.own : null, from: d ? d.from : null });
+  }
+  return out;
+}
+const tlBlockMin = (b) => Math.round((b.e - b.s) / 6e4);
+/* the figures above the timeline. cut: up to when the plan counts as "so far" */
+function tlDayKpis(blocks, stats, acts, cut) {
+  const soFar = blocks.filter((b) => b.s < cut).map((b) => ({ s: b.s, e: Math.min(b.e, cut) }));
+  const z = blocks.map((b) => stats.get(b.key)),
+    late = z.filter((x) => x.own != null && x.own >= TL_LATE_MIN);
+  return {
+    planned: blocks.reduce((m, b) => m + tlBlockMin(b), 0),
+    plannedSoFar: soFar.reduce((m, b) => m + tlBlockMin(b), 0),
+    actual: tlSum(acts),
+    onPlan: tlOverlapMin(soFar, acts),
+    pauses: acts.reduce((m, e) => m + tlPauseMin(e), 0),
+    late: late.length,
+    lateAvg: late.length ? Math.round(late.reduce((m, x) => m + x.own, 0) / late.length) : 0,
+    early: z.filter((x) => x.delay != null && x.delay <= -1).length,
+    carried: z.reduce((m, x) => m + (x.inh || 0), 0),
+    missed: z.filter((x) => x.missed).length,
+  };
+}
+/* day: a Date on the day. plan: the day's blocks and events (tlPlanItems), entries: all logged sessions,
+   timer: the running timer or null, hours: the stored working hours */
+function timeModel(day, { now, plan, entries, timer, hours }) {
+  const from = new Date(day);
+  from.setHours(0, 0, 0, 0);
+  const to = new Date(from);
+  to.setDate(to.getDate() + 1);
+  const d0 = from.getTime(),
+    d1 = to.getTime();
+  const ents = entries
+    .filter((e) => e.startMs < d1 && e.endMs > d0 && tlKeep(e))
+    .sort((a, b) => a.startMs - b.startMs);
+  const run = tlRunEntry(timer, now, d0, d1),
+    acts = run ? [...ents, run] : ents;
+  const worked = (x) => x.kind === "event" && acts.some((e) => e.eventKey === x.key);
+  /* blocks: planned task blocks, and events that have logged time */
+  const blocks = [...plan.filter((x) => x.kind === "task"), ...plan.filter(worked)].sort((a, b) => a.s - b.s);
+  const stats = tlBlockStats(blocks, acts, now),
+    isToday = tlDay(d0) === tlDay(now);
+  const cut = isToday ? now : d1 <= now ? d1 : d0;
+  return {
+    day: from,
+    d0,
+    d1,
+    now,
+    isToday,
+    plan,
+    blocks,
+    stats,
+    ents,
+    run,
+    acts,
+    runBlockKey: run ? timer.blockKey : "",
+    lanes: tlLanes(plan.filter((x) => x.kind !== "multi")),
+    multi: plan.filter((x) => x.kind === "multi"),
+    gaps: tlGaps(acts, 10, 180),
+    kpis: { ...tlDayKpis(blocks, stats, acts, cut), outside: tlOutsideMin(acts, hours) },
+  };
+}
 /*TL-CORE-END*/

@@ -55,6 +55,8 @@ const PARTS = {
       "archive.js",
       "archive-disk.js",
       "archive-save.js",
+      "time-day.js",
+      "time-archive.js",
       "time-tab.js",
       "tasks-form.js",
       "tasks-delete.js",
