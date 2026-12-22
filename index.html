@@ -9198,63 +9198,66 @@ function tlArchMerge(prev, live, now, purge, alive) {
 /* "Save logs" clean-up rules: pauses under 60 s become work, sessions under 60 s of net work go,
    stop + start of the same task and part within 60 s become one session. Checks only warn. */
 function tlClean(list) {
-  const upd = new Map(),
-    del = new Set(),
-    merged = [],
-    short = [],
-    warn = [];
-  let pz = 0;
+  const run = { upd: new Map(), del: new Set(), merged: [], short: [], pz: 0 };
   const L = [...list].map((e) => ({ ...e, pauses: [...(e.pauses || [])] })).sort((a, b) => a.startMs - b.startMs);
+  tlCleanShort(L, run);
+  const keep = tlCleanMerge(L, run);
+  return { keep, ...run, warn: tlCleanWarnings(keep) };
+}
+const tlDropEntry = (run, e) => {
+  run.del.add(e.id);
+  run.upd.delete(e.id);
+};
+function tlCleanShort(L, run) {
   for (const e of L) {
     const k = e.pauses.filter((p) => p && p.to - p.from >= TL_MIN_MS);
     if (k.length !== e.pauses.length) {
-      pz += e.pauses.length - k.length;
+      run.pz += e.pauses.length - k.length;
       e.pauses = k;
-      upd.set(e.id, e);
+      run.upd.set(e.id, e);
     }
   }
   for (const e of L)
     if (!(e.endMs > e.startMs) || !tlKeep(e)) {
-      del.add(e.id);
-      upd.delete(e.id);
-      short.push(e);
+      tlDropEntry(run, e);
+      run.short.push(e);
     }
+}
+/* b continues a: the same work, started within 60 s of the stop */
+const tlContinues = (a, b) =>
+  ["taskId", "course", "title", "activity", "eventKey"].every((k) => (a[k] || "") === (b[k] || "")) &&
+  b.startMs >= a.endMs &&
+  b.startMs - a.endMs < TL_MIN_MS;
+function tlJoinEntry(p, e) {
+  p.mergedFrom = [...(p.mergedFrom || []), e.id, ...(e.mergedFrom || [])];
+  p.endMs = Math.max(p.endMs, e.endMs);
+  p.pauses = [...p.pauses, ...e.pauses];
+  if (e.note && !(p.note || "").split(" · ").includes(e.note)) p.note = [p.note, e.note].filter(Boolean).join(" · ");
+  if (p.source !== e.source) p.source = "timer";
+}
+function tlCleanMerge(L, run) {
   const out = [];
   for (const e of L) {
-    if (del.has(e.id)) continue;
+    if (run.del.has(e.id)) continue;
     const p = out[out.length - 1];
     /* already part of a merged session (an earlier run stopped before deleting it): do not count it again */
     const done = out.find((x) => (x.mergedFrom || []).includes(e.id));
-    if (done) {
-      del.add(e.id);
-      upd.delete(e.id);
-      merged.push([done.id, e.id]);
+    const into = done || (p && tlContinues(p, e) ? p : null);
+    if (!into) {
+      out.push(e);
       continue;
     }
-    if (
-      p &&
-      (p.taskId || "") === (e.taskId || "") &&
-      (p.course || "") === (e.course || "") &&
-      (p.title || "") === (e.title || "") &&
-      (p.activity || "") === (e.activity || "") &&
-      (p.eventKey || "") === (e.eventKey || "") &&
-      e.startMs >= p.endMs &&
-      e.startMs - p.endMs < TL_MIN_MS
-    ) {
-      p.mergedFrom = [...(p.mergedFrom || []), e.id, ...(e.mergedFrom || [])];
-      p.endMs = Math.max(p.endMs, e.endMs);
-      p.pauses = [...p.pauses, ...e.pauses];
-      if (e.note && !(p.note || "").split(" · ").includes(e.note))
-        p.note = [p.note, e.note].filter(Boolean).join(" · ");
-      if (p.source !== e.source) p.source = "timer";
-      upd.set(p.id, p);
-      del.add(e.id);
-      upd.delete(e.id);
-      merged.push([p.id, e.id]);
-      continue;
+    if (!done) {
+      tlJoinEntry(p, e);
+      run.upd.set(p.id, p);
     }
-    out.push(e);
+    tlDropEntry(run, e);
+    run.merged.push([into.id, e.id]);
   }
+  return out;
+}
+function tlCleanWarnings(out) {
+  const warn = [];
   for (const e of out) {
     if (e.endMs - e.startMs > 12 * 36e5) warn.push({ id: e.id, why: "longer than 12 hours" });
     if (!e.taskId && !e.eventKey) warn.push({ id: e.id, why: "no task" });
@@ -9262,7 +9265,7 @@ function tlClean(list) {
   for (let i = 0; i < out.length; i++)
     for (let j = i + 1; j < out.length && out[j].startMs < out[i].endMs; j++)
       if ((out[j].taskId || "") !== (out[i].taskId || "")) warn.push({ id: out[j].id, why: "overlaps another task" });
-  return { keep: out, upd, del, merged, short, pz, warn };
+  return warn;
 }
 /* start delay split: inherited = how late the previous block's work ended past this block's planned start
    (a planned buffer absorbs it); own = the rest. blocks: [{key,s,first,last}] with first/last = actual start/end or null */
@@ -9313,138 +9316,123 @@ function tlTaskGroups(list, info) {
     pause: x.sessions.reduce((m, e) => m + tlPauseMin(e), 0),
   }));
 }
+const TL_CSV_HEAD = [
+  "Task",
+  "Part / course",
+  "Session",
+  "Date",
+  "Start",
+  "End",
+  "Pause (min)",
+  "Net (h:mm)",
+  "Net (hours)",
+  "Activity",
+  "Note",
+  "Source",
+  "Calendar start",
+  "Calendar end",
+  "Planned start",
+  "Planned end",
+  "Moved in planner",
+  "Planned (min)",
+  "Block actual start",
+  "Block actual end",
+  "Block worked (min)",
+  "Start delay (min)",
+  "Carried over (min)",
+  "Carried from",
+  "Own delay (min)",
+  "Late (own ≥ 5 min)",
+  "Early start",
+  "Block worked − planned (min)",
+  "Block status",
+];
+function tlCsvTime(ms) {
+  if (ms == null) return "";
+  const d = new Date(ms),
+    p2 = (n) => String(n).padStart(2, "0");
+  return p2(d.getHours()) + ":" + p2(d.getMinutes());
+}
+/* the plan columns of a block; empty without one */
+function tlCsvBlock(b) {
+  if (!b) return Array(17).fill("");
+  const t = tlCsvTime,
+    n = (v) => (v == null ? "" : String(v)),
+    yes = (v) => (v ? "yes" : "");
+  return [
+    t(b.calStart),
+    t(b.calEnd),
+    t(b.planStart),
+    t(b.planEnd),
+    yes(b.moved),
+    n(b.plannedMin),
+    t(b.firstStart),
+    t(b.lastEnd),
+    n(b.workedMin),
+    n(b.delayMin),
+    n(b.carriedMin),
+    b.carriedFromTitle || "",
+    n(b.ownMin),
+    yes(b.lateOwn),
+    yes(b.early),
+    n(b.durDeltaMin),
+    b.status || "",
+  ];
+}
+const tlCsvSession = (task, e, i, block) => [
+  task,
+  e.part,
+  String(i + 1),
+  tlDmy(tlDay(e.startMs)),
+  tlCsvTime(e.startMs),
+  tlCsvTime(e.endMs),
+  String(tlPauseMin(e)),
+  tlFmt(tlMinutes(e)),
+  tlDecimal(tlMinutes(e)),
+  e.activity || "",
+  e.note || "",
+  e.source || "",
+  ...tlCsvBlock(block),
+];
+const tlCsvCount = (n) => "Total (" + n + (n === 1 ? " session)" : " sessions)");
+const tlCsvTaskName = (b) => b.task || b.title || "General work";
+/* the rows of one task: its sessions, its planned blocks without one, its total */
+function tlCsvGroup(g, lone, bySes) {
+  const noSession = lone
+    .filter((b) => tlCsvTaskName(b) === g.task)
+    .map((b) => [g.task, b.part || "", "no session", tlDmy(b.day), "", "", "", "", "", "", "", "", ...tlCsvBlock(b)]);
+  const total = [g.task, tlCsvCount(g.sessions.length), "", "", "", "", String(g.pause), tlFmt(g.net)];
+  return [
+    ...g.sessions.map((e, i) => tlCsvSession(g.task, e, i, bySes.get(e.id))),
+    ...noSession,
+    [...total, tlDecimal(g.net), "", "", ""],
+    [],
+  ];
+}
+const tlCsvLine = (r) => r.map((c) => (/^-?\d+$/.test(c) ? c : tlCell(c))).join(";");
 /* one CSV per period: task first, one row per work session (task total = sum of its sessions),
    plus the plan columns of the block each session belongs to; planned blocks without any session get their own row */
 function tlCsvTasks(list, info, blocks) {
-  const p2 = (n) => String(n).padStart(2, "0"),
-    t = (ms) => {
-      if (ms == null) return "";
-      const d = new Date(ms);
-      return p2(d.getHours()) + ":" + p2(d.getMinutes());
-    },
-    n = (v) => (v == null ? "" : String(v));
-  const head = [
-    "Task",
-    "Part / course",
-    "Session",
-    "Date",
-    "Start",
-    "End",
-    "Pause (min)",
-    "Net (h:mm)",
-    "Net (hours)",
-    "Activity",
-    "Note",
-    "Source",
-    "Calendar start",
-    "Calendar end",
-    "Planned start",
-    "Planned end",
-    "Moved in planner",
-    "Planned (min)",
-    "Block actual start",
-    "Block actual end",
-    "Block worked (min)",
-    "Start delay (min)",
-    "Carried over (min)",
-    "Carried from",
-    "Own delay (min)",
-    "Late (own ≥ 5 min)",
-    "Early start",
-    "Block worked − planned (min)",
-    "Block status",
-  ];
   const B = blocks || [],
     bySes = new Map();
   for (const b of B) for (const id of b.sessions || []) bySes.set(id, b);
-  const bc = (b) =>
-    b
-      ? [
-          t(b.calStart),
-          t(b.calEnd),
-          t(b.planStart),
-          t(b.planEnd),
-          b.moved ? "yes" : "",
-          n(b.plannedMin),
-          t(b.firstStart),
-          t(b.lastEnd),
-          n(b.workedMin),
-          n(b.delayMin),
-          n(b.carriedMin),
-          b.carriedFromTitle || "",
-          n(b.ownMin),
-          b.lateOwn ? "yes" : "",
-          b.early ? "yes" : "",
-          n(b.durDeltaMin),
-          b.status || "",
-        ]
-      : Array(17).fill("");
-  const out = [head],
-    groups = tlTaskGroups(list, info),
+  const groups = tlTaskGroups(list, info),
     seen = new Set(list.map((e) => e.id));
-  let all = 0,
-    n2 = 0;
   const lone = B.filter((b) => !(b.sessions || []).some((id) => seen.has(id))).sort(
     (a, b) => a.planStart - b.planStart,
   );
   for (const b of lone) {
-    const k = b.task || b.title || "General work";
+    const k = tlCsvTaskName(b);
     if (!groups.some((g) => g.task === k)) groups.push({ task: k, sessions: [], net: 0, pause: 0 });
   }
-  for (const g of groups) {
-    g.sessions.forEach((e, i) =>
-      out.push([
-        g.task,
-        e.part,
-        String(i + 1),
-        tlDmy(tlDay(e.startMs)),
-        t(e.startMs),
-        t(e.endMs),
-        String(tlPauseMin(e)),
-        tlFmt(tlMinutes(e)),
-        tlDecimal(tlMinutes(e)),
-        e.activity || "",
-        e.note || "",
-        e.source || "",
-        ...bc(bySes.get(e.id)),
-      ]),
-    );
-    for (const b of lone)
-      if ((b.task || b.title || "General work") === g.task)
-        out.push([g.task, b.part || "", "no session", tlDmy(b.day), "", "", "", "", "", "", "", "", ...bc(b)]);
-    out.push([
-      g.task,
-      "Total (" + g.sessions.length + (g.sessions.length === 1 ? " session)" : " sessions)"),
-      "",
-      "",
-      "",
-      "",
-      String(g.pause),
-      tlFmt(g.net),
-      tlDecimal(g.net),
-      "",
-      "",
-      "",
-    ]);
-    out.push([]);
-    all += g.net;
-    n2 += g.sessions.length;
-  }
-  out.push([
-    "All tasks",
-    "Total (" + n2 + (n2 === 1 ? " session)" : " sessions)"),
-    "",
-    "",
-    "",
-    "",
-    "",
-    tlFmt(all),
-    tlDecimal(all),
-    "",
-    "",
-    "",
-  ]);
-  return "\uFEFF" + out.map((r) => r.map((c) => (/^-?\d+$/.test(c) ? c : tlCell(c))).join(";")).join("\r\n") + "\r\n";
+  const all = groups.reduce((m, g) => m + g.net, 0),
+    n = groups.reduce((m, g) => m + g.sessions.length, 0);
+  const out = [
+    TL_CSV_HEAD,
+    ...groups.flatMap((g) => tlCsvGroup(g, lone, bySes)),
+    ["All tasks", tlCsvCount(n), "", "", "", "", "", tlFmt(all), tlDecimal(all), "", "", ""],
+  ];
+  return "\uFEFF" + out.map(tlCsvLine).join("\r\n") + "\r\n";
 }
 /* minutes of real work (pauses excluded) inside the windows win(day) returns, for every local day touched */
 function tlWindowMin(list, win) {
@@ -13085,63 +13073,78 @@ function logMessage(v) {
       ").",
   };
 }
+/* an edited entry of an event that is not loaded any more: remember enough of the event to offer it */
+function logKnowEvent(e) {
+  if (!e.eventKey || tlEvKnown.has(e.eventKey)) return;
+  tlEvKnown.set(e.eventKey, {
+    key: e.eventKey,
+    kind: "event",
+    title: e.title,
+    cat: e.cat || "",
+    s: e.startMs,
+    e: e.endMs,
+  });
+}
+const logEmpty = () => ({ date: "", start: "", mins: 0, course: "", act: TL_ACTS[0], note: "" });
+/* the fields of an entry that is edited */
+function logFromEntry(e) {
+  const sd = new Date(e.startMs);
+  return {
+    date: ymd(sd),
+    start: hm(sd),
+    course: e.course || "",
+    act: e.activity || "",
+    note: e.note || "",
+    mins: Math.round((e.endMs - e.startMs) / 6e4),
+  };
+}
+/* the fields of a new entry: what the caller hands over */
+function logFromPreset(pre) {
+  const v = logEmpty();
+  if (!pre) return v;
+  if (pre.minutes) v.mins = pre.minutes;
+  if (pre.start) {
+    v.date = pre.start.slice(0, 10);
+    v.start = pre.start.slice(11, 16);
+  }
+  if (pre.course) v.course = pre.course;
+  if (pre.activity) v.act = pre.activity;
+  return v;
+}
+/* activity and course of a new entry follow the last session of the task, else its title */
+function logSuggest(v, pre) {
+  const last = logTask ? tlFor(logTask)[0] : null,
+    it = items.get(logTask),
+    parent = it?.parent ? items.get(it.parent) : null;
+  v.act = tlActFor((parent?.title || "") + " " + (it?.title || ""));
+  if (last?.activity && last.activity !== TL_ACTS[0]) v.act = last.activity;
+  if (!v.course && last?.course && !pre?.start) v.course = last.course;
+}
+function logFill(e, v) {
+  $("lCourse").value = v.course;
+  $("lNote").value = v.note;
+  logFields().set({ date: v.date, s: v.start ? tfTime(v.start) : null, d: v.mins });
+  $("lAct").innerHTML = TL_ACTS.map((a) => "<option" + (a === v.act ? " selected" : "") + ">" + a + "</option>").join("");
+  $("lDel").style.display = e ? "" : "none";
+  $("lMore").style.display = e ? "none" : "";
+  $("lWarn").hidden = true;
+}
+/* the day whose tasks and events the menu lists first */
+const logMenuDay = (e, pre) => (e ? new Date(e.startMs) : pre?.start ? parseDT(pre.start) : null);
 function openLog(taskId, entryId, pre) {
   const e = entryId ? tlMap.get(entryId) : null;
   if (e) {
     taskId = e.taskId || e.eventKey || "";
-    if (e.eventKey && !tlEvKnown.has(e.eventKey))
-      tlEvKnown.set(e.eventKey, {
-        key: e.eventKey,
-        kind: "event",
-        title: e.title,
-        cat: e.cat || "",
-        s: e.startMs,
-        e: e.endMs,
-      });
+    logKnowEvent(e);
   }
   logTask = taskId || "";
   logEdit = entryId || null;
   logWarned = false;
   $("lh").textContent = e ? "Edit logged time" : "Log time";
-  $("lTaskSel").innerHTML = tlTaskOpts(logTask, e ? new Date(e.startMs) : pre?.start ? parseDT(pre.start) : null);
-  let date = "",
-    start = "",
-    mins = 0,
-    course = "",
-    act = TL_ACTS[0],
-    note = "";
-  if (e) {
-    const sd = new Date(e.startMs);
-    date = ymd(sd);
-    start = hm(sd);
-    course = e.course || "";
-    act = e.activity || "";
-    note = e.note || "";
-    mins = Math.round((e.endMs - e.startMs) / 6e4);
-  } else if (pre) {
-    if (pre.minutes) mins = pre.minutes;
-    if (pre.start) {
-      date = pre.start.slice(0, 10);
-      start = pre.start.slice(11, 16);
-    }
-    if (pre.course) course = pre.course;
-    if (pre.activity) act = pre.activity;
-  }
-  if (!e && !pre?.activity) {
-    const last = logTask ? tlFor(logTask)[0] : null,
-      it0 = items.get(logTask),
-      p0 = it0?.parent ? items.get(it0.parent) : null;
-    act = tlActFor((p0?.title || "") + " " + (it0?.title || ""));
-    if (last?.activity && last.activity !== TL_ACTS[0]) act = last.activity;
-    if (!course && last?.course && !pre?.start) course = last.course;
-  }
-  $("lCourse").value = course;
-  $("lNote").value = note;
-  logFields().set({ date, s: start ? tfTime(start) : null, d: mins });
-  $("lAct").innerHTML = TL_ACTS.map((a) => "<option" + (a === act ? " selected" : "") + ">" + a + "</option>").join("");
-  $("lDel").style.display = e ? "" : "none";
-  $("lMore").style.display = e ? "none" : "";
-  $("lWarn").hidden = true;
+  $("lTaskSel").innerHTML = tlTaskOpts(logTask, logMenuDay(e, pre));
+  const v = e ? logFromEntry(e) : logFromPreset(pre);
+  if (!e && !pre?.activity) logSuggest(v, pre);
+  logFill(e, v);
   tlCourseSugg(logTask);
   tlPaint();
   tlPzPaint();
@@ -13213,10 +13216,12 @@ $("lMore").addEventListener("click", () => {
   lNext = true;
   $("lf").requestSubmit();
 });
-$("lf").addEventListener("submit", async (e) => {
-  e.preventDefault();
-  const next = lNext;
-  lNext = false;
+const logWarn = (text) => {
+  $("lWarn").textContent = text;
+  $("lWarn").hidden = false;
+};
+/* the times of the form, or null after saying what is wrong */
+function logCandidate() {
   const t = logTimes.read(),
     odd = t.clash || /^Please type/.test(t.error);
   const cand = odd ? null : tlFormCand();
@@ -13226,40 +13231,39 @@ $("lf").addEventListener("submit", async (e) => {
       ? tlValidate(cand, Date.now())
       : "Enter a date and two of start, duration and end";
   if (err) {
-    $("lWarn").textContent = err;
-    $("lWarn").hidden = false;
-    return;
+    logWarn(err);
+    return null;
   }
+  return cand;
+}
+/* warn once before saving over other entries */
+function logOverlapAsked(cand) {
   const clash = tlConflicts([...tlMap.values()], cand, logEdit);
-  if (clash.length && !logWarned) {
-    logWarned = true;
-    $("lWarn").textContent =
-      "Overlaps " +
-      clash.length +
-      " other entr" +
-      (clash.length === 1 ? "y" : "ies") +
-      " (" +
-      clash.map((c) => hm(new Date(c.startMs)) + "–" + hm(new Date(c.endMs))).join(", ") +
-      "). Press Save again to keep both.";
-    $("lWarn").hidden = false;
-    return;
-  }
+  if (!clash.length || logWarned) return false;
+  logWarned = true;
+  const when = clash.map((c) => hm(new Date(c.startMs)) + "–" + hm(new Date(c.endMs))).join(", ");
+  logWarn(
+    `Overlaps ${clash.length} other entr${clash.length === 1 ? "y" : "ies"} (${when}). Press Save again to keep both.`,
+  );
+  return true;
+}
+/* title of the entry for a task or part; general work takes the course or the note */
+function logTitle(it, parent, course) {
+  if (it.title) return parent ? parent.title + " › " + it.title : it.title;
+  return course || $("lNote").value.trim() || "General work";
+}
+/* the entry as the form has it */
+function logFormData(cand) {
   logTask = $("lTaskSel").value;
   const ev = logTask.startsWith("e:") ? tlEvFind(logTask) || tlEvKnown.get(logTask) : null,
     it = ev ? {} : items.get(logTask) || {},
     par = it.parent ? items.get(it.parent) : null;
   const course = $("lCourse").value.trim() || (par ? it.title || "" : "");
-  const data = {
+  return {
     startMs: cand.startMs,
     endMs: cand.endMs,
     taskId: ev ? "" : logTask,
-    title: ev
-      ? ev.title || "Event"
-      : it.title
-        ? par
-          ? par.title + " › " + it.title
-          : it.title
-        : course || $("lNote").value.trim() || "General work",
+    title: ev ? ev.title || "Event" : logTitle(it, par, course),
     course,
     activity: $("lAct").value,
     note: $("lNote").value.trim(),
@@ -13268,48 +13272,61 @@ $("lf").addEventListener("submit", async (e) => {
     eventKey: ev ? logTask : "",
     cat: ev ? ev.cat || "" : "",
   };
+}
+async function logSaveEdit(data, cand) {
+  const eid = logEdit,
+    prev = tlMap.get(eid);
+  const { id: _, ...old } = prev;
+  Object.assign(data, tlEditTimes(prev, cand), { source: prev.source || "manual" });
+  /* given to another task or event: the old block no longer applies */
+  if ((prev.taskId || "") !== data.taskId || (prev.eventKey || "") !== data.eventKey) data.blockKey = data.eventKey;
+  await col.doc("_tl_" + eid).update(data);
+  $("logdlg").close();
+  toast(
+    "Saved " + tlWhen({ ...data }),
+    async () => {
+      await col.doc("_tl_" + eid).set(old);
+    },
+    8000,
+  );
+}
+/* "Save + add next": the next session starts where this one ended */
+function logPrepareNext(endMs) {
+  const f = new Date(endMs);
+  logTimes.set({ date: ymd(f), s: f.getHours() * 60 + f.getMinutes() });
+  $("lCourse").value = "";
+  $("lNote").value = "";
+  logWarned = false;
+  $("lWarn").hidden = true;
+  setTimeout(tlPaint, 150);
+  $("lCourse").focus();
+}
+async function logSaveNew(data, cand, next) {
+  data.created = Date.now();
+  const nid = col.doc().id;
+  await col.doc("_tl_" + nid).set(data);
+  toast(
+    "Logged " + tlWhen(data),
+    async () => {
+      await col.doc("_tl_" + nid).delete();
+    },
+    8000,
+  );
+  if (next) logPrepareNext(cand.endMs);
+  else $("logdlg").close();
+}
+$("lf").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const next = lNext;
+  lNext = false;
+  const cand = logCandidate();
+  if (!cand || logOverlapAsked(cand)) return;
+  const data = logFormData(cand);
   try {
-    if (logEdit) {
-      const eid = logEdit,
-        prev = tlMap.get(eid);
-      const { id: _, ...old } = prev;
-      Object.assign(data, tlEditTimes(prev, cand), { source: prev.source || "manual" });
-      /* given to another task or event: the old block no longer applies */
-      if ((prev.taskId || "") !== data.taskId || (prev.eventKey || "") !== data.eventKey) data.blockKey = data.eventKey;
-      await col.doc("_tl_" + eid).update(data);
-      $("logdlg").close();
-      toast(
-        "Saved " + tlWhen({ ...data }),
-        async () => {
-          await col.doc("_tl_" + eid).set(old);
-        },
-        8000,
-      );
-    } else {
-      data.created = Date.now();
-      const nid = col.doc().id;
-      await col.doc("_tl_" + nid).set(data);
-      toast(
-        "Logged " + tlWhen(data),
-        async () => {
-          await col.doc("_tl_" + nid).delete();
-        },
-        8000,
-      );
-      if (next) {
-        const f = new Date(cand.endMs);
-        logTimes.set({ date: ymd(f), s: f.getHours() * 60 + f.getMinutes() });
-        $("lCourse").value = "";
-        $("lNote").value = "";
-        logWarned = false;
-        $("lWarn").hidden = true;
-        setTimeout(tlPaint, 150);
-        $("lCourse").focus();
-      } else $("logdlg").close();
-    }
+    if (logEdit) await logSaveEdit(data, cand);
+    else await logSaveNew(data, cand, next);
   } catch (x) {
-    $("lWarn").textContent = "Not saved: " + (x.message || x);
-    $("lWarn").hidden = false;
+    logWarn("Not saved: " + (x.message || x));
   }
 });
 $("tLog").addEventListener("click", () => {
@@ -13598,6 +13615,51 @@ function tlEvFind(key) {
   }
   return null;
 }
+/* what the running timer stores for an event or for a task (or neither) */
+function tlTimerDoc(ev, taskId, it, blockKey, since) {
+  const par = it.parent ? items.get(it.parent) : null;
+  const what = ev
+    ? {
+        taskId: "",
+        eventKey: ev.key,
+        cat: ev.cat || "",
+        blockKey: ev.key,
+        title: ev.title || "Event",
+        course: "",
+        activity: tlActFor(ev.title),
+      }
+    : {
+        taskId,
+        blockKey: blockKey || "",
+        title: it.title || "",
+        course: "",
+        activity: tlActFor((par?.title || "") + " " + (it.title || "")),
+      };
+  return { ...what, startMs: since || Date.now(), pauses: [], pausedAt: null, entryId: col.doc().id };
+}
+/* the block's planned start, when it was 5 minutes to 4 hours ago */
+function tlMissedStart(blockKey) {
+  if (!blockKey) return null;
+  const d = new Date();
+  d.setHours(0, 0, 0, 0);
+  const b = tlPlanItems(d).find((x) => x.key === blockKey);
+  return b && Date.now() - b.s >= TL_LATE_MIN * 6e4 && Date.now() - b.s <= 4 * 36e5 ? b.s : null;
+}
+/* "Timer started", offering the planned start when that was a while ago */
+function tlStartToast(doc, title, plannedStart) {
+  if (plannedStart) {
+    const at = hm(new Date(plannedStart));
+    toast("Timer started · planned start was " + at, null, 10000, {
+      label: "Started at " + at,
+      fn: () => tlRestart(doc, { startMs: plannedStart }),
+    });
+  } else
+    toast(
+      "Timer started: " + title + " · forgot to press Start? Click the time in the timer bar",
+      null,
+      6000,
+    );
+}
 async function tlStart(taskId, blockKey, quiet, since) {
   if (!col) return toast("No connection to storage.");
   if (tlTimer) await tlStop(true);
@@ -13605,54 +13667,11 @@ async function tlStart(taskId, blockKey, quiet, since) {
   const ev = !taskId && blockKey ? tlEvFind(blockKey) : null;
   const it = items.get(taskId) || {};
   try {
-    const par = it.parent ? items.get(it.parent) : null;
-    const doc = ev
-      ? {
-          taskId: "",
-          eventKey: ev.key,
-          cat: ev.cat || "",
-          blockKey: ev.key,
-          title: ev.title || "Event",
-          course: "",
-          activity: tlActFor(ev.title),
-          startMs: since || Date.now(),
-          pauses: [],
-          pausedAt: null,
-          entryId: col.doc().id,
-        }
-      : {
-          taskId,
-          blockKey: blockKey || "",
-          title: it.title || "",
-          course: "",
-          activity: tlActFor((par?.title || "") + " " + (it.title || "")),
-          startMs: since || Date.now(),
-          pauses: [],
-          pausedAt: null,
-          entryId: col.doc().id,
-        };
+    const doc = tlTimerDoc(ev, taskId, it, blockKey, since);
     await col.doc("_timer").set(doc);
-    if (since) quiet = true;
-    let ps = null;
-    if (blockKey) {
-      const d = new Date();
-      d.setHours(0, 0, 0, 0);
-      const b = tlPlanItems(d).find((x) => x.key === blockKey);
-      if (b && Date.now() - b.s >= TL_LATE_MIN * 6e4 && Date.now() - b.s <= 4 * 36e5) ps = b.s;
-    }
+    const plannedStart = tlMissedStart(blockKey);
     if (ev) it.title = ev.title;
-    if (quiet) {
-    } else if (ps)
-      toast("Timer started · planned start was " + hm(new Date(ps)), null, 10000, {
-        label: "Started at " + hm(new Date(ps)),
-        fn: () => tlRestart(doc, { startMs: ps }),
-      });
-    else
-      toast(
-        "Timer started: " + (it.title || "") + " · forgot to press Start? Click the time in the timer bar",
-        null,
-        6000,
-      );
+    if (!quiet && !since) tlStartToast(doc, it.title || "", plannedStart);
     return doc;
   } catch (x) {
     toast("Could not start the timer: " + (x.message || x));
@@ -13770,55 +13789,56 @@ async function tlStop(silent, mode, hold) {
 }
 /* planner-only day plan: shifts never touch Google Calendar */
 const tlCatVar = (c) => (c === "Uni" ? "--uni" : c === "Tutoring" ? "--tut" : c === "Privat" ? "--pri" : "--mute");
+/* the block of a task on this day, at its planner place; null when there is none */
+function tlTaskBlock(it, k, moves, linked) {
+  const p = it.plan || (it.done ? it.lastPlan : null);
+  if (!p?.start || !p?.end || p.start.slice(0, 10) !== k) return null;
+  if (p.eventId) linked.add(p.eventId);
+  const key = "t:" + it.id + "|" + p.start,
+    s0 = parseDT(p.start).getTime(),
+    e0 = parseDT(p.end).getTime(),
+    mv = moves[key];
+  if (mv?.gone) return null;
+  return {
+    key,
+    kind: "task",
+    taskId: it.id,
+    title: it.title || "",
+    cat: it.cat || "",
+    s: mv ? mv.s : s0,
+    e: mv ? mv.e : e0,
+    os: s0,
+    oe: e0,
+    moved: !!mv,
+    done: !!it.done,
+  };
+}
+const tlEventItem = (x) => ({
+  key: "e:" + (x.ev?.id || +x.s),
+  kind: isBlk(x.ev) ? "multi" : "event",
+  title: x.ev?.summary || "",
+  cat: x.cat,
+  s: +x.s,
+  e: +x.end,
+  muted: !!x.dld,
+});
+/* the calendar's events of the day; [] while the calendar is not there */
+function tlDayCalendar(day) {
+  try {
+    return dayEvents(allEvents(false), day);
+  } catch {
+    return [];
+  }
+}
+/* blocks and events of one day, in order of their start */
 function tlPlanItems(day) {
   const k = ymd(day),
     dp = tlDayPlans[k] || {},
-    moves = dp.moves || {},
-    out = [],
     linked = new Set();
-  for (const it of items.values()) {
-    const p = it.plan || (it.done ? it.lastPlan : null);
-    if (!p?.start || !p?.end || p.start.slice(0, 10) !== k) continue;
-    if (p.eventId) linked.add(p.eventId);
-    const key = "t:" + it.id + "|" + p.start,
-      s0 = parseDT(p.start).getTime(),
-      e0 = parseDT(p.end).getTime(),
-      mv = moves[key];
-    if (mv?.gone) continue;
-    out.push({
-      key,
-      kind: "task",
-      taskId: it.id,
-      title: it.title || "",
-      cat: it.cat || "",
-      s: mv ? mv.s : s0,
-      e: mv ? mv.e : e0,
-      os: s0,
-      oe: e0,
-      moved: !!mv,
-      done: !!it.done,
-    });
-  }
+  const out = [...items.values()].map((it) => tlTaskBlock(it, k, dp.moves || {}, linked)).filter(Boolean);
   for (const x of dp.extras || [])
     out.push({ ...x, kind: "task", extra: true, moved: true, os: x.s, oe: x.e, done: !!items.get(x.taskId)?.done });
-  let all = [];
-  try {
-    all = dayEvents(allEvents(false), day);
-  } catch {}
-  for (const x of all) {
-    if (x.allDay) continue;
-    const id = x.ev?.id;
-    if (id && linked.has(id)) continue;
-    out.push({
-      key: "e:" + (id || +x.s),
-      kind: isBlk(x.ev) ? "multi" : "event",
-      title: x.ev?.summary || "",
-      cat: x.cat,
-      s: +x.s,
-      e: +x.end,
-      muted: !!x.dld,
-    });
-  }
+  for (const x of tlDayCalendar(day)) if (!x.allDay && !(x.ev?.id && linked.has(x.ev.id))) out.push(tlEventItem(x));
   return out.sort((a, b) => a.s - b.s);
 }
 /* planned, not yet finished blocks of these tasks: calendar blocks (at their planner place) and planner-only ones */
@@ -14701,10 +14721,9 @@ const tlArchPlan = (lv, pl) =>
     : lv === "m"
       ? { blocks: pl.blocks }
       : { planSig: tlSig(pl.blocks) };
-async function tlArchWrite(entries, levels, purge) {
-  const now = Date.now(),
-    live = new Map(),
-    out = [];
+/* the records of the existing entries, by the document of each level they belong to */
+function tlArchLive(entries, levels) {
+  const live = new Map();
   for (const e of entries) {
     if (!tlKeep(e)) continue;
     const r = tlArchRec(e);
@@ -14714,6 +14733,79 @@ async function tlArchWrite(entries, levels, purge) {
       live.get(id).push(r);
     }
   }
+  return live;
+}
+/* one week's plan: past days keep what was stored for them */
+function tlWeekFreeze(key, now, old, todayStr) {
+  const lp = tlWeekPlan(key, now, old.blocks);
+  const em = new Map((old.events || []).filter((x) => x.day < todayStr).map((x) => [x.key + "|" + x.day, x]));
+  for (const x of lp.events) if (!(x.day < todayStr && em.has(x.key + "|" + x.day))) em.set(x.key + "|" + x.day, x);
+  return {
+    blocks: tlBlockMerge(old.blocks, lp.blocks, todayStr),
+    events: [...em.values()].sort((a, b) => a.start - b.start),
+  };
+}
+/* sessions and net minutes per task, the longest first */
+function tlArchByTask(entries) {
+  const by = new Map();
+  for (const e of entries) {
+    const t = e.task || "General work";
+    const x = by.get(t) || { task: t, net: 0, sessions: 0 };
+    x.net += e.net || 0;
+    x.sessions++;
+    by.set(t, x);
+  }
+  return [...by.values()].sort((a, b) => b.net - a.net);
+}
+function tlArchPlanSums(blocks) {
+  const sum = (f) => blocks.reduce((m, b) => m + f(b), 0),
+    count = (f) => blocks.filter(f).length;
+  return {
+    blocks: blocks.length,
+    plannedMin: sum((b) => b.plannedMin || 0),
+    workedInBlocksMin: sum((b) => b.workedMin || 0),
+    lateOwn: count((b) => b.lateOwn),
+    early: count((b) => b.early),
+    missed: count((b) => b.status === "missed"),
+    carriedMin: sum((b) => b.carriedMin || 0),
+    ownDelayMin: sum((b) => Math.max(0, b.ownMin || 0)),
+  };
+}
+/* build one archive document and store it when it changed. The entry for the files on the computer, or null */
+async function tlArchDoc(id, run) {
+  const old = tlArch.get(id) || {},
+    lv = id.slice(4, 5),
+    key = id.slice(6),
+    merged = tlArchMerge(old.entries || [], run.live.get(id) || [], run.now, run.purge, run.alive);
+  const ok = merged.filter((e) => !e.removed),
+    net = ok.reduce((m, e) => m + (e.net || 0), 0);
+  const rg = tlSelRange(lv + ":" + key),
+    pl = lv === "w" ? run.wkPlan.get(id) : { blocks: tlBlocksIn(rg.from, rg.to, run.wkPlan) };
+  const same = tlArchSame(old, lv, merged, pl),
+    file = { id, lv, key, net, sessions: ok.length };
+  if (!same || !old.updated || tlArchFat(old, lv)) {
+    const doc = {
+      kind: TL_LV[lv],
+      key,
+      from: rg.from,
+      to: rg.to,
+      updated: run.now,
+      net,
+      sessions: ok.length,
+      plan: tlArchPlanSums(pl.blocks),
+      byTask: tlArchByTask(ok),
+      entries: merged,
+      ...tlArchPlan(lv, pl),
+    };
+    if (JSON.stringify(doc).length > 900000) return { ...file, skipped: true };
+    await col.doc(id).set(doc);
+    tlArch.set(id, doc);
+  }
+  return run.live.has(id) || !same ? { ...file, changed: !same } : null;
+}
+async function tlArchWrite(entries, levels, purge) {
+  const now = Date.now(),
+    live = tlArchLive(entries, levels);
   /* ids that are still somewhere: existing entries and sessions merged into them */
   const alive = new Set(entries.filter(tlKeep).flatMap((e) => [e.id, ...(e.mergedFrom || [])]));
   const ids = new Set([...live.keys(), ...[...tlArch.keys()].filter((k) => levels.includes(k.slice(4, 5)))]);
@@ -14721,73 +14813,17 @@ async function tlArchWrite(entries, levels, purge) {
   /* plan vs actual: computed per week first (frozen plan for past days), then copied into month/quarter/year */
   const todayStr = tlDay(now),
     wkPlan = new Map();
-  for (const id of ids) {
-    if (!id.startsWith("_ar_w_")) continue;
-    const key = id.slice(6),
-      old = tlArch.get(id) || {},
-      lp = tlWeekPlan(key, now, old.blocks);
-    const em = new Map((old.events || []).filter((x) => x.day < todayStr).map((x) => [x.key + "|" + x.day, x]));
-    for (const x of lp.events) if (!(x.day < todayStr && em.has(x.key + "|" + x.day))) em.set(x.key + "|" + x.day, x);
-    wkPlan.set(id, {
-      blocks: tlBlockMerge(old.blocks, lp.blocks, todayStr),
-      events: [...em.values()].sort((a, b) => a.start - b.start),
-    });
-  }
+  for (const id of ids)
+    if (id.startsWith("_ar_w_")) wkPlan.set(id, tlWeekFreeze(id.slice(6), now, tlArch.get(id) || {}, todayStr));
   /* a month, quarter or year with planned blocks but no logged time gets its archive too */
   const planned = tlBlocksIn(-Infinity, Infinity, wkPlan);
   for (const lv of levels)
     if (lv !== "w") for (const x of planned) ids.add("_ar_" + lv + "_" + tlLvlKey(lv, x.planStart));
+  const run = { now, live, alive, purge, wkPlan },
+    out = [];
   for (const id of [...ids].sort()) {
-    const old = tlArch.get(id) || {},
-      lv = id.slice(4, 5),
-      key = id.slice(6),
-      merged = tlArchMerge(old.entries || [], live.get(id) || [], now, purge, alive);
-    const ok = merged.filter((e) => !e.removed),
-      net = ok.reduce((m, e) => m + (e.net || 0), 0);
-    const rg0 = tlSelRange(lv + ":" + key),
-      pl = lv === "w" ? wkPlan.get(id) : { blocks: tlBlocksIn(rg0.from, rg0.to, wkPlan) };
-    const same = tlArchSame(old, lv, merged, pl);
-    if (!same || !old.updated || tlArchFat(old, lv)) {
-      const by = new Map();
-      for (const e of ok) {
-        const t = e.task || "General work";
-        const x = by.get(t) || { task: t, net: 0, sessions: 0 };
-        x.net += e.net || 0;
-        x.sessions++;
-        by.set(t, x);
-      }
-      const rg = tlSelRange(lv + ":" + key),
-        pb = pl.blocks,
-        doc = {
-          kind: TL_LV[lv],
-          key,
-          from: rg.from,
-          to: rg.to,
-          updated: now,
-          net,
-          sessions: ok.length,
-          plan: {
-            blocks: pb.length,
-            plannedMin: pb.reduce((m, b) => m + (b.plannedMin || 0), 0),
-            workedInBlocksMin: pb.reduce((m, b) => m + (b.workedMin || 0), 0),
-            lateOwn: pb.filter((b) => b.lateOwn).length,
-            early: pb.filter((b) => b.early).length,
-            missed: pb.filter((b) => b.status === "missed").length,
-            carriedMin: pb.reduce((m, b) => m + (b.carriedMin || 0), 0),
-            ownDelayMin: pb.reduce((m, b) => m + Math.max(0, b.ownMin || 0), 0),
-          },
-          byTask: [...by.values()].sort((a, b) => b.net - a.net),
-          entries: merged,
-          ...tlArchPlan(lv, pl),
-        };
-      if (JSON.stringify(doc).length > 900000) {
-        out.push({ id, lv, key, net, sessions: ok.length, skipped: true });
-        continue;
-      }
-      await col.doc(id).set(doc);
-      tlArch.set(id, doc);
-    }
-    if (live.has(id) || !same) out.push({ id, lv, key, net, sessions: ok.length, changed: !same });
+    const file = await tlArchDoc(id, run);
+    if (file) out.push(file);
   }
   return out;
 }
@@ -16288,28 +16324,26 @@ $("time").addEventListener("click", (e) => {
     if (el) return run(el, e);
   }
 });
-function openForm(id) {
-  editId = id || null;
-  const it = id ? items.get(id) : null;
+/* the effort menu, with one extra entry for a value it does not offer */
+function fEffortOptions(effort) {
+  const sel = $("fEff");
+  sel.querySelectorAll("option[data-cu]").forEach((o) => o.remove());
+  if (effort && ![...sel.options].some((o) => +o.value === effort)) {
+    const o = document.createElement("option");
+    o.value = String(effort);
+    o.textContent = effTxt(effort);
+    o.dataset.cu = "1";
+    sel.insertBefore(o, sel.querySelector('option[value="__c"]'));
+  }
+  sel.value = String(effort);
+  if (sel.selectedIndex < 0) sel.value = "0";
+}
+function fFill(it) {
   $("fh").textContent = it ? "Edit task" : "New task";
   $("fTitle").value = it?.title || "";
   $("fDue").value = it?.due || "";
   $("fTime").value = it?.time || "";
-  {
-    const ev = +(it?.effort || 0);
-    $("fEff")
-      .querySelectorAll("option[data-cu]")
-      .forEach((o) => o.remove());
-    if (ev && ![...$("fEff").options].some((o) => +o.value === ev)) {
-      const o = document.createElement("option");
-      o.value = String(ev);
-      o.textContent = effTxt(ev);
-      o.dataset.cu = "1";
-      $("fEff").insertBefore(o, $("fEff").querySelector('option[value="__c"]'));
-    }
-    $("fEff").value = String(ev);
-    if ($("fEff").selectedIndex < 0) $("fEff").value = "0";
-  }
+  fEffortOptions(+(it?.effort || 0));
   $("fRep").value = it?.repeat && REP[it.repeat] ? it.repeat : "";
   $("fFlex").checked = !!it?.flexible;
   $("fNote").value = it?.note || "";
@@ -16317,30 +16351,42 @@ function openForm(id) {
     .map((s) => s.t)
     .join("\n");
   setCat(it?.cat || (st.cat !== "all" ? st.cat : "Uni"));
-  $("fDel").style.display = it ? "" : "none";
-  $("fLog").style.display = it ? "" : "none";
-  $("fStart").style.display = it && !it.done ? "" : "none";
+}
+const fShow = (id, on) => ($(id).style.display = on ? "" : "none");
+/* which of the buttons below the form an existing, open or new task gets */
+function fButtons(id, it) {
+  const open = !!it && !it.done;
+  fShow("fDel", it);
+  fShow("fLog", it);
+  fShow("fStart", open);
   if (it) {
     const n = tlSum(tlFor(id));
     $("fLog").textContent = "Log time" + (n ? " · " + tlFmt(n) : "");
   }
-  $("fSplit").style.display =
-    it && !it.done && (it.subs || []).filter((s) => !s.d && !s.child).length >= 1 && !it.parent ? "" : "none";
-  $("fDup").style.display = it ? "" : "none";
-  $("fPlan").style.display = it && !it.done ? "" : "none";
+  fShow("fSplit", open && (it.subs || []).filter((s) => !s.d && !s.child).length >= 1 && !it.parent);
+  fShow("fDup", it);
+  fShow("fPlan", open);
+}
+/* the block fields and the Task / Event boxes */
+function fBlockState(it) {
   const pl = it?.plan?.start && it.plan.end ? it.plan : null,
     pd = pl ? Math.max(15, Math.round((parseDT(pl.end) - parseDT(pl.start)) / 6e4)) : 0;
   $("fBlock").checked = !!pl;
   $("fBlock").dataset.had = pl ? "1" : "";
   fBlockFields().set(pl ? { date: pl.start.slice(0, 10), s: tfTime(pl.start.slice(11, 16)), d: pd } : {});
-  {
-    const T = $("fKind").querySelector('[data-tk="task"]'),
-      E = $("fKind").querySelector('[data-tk="event"]');
-    T.disabled = !!it;
-    T.closest(".tk").title = it ? "An existing task stays a task" : "";
-    E.nextElementSibling.textContent = it ? "Time block" : "Event";
-  }
+  const T = $("fKind").querySelector('[data-tk="task"]'),
+    E = $("fKind").querySelector('[data-tk="event"]');
+  T.disabled = !!it;
+  T.closest(".tk").title = it ? "An existing task stays a task" : "";
+  E.nextElementSibling.textContent = it ? "Time block" : "Event";
   setKind(pl ? "both" : "task");
+}
+function openForm(id) {
+  editId = id || null;
+  const it = id ? items.get(id) : null;
+  fFill(it);
+  fButtons(id, it);
+  fBlockState(it);
   dlgErr("dlg", "");
   $("dlg").showModal();
   setTimeout(() => $("fTitle").focus(), 30);
@@ -16444,23 +16490,7 @@ async function fSaveBlock(id, data, old, bs, be, warn = []) {
   if (same && old.title === title && old.cat === data.cat)
     return warn.length ? toast(warn.join(" "), null, 10000) : undefined;
   try {
-    const plan = await placeBlock(
-      { ...data, id, plan: had ? old.plan : null },
-      bs,
-      be,
-      !had || old.title !== title ? title : "",
-      warn,
-    );
-    const nd = { ...data, plan };
-    delete nd.planGone;
-    delete nd.lastPlan;
-    if (!(await put(id, nd))) return toast(await dropBlock(plan, had ? old.plan : null), null, 10000);
-    toast(
-      (had ? "Block moved: " : "Blocked in calendar: ") + dshort(bs) + " " + hm(bs) + "–" + hm(be) + warnTxt(warn),
-      null,
-      warn.length ? 10000 : 6000,
-    );
-    afterPlace(bs, be, title, [plan.eventId]);
+    await fPlaceBlock(id, data, old, bs, be, warn);
   } catch (err) {
     toast(
       "Task saved, but the calendar block failed: " +
@@ -16469,6 +16499,22 @@ async function fSaveBlock(id, data, old, bs, be, warn = []) {
       10000,
     );
   }
+}
+async function fPlaceBlock(id, data, old, bs, be, warn) {
+  const had = !!old?.plan,
+    title = data.title,
+    before = had ? old.plan : null;
+  const plan = await placeBlock({ ...data, id, plan: before }, bs, be, !had || old.title !== title ? title : "", warn);
+  const doc = { ...data, plan };
+  delete doc.planGone;
+  delete doc.lastPlan;
+  if (!(await put(id, doc))) return toast(await dropBlock(plan, before), null, 10000);
+  toast(
+    (had ? "Block moved: " : "Blocked in calendar: ") + dshort(bs) + " " + hm(bs) + "–" + hm(be) + warnTxt(warn),
+    null,
+    warn.length ? 10000 : 6000,
+  );
+  afterPlace(bs, be, title, [plan.eventId]);
 }
 /* the block ticked in the form: {bs,be}, null for none, false when its fields are not complete */
 function fWantedBlock(data, old) {
@@ -19749,78 +19795,94 @@ $("eCancel").addEventListener("click", () => $("edlg").close());
 $("edlg").addEventListener("click", (e) => {
   if (e.target === $("edlg")) $("edlg").close();
 });
-$("ef").addEventListener("submit", async (e) => {
-  e.preventDefault();
-  if (!edit) return;
-  const { cat, ev, allDay } = edit,
-    err = (m) => {
-      $("eErr").textContent = m;
-      $("eErr").hidden = false;
-    };
-  const title = $("eTitle").value.trim();
-  if (!title) return err("Please enter a title.");
-  const t = evTimes.read(),
-    d = t.date;
-  if (!d) return err("Please enter a valid date (dd.mm.yyyy).");
-  const args = { eventId: ev.id, calendarId: calIds?.[cat] };
-  let st = null,
-    en = null;
+const evErr = (m) => {
+  $("eErr").textContent = m;
+  $("eErr").hidden = false;
+};
+/* an all-day event moved to another day keeps its length */
+function evDayArgs(args, ev, day) {
+  const s0 = evStart(ev),
+    e0 = evEnd(ev);
+  if (day === ymd(s0)) return;
+  const n = Math.round((e0 - s0) / 864e5) || 1;
+  args.allDay = true;
+  args.startTime = day + "T00:00:00";
+  args.endTime = ymd(addDays(parse(day), n)) + "T00:00:00";
+}
+/* new times of a timed event; st/en stay null when they were not changed */
+function evTimeArgs(args, ev, t) {
+  const st = new Date(t.startMs),
+    en = new Date(t.endMs);
+  if (+st === +evStart(ev) && +en === +evEnd(ev)) return { st: null, en: null };
+  args.startTime = iso(st);
+  args.endTime = iso(en);
+  return { st, en };
+}
+function evTextArgs(args, ev, title) {
   if (title !== (ev.summary || "")) args.summary = title;
   const loc = $("eLoc").value.trim();
   if (loc !== (ev.location || "")) args.location = loc;
   const note = $("eNote").value.trim();
   if (note !== edit.note0) args.description = note;
-  if (allDay) {
-    const s0 = evStart(ev),
-      e0 = evEnd(ev);
-    if (d !== ymd(s0)) {
-      const n = Math.round((e0 - s0) / 864e5) || 1,
-        a = parse(d);
-      args.allDay = true;
-      args.startTime = d + "T00:00:00";
-      args.endTime = ymd(addDays(a, n)) + "T00:00:00";
-    }
-  } else if (evTouched) {
-    if (t.error) return err(t.error + ".");
-    st = new Date(t.startMs);
-    en = new Date(t.endMs);
-    if (+st !== +evStart(ev) || +en !== +evEnd(ev)) {
-      args.startTime = iso(st);
-      args.endTime = iso(en);
-    } else {
-      st = en = null;
-    }
+}
+/* what the form changes: { args, st, en }, or { error } */
+function evChanges() {
+  const { cat, ev, allDay } = edit;
+  const title = $("eTitle").value.trim();
+  if (!title) return { error: "Please enter a title." };
+  const t = evTimes.read(),
+    d = t.date;
+  if (!d) return { error: "Please enter a valid date (dd.mm.yyyy)." };
+  const args = { eventId: ev.id, calendarId: calIds?.[cat] };
+  evTextArgs(args, ev, title);
+  if (allDay) evDayArgs(args, ev, d);
+  else if (evTouched) {
+    if (t.error) return { error: t.error + "." };
+    return { args, title, ...evTimeArgs(args, ev, t) };
   }
+  return { args, title, st: null, en: null };
+}
+/* show the change at once; the calendar answers later */
+function evApply(ev, args, st, en) {
+  if (args.summary) ev.summary = args.summary;
+  if ("location" in args) ev.location = args.location;
+  if ("description" in args) ev.description = args.description;
+  if (!st) return;
+  const oldEnd = evEnd(ev);
+  ev.start = { ...ev.start, dateTime: st.toISOString() };
+  ev.end = { ...ev.end, dateTime: en.toISOString() };
+  setTimeout(() => askDeadlines(ev, oldEnd, en), 300);
+  linkTimes(ev.id, st, en);
+}
+$("ef").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  if (!edit) return;
+  const { ev } = edit;
+  const { error, args, title, st, en } = evChanges();
+  if (error) return evErr(error);
   if (Object.keys(args).length <= 2) {
     $("edlg").close();
     return;
   }
-  if (!args.calendarId || !mcp) return err("Google Calendar is not connected here.");
+  if (!args.calendarId || !mcp) return evErr("Google Calendar is not connected here.");
   $("eSave").disabled = true;
   $("eSave").textContent = "Saving …";
   try {
     await mcp.callTool(GC, "update_event", args);
-    if (args.summary) ev.summary = args.summary;
-    if ("location" in args) ev.location = args.location;
-    if ("description" in args) ev.description = args.description;
-    if (st) {
-      const oldEnd = evEnd(ev);
-      ev.start = { ...ev.start, dateTime: st.toISOString() };
-      ev.end = { ...ev.end, dateTime: en.toISOString() };
-      setTimeout(() => askDeadlines(ev, oldEnd, en), 300);
-      linkTimes(ev.id, st, en);
-    }
+    evApply(ev, args, st, en);
     $("edlg").close();
     render();
     toast("Saved: " + title);
     if (st) afterPlace(st, en, title, [ev.id]);
     try {
       await mcp.invalidate(GC, "list_events");
-    } catch {}
+    } catch {
+      /* the next refresh of the calendar shows the change */
+    }
   } catch (x) {
     $("eSave").disabled = false;
     $("eSave").textContent = "Save";
-    err(x && x.code ? errText(x) : "Saving failed. Nothing was changed.");
+    evErr(x && x.code ? errText(x) : "Saving failed. Nothing was changed.");
   }
 });
 function planAt(e) {
@@ -19832,89 +19894,82 @@ function planAt(e) {
   d.setHours(0, Math.floor((PH0 + f * (PH1 - PH0)) * 4) * 15, 0, 0);
   return { day: b.dataset.pday, at: d };
 }
-$("plan").addEventListener("click", (e) => {
-  if (e.target.closest("[data-retry]")) {
-    calStarted = false;
-    calIds = null;
-    rangeKey = "";
-    startCal();
-    return;
+/* clicks on the Overview: blocks, parts and task rows select each other */
+function planRetry() {
+  calStarted = false;
+  calIds = null;
+  rangeKey = "";
+  startCal();
+}
+/* a block of a task selects the task, and its row comes into view */
+function planToggleBlock(e, block) {
+  e.preventDefault();
+  selId = selId === block.dataset.evtask ? null : block.dataset.evtask;
+  render();
+  const r = $("plan").querySelector(".selrow");
+  r && r.scrollIntoView({ block: "nearest", behavior: "smooth" });
+}
+/* Ctrl or Shift click: pick parts of one task, to place them together */
+function planPickPart(part) {
+  const pid = part.closest("li.item")?.dataset.id;
+  if (!pid) return;
+  for (const k of [...partPick.keys()]) if (k !== pid) partPick.delete(k);
+  const set = partPick.get(pid) || new Set();
+  set.has(part.dataset.pkey) ? set.delete(part.dataset.pkey) : set.add(part.dataset.pkey);
+  set.size ? partPick.set(pid, set) : partPick.delete(pid);
+  render();
+  if (set.size === 2 && !pickHint) {
+    pickHint = true;
+    toast("Drag one of the picked parts onto the calendar to place them back to back.");
   }
+}
+/* show the week of a selected task when it is not on screen and not in the past */
+function planShowWeek(tgt) {
+  if (tgt && !inView(tgt) && tgt >= mondayOf(today())) {
+    anchor = tgt;
+    watchRange();
+  }
+}
+function planSelect(id, target) {
+  selId = selId === id ? null : id;
+  const it = items.get(id);
+  if (selId && it) planShowWeek(target(it));
+  render();
+  const ev = $("plan").querySelector(".pev.mine");
+  ev && ev.scrollIntoView({ block: "center", inline: "center", behavior: "smooth" });
+}
+const planRowDay = (it) => (it.plan?.start ? parseDT(it.plan.start) : it.due ? parse(it.due) : null);
+const planPartDay = (it) => (it.plan?.start ? parseDT(it.plan.start) : null);
+/* a click on a part or a task row beside the grid; false when the click is something else */
+function planRowClick(e) {
+  const button = e.target.closest("button");
+  const pick = e.target.closest(".oside li.part[data-pkey]");
+  if (pick && (e.ctrlKey || e.metaKey || e.shiftKey) && !button) {
+    planPickPart(pick);
+    return true;
+  }
+  const part = e.target.closest(".oside li.part[data-part]");
+  if (part && !button) {
+    if (!isPhone()) planSelect(part.dataset.part, planPartDay);
+    return true;
+  }
+  if (e.target.closest("li.part")) return true;
+  const row = e.target.closest(".oside li.item");
+  if (!row || button) return false;
+  if (isPhone()) openForm(row.dataset.id);
+  else planSelect(row.dataset.id, planRowDay);
+  return true;
+}
+$("plan").addEventListener("click", (e) => {
+  if (e.target.closest("[data-retry]")) return planRetry();
   if (e.target.closest("[data-unsel]")) {
     selId = null;
     render();
     return;
   }
-  const lev = e.target.closest("a.pev[data-evtask]");
-  if (lev && !e.ctrlKey && !e.metaKey) {
-    e.preventDefault();
-    selId = selId === lev.dataset.evtask ? null : lev.dataset.evtask;
-    render();
-    const r = $("plan").querySelector(".selrow");
-    r && r.scrollIntoView({ block: "nearest", behavior: "smooth" });
-    return;
-  }
-  if (e.target.closest("a.pev")) return;
-  const pk = e.target.closest(".oside li.part[data-pkey]");
-  if (pk && (e.ctrlKey || e.metaKey || e.shiftKey) && !e.target.closest("button")) {
-    const pid = pk.closest("li.item")?.dataset.id;
-    if (pid) {
-      for (const k of [...partPick.keys()]) if (k !== pid) partPick.delete(k);
-      const set = partPick.get(pid) || new Set();
-      set.has(pk.dataset.pkey) ? set.delete(pk.dataset.pkey) : set.add(pk.dataset.pkey);
-      set.size ? partPick.set(pid, set) : partPick.delete(pid);
-      render();
-      if (set.size === 2 && !pickHint) {
-        pickHint = true;
-        toast("Drag one of the picked parts onto the calendar to place them back to back.");
-      }
-    }
-    return;
-  }
-  const prt = e.target.closest(".oside li.part[data-part]");
-  if (prt && !e.target.closest("button")) {
-    if (isPhone()) return;
-    const id = prt.dataset.part;
-    selId = selId === id ? null : id;
-    const it = items.get(id);
-    if (selId && it?.plan?.start) {
-      const tgt = parseDT(it.plan.start);
-      if (!inView(tgt) && tgt >= mondayOf(today())) {
-        anchor = tgt;
-        watchRange();
-      }
-    }
-    render();
-    const ev = $("plan").querySelector(".pev.mine");
-    ev && ev.scrollIntoView({ block: "center", inline: "center", behavior: "smooth" });
-    return;
-  }
-  if (e.target.closest("li.part")) return;
-  const row = e.target.closest(".oside li.item");
-  if (row && !e.target.closest("button")) {
-    if (isPhone()) {
-      openForm(row.dataset.id);
-      return;
-    }
-    const id = row.dataset.id;
-    selId = selId === id ? null : id;
-    const it = items.get(id);
-    if (selId && it) {
-      const tgt = it.plan?.start ? parseDT(it.plan.start) : it.due ? parse(it.due) : null;
-      if (tgt) {
-        if (!inView(tgt) && tgt >= addDays(mondayOf(today()), 0)) {
-          anchor = tgt;
-          watchRange();
-        }
-      }
-    }
-    render();
-    const ev = $("plan").querySelector(".pev.mine");
-    if (ev) {
-      ev.scrollIntoView({ block: "center", inline: "center", behavior: "smooth" });
-    }
-    return;
-  }
+  const block = e.target.closest("a.pev[data-evtask]");
+  if (block && !e.ctrlKey && !e.metaKey) return planToggleBlock(e, block);
+  if (e.target.closest("a.pev") || planRowClick(e)) return;
   itemClick(e);
 });
 $("plan").addEventListener("dragstart", (e) => {

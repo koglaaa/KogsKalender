@@ -354,78 +354,94 @@ $("eCancel").addEventListener("click", () => $("edlg").close());
 $("edlg").addEventListener("click", (e) => {
   if (e.target === $("edlg")) $("edlg").close();
 });
-$("ef").addEventListener("submit", async (e) => {
-  e.preventDefault();
-  if (!edit) return;
-  const { cat, ev, allDay } = edit,
-    err = (m) => {
-      $("eErr").textContent = m;
-      $("eErr").hidden = false;
-    };
-  const title = $("eTitle").value.trim();
-  if (!title) return err("Please enter a title.");
-  const t = evTimes.read(),
-    d = t.date;
-  if (!d) return err("Please enter a valid date (dd.mm.yyyy).");
-  const args = { eventId: ev.id, calendarId: calIds?.[cat] };
-  let st = null,
-    en = null;
+const evErr = (m) => {
+  $("eErr").textContent = m;
+  $("eErr").hidden = false;
+};
+/* an all-day event moved to another day keeps its length */
+function evDayArgs(args, ev, day) {
+  const s0 = evStart(ev),
+    e0 = evEnd(ev);
+  if (day === ymd(s0)) return;
+  const n = Math.round((e0 - s0) / 864e5) || 1;
+  args.allDay = true;
+  args.startTime = day + "T00:00:00";
+  args.endTime = ymd(addDays(parse(day), n)) + "T00:00:00";
+}
+/* new times of a timed event; st/en stay null when they were not changed */
+function evTimeArgs(args, ev, t) {
+  const st = new Date(t.startMs),
+    en = new Date(t.endMs);
+  if (+st === +evStart(ev) && +en === +evEnd(ev)) return { st: null, en: null };
+  args.startTime = iso(st);
+  args.endTime = iso(en);
+  return { st, en };
+}
+function evTextArgs(args, ev, title) {
   if (title !== (ev.summary || "")) args.summary = title;
   const loc = $("eLoc").value.trim();
   if (loc !== (ev.location || "")) args.location = loc;
   const note = $("eNote").value.trim();
   if (note !== edit.note0) args.description = note;
-  if (allDay) {
-    const s0 = evStart(ev),
-      e0 = evEnd(ev);
-    if (d !== ymd(s0)) {
-      const n = Math.round((e0 - s0) / 864e5) || 1,
-        a = parse(d);
-      args.allDay = true;
-      args.startTime = d + "T00:00:00";
-      args.endTime = ymd(addDays(a, n)) + "T00:00:00";
-    }
-  } else if (evTouched) {
-    if (t.error) return err(t.error + ".");
-    st = new Date(t.startMs);
-    en = new Date(t.endMs);
-    if (+st !== +evStart(ev) || +en !== +evEnd(ev)) {
-      args.startTime = iso(st);
-      args.endTime = iso(en);
-    } else {
-      st = en = null;
-    }
+}
+/* what the form changes: { args, st, en }, or { error } */
+function evChanges() {
+  const { cat, ev, allDay } = edit;
+  const title = $("eTitle").value.trim();
+  if (!title) return { error: "Please enter a title." };
+  const t = evTimes.read(),
+    d = t.date;
+  if (!d) return { error: "Please enter a valid date (dd.mm.yyyy)." };
+  const args = { eventId: ev.id, calendarId: calIds?.[cat] };
+  evTextArgs(args, ev, title);
+  if (allDay) evDayArgs(args, ev, d);
+  else if (evTouched) {
+    if (t.error) return { error: t.error + "." };
+    return { args, title, ...evTimeArgs(args, ev, t) };
   }
+  return { args, title, st: null, en: null };
+}
+/* show the change at once; the calendar answers later */
+function evApply(ev, args, st, en) {
+  if (args.summary) ev.summary = args.summary;
+  if ("location" in args) ev.location = args.location;
+  if ("description" in args) ev.description = args.description;
+  if (!st) return;
+  const oldEnd = evEnd(ev);
+  ev.start = { ...ev.start, dateTime: st.toISOString() };
+  ev.end = { ...ev.end, dateTime: en.toISOString() };
+  setTimeout(() => askDeadlines(ev, oldEnd, en), 300);
+  linkTimes(ev.id, st, en);
+}
+$("ef").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  if (!edit) return;
+  const { ev } = edit;
+  const { error, args, title, st, en } = evChanges();
+  if (error) return evErr(error);
   if (Object.keys(args).length <= 2) {
     $("edlg").close();
     return;
   }
-  if (!args.calendarId || !mcp) return err("Google Calendar is not connected here.");
+  if (!args.calendarId || !mcp) return evErr("Google Calendar is not connected here.");
   $("eSave").disabled = true;
   $("eSave").textContent = "Saving …";
   try {
     await mcp.callTool(GC, "update_event", args);
-    if (args.summary) ev.summary = args.summary;
-    if ("location" in args) ev.location = args.location;
-    if ("description" in args) ev.description = args.description;
-    if (st) {
-      const oldEnd = evEnd(ev);
-      ev.start = { ...ev.start, dateTime: st.toISOString() };
-      ev.end = { ...ev.end, dateTime: en.toISOString() };
-      setTimeout(() => askDeadlines(ev, oldEnd, en), 300);
-      linkTimes(ev.id, st, en);
-    }
+    evApply(ev, args, st, en);
     $("edlg").close();
     render();
     toast("Saved: " + title);
     if (st) afterPlace(st, en, title, [ev.id]);
     try {
       await mcp.invalidate(GC, "list_events");
-    } catch {}
+    } catch {
+      /* the next refresh of the calendar shows the change */
+    }
   } catch (x) {
     $("eSave").disabled = false;
     $("eSave").textContent = "Save";
-    err(x && x.code ? errText(x) : "Saving failed. Nothing was changed.");
+    evErr(x && x.code ? errText(x) : "Saving failed. Nothing was changed.");
   }
 });
 function planAt(e) {
@@ -437,89 +453,82 @@ function planAt(e) {
   d.setHours(0, Math.floor((PH0 + f * (PH1 - PH0)) * 4) * 15, 0, 0);
   return { day: b.dataset.pday, at: d };
 }
-$("plan").addEventListener("click", (e) => {
-  if (e.target.closest("[data-retry]")) {
-    calStarted = false;
-    calIds = null;
-    rangeKey = "";
-    startCal();
-    return;
+/* clicks on the Overview: blocks, parts and task rows select each other */
+function planRetry() {
+  calStarted = false;
+  calIds = null;
+  rangeKey = "";
+  startCal();
+}
+/* a block of a task selects the task, and its row comes into view */
+function planToggleBlock(e, block) {
+  e.preventDefault();
+  selId = selId === block.dataset.evtask ? null : block.dataset.evtask;
+  render();
+  const r = $("plan").querySelector(".selrow");
+  r && r.scrollIntoView({ block: "nearest", behavior: "smooth" });
+}
+/* Ctrl or Shift click: pick parts of one task, to place them together */
+function planPickPart(part) {
+  const pid = part.closest("li.item")?.dataset.id;
+  if (!pid) return;
+  for (const k of [...partPick.keys()]) if (k !== pid) partPick.delete(k);
+  const set = partPick.get(pid) || new Set();
+  set.has(part.dataset.pkey) ? set.delete(part.dataset.pkey) : set.add(part.dataset.pkey);
+  set.size ? partPick.set(pid, set) : partPick.delete(pid);
+  render();
+  if (set.size === 2 && !pickHint) {
+    pickHint = true;
+    toast("Drag one of the picked parts onto the calendar to place them back to back.");
   }
+}
+/* show the week of a selected task when it is not on screen and not in the past */
+function planShowWeek(tgt) {
+  if (tgt && !inView(tgt) && tgt >= mondayOf(today())) {
+    anchor = tgt;
+    watchRange();
+  }
+}
+function planSelect(id, target) {
+  selId = selId === id ? null : id;
+  const it = items.get(id);
+  if (selId && it) planShowWeek(target(it));
+  render();
+  const ev = $("plan").querySelector(".pev.mine");
+  ev && ev.scrollIntoView({ block: "center", inline: "center", behavior: "smooth" });
+}
+const planRowDay = (it) => (it.plan?.start ? parseDT(it.plan.start) : it.due ? parse(it.due) : null);
+const planPartDay = (it) => (it.plan?.start ? parseDT(it.plan.start) : null);
+/* a click on a part or a task row beside the grid; false when the click is something else */
+function planRowClick(e) {
+  const button = e.target.closest("button");
+  const pick = e.target.closest(".oside li.part[data-pkey]");
+  if (pick && (e.ctrlKey || e.metaKey || e.shiftKey) && !button) {
+    planPickPart(pick);
+    return true;
+  }
+  const part = e.target.closest(".oside li.part[data-part]");
+  if (part && !button) {
+    if (!isPhone()) planSelect(part.dataset.part, planPartDay);
+    return true;
+  }
+  if (e.target.closest("li.part")) return true;
+  const row = e.target.closest(".oside li.item");
+  if (!row || button) return false;
+  if (isPhone()) openForm(row.dataset.id);
+  else planSelect(row.dataset.id, planRowDay);
+  return true;
+}
+$("plan").addEventListener("click", (e) => {
+  if (e.target.closest("[data-retry]")) return planRetry();
   if (e.target.closest("[data-unsel]")) {
     selId = null;
     render();
     return;
   }
-  const lev = e.target.closest("a.pev[data-evtask]");
-  if (lev && !e.ctrlKey && !e.metaKey) {
-    e.preventDefault();
-    selId = selId === lev.dataset.evtask ? null : lev.dataset.evtask;
-    render();
-    const r = $("plan").querySelector(".selrow");
-    r && r.scrollIntoView({ block: "nearest", behavior: "smooth" });
-    return;
-  }
-  if (e.target.closest("a.pev")) return;
-  const pk = e.target.closest(".oside li.part[data-pkey]");
-  if (pk && (e.ctrlKey || e.metaKey || e.shiftKey) && !e.target.closest("button")) {
-    const pid = pk.closest("li.item")?.dataset.id;
-    if (pid) {
-      for (const k of [...partPick.keys()]) if (k !== pid) partPick.delete(k);
-      const set = partPick.get(pid) || new Set();
-      set.has(pk.dataset.pkey) ? set.delete(pk.dataset.pkey) : set.add(pk.dataset.pkey);
-      set.size ? partPick.set(pid, set) : partPick.delete(pid);
-      render();
-      if (set.size === 2 && !pickHint) {
-        pickHint = true;
-        toast("Drag one of the picked parts onto the calendar to place them back to back.");
-      }
-    }
-    return;
-  }
-  const prt = e.target.closest(".oside li.part[data-part]");
-  if (prt && !e.target.closest("button")) {
-    if (isPhone()) return;
-    const id = prt.dataset.part;
-    selId = selId === id ? null : id;
-    const it = items.get(id);
-    if (selId && it?.plan?.start) {
-      const tgt = parseDT(it.plan.start);
-      if (!inView(tgt) && tgt >= mondayOf(today())) {
-        anchor = tgt;
-        watchRange();
-      }
-    }
-    render();
-    const ev = $("plan").querySelector(".pev.mine");
-    ev && ev.scrollIntoView({ block: "center", inline: "center", behavior: "smooth" });
-    return;
-  }
-  if (e.target.closest("li.part")) return;
-  const row = e.target.closest(".oside li.item");
-  if (row && !e.target.closest("button")) {
-    if (isPhone()) {
-      openForm(row.dataset.id);
-      return;
-    }
-    const id = row.dataset.id;
-    selId = selId === id ? null : id;
-    const it = items.get(id);
-    if (selId && it) {
-      const tgt = it.plan?.start ? parseDT(it.plan.start) : it.due ? parse(it.due) : null;
-      if (tgt) {
-        if (!inView(tgt) && tgt >= addDays(mondayOf(today()), 0)) {
-          anchor = tgt;
-          watchRange();
-        }
-      }
-    }
-    render();
-    const ev = $("plan").querySelector(".pev.mine");
-    if (ev) {
-      ev.scrollIntoView({ block: "center", inline: "center", behavior: "smooth" });
-    }
-    return;
-  }
+  const block = e.target.closest("a.pev[data-evtask]");
+  if (block && !e.ctrlKey && !e.metaKey) return planToggleBlock(e, block);
+  if (e.target.closest("a.pev") || planRowClick(e)) return;
   itemClick(e);
 });
 $("plan").addEventListener("dragstart", (e) => {

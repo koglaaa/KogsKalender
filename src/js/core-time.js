@@ -111,63 +111,66 @@ function tlArchMerge(prev, live, now, purge, alive) {
 /* "Save logs" clean-up rules: pauses under 60 s become work, sessions under 60 s of net work go,
    stop + start of the same task and part within 60 s become one session. Checks only warn. */
 function tlClean(list) {
-  const upd = new Map(),
-    del = new Set(),
-    merged = [],
-    short = [],
-    warn = [];
-  let pz = 0;
+  const run = { upd: new Map(), del: new Set(), merged: [], short: [], pz: 0 };
   const L = [...list].map((e) => ({ ...e, pauses: [...(e.pauses || [])] })).sort((a, b) => a.startMs - b.startMs);
+  tlCleanShort(L, run);
+  const keep = tlCleanMerge(L, run);
+  return { keep, ...run, warn: tlCleanWarnings(keep) };
+}
+const tlDropEntry = (run, e) => {
+  run.del.add(e.id);
+  run.upd.delete(e.id);
+};
+function tlCleanShort(L, run) {
   for (const e of L) {
     const k = e.pauses.filter((p) => p && p.to - p.from >= TL_MIN_MS);
     if (k.length !== e.pauses.length) {
-      pz += e.pauses.length - k.length;
+      run.pz += e.pauses.length - k.length;
       e.pauses = k;
-      upd.set(e.id, e);
+      run.upd.set(e.id, e);
     }
   }
   for (const e of L)
     if (!(e.endMs > e.startMs) || !tlKeep(e)) {
-      del.add(e.id);
-      upd.delete(e.id);
-      short.push(e);
+      tlDropEntry(run, e);
+      run.short.push(e);
     }
+}
+/* b continues a: the same work, started within 60 s of the stop */
+const tlContinues = (a, b) =>
+  ["taskId", "course", "title", "activity", "eventKey"].every((k) => (a[k] || "") === (b[k] || "")) &&
+  b.startMs >= a.endMs &&
+  b.startMs - a.endMs < TL_MIN_MS;
+function tlJoinEntry(p, e) {
+  p.mergedFrom = [...(p.mergedFrom || []), e.id, ...(e.mergedFrom || [])];
+  p.endMs = Math.max(p.endMs, e.endMs);
+  p.pauses = [...p.pauses, ...e.pauses];
+  if (e.note && !(p.note || "").split(" · ").includes(e.note)) p.note = [p.note, e.note].filter(Boolean).join(" · ");
+  if (p.source !== e.source) p.source = "timer";
+}
+function tlCleanMerge(L, run) {
   const out = [];
   for (const e of L) {
-    if (del.has(e.id)) continue;
+    if (run.del.has(e.id)) continue;
     const p = out[out.length - 1];
     /* already part of a merged session (an earlier run stopped before deleting it): do not count it again */
     const done = out.find((x) => (x.mergedFrom || []).includes(e.id));
-    if (done) {
-      del.add(e.id);
-      upd.delete(e.id);
-      merged.push([done.id, e.id]);
+    const into = done || (p && tlContinues(p, e) ? p : null);
+    if (!into) {
+      out.push(e);
       continue;
     }
-    if (
-      p &&
-      (p.taskId || "") === (e.taskId || "") &&
-      (p.course || "") === (e.course || "") &&
-      (p.title || "") === (e.title || "") &&
-      (p.activity || "") === (e.activity || "") &&
-      (p.eventKey || "") === (e.eventKey || "") &&
-      e.startMs >= p.endMs &&
-      e.startMs - p.endMs < TL_MIN_MS
-    ) {
-      p.mergedFrom = [...(p.mergedFrom || []), e.id, ...(e.mergedFrom || [])];
-      p.endMs = Math.max(p.endMs, e.endMs);
-      p.pauses = [...p.pauses, ...e.pauses];
-      if (e.note && !(p.note || "").split(" · ").includes(e.note))
-        p.note = [p.note, e.note].filter(Boolean).join(" · ");
-      if (p.source !== e.source) p.source = "timer";
-      upd.set(p.id, p);
-      del.add(e.id);
-      upd.delete(e.id);
-      merged.push([p.id, e.id]);
-      continue;
+    if (!done) {
+      tlJoinEntry(p, e);
+      run.upd.set(p.id, p);
     }
-    out.push(e);
+    tlDropEntry(run, e);
+    run.merged.push([into.id, e.id]);
   }
+  return out;
+}
+function tlCleanWarnings(out) {
+  const warn = [];
   for (const e of out) {
     if (e.endMs - e.startMs > 12 * 36e5) warn.push({ id: e.id, why: "longer than 12 hours" });
     if (!e.taskId && !e.eventKey) warn.push({ id: e.id, why: "no task" });
@@ -175,7 +178,7 @@ function tlClean(list) {
   for (let i = 0; i < out.length; i++)
     for (let j = i + 1; j < out.length && out[j].startMs < out[i].endMs; j++)
       if ((out[j].taskId || "") !== (out[i].taskId || "")) warn.push({ id: out[j].id, why: "overlaps another task" });
-  return { keep: out, upd, del, merged, short, pz, warn };
+  return warn;
 }
 /* start delay split: inherited = how late the previous block's work ended past this block's planned start
    (a planned buffer absorbs it); own = the rest. blocks: [{key,s,first,last}] with first/last = actual start/end or null */
@@ -226,138 +229,123 @@ function tlTaskGroups(list, info) {
     pause: x.sessions.reduce((m, e) => m + tlPauseMin(e), 0),
   }));
 }
+const TL_CSV_HEAD = [
+  "Task",
+  "Part / course",
+  "Session",
+  "Date",
+  "Start",
+  "End",
+  "Pause (min)",
+  "Net (h:mm)",
+  "Net (hours)",
+  "Activity",
+  "Note",
+  "Source",
+  "Calendar start",
+  "Calendar end",
+  "Planned start",
+  "Planned end",
+  "Moved in planner",
+  "Planned (min)",
+  "Block actual start",
+  "Block actual end",
+  "Block worked (min)",
+  "Start delay (min)",
+  "Carried over (min)",
+  "Carried from",
+  "Own delay (min)",
+  "Late (own ≥ 5 min)",
+  "Early start",
+  "Block worked − planned (min)",
+  "Block status",
+];
+function tlCsvTime(ms) {
+  if (ms == null) return "";
+  const d = new Date(ms),
+    p2 = (n) => String(n).padStart(2, "0");
+  return p2(d.getHours()) + ":" + p2(d.getMinutes());
+}
+/* the plan columns of a block; empty without one */
+function tlCsvBlock(b) {
+  if (!b) return Array(17).fill("");
+  const t = tlCsvTime,
+    n = (v) => (v == null ? "" : String(v)),
+    yes = (v) => (v ? "yes" : "");
+  return [
+    t(b.calStart),
+    t(b.calEnd),
+    t(b.planStart),
+    t(b.planEnd),
+    yes(b.moved),
+    n(b.plannedMin),
+    t(b.firstStart),
+    t(b.lastEnd),
+    n(b.workedMin),
+    n(b.delayMin),
+    n(b.carriedMin),
+    b.carriedFromTitle || "",
+    n(b.ownMin),
+    yes(b.lateOwn),
+    yes(b.early),
+    n(b.durDeltaMin),
+    b.status || "",
+  ];
+}
+const tlCsvSession = (task, e, i, block) => [
+  task,
+  e.part,
+  String(i + 1),
+  tlDmy(tlDay(e.startMs)),
+  tlCsvTime(e.startMs),
+  tlCsvTime(e.endMs),
+  String(tlPauseMin(e)),
+  tlFmt(tlMinutes(e)),
+  tlDecimal(tlMinutes(e)),
+  e.activity || "",
+  e.note || "",
+  e.source || "",
+  ...tlCsvBlock(block),
+];
+const tlCsvCount = (n) => "Total (" + n + (n === 1 ? " session)" : " sessions)");
+const tlCsvTaskName = (b) => b.task || b.title || "General work";
+/* the rows of one task: its sessions, its planned blocks without one, its total */
+function tlCsvGroup(g, lone, bySes) {
+  const noSession = lone
+    .filter((b) => tlCsvTaskName(b) === g.task)
+    .map((b) => [g.task, b.part || "", "no session", tlDmy(b.day), "", "", "", "", "", "", "", "", ...tlCsvBlock(b)]);
+  const total = [g.task, tlCsvCount(g.sessions.length), "", "", "", "", String(g.pause), tlFmt(g.net)];
+  return [
+    ...g.sessions.map((e, i) => tlCsvSession(g.task, e, i, bySes.get(e.id))),
+    ...noSession,
+    [...total, tlDecimal(g.net), "", "", ""],
+    [],
+  ];
+}
+const tlCsvLine = (r) => r.map((c) => (/^-?\d+$/.test(c) ? c : tlCell(c))).join(";");
 /* one CSV per period: task first, one row per work session (task total = sum of its sessions),
    plus the plan columns of the block each session belongs to; planned blocks without any session get their own row */
 function tlCsvTasks(list, info, blocks) {
-  const p2 = (n) => String(n).padStart(2, "0"),
-    t = (ms) => {
-      if (ms == null) return "";
-      const d = new Date(ms);
-      return p2(d.getHours()) + ":" + p2(d.getMinutes());
-    },
-    n = (v) => (v == null ? "" : String(v));
-  const head = [
-    "Task",
-    "Part / course",
-    "Session",
-    "Date",
-    "Start",
-    "End",
-    "Pause (min)",
-    "Net (h:mm)",
-    "Net (hours)",
-    "Activity",
-    "Note",
-    "Source",
-    "Calendar start",
-    "Calendar end",
-    "Planned start",
-    "Planned end",
-    "Moved in planner",
-    "Planned (min)",
-    "Block actual start",
-    "Block actual end",
-    "Block worked (min)",
-    "Start delay (min)",
-    "Carried over (min)",
-    "Carried from",
-    "Own delay (min)",
-    "Late (own ≥ 5 min)",
-    "Early start",
-    "Block worked − planned (min)",
-    "Block status",
-  ];
   const B = blocks || [],
     bySes = new Map();
   for (const b of B) for (const id of b.sessions || []) bySes.set(id, b);
-  const bc = (b) =>
-    b
-      ? [
-          t(b.calStart),
-          t(b.calEnd),
-          t(b.planStart),
-          t(b.planEnd),
-          b.moved ? "yes" : "",
-          n(b.plannedMin),
-          t(b.firstStart),
-          t(b.lastEnd),
-          n(b.workedMin),
-          n(b.delayMin),
-          n(b.carriedMin),
-          b.carriedFromTitle || "",
-          n(b.ownMin),
-          b.lateOwn ? "yes" : "",
-          b.early ? "yes" : "",
-          n(b.durDeltaMin),
-          b.status || "",
-        ]
-      : Array(17).fill("");
-  const out = [head],
-    groups = tlTaskGroups(list, info),
+  const groups = tlTaskGroups(list, info),
     seen = new Set(list.map((e) => e.id));
-  let all = 0,
-    n2 = 0;
   const lone = B.filter((b) => !(b.sessions || []).some((id) => seen.has(id))).sort(
     (a, b) => a.planStart - b.planStart,
   );
   for (const b of lone) {
-    const k = b.task || b.title || "General work";
+    const k = tlCsvTaskName(b);
     if (!groups.some((g) => g.task === k)) groups.push({ task: k, sessions: [], net: 0, pause: 0 });
   }
-  for (const g of groups) {
-    g.sessions.forEach((e, i) =>
-      out.push([
-        g.task,
-        e.part,
-        String(i + 1),
-        tlDmy(tlDay(e.startMs)),
-        t(e.startMs),
-        t(e.endMs),
-        String(tlPauseMin(e)),
-        tlFmt(tlMinutes(e)),
-        tlDecimal(tlMinutes(e)),
-        e.activity || "",
-        e.note || "",
-        e.source || "",
-        ...bc(bySes.get(e.id)),
-      ]),
-    );
-    for (const b of lone)
-      if ((b.task || b.title || "General work") === g.task)
-        out.push([g.task, b.part || "", "no session", tlDmy(b.day), "", "", "", "", "", "", "", "", ...bc(b)]);
-    out.push([
-      g.task,
-      "Total (" + g.sessions.length + (g.sessions.length === 1 ? " session)" : " sessions)"),
-      "",
-      "",
-      "",
-      "",
-      String(g.pause),
-      tlFmt(g.net),
-      tlDecimal(g.net),
-      "",
-      "",
-      "",
-    ]);
-    out.push([]);
-    all += g.net;
-    n2 += g.sessions.length;
-  }
-  out.push([
-    "All tasks",
-    "Total (" + n2 + (n2 === 1 ? " session)" : " sessions)"),
-    "",
-    "",
-    "",
-    "",
-    "",
-    tlFmt(all),
-    tlDecimal(all),
-    "",
-    "",
-    "",
-  ]);
-  return "\uFEFF" + out.map((r) => r.map((c) => (/^-?\d+$/.test(c) ? c : tlCell(c))).join(";")).join("\r\n") + "\r\n";
+  const all = groups.reduce((m, g) => m + g.net, 0),
+    n = groups.reduce((m, g) => m + g.sessions.length, 0);
+  const out = [
+    TL_CSV_HEAD,
+    ...groups.flatMap((g) => tlCsvGroup(g, lone, bySes)),
+    ["All tasks", tlCsvCount(n), "", "", "", "", "", tlFmt(all), tlDecimal(all), "", "", ""],
+  ];
+  return "\uFEFF" + out.map(tlCsvLine).join("\r\n") + "\r\n";
 }
 /* minutes of real work (pauses excluded) inside the windows win(day) returns, for every local day touched */
 function tlWindowMin(list, win) {

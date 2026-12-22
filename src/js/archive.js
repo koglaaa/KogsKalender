@@ -161,10 +161,9 @@ const tlArchPlan = (lv, pl) =>
     : lv === "m"
       ? { blocks: pl.blocks }
       : { planSig: tlSig(pl.blocks) };
-async function tlArchWrite(entries, levels, purge) {
-  const now = Date.now(),
-    live = new Map(),
-    out = [];
+/* the records of the existing entries, by the document of each level they belong to */
+function tlArchLive(entries, levels) {
+  const live = new Map();
   for (const e of entries) {
     if (!tlKeep(e)) continue;
     const r = tlArchRec(e);
@@ -174,6 +173,79 @@ async function tlArchWrite(entries, levels, purge) {
       live.get(id).push(r);
     }
   }
+  return live;
+}
+/* one week's plan: past days keep what was stored for them */
+function tlWeekFreeze(key, now, old, todayStr) {
+  const lp = tlWeekPlan(key, now, old.blocks);
+  const em = new Map((old.events || []).filter((x) => x.day < todayStr).map((x) => [x.key + "|" + x.day, x]));
+  for (const x of lp.events) if (!(x.day < todayStr && em.has(x.key + "|" + x.day))) em.set(x.key + "|" + x.day, x);
+  return {
+    blocks: tlBlockMerge(old.blocks, lp.blocks, todayStr),
+    events: [...em.values()].sort((a, b) => a.start - b.start),
+  };
+}
+/* sessions and net minutes per task, the longest first */
+function tlArchByTask(entries) {
+  const by = new Map();
+  for (const e of entries) {
+    const t = e.task || "General work";
+    const x = by.get(t) || { task: t, net: 0, sessions: 0 };
+    x.net += e.net || 0;
+    x.sessions++;
+    by.set(t, x);
+  }
+  return [...by.values()].sort((a, b) => b.net - a.net);
+}
+function tlArchPlanSums(blocks) {
+  const sum = (f) => blocks.reduce((m, b) => m + f(b), 0),
+    count = (f) => blocks.filter(f).length;
+  return {
+    blocks: blocks.length,
+    plannedMin: sum((b) => b.plannedMin || 0),
+    workedInBlocksMin: sum((b) => b.workedMin || 0),
+    lateOwn: count((b) => b.lateOwn),
+    early: count((b) => b.early),
+    missed: count((b) => b.status === "missed"),
+    carriedMin: sum((b) => b.carriedMin || 0),
+    ownDelayMin: sum((b) => Math.max(0, b.ownMin || 0)),
+  };
+}
+/* build one archive document and store it when it changed. The entry for the files on the computer, or null */
+async function tlArchDoc(id, run) {
+  const old = tlArch.get(id) || {},
+    lv = id.slice(4, 5),
+    key = id.slice(6),
+    merged = tlArchMerge(old.entries || [], run.live.get(id) || [], run.now, run.purge, run.alive);
+  const ok = merged.filter((e) => !e.removed),
+    net = ok.reduce((m, e) => m + (e.net || 0), 0);
+  const rg = tlSelRange(lv + ":" + key),
+    pl = lv === "w" ? run.wkPlan.get(id) : { blocks: tlBlocksIn(rg.from, rg.to, run.wkPlan) };
+  const same = tlArchSame(old, lv, merged, pl),
+    file = { id, lv, key, net, sessions: ok.length };
+  if (!same || !old.updated || tlArchFat(old, lv)) {
+    const doc = {
+      kind: TL_LV[lv],
+      key,
+      from: rg.from,
+      to: rg.to,
+      updated: run.now,
+      net,
+      sessions: ok.length,
+      plan: tlArchPlanSums(pl.blocks),
+      byTask: tlArchByTask(ok),
+      entries: merged,
+      ...tlArchPlan(lv, pl),
+    };
+    if (JSON.stringify(doc).length > 900000) return { ...file, skipped: true };
+    await col.doc(id).set(doc);
+    tlArch.set(id, doc);
+  }
+  return run.live.has(id) || !same ? { ...file, changed: !same } : null;
+}
+async function tlArchWrite(entries, levels, purge) {
+  const now = Date.now(),
+    live = tlArchLive(entries, levels);
   /* ids that are still somewhere: existing entries and sessions merged into them */
   const alive = new Set(entries.filter(tlKeep).flatMap((e) => [e.id, ...(e.mergedFrom || [])]));
   const ids = new Set([...live.keys(), ...[...tlArch.keys()].filter((k) => levels.includes(k.slice(4, 5)))]);
@@ -181,73 +253,17 @@ async function tlArchWrite(entries, levels, purge) {
   /* plan vs actual: computed per week first (frozen plan for past days), then copied into month/quarter/year */
   const todayStr = tlDay(now),
     wkPlan = new Map();
-  for (const id of ids) {
-    if (!id.startsWith("_ar_w_")) continue;
-    const key = id.slice(6),
-      old = tlArch.get(id) || {},
-      lp = tlWeekPlan(key, now, old.blocks);
-    const em = new Map((old.events || []).filter((x) => x.day < todayStr).map((x) => [x.key + "|" + x.day, x]));
-    for (const x of lp.events) if (!(x.day < todayStr && em.has(x.key + "|" + x.day))) em.set(x.key + "|" + x.day, x);
-    wkPlan.set(id, {
-      blocks: tlBlockMerge(old.blocks, lp.blocks, todayStr),
-      events: [...em.values()].sort((a, b) => a.start - b.start),
-    });
-  }
+  for (const id of ids)
+    if (id.startsWith("_ar_w_")) wkPlan.set(id, tlWeekFreeze(id.slice(6), now, tlArch.get(id) || {}, todayStr));
   /* a month, quarter or year with planned blocks but no logged time gets its archive too */
   const planned = tlBlocksIn(-Infinity, Infinity, wkPlan);
   for (const lv of levels)
     if (lv !== "w") for (const x of planned) ids.add("_ar_" + lv + "_" + tlLvlKey(lv, x.planStart));
+  const run = { now, live, alive, purge, wkPlan },
+    out = [];
   for (const id of [...ids].sort()) {
-    const old = tlArch.get(id) || {},
-      lv = id.slice(4, 5),
-      key = id.slice(6),
-      merged = tlArchMerge(old.entries || [], live.get(id) || [], now, purge, alive);
-    const ok = merged.filter((e) => !e.removed),
-      net = ok.reduce((m, e) => m + (e.net || 0), 0);
-    const rg0 = tlSelRange(lv + ":" + key),
-      pl = lv === "w" ? wkPlan.get(id) : { blocks: tlBlocksIn(rg0.from, rg0.to, wkPlan) };
-    const same = tlArchSame(old, lv, merged, pl);
-    if (!same || !old.updated || tlArchFat(old, lv)) {
-      const by = new Map();
-      for (const e of ok) {
-        const t = e.task || "General work";
-        const x = by.get(t) || { task: t, net: 0, sessions: 0 };
-        x.net += e.net || 0;
-        x.sessions++;
-        by.set(t, x);
-      }
-      const rg = tlSelRange(lv + ":" + key),
-        pb = pl.blocks,
-        doc = {
-          kind: TL_LV[lv],
-          key,
-          from: rg.from,
-          to: rg.to,
-          updated: now,
-          net,
-          sessions: ok.length,
-          plan: {
-            blocks: pb.length,
-            plannedMin: pb.reduce((m, b) => m + (b.plannedMin || 0), 0),
-            workedInBlocksMin: pb.reduce((m, b) => m + (b.workedMin || 0), 0),
-            lateOwn: pb.filter((b) => b.lateOwn).length,
-            early: pb.filter((b) => b.early).length,
-            missed: pb.filter((b) => b.status === "missed").length,
-            carriedMin: pb.reduce((m, b) => m + (b.carriedMin || 0), 0),
-            ownDelayMin: pb.reduce((m, b) => m + Math.max(0, b.ownMin || 0), 0),
-          },
-          byTask: [...by.values()].sort((a, b) => b.net - a.net),
-          entries: merged,
-          ...tlArchPlan(lv, pl),
-        };
-      if (JSON.stringify(doc).length > 900000) {
-        out.push({ id, lv, key, net, sessions: ok.length, skipped: true });
-        continue;
-      }
-      await col.doc(id).set(doc);
-      tlArch.set(id, doc);
-    }
-    if (live.has(id) || !same) out.push({ id, lv, key, net, sessions: ok.length, changed: !same });
+    const file = await tlArchDoc(id, run);
+    if (file) out.push(file);
   }
   return out;
 }

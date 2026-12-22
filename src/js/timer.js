@@ -273,6 +273,51 @@ function tlEvFind(key) {
   }
   return null;
 }
+/* what the running timer stores for an event or for a task (or neither) */
+function tlTimerDoc(ev, taskId, it, blockKey, since) {
+  const par = it.parent ? items.get(it.parent) : null;
+  const what = ev
+    ? {
+        taskId: "",
+        eventKey: ev.key,
+        cat: ev.cat || "",
+        blockKey: ev.key,
+        title: ev.title || "Event",
+        course: "",
+        activity: tlActFor(ev.title),
+      }
+    : {
+        taskId,
+        blockKey: blockKey || "",
+        title: it.title || "",
+        course: "",
+        activity: tlActFor((par?.title || "") + " " + (it.title || "")),
+      };
+  return { ...what, startMs: since || Date.now(), pauses: [], pausedAt: null, entryId: col.doc().id };
+}
+/* the block's planned start, when it was 5 minutes to 4 hours ago */
+function tlMissedStart(blockKey) {
+  if (!blockKey) return null;
+  const d = new Date();
+  d.setHours(0, 0, 0, 0);
+  const b = tlPlanItems(d).find((x) => x.key === blockKey);
+  return b && Date.now() - b.s >= TL_LATE_MIN * 6e4 && Date.now() - b.s <= 4 * 36e5 ? b.s : null;
+}
+/* "Timer started", offering the planned start when that was a while ago */
+function tlStartToast(doc, title, plannedStart) {
+  if (plannedStart) {
+    const at = hm(new Date(plannedStart));
+    toast("Timer started · planned start was " + at, null, 10000, {
+      label: "Started at " + at,
+      fn: () => tlRestart(doc, { startMs: plannedStart }),
+    });
+  } else
+    toast(
+      "Timer started: " + title + " · forgot to press Start? Click the time in the timer bar",
+      null,
+      6000,
+    );
+}
 async function tlStart(taskId, blockKey, quiet, since) {
   if (!col) return toast("No connection to storage.");
   if (tlTimer) await tlStop(true);
@@ -280,54 +325,11 @@ async function tlStart(taskId, blockKey, quiet, since) {
   const ev = !taskId && blockKey ? tlEvFind(blockKey) : null;
   const it = items.get(taskId) || {};
   try {
-    const par = it.parent ? items.get(it.parent) : null;
-    const doc = ev
-      ? {
-          taskId: "",
-          eventKey: ev.key,
-          cat: ev.cat || "",
-          blockKey: ev.key,
-          title: ev.title || "Event",
-          course: "",
-          activity: tlActFor(ev.title),
-          startMs: since || Date.now(),
-          pauses: [],
-          pausedAt: null,
-          entryId: col.doc().id,
-        }
-      : {
-          taskId,
-          blockKey: blockKey || "",
-          title: it.title || "",
-          course: "",
-          activity: tlActFor((par?.title || "") + " " + (it.title || "")),
-          startMs: since || Date.now(),
-          pauses: [],
-          pausedAt: null,
-          entryId: col.doc().id,
-        };
+    const doc = tlTimerDoc(ev, taskId, it, blockKey, since);
     await col.doc("_timer").set(doc);
-    if (since) quiet = true;
-    let ps = null;
-    if (blockKey) {
-      const d = new Date();
-      d.setHours(0, 0, 0, 0);
-      const b = tlPlanItems(d).find((x) => x.key === blockKey);
-      if (b && Date.now() - b.s >= TL_LATE_MIN * 6e4 && Date.now() - b.s <= 4 * 36e5) ps = b.s;
-    }
+    const plannedStart = tlMissedStart(blockKey);
     if (ev) it.title = ev.title;
-    if (quiet) {
-    } else if (ps)
-      toast("Timer started · planned start was " + hm(new Date(ps)), null, 10000, {
-        label: "Started at " + hm(new Date(ps)),
-        fn: () => tlRestart(doc, { startMs: ps }),
-      });
-    else
-      toast(
-        "Timer started: " + (it.title || "") + " · forgot to press Start? Click the time in the timer bar",
-        null,
-        6000,
-      );
+    if (!quiet && !since) tlStartToast(doc, it.title || "", plannedStart);
     return doc;
   } catch (x) {
     toast("Could not start the timer: " + (x.message || x));

@@ -1,25 +1,23 @@
-function openForm(id) {
-  editId = id || null;
-  const it = id ? items.get(id) : null;
+/* the effort menu, with one extra entry for a value it does not offer */
+function fEffortOptions(effort) {
+  const sel = $("fEff");
+  sel.querySelectorAll("option[data-cu]").forEach((o) => o.remove());
+  if (effort && ![...sel.options].some((o) => +o.value === effort)) {
+    const o = document.createElement("option");
+    o.value = String(effort);
+    o.textContent = effTxt(effort);
+    o.dataset.cu = "1";
+    sel.insertBefore(o, sel.querySelector('option[value="__c"]'));
+  }
+  sel.value = String(effort);
+  if (sel.selectedIndex < 0) sel.value = "0";
+}
+function fFill(it) {
   $("fh").textContent = it ? "Edit task" : "New task";
   $("fTitle").value = it?.title || "";
   $("fDue").value = it?.due || "";
   $("fTime").value = it?.time || "";
-  {
-    const ev = +(it?.effort || 0);
-    $("fEff")
-      .querySelectorAll("option[data-cu]")
-      .forEach((o) => o.remove());
-    if (ev && ![...$("fEff").options].some((o) => +o.value === ev)) {
-      const o = document.createElement("option");
-      o.value = String(ev);
-      o.textContent = effTxt(ev);
-      o.dataset.cu = "1";
-      $("fEff").insertBefore(o, $("fEff").querySelector('option[value="__c"]'));
-    }
-    $("fEff").value = String(ev);
-    if ($("fEff").selectedIndex < 0) $("fEff").value = "0";
-  }
+  fEffortOptions(+(it?.effort || 0));
   $("fRep").value = it?.repeat && REP[it.repeat] ? it.repeat : "";
   $("fFlex").checked = !!it?.flexible;
   $("fNote").value = it?.note || "";
@@ -27,30 +25,42 @@ function openForm(id) {
     .map((s) => s.t)
     .join("\n");
   setCat(it?.cat || (st.cat !== "all" ? st.cat : "Uni"));
-  $("fDel").style.display = it ? "" : "none";
-  $("fLog").style.display = it ? "" : "none";
-  $("fStart").style.display = it && !it.done ? "" : "none";
+}
+const fShow = (id, on) => ($(id).style.display = on ? "" : "none");
+/* which of the buttons below the form an existing, open or new task gets */
+function fButtons(id, it) {
+  const open = !!it && !it.done;
+  fShow("fDel", it);
+  fShow("fLog", it);
+  fShow("fStart", open);
   if (it) {
     const n = tlSum(tlFor(id));
     $("fLog").textContent = "Log time" + (n ? " · " + tlFmt(n) : "");
   }
-  $("fSplit").style.display =
-    it && !it.done && (it.subs || []).filter((s) => !s.d && !s.child).length >= 1 && !it.parent ? "" : "none";
-  $("fDup").style.display = it ? "" : "none";
-  $("fPlan").style.display = it && !it.done ? "" : "none";
+  fShow("fSplit", open && (it.subs || []).filter((s) => !s.d && !s.child).length >= 1 && !it.parent);
+  fShow("fDup", it);
+  fShow("fPlan", open);
+}
+/* the block fields and the Task / Event boxes */
+function fBlockState(it) {
   const pl = it?.plan?.start && it.plan.end ? it.plan : null,
     pd = pl ? Math.max(15, Math.round((parseDT(pl.end) - parseDT(pl.start)) / 6e4)) : 0;
   $("fBlock").checked = !!pl;
   $("fBlock").dataset.had = pl ? "1" : "";
   fBlockFields().set(pl ? { date: pl.start.slice(0, 10), s: tfTime(pl.start.slice(11, 16)), d: pd } : {});
-  {
-    const T = $("fKind").querySelector('[data-tk="task"]'),
-      E = $("fKind").querySelector('[data-tk="event"]');
-    T.disabled = !!it;
-    T.closest(".tk").title = it ? "An existing task stays a task" : "";
-    E.nextElementSibling.textContent = it ? "Time block" : "Event";
-  }
+  const T = $("fKind").querySelector('[data-tk="task"]'),
+    E = $("fKind").querySelector('[data-tk="event"]');
+  T.disabled = !!it;
+  T.closest(".tk").title = it ? "An existing task stays a task" : "";
+  E.nextElementSibling.textContent = it ? "Time block" : "Event";
   setKind(pl ? "both" : "task");
+}
+function openForm(id) {
+  editId = id || null;
+  const it = id ? items.get(id) : null;
+  fFill(it);
+  fButtons(id, it);
+  fBlockState(it);
   dlgErr("dlg", "");
   $("dlg").showModal();
   setTimeout(() => $("fTitle").focus(), 30);
@@ -154,23 +164,7 @@ async function fSaveBlock(id, data, old, bs, be, warn = []) {
   if (same && old.title === title && old.cat === data.cat)
     return warn.length ? toast(warn.join(" "), null, 10000) : undefined;
   try {
-    const plan = await placeBlock(
-      { ...data, id, plan: had ? old.plan : null },
-      bs,
-      be,
-      !had || old.title !== title ? title : "",
-      warn,
-    );
-    const nd = { ...data, plan };
-    delete nd.planGone;
-    delete nd.lastPlan;
-    if (!(await put(id, nd))) return toast(await dropBlock(plan, had ? old.plan : null), null, 10000);
-    toast(
-      (had ? "Block moved: " : "Blocked in calendar: ") + dshort(bs) + " " + hm(bs) + "–" + hm(be) + warnTxt(warn),
-      null,
-      warn.length ? 10000 : 6000,
-    );
-    afterPlace(bs, be, title, [plan.eventId]);
+    await fPlaceBlock(id, data, old, bs, be, warn);
   } catch (err) {
     toast(
       "Task saved, but the calendar block failed: " +
@@ -179,6 +173,22 @@ async function fSaveBlock(id, data, old, bs, be, warn = []) {
       10000,
     );
   }
+}
+async function fPlaceBlock(id, data, old, bs, be, warn) {
+  const had = !!old?.plan,
+    title = data.title,
+    before = had ? old.plan : null;
+  const plan = await placeBlock({ ...data, id, plan: before }, bs, be, !had || old.title !== title ? title : "", warn);
+  const doc = { ...data, plan };
+  delete doc.planGone;
+  delete doc.lastPlan;
+  if (!(await put(id, doc))) return toast(await dropBlock(plan, before), null, 10000);
+  toast(
+    (had ? "Block moved: " : "Blocked in calendar: ") + dshort(bs) + " " + hm(bs) + "–" + hm(be) + warnTxt(warn),
+    null,
+    warn.length ? 10000 : 6000,
+  );
+  afterPlace(bs, be, title, [plan.eventId]);
 }
 /* the block ticked in the form: {bs,be}, null for none, false when its fields are not complete */
 function fWantedBlock(data, old) {

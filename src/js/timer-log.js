@@ -136,63 +136,78 @@ function logMessage(v) {
       ").",
   };
 }
+/* an edited entry of an event that is not loaded any more: remember enough of the event to offer it */
+function logKnowEvent(e) {
+  if (!e.eventKey || tlEvKnown.has(e.eventKey)) return;
+  tlEvKnown.set(e.eventKey, {
+    key: e.eventKey,
+    kind: "event",
+    title: e.title,
+    cat: e.cat || "",
+    s: e.startMs,
+    e: e.endMs,
+  });
+}
+const logEmpty = () => ({ date: "", start: "", mins: 0, course: "", act: TL_ACTS[0], note: "" });
+/* the fields of an entry that is edited */
+function logFromEntry(e) {
+  const sd = new Date(e.startMs);
+  return {
+    date: ymd(sd),
+    start: hm(sd),
+    course: e.course || "",
+    act: e.activity || "",
+    note: e.note || "",
+    mins: Math.round((e.endMs - e.startMs) / 6e4),
+  };
+}
+/* the fields of a new entry: what the caller hands over */
+function logFromPreset(pre) {
+  const v = logEmpty();
+  if (!pre) return v;
+  if (pre.minutes) v.mins = pre.minutes;
+  if (pre.start) {
+    v.date = pre.start.slice(0, 10);
+    v.start = pre.start.slice(11, 16);
+  }
+  if (pre.course) v.course = pre.course;
+  if (pre.activity) v.act = pre.activity;
+  return v;
+}
+/* activity and course of a new entry follow the last session of the task, else its title */
+function logSuggest(v, pre) {
+  const last = logTask ? tlFor(logTask)[0] : null,
+    it = items.get(logTask),
+    parent = it?.parent ? items.get(it.parent) : null;
+  v.act = tlActFor((parent?.title || "") + " " + (it?.title || ""));
+  if (last?.activity && last.activity !== TL_ACTS[0]) v.act = last.activity;
+  if (!v.course && last?.course && !pre?.start) v.course = last.course;
+}
+function logFill(e, v) {
+  $("lCourse").value = v.course;
+  $("lNote").value = v.note;
+  logFields().set({ date: v.date, s: v.start ? tfTime(v.start) : null, d: v.mins });
+  $("lAct").innerHTML = TL_ACTS.map((a) => "<option" + (a === v.act ? " selected" : "") + ">" + a + "</option>").join("");
+  $("lDel").style.display = e ? "" : "none";
+  $("lMore").style.display = e ? "none" : "";
+  $("lWarn").hidden = true;
+}
+/* the day whose tasks and events the menu lists first */
+const logMenuDay = (e, pre) => (e ? new Date(e.startMs) : pre?.start ? parseDT(pre.start) : null);
 function openLog(taskId, entryId, pre) {
   const e = entryId ? tlMap.get(entryId) : null;
   if (e) {
     taskId = e.taskId || e.eventKey || "";
-    if (e.eventKey && !tlEvKnown.has(e.eventKey))
-      tlEvKnown.set(e.eventKey, {
-        key: e.eventKey,
-        kind: "event",
-        title: e.title,
-        cat: e.cat || "",
-        s: e.startMs,
-        e: e.endMs,
-      });
+    logKnowEvent(e);
   }
   logTask = taskId || "";
   logEdit = entryId || null;
   logWarned = false;
   $("lh").textContent = e ? "Edit logged time" : "Log time";
-  $("lTaskSel").innerHTML = tlTaskOpts(logTask, e ? new Date(e.startMs) : pre?.start ? parseDT(pre.start) : null);
-  let date = "",
-    start = "",
-    mins = 0,
-    course = "",
-    act = TL_ACTS[0],
-    note = "";
-  if (e) {
-    const sd = new Date(e.startMs);
-    date = ymd(sd);
-    start = hm(sd);
-    course = e.course || "";
-    act = e.activity || "";
-    note = e.note || "";
-    mins = Math.round((e.endMs - e.startMs) / 6e4);
-  } else if (pre) {
-    if (pre.minutes) mins = pre.minutes;
-    if (pre.start) {
-      date = pre.start.slice(0, 10);
-      start = pre.start.slice(11, 16);
-    }
-    if (pre.course) course = pre.course;
-    if (pre.activity) act = pre.activity;
-  }
-  if (!e && !pre?.activity) {
-    const last = logTask ? tlFor(logTask)[0] : null,
-      it0 = items.get(logTask),
-      p0 = it0?.parent ? items.get(it0.parent) : null;
-    act = tlActFor((p0?.title || "") + " " + (it0?.title || ""));
-    if (last?.activity && last.activity !== TL_ACTS[0]) act = last.activity;
-    if (!course && last?.course && !pre?.start) course = last.course;
-  }
-  $("lCourse").value = course;
-  $("lNote").value = note;
-  logFields().set({ date, s: start ? tfTime(start) : null, d: mins });
-  $("lAct").innerHTML = TL_ACTS.map((a) => "<option" + (a === act ? " selected" : "") + ">" + a + "</option>").join("");
-  $("lDel").style.display = e ? "" : "none";
-  $("lMore").style.display = e ? "none" : "";
-  $("lWarn").hidden = true;
+  $("lTaskSel").innerHTML = tlTaskOpts(logTask, logMenuDay(e, pre));
+  const v = e ? logFromEntry(e) : logFromPreset(pre);
+  if (!e && !pre?.activity) logSuggest(v, pre);
+  logFill(e, v);
   tlCourseSugg(logTask);
   tlPaint();
   tlPzPaint();
@@ -264,10 +279,12 @@ $("lMore").addEventListener("click", () => {
   lNext = true;
   $("lf").requestSubmit();
 });
-$("lf").addEventListener("submit", async (e) => {
-  e.preventDefault();
-  const next = lNext;
-  lNext = false;
+const logWarn = (text) => {
+  $("lWarn").textContent = text;
+  $("lWarn").hidden = false;
+};
+/* the times of the form, or null after saying what is wrong */
+function logCandidate() {
   const t = logTimes.read(),
     odd = t.clash || /^Please type/.test(t.error);
   const cand = odd ? null : tlFormCand();
@@ -277,40 +294,39 @@ $("lf").addEventListener("submit", async (e) => {
       ? tlValidate(cand, Date.now())
       : "Enter a date and two of start, duration and end";
   if (err) {
-    $("lWarn").textContent = err;
-    $("lWarn").hidden = false;
-    return;
+    logWarn(err);
+    return null;
   }
+  return cand;
+}
+/* warn once before saving over other entries */
+function logOverlapAsked(cand) {
   const clash = tlConflicts([...tlMap.values()], cand, logEdit);
-  if (clash.length && !logWarned) {
-    logWarned = true;
-    $("lWarn").textContent =
-      "Overlaps " +
-      clash.length +
-      " other entr" +
-      (clash.length === 1 ? "y" : "ies") +
-      " (" +
-      clash.map((c) => hm(new Date(c.startMs)) + "–" + hm(new Date(c.endMs))).join(", ") +
-      "). Press Save again to keep both.";
-    $("lWarn").hidden = false;
-    return;
-  }
+  if (!clash.length || logWarned) return false;
+  logWarned = true;
+  const when = clash.map((c) => hm(new Date(c.startMs)) + "–" + hm(new Date(c.endMs))).join(", ");
+  logWarn(
+    `Overlaps ${clash.length} other entr${clash.length === 1 ? "y" : "ies"} (${when}). Press Save again to keep both.`,
+  );
+  return true;
+}
+/* title of the entry for a task or part; general work takes the course or the note */
+function logTitle(it, parent, course) {
+  if (it.title) return parent ? parent.title + " › " + it.title : it.title;
+  return course || $("lNote").value.trim() || "General work";
+}
+/* the entry as the form has it */
+function logFormData(cand) {
   logTask = $("lTaskSel").value;
   const ev = logTask.startsWith("e:") ? tlEvFind(logTask) || tlEvKnown.get(logTask) : null,
     it = ev ? {} : items.get(logTask) || {},
     par = it.parent ? items.get(it.parent) : null;
   const course = $("lCourse").value.trim() || (par ? it.title || "" : "");
-  const data = {
+  return {
     startMs: cand.startMs,
     endMs: cand.endMs,
     taskId: ev ? "" : logTask,
-    title: ev
-      ? ev.title || "Event"
-      : it.title
-        ? par
-          ? par.title + " › " + it.title
-          : it.title
-        : course || $("lNote").value.trim() || "General work",
+    title: ev ? ev.title || "Event" : logTitle(it, par, course),
     course,
     activity: $("lAct").value,
     note: $("lNote").value.trim(),
@@ -319,48 +335,61 @@ $("lf").addEventListener("submit", async (e) => {
     eventKey: ev ? logTask : "",
     cat: ev ? ev.cat || "" : "",
   };
+}
+async function logSaveEdit(data, cand) {
+  const eid = logEdit,
+    prev = tlMap.get(eid);
+  const { id: _, ...old } = prev;
+  Object.assign(data, tlEditTimes(prev, cand), { source: prev.source || "manual" });
+  /* given to another task or event: the old block no longer applies */
+  if ((prev.taskId || "") !== data.taskId || (prev.eventKey || "") !== data.eventKey) data.blockKey = data.eventKey;
+  await col.doc("_tl_" + eid).update(data);
+  $("logdlg").close();
+  toast(
+    "Saved " + tlWhen({ ...data }),
+    async () => {
+      await col.doc("_tl_" + eid).set(old);
+    },
+    8000,
+  );
+}
+/* "Save + add next": the next session starts where this one ended */
+function logPrepareNext(endMs) {
+  const f = new Date(endMs);
+  logTimes.set({ date: ymd(f), s: f.getHours() * 60 + f.getMinutes() });
+  $("lCourse").value = "";
+  $("lNote").value = "";
+  logWarned = false;
+  $("lWarn").hidden = true;
+  setTimeout(tlPaint, 150);
+  $("lCourse").focus();
+}
+async function logSaveNew(data, cand, next) {
+  data.created = Date.now();
+  const nid = col.doc().id;
+  await col.doc("_tl_" + nid).set(data);
+  toast(
+    "Logged " + tlWhen(data),
+    async () => {
+      await col.doc("_tl_" + nid).delete();
+    },
+    8000,
+  );
+  if (next) logPrepareNext(cand.endMs);
+  else $("logdlg").close();
+}
+$("lf").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  const next = lNext;
+  lNext = false;
+  const cand = logCandidate();
+  if (!cand || logOverlapAsked(cand)) return;
+  const data = logFormData(cand);
   try {
-    if (logEdit) {
-      const eid = logEdit,
-        prev = tlMap.get(eid);
-      const { id: _, ...old } = prev;
-      Object.assign(data, tlEditTimes(prev, cand), { source: prev.source || "manual" });
-      /* given to another task or event: the old block no longer applies */
-      if ((prev.taskId || "") !== data.taskId || (prev.eventKey || "") !== data.eventKey) data.blockKey = data.eventKey;
-      await col.doc("_tl_" + eid).update(data);
-      $("logdlg").close();
-      toast(
-        "Saved " + tlWhen({ ...data }),
-        async () => {
-          await col.doc("_tl_" + eid).set(old);
-        },
-        8000,
-      );
-    } else {
-      data.created = Date.now();
-      const nid = col.doc().id;
-      await col.doc("_tl_" + nid).set(data);
-      toast(
-        "Logged " + tlWhen(data),
-        async () => {
-          await col.doc("_tl_" + nid).delete();
-        },
-        8000,
-      );
-      if (next) {
-        const f = new Date(cand.endMs);
-        logTimes.set({ date: ymd(f), s: f.getHours() * 60 + f.getMinutes() });
-        $("lCourse").value = "";
-        $("lNote").value = "";
-        logWarned = false;
-        $("lWarn").hidden = true;
-        setTimeout(tlPaint, 150);
-        $("lCourse").focus();
-      } else $("logdlg").close();
-    }
+    if (logEdit) await logSaveEdit(data, cand);
+    else await logSaveNew(data, cand, next);
   } catch (x) {
-    $("lWarn").textContent = "Not saved: " + (x.message || x);
-    $("lWarn").hidden = false;
+    logWarn("Not saved: " + (x.message || x));
   }
 });
 $("tLog").addEventListener("click", () => {

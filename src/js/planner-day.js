@@ -1,54 +1,55 @@
 /* planner-only day plan: shifts never touch Google Calendar */
 const tlCatVar = (c) => (c === "Uni" ? "--uni" : c === "Tutoring" ? "--tut" : c === "Privat" ? "--pri" : "--mute");
+/* the block of a task on this day, at its planner place; null when there is none */
+function tlTaskBlock(it, k, moves, linked) {
+  const p = it.plan || (it.done ? it.lastPlan : null);
+  if (!p?.start || !p?.end || p.start.slice(0, 10) !== k) return null;
+  if (p.eventId) linked.add(p.eventId);
+  const key = "t:" + it.id + "|" + p.start,
+    s0 = parseDT(p.start).getTime(),
+    e0 = parseDT(p.end).getTime(),
+    mv = moves[key];
+  if (mv?.gone) return null;
+  return {
+    key,
+    kind: "task",
+    taskId: it.id,
+    title: it.title || "",
+    cat: it.cat || "",
+    s: mv ? mv.s : s0,
+    e: mv ? mv.e : e0,
+    os: s0,
+    oe: e0,
+    moved: !!mv,
+    done: !!it.done,
+  };
+}
+const tlEventItem = (x) => ({
+  key: "e:" + (x.ev?.id || +x.s),
+  kind: isBlk(x.ev) ? "multi" : "event",
+  title: x.ev?.summary || "",
+  cat: x.cat,
+  s: +x.s,
+  e: +x.end,
+  muted: !!x.dld,
+});
+/* the calendar's events of the day; [] while the calendar is not there */
+function tlDayCalendar(day) {
+  try {
+    return dayEvents(allEvents(false), day);
+  } catch {
+    return [];
+  }
+}
+/* blocks and events of one day, in order of their start */
 function tlPlanItems(day) {
   const k = ymd(day),
     dp = tlDayPlans[k] || {},
-    moves = dp.moves || {},
-    out = [],
     linked = new Set();
-  for (const it of items.values()) {
-    const p = it.plan || (it.done ? it.lastPlan : null);
-    if (!p?.start || !p?.end || p.start.slice(0, 10) !== k) continue;
-    if (p.eventId) linked.add(p.eventId);
-    const key = "t:" + it.id + "|" + p.start,
-      s0 = parseDT(p.start).getTime(),
-      e0 = parseDT(p.end).getTime(),
-      mv = moves[key];
-    if (mv?.gone) continue;
-    out.push({
-      key,
-      kind: "task",
-      taskId: it.id,
-      title: it.title || "",
-      cat: it.cat || "",
-      s: mv ? mv.s : s0,
-      e: mv ? mv.e : e0,
-      os: s0,
-      oe: e0,
-      moved: !!mv,
-      done: !!it.done,
-    });
-  }
+  const out = [...items.values()].map((it) => tlTaskBlock(it, k, dp.moves || {}, linked)).filter(Boolean);
   for (const x of dp.extras || [])
     out.push({ ...x, kind: "task", extra: true, moved: true, os: x.s, oe: x.e, done: !!items.get(x.taskId)?.done });
-  let all = [];
-  try {
-    all = dayEvents(allEvents(false), day);
-  } catch {}
-  for (const x of all) {
-    if (x.allDay) continue;
-    const id = x.ev?.id;
-    if (id && linked.has(id)) continue;
-    out.push({
-      key: "e:" + (id || +x.s),
-      kind: isBlk(x.ev) ? "multi" : "event",
-      title: x.ev?.summary || "",
-      cat: x.cat,
-      s: +x.s,
-      e: +x.end,
-      muted: !!x.dld,
-    });
-  }
+  for (const x of tlDayCalendar(day)) if (!x.allDay && !(x.ev?.id && linked.has(x.ev.id))) out.push(tlEventItem(x));
   return out.sort((a, b) => a.s - b.s);
 }
 /* planned, not yet finished blocks of these tasks: calendar blocks (at their planner place) and planner-only ones */
