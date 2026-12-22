@@ -3238,8 +3238,10 @@ $("time").addEventListener("pointerup",e=>{const d=tlDragSt;if(!d)return;tlDragS
  const blk=tlPlanItems(d.day).filter(x=>x.kind==="task"&&x.s<e0&&x.e>s0).sort((x,y)=>Math.min(y.e,e0)-Math.max(y.s,s0)-(Math.min(x.e,e0)-Math.max(x.s,s0)))[0];
  const sd=new Date(s0);openLog(blk?.taskId||"",null,{start:ymd(sd)+"T"+hm(sd),minutes:Math.round((e0-s0)/6e4)});
  const g=d.lane.querySelector(".tlDrag");if(g)g.hidden=true});
+/* the Time tab's day: n days further, or today for 0 */
+function tlGoDay(n){tlDayD=n?addDays(tlDayD||today(),n):today();tlSel=null;rangeKey="";watchRange();renderTime()}
 $("time").addEventListener("click",async e=>{
- const dy=e.target.closest("[data-tlday]");if(dy){const n=+dy.dataset.tlday;tlDayD=n?addDays(tlDayD||today(),n):today();tlSel=null;rangeKey="";watchRange();renderTime();return}
+ const dy=e.target.closest("[data-tlday]");if(dy)return tlGoDay(+dy.dataset.tlday);
  const go=e.target.closest("[data-tlgo]");
  if(go){const a=go.dataset.tlgo,k=go.dataset.k,t=go.dataset.t;
   try{
@@ -3559,6 +3561,8 @@ document.addEventListener("keydown",e=>{
  if(e.ctrlKey||e.metaKey||e.altKey||document.querySelector("dialog[open]"))return;
  if(/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){if(e.key==="Escape")document.activeElement.blur();return}
  const k=e.key,go=f=>{e.preventDefault();f()};
+ const days={ArrowLeft:-1,ArrowRight:1,t:0};
+ if(tab==="time"&&!isPhone()&&k in days)return go(()=>tlGoDay(days[k]));
  if(k==="n")go(()=>openForm());
  else if(k==="w"&&!tlTimer&&!isPhone())go(tlGoNow);
  else if(k==="/")go(()=>$("aiq").focus());
