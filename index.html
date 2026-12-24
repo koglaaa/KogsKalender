@@ -10117,6 +10117,11 @@ function timeModel(day, { now, plan, entries, timer, hours }) {
    Entries are {g: goal id, d: date, v: amount}; goals and stats objects carry the goal's id. */
 const LF_DAY_MS = 864e5;
 const LF_LEVELS = ["min", "std", "stretch"];
+const LF_AREAS = ["fitness", "reading", "food", "study", "career", "finance", "travel", "private"];
+/* what feeds a goal's entries; all but "manual" are collected by the store */
+const LF_SOURCES = ["manual", "time", "tasks", "meals"];
+/* values whose earlier versions are kept in goal.hist */
+const LF_VERSIONED = ["min", "std", "stretch", "level", "minutes", "target", "to", "period", "ramp", "distinct"];
 const LF_WEEKDAYS = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
 
 /* ---------- dates ---------- */
@@ -10180,6 +10185,40 @@ function lfDayText(d) {
   return LF_WEEKDAYS[x.getDay()] + " " + x.getDate() + "." + (x.getMonth() + 1) + ".";
 }
 
+/* ---------- versions ---------- */
+/* the goal with the values that were valid on day d; hist entries hold what was valid BEFORE their date.
+   Only go back from the result, never forward: later days need the stored goal. */
+function lfAsOf(goal, d) {
+  const day = lfYmd(d);
+  const later = (goal.hist || []).filter((h) => h.at && lfYmd(h.at) > day);
+  if (!later.length) return goal;
+  const out = { ...goal };
+  /* latest first, so that the earliest of them wins */
+  for (const h of later.sort((a, b) => (lfYmd(a.at) < lfYmd(b.at) ? 1 : -1))) {
+    const values = { ...h };
+    delete values.at;
+    Object.assign(out, values);
+  }
+  return out;
+}
+/* new goal with `changes` valid from atYmd on. Changes pending for later days are replaced. */
+function lfChange(goal, changes, atYmd) {
+  const at = lfYmd(atYmd),
+    same = (a, b) => (a ?? null) === (b ?? null);
+  if (LF_VERSIONED.every((k) => !(k in changes) || same(changes[k], goal[k]))) {
+    const plain = Object.entries(changes).filter(([k]) => !LF_VERSIONED.includes(k));
+    return { ...goal, ...Object.fromEntries(plain) };
+  }
+  const before = lfAsOf(goal, lfAdd(at, -1)),
+    next = { ...lfAsOf(goal, at), ...changes };
+  const hist = (goal.hist || []).filter((h) => h.at && lfYmd(h.at) < at);
+  const keys = LF_VERSIONED.filter((k) => k in before || k in next);
+  /* a second change on one day keeps the values from before the first; null = was not set */
+  if (keys.some((k) => !same(before[k], next[k])))
+    hist.push({ at, ...Object.fromEntries(keys.map((k) => [k, before[k] ?? null])) });
+  return { ...next, hist };
+}
+
 /* ---------- modes and levels ---------- */
 /* "exam" | "holiday" | "recovery" | "normal"; of overlapping modes the later-starting one wins */
 function lfModeOn(modes, d) {
@@ -10211,10 +10250,12 @@ function lfWeekTarget(goal, weekStart, modes) {
   for (let i = 0; i < 7; i++) {
     const d = lfAdd(weekStart, i);
     if (!lfInGoal(goal, d)) continue;
-    let level = lfLevel(goal, lfModeOn(modes, d));
-    if (level && lfRamping(goal, d)) level = "min";
+    const g = lfAsOf(goal, d);
+    if (!lfInGoal(g, d)) continue;
+    let level = lfLevel(g, lfModeOn(modes, d));
+    if (level && lfRamping(g, d)) level = "min";
     levels.add(level);
-    const amount = lfAmount(goal, level);
+    const amount = lfAmount(g, level);
     if (amount > 0) days++;
     sum += amount / 7;
   }
@@ -10230,8 +10271,31 @@ function lfFill(goal, today) {
   const y = today.slice(0, 4);
   return { ...goal, from: goal.from || y + "-01-01", to: goal.to || y + "-12-31" };
 }
-const lfOwn = (goal, entries) =>
-  (entries || []).filter((e) => e && e.d && (!e.g || !goal.id || e.g === goal.id) && lfInGoal(goal, e.d));
+const lfRhythm = (goal) => !["total", "steps", "limit"].includes(goal.kind);
+const lfMine = (goal, e) => !!e && (!e.g || !goal.id || e.g === goal.id);
+/* balance goals: each entry is the new balance → differences, counted from goal.start */
+function lfDeltas(goal, entries) {
+  if (!goal.balance || goal.kind !== "total") return entries || [];
+  let last = lfN(goal.start);
+  return [...(entries || [])]
+    .sort((a, b) => (a.d < b.d ? -1 : a.d > b.d ? 1 : lfN(a.at) - lfN(b.at)))
+    .map((e) => {
+      const v = lfRound(lfN(e.v, last) - last);
+      last += v;
+      return { ...e, v };
+    });
+}
+/* "distinct" routines count a day once, however often it was logged */
+function lfDistinct(list) {
+  const days = new Map();
+  for (const e of list) if (e.v > 0 && !days.has(e.d)) days.set(e.d, { ...e, v: 1 });
+  return [...days.values()];
+}
+/* the goal's entries as they count */
+function lfOwn(goal, entries) {
+  const own = (entries || []).filter((e) => lfMine(goal, e) && e.d && lfInGoal(goal, e.d));
+  return goal.distinct && lfRhythm(goal) ? lfDistinct(own) : lfDeltas(goal, own);
+}
 const lfTotalV = (list) => lfSum(list.map((e) => lfN(e.v)));
 /* savings go on during holidays */
 const lfCounts = (goal, modes, d) => goal.area === "finance" || lfModeOn(modes, d) !== "holiday";
@@ -10259,8 +10323,9 @@ function lfRhythmLine(goal, modes, day) {
       let all = 0,
         done = 0;
       for (let i = 0; i < 7; i++) {
-        const d = lfAdd(w, i);
-        if (!lfInGoal(goal, d) || !lfAmount(goal, lfLevel(goal, lfModeOn(modes, d)))) continue;
+        const d = lfAdd(w, i),
+          g = lfAsOf(goal, d);
+        if (!lfInGoal(g, d) || !lfAmount(g, lfLevel(g, lfModeOn(modes, d)))) continue;
         all++;
         if (d < day) done++;
       }
@@ -10272,7 +10337,8 @@ function lfRhythmLine(goal, modes, day) {
 /* where the goal should be by now: an amount, or for steps the number of steps due */
 function lfExpected(goal, now, modes) {
   const today = lfYmd(now),
-    g = lfFill(goal, today);
+    g = lfFill(goal.kind === "total" || goal.kind === "steps" ? lfAsOf(goal, today) : goal, today);
+  if (g.kind === "limit") return lfLimitStats(lfAsOf(g, today), [], today).expected;
   if (g.kind === "steps") return (g.steps || []).filter((s) => s.due && s.due <= today).length;
   if (g.kind === "total") {
     const start = lfN(g.start);
@@ -10357,7 +10423,7 @@ function lfThisWeek(goal, list, today, modes) {
   const done = lfTotalV(list.filter((e) => e.d >= w && e.d <= end));
   const last = end < goal.to ? end : goal.to;
   const daysLeft = today < goal.from || today > goal.to ? 0 : lfDiff(today, last) + 1;
-  if (goal.kind === "total" || goal.kind === "steps") return { done, target: 0, left: 0, daysLeft, paused: false };
+  if (!lfRhythm(goal)) return { done, target: 0, left: 0, daysLeft, paused: false };
   const t = lfWeekTarget(goal, w, modes);
   return { done, target: t.target, left: Math.max(0, t.target - done), daysLeft, paused: t.paused };
 }
@@ -10459,16 +10525,61 @@ function lfRhythmStats(goal, list, today, modes) {
   else s.state = lfRhythmState(s.recent);
   return s;
 }
-/* all figures of one goal. Beyond the plan's list: needMonth (finance), recent (last 4 finished weeks),
-   before (value 7 days ago). pace and need are per week; bufferDays only for total goals */
+/* the week or calendar month of a limit goal that holds day d */
+function lfPeriod(goal, d) {
+  if (goal.period === "week") return { start: lfWeekStart(d), end: lfAdd(lfWeekStart(d), 6) };
+  const x = lfParse(d);
+  return { start: d.slice(0, 8) + "01", end: lfYmd(new Date(x.getFullYear(), x.getMonth() + 1, 0)) };
+}
+/* finished periods within the limit; periods without any entry are unknown, so not counted */
+function lfKept(goal, list, today) {
+  const kept = { hit: 0, of: 0 };
+  for (let p = lfPeriod(goal, goal.from); p.end < today && p.start <= goal.to; p = lfPeriod(goal, lfAdd(p.end, 1))) {
+    const own = list.filter((e) => e.d >= p.start && e.d <= p.end);
+    if (!own.length) continue;
+    kept.of++;
+    if (lfTotalV(own) <= lfN(lfAsOf(goal, p.end).target) + 1e-9) kept.hit++;
+  }
+  return kept;
+}
+/* a ceiling per period: value = this period's sum (after `to`: the last one) */
+function lfLimitStats(goal, list, today) {
+  const ref = today < goal.from ? goal.from : today > goal.to ? goal.to : today;
+  const p = lfPeriod(goal, ref),
+    target = lfN(goal.target);
+  const value = lfTotalV(list.filter((e) => e.d >= p.start && e.d <= p.end));
+  const len = lfDiff(p.start, p.end) + 1,
+    passed = today < goal.from ? 0 : lfDiff(p.start, ref) + 1;
+  const s = lfBase(goal, value, target);
+  /* too little of the period gone to project */
+  s.projected = passed * 4 >= len ? lfRound((value / passed) * len) : null;
+  s.forecast = s.projected;
+  s.expected = lfRound((target * passed) / len);
+  s.kept = lfKept(goal, list, today);
+  const over = value > target + 1e-9 || (s.projected != null && s.projected > target + 1e-9);
+  s.state = today < goal.from ? "waiting" : over ? "behind" : "on";
+  return s;
+}
+/* started a week ago or more and nothing was ever logged: unknown, not zero */
+function lfMissing(goal, entries, today, state) {
+  if (goal.kind === "steps" || ["waiting", "paused", "done"].includes(state)) return false;
+  return lfDiff(goal.from, today) >= 7 && !(entries || []).some((e) => lfMine(goal, e));
+}
+/* all figures of one goal. Pass the stored goal and the raw entries. Beyond the plan's list: needMonth (finance),
+   recent (last 4 finished weeks), before (value 7 days ago). pace and need are per week; bufferDays only for
+   total goals; projected and kept only for limits */
 function lfStats(goal, entries, now, modes) {
   const today = lfYmd(now),
-    g = lfFill(goal, today),
-    list = lfOwn(g, entries);
-  const make = g.kind === "total" ? lfTotalStats : g.kind === "steps" ? null : lfRhythmStats;
-  const s = make ? make(g, list, today, modes) : lfStepStats(g, today, modes);
+    cur = lfFill(lfAsOf(goal, today), today);
+  /* routines read the version of each day themselves */
+  const g = lfRhythm(cur) ? lfFill(goal, today) : cur;
+  const list = lfOwn(g, entries);
+  const make = { total: lfTotalStats, limit: lfLimitStats, steps: null };
+  const kind = lfRhythm(g) ? "rhythm" : g.kind;
+  const s = kind === "steps" ? lfStepStats(g, today, modes) : (make[kind] || lfRhythmStats)(g, list, today, modes);
   s.diff = lfRound(s.value - s.expected);
   s.week = lfThisWeek(g, list, today, modes);
+  if (lfMissing(g, entries, today, s.state)) s.state = "nodata";
   return s;
 }
 
@@ -10487,6 +10598,7 @@ function lfMonthEnds(from, to) {
 /* the planned amount at the end of day d */
 function lfPlanAt(goal, modes, d) {
   if (goal.kind === "steps") return (goal.steps || []).filter((s) => s.due && s.due <= d).length;
+  if (goal.kind === "total") goal = lfAsOf(goal, d);
   const next = lfAdd(d, 1);
   if (goal.kind !== "total") return lfRhythmLine(goal, modes, next);
   const start = lfN(goal.start);
@@ -10507,12 +10619,32 @@ function lfSimPoints(goal, list, today, modes, { value, pace }) {
     return { d, plan: lfPlanAt(goal, modes, d), value: v == null ? null : lfRound(v) };
   });
 }
+/* a limit has no trajectory: what each month took against the limit for its days */
+function lfSimLimit(goal, entries, today) {
+  const g = lfFill(goal, today),
+    list = lfOwn(g, entries),
+    s = lfLimitStats(lfFill(lfAsOf(goal, today), today), list, today);
+  const points = lfMonthEnds(g.from, g.to).map((d) => {
+    const month = d.slice(0, 7),
+      cap = lfN(lfAsOf(g, d).target),
+      days = +lfPeriod({}, d).end.slice(8);
+    const plan = g.period === "week" ? lfRound((cap * days) / 7) : cap;
+    const value = d.slice(0, 7) <= today.slice(0, 7) ? lfTotalV(list.filter((e) => e.d.startsWith(month))) : null;
+    return { d, plan, value };
+  });
+  const surplus = s.projected == null ? null : lfRound(s.projected - s.target);
+  return { points, forecast: s.projected, surplus, need: null, needMonth: null, finish: null };
+}
 /* what if: another amount per week or month, target, end date or level. Without changes = lfStats */
 function lfSimulate(goal, entries, now, modes, opts = {}) {
-  const today = lfYmd(now),
-    base = lfFill(goal, today);
-  const g = { ...base, to: opts.to || base.to, level: opts.level || base.level };
-  if (opts.target != null && g.kind === "total") g.target = opts.target;
+  const today = lfYmd(now);
+  if (goal.kind === "limit") return lfSimLimit(goal, entries, today);
+  const changes = {};
+  if (opts.to) changes.to = opts.to;
+  if (opts.level) changes.level = opts.level;
+  if (opts.target != null && goal.kind === "total") changes.target = opts.target;
+  /* from today on only, so that past weeks keep their targets */
+  const g = lfFill(lfChange(lfFill(goal, today), changes, today), today);
   const list = lfOwn(g, entries),
     s = lfStats(g, entries, today, modes);
   const target = opts.target != null ? opts.target : s.target;
@@ -10540,16 +10672,14 @@ function lfGoalHours(goal, level) {
     const weeks = Math.max(1, (lfDiff(goal.from, goal.to) + 1) / 7);
     return (Math.max(0, lfN(goal.target) - lfN(goal.start)) * goal.minutesPer) / 60 / weeks;
   }
-  if (goal.kind === "steps") return 0;
+  if (goal.kind === "steps" || goal.kind === "limit") return 0;
   const amount = lfAmount(goal, level || goal.level || "std");
   return goal.unit === "h" ? amount : (amount * lfN(goal.minutes, 60)) / 60;
 }
 /* lowers levels, lowest priority (3) first, until `missing` hours are saved */
 function lfFixes(goals, levels, missing) {
   const fixes = [];
-  const order = goals
-    .filter((g) => g.kind !== "total" && g.kind !== "steps")
-    .sort((a, b) => lfN(b.prio, 2) - lfN(a.prio, 2));
+  const order = goals.filter(lfRhythm).sort((a, b) => lfN(b.prio, 2) - lfN(a.prio, 2));
   for (const g of order) {
     const from = levels[g.id] || g.level || "std";
     let to = from,
@@ -10589,7 +10719,8 @@ function lfCapacity(goals, capacity, { levels = {} } = {}) {
 /* Map day → {n: goals active that day, level 0–4}. entriesByGoal: Map or object id → entries */
 function lfHeat(entriesByGoal, goals, year) {
   const days = new Map();
-  for (const g of goals || []) {
+  /* spending is not an activity */
+  for (const g of (goals || []).filter((g) => g.kind !== "limit")) {
     const list = entriesByGoal instanceof Map ? entriesByGoal.get(g.id) : (entriesByGoal || {})[g.id];
     for (const e of list || []) {
       if (!e.d || !e.d.startsWith(year + "-") || !(e.v > 0)) continue;
@@ -10779,6 +10910,7 @@ const LF_PRIVATE = {
   milestone: "A finance goal reached a milestone.",
   forecast: "A finance goal is running ahead.",
   suggest: "A finance goal has a level suggestion.",
+  nodata: "A finance goal has no entries yet.",
 };
 /* one insight; goal is null for those about the whole plan (their area is "plan") */
 function lfInsight(type, goal, keyParts, score, fields) {
@@ -10881,7 +11013,34 @@ function lfWarningWhy(goal, stats, today) {
   const weeks = stats.recent.length === 1 ? "Last week" : "Last " + stats.recent.length + " weeks";
   return weeks + ": " + lfNum(done) + " of " + lfQty(goal, target) + " done.";
 }
+/* over the limit, or on the way there */
+function lfLimitWarning(ctx, goal, stats) {
+  if (stats.state !== "behind") return null;
+  const over = stats.value > stats.target,
+    week = goal.period === "week",
+    today = lfYmd(ctx.now);
+  const span = week ? "week" : "month";
+  const now = lfQty(goal, stats.value) + " of " + lfQty(goal, stats.target) + " this " + span + ".";
+  return lfInsight("warning", goal, [week ? lfWeekKey(today) : today.slice(0, 7)], 55, {
+    title: lfName(goal) + (over ? " is over the limit" : " is heading over the limit"),
+    text: over
+      ? lfQty(goal, stats.value - stats.target) + " over."
+      : "About " + lfQty(goal, stats.projected) + " by the end of the " + span + ".",
+    why: now,
+    action: { kind: "goal", label: "Open goal", goalId: goal.id },
+  });
+}
+function lfNoData(ctx, goal, stats) {
+  if (stats.state !== "nodata") return null;
+  return lfInsight("nodata", goal, [lfWeekKey(ctx.now)], 50, {
+    title: lfName(goal) + ": no entries yet",
+    text: "Log the first one, or adjust the goal.",
+    why: "Started " + lfDayText(lfFill(goal, lfYmd(ctx.now)).from) + " and nothing has been logged.",
+    action: { kind: "goal", label: "Open goal", goalId: goal.id },
+  });
+}
 function lfWarning(ctx, goal, stats) {
+  if (goal.kind === "limit") return lfLimitWarning(ctx, goal, stats);
   if ((stats.state !== "behind" && stats.state !== "risk") || stats.early) return null;
   const risk = stats.state === "risk";
   const text =
@@ -10967,14 +11126,9 @@ function lfForecast(ctx, goal, stats) {
 /* four weeks in a row far below or above the current level */
 function lfSuggest(ctx, goal, stats) {
   const i = LF_LEVELS.indexOf(goal.level || "std");
-  const changed =
-    (goal.hist || [])
-      .map((h) => (h.at ? lfYmd(h.at) : ""))
-      .sort()
-      .pop() || "";
   const weeks = stats.recent;
-  if (goal.kind !== "rhythm" || weeks.length < 4) return null;
-  if (!weeks.every((w) => w.level === LF_LEVELS[i] && w.start >= changed)) return null;
+  if (goal.kind !== "rhythm" || stats.state === "nodata" || weeks.length < 4) return null;
+  if (!weeks.every((w) => w.level === LF_LEVELS[i])) return null;
   const low = weeks.every((w) => w.done / w.target < 0.6),
     high = weeks.every((w) => w.done / w.target >= 1.3);
   const level = low ? LF_LEVELS[i - 1] : high ? LF_LEVELS[i + 1] : null;
@@ -10989,12 +11143,13 @@ function lfSuggest(ctx, goal, stats) {
 }
 /* all candidates about single goals; a paused goal only gets deadlines */
 function lfGoalInsights(ctx) {
-  const rules = [lfOpportunity, lfWarning, lfDeadline, lfTravel, lfMilestone, lfForecast, lfSuggest];
+  const rules = [lfOpportunity, lfNoData, lfWarning, lfDeadline, lfTravel, lfMilestone, lfForecast, lfSuggest];
   return (ctx.goals || []).flatMap((goal) => {
     const stats = ctx.stats.get(goal.id);
     if (goal.archived || !stats) return [];
     const own = stats.state === "paused" ? [lfDeadline] : rules;
-    return own.map((rule) => rule(ctx, goal, stats)).filter(Boolean);
+    const cur = lfAsOf(goal, ctx.now);
+    return own.map((rule) => rule(ctx, cur, stats)).filter(Boolean);
   });
 }
 /* next week: what is planned plus the goal time not yet in the calendar, against the capacity */
@@ -11005,10 +11160,11 @@ function lfCapacityInsight(ctx) {
     modes = (ctx.plan || {}).modes;
   let missing = 0;
   for (const g of (ctx.goals || []).filter((g) => !g.archived)) {
-    let h = lfGoalHours(g, g.level);
+    const next = lfAsOf(g, monday);
+    let h = lfGoalHours(next, next.level);
     if (g.kind === "rhythm") {
       const target = lfWeekTarget(g, monday, modes).target;
-      h = g.unit === "h" ? target : (target * lfN(g.minutes, 60)) / 60;
+      h = g.unit === "h" ? target : (target * lfN(next.minutes, 60)) / 60;
     } else if (lfModeOn(modes, monday) === "holiday" || !lfInGoal(g, monday)) h = 0;
     const planned = (ctx.sessions || []).filter(
       (b) => b.g === g.id && b.state === "planned" && lfWeekStart(lfYmd(b.s)) === monday,
@@ -11130,9 +11286,18 @@ function lfPush(insights, plan, state, now) {
     .filter((i) => i.score >= least && (n.areas || {})[i.area] !== false && !shown.includes(i.key))
     .slice(0, Math.max(0, lfN(n.max, 3) - shown.length));
 }
+function lfLimitLine(goal, stats) {
+  if (stats.state === "waiting") return "Not started.";
+  const span = goal.period === "week" ? " this week. " : " this month. ";
+  const word =
+    stats.value > stats.target ? "Over the limit." : stats.state === "behind" ? "Heading over." : "Within the limit.";
+  return lfQty(goal, stats.value) + " of " + lfQty(goal, stats.target) + span + word;
+}
 /* one short line on where a goal stands */
 function lfGoalLine(goal, stats, kind) {
   if (stats.state === "paused") return "Paused this week.";
+  if (stats.state === "nodata") return "No entries yet.";
+  if (goal.kind === "limit") return lfLimitLine(goal, stats);
   if (kind === "day" && goal.kind === "rhythm")
     return lfNum(stats.week.done) + " of " + lfQty(goal, stats.week.target) + " this week.";
   const words = {
@@ -11161,7 +11326,8 @@ function lfBriefing(ctx, kind) {
   }
   if (!lines.length) lines.push({ label: "Planned", text: day ? "Nothing today." : "Nothing this week." });
   for (const g of goals) {
-    if (day && g.kind !== "rhythm") continue;
+    /* a day lists routines, and limits that need care */
+    if (day && g.kind !== "rhythm" && !(g.kind === "limit" && ctx.stats.get(g.id).state === "behind")) continue;
     lines.push({ label: lfName(g), text: lfGoalLine(g, ctx.stats.get(g.id), day ? "day" : "week") });
   }
   for (const i of lfInsights(ctx).slice(0, 3)) lines.push({ label: "Note", text: i.title });
@@ -11186,7 +11352,9 @@ function lfWrapped(ctx) {
         target: s.target,
         pct: s.pct,
         done: s.state === "done",
+        nodata: s.state === "nodata",
         hitWeeks: s.hitWeeks,
+        ...(g.kind === "limit" ? { kept: s.kept, period: g.period || "month" } : {}),
         /* rhythm: sessions or hours per week; total: the target */
         original: g.kind === "steps" ? s.target : lfN(first[amount], lfN(g[amount])),
         final: g.kind === "steps" ? s.target : lfN(g[amount]),

@@ -6,7 +6,7 @@ const assert = require('assert'), fs = require('fs'), path = require('path');
 const src = fs.readFileSync(path.join(__dirname, '..', 'src', 'js', 'life-core.js'), 'utf8');
 const names = 'lfYmd,lfAdd,lfDiff,lfWeekStart,lfWeekKey,lfWeeks,lfModeOn,lfLevel,lfRampLevel,lfWeekTarget,lfExpected,' +
   'lfStats,lfSimulate,lfCapacity,lfHeat,lfRandom,lfFisher,lfSpearman,lfPatterns,lfInsights,lfPush,lfBriefing,' +
-  'lfWrapped,lfQty,lfDayText';
+  'lfWrapped,lfQty,lfDayText,lfDeltas,lfAsOf,lfChange,LF_SOURCES,LF_AREAS';
 const L = new Function(src + ';return {' + names + '}')();
 
 const eq = assert.deepStrictEqual;
@@ -339,7 +339,7 @@ eq(i, undefined, 'the warning about the same goal is higher');
 const easy = ctx(feb, [gym], { gym: weekly('gym', '2027-01-11', 4, 4) });
 i = of(easy, 'suggest');
 eq([i.title, i.action.level], ['Raise Gym?', 'stretch']);
-eq(of(ctx(feb, [{ ...gym, hist: [{ at: '2027-01-20' }] }], { gym: weekly('gym', '2027-01-11', 4, 4) }), 'suggest'),
+eq(of(ctx(feb, [{ ...gym, hist: [{ at: '2027-01-20', level: 'min' }] }], { gym: weekly('gym', '2027-01-11', 4, 4) }), 'suggest'),
   undefined, 'the level changed within the 4 weeks');
 const slack = ctx(feb, [gym], { gym: weekly('gym', '2027-01-11', 4, 1) });
 slack.stats.get('gym').state = 'on';
@@ -392,5 +392,76 @@ const w = L.lfWrapped(ctx(at('2027-12-31'), [{ ...gym, hist: [{ at: '2027-01-01'
 finite(w);
 eq([w.year, w.count, w.done, w.sessions, w.changed], [2027, 3, 1, 24, 2]);
 eq(w.goals.map(g => [g.original, g.final]), [[4, 3], [2000, 3000], [2, 2]]);
+
+// areas and sources
+eq(L.LF_AREAS.length, 8);
+assert.ok(L.LF_SOURCES.includes('meals'));
+
+// limit: a ceiling per month or week
+const spend = { id: 'spend', name: 'Takeaway', area: 'finance', kind: 'limit', period: 'month', target: 300,
+  unit: '€', ...year };
+const bills = ent('spend', [['2027-01-05', 280], ['2027-02-03', 350], ['2027-04-02', 60]]);
+s = L.lfStats(spend, bills, at('2027-04-05'), []);
+finite(s);
+eq([s.value, s.target, s.pct, s.state, s.projected], [60, 300, 20, 'on', null], 'under a quarter: no projection');
+eq(s.kept, { hit: 1, of: 2 }, 'March has no entry: unknown');
+s = L.lfStats(spend, ent('spend', [['2027-04-02', 100]]), at('2027-04-08'), []);
+eq([s.projected, s.state], [375, 'behind']);
+eq(L.lfStats(spend, ent('spend', [['2027-04-02', 301]]), at('2027-04-02'), []).state, 'behind', 'over');
+const coffee = { ...spend, id: 'c', period: 'week', target: 3, unit: 'cups' };
+s = L.lfStats(coffee, ent('c', [['2027-03-01', 1], ['2027-03-02', 1], ['2027-03-09', 1]]), at('2027-03-09'), []);
+eq([s.value, s.projected, s.state, s.kept], [1, 3.5, 'behind', { hit: 1, of: 1 }]);
+eq(L.lfCapacity([spend, gym], balance).rows.map(r => r.id), ['gym']);
+eq(L.lfCapacity([{ ...spend, minutes: 60, std: 3 }], { ...balance, fixed: 160 }).fixes, []);
+eq([...L.lfHeat({ spend: bills }, [spend], 2027)], []);
+finite(L.lfSimulate(spend, bills, at('2027-04-08'), []));
+eq(L.lfSimulate(spend, bills, at('2027-04-08'), []).points[1].value, 350);
+const spent = ctx(at('2027-04-08'), [spend], { spend: ent('spend', [['2027-04-02', 320]]) });
+i = of(spent, 'warning');
+eq([i.key, i.title, i.why], ['warning:spend:2027-04', 'Takeaway is over the limit', '€320 of €300 this month.']);
+assert.ok(!/\d/.test(i.private));
+eq(L.lfBriefing(spent, 'day').lines[1], { label: 'Takeaway', text: '€320 of €300 this month. Over the limit.' });
+eq(L.lfWrapped(spent).goals[0].kept, { hit: 0, of: 0 });
+
+// distinct: a day counts once
+const days = { ...gym, id: 'rd', distinct: true };
+eq(L.lfStats(days, ent('rd', [['2027-01-05', 1], ['2027-01-05', 1], ['2027-01-06', 3]]), at('2027-01-06'), []).value, 2);
+
+// balance: check-ins are balances
+const worth = { ...save, id: 'w', balance: true, start: 1000 };
+const balances = ent('w', [['2027-03-01', 2500], ['2027-02-01', 1500]]);
+eq(L.lfDeltas(worth, balances).map(e => e.v), [500, 1000]);
+eq(L.lfStats(worth, balances, at('2027-03-02'), []).value, 2500);
+
+// versions: a change never rewrites the past
+const lower = L.lfChange(gym, { std: 2 }, '2027-02-01');
+eq([lower.std, lower.hist.length, lower.hist[0].std, lower.hist[0].at], [2, 1, 3, '2027-02-01']);
+eq([L.lfAsOf(lower, '2027-01-31').std, L.lfAsOf(lower, '2027-02-01').std], [3, 2]);
+eq(L.lfWeekTarget(lower, '2027-01-25', []).target, 3);
+eq(L.lfWeekTarget(lower, '2027-02-01', []).target, 2);
+eq(L.lfExpected(lower, at('2027-02-08'), []), L.lfExpected(gym, at('2027-02-01'), []) + 2);
+s = L.lfStats(lower, weekly('gym', '2027-01-11', 4, 3), at('2027-02-08'), []);
+eq(s.recent.map(x => x.target), [3, 3, 3, 2]);
+const twice = L.lfChange(lower, { std: 4, level: 'min' }, '2027-02-01');
+eq([twice.hist.length, twice.hist[0].std, twice.hist[0].level, twice.std], [1, 3, 'std', 4]);
+eq(L.lfChange(lower, { std: 3 }, '2027-02-01').hist, [], 'taken back the same day');
+eq(L.lfChange(lower, { name: 'Lifting', std: 2 }, '2027-03-01').hist, lower.hist);
+/* a future date: today keeps the old values; an earlier change replaces the pending one */
+const later = L.lfChange(gym, { std: 4 }, '2027-06-07');
+eq(L.lfStats(later, [], at('2027-03-02'), []).week.target, 3);
+eq(L.lfWeekTarget(later, '2027-06-07', []).target, 4);
+const sooner = L.lfChange(later, { std: 2 }, '2027-04-05');
+eq([sooner.hist.length, sooner.hist[0].at, sooner.hist[0].std], [1, '2027-04-05', 3]);
+eq(L.lfStats({ ...L.lfChange(save, { target: 20000 }, '2027-07-01') }, paid, at('2027-03-02'), []).target, 10000);
+
+// nodata: missing is not zero
+eq(L.lfStats(gym, [], at('2027-01-07'), []).state, 'risk');
+eq(L.lfStats(gym, [], at('2027-01-08'), []).state, 'nodata');
+eq(L.lfStats(save, [], at('2027-03-02'), []).state, 'nodata');
+eq(L.lfStats(spend, [], at('2027-03-02'), []).state, 'nodata');
+eq(L.lfStats(trip, [], at('2027-03-02'), []).state, 'on', 'steps are ticked, not logged');
+const silent = ctx(at('2027-03-04'), [gym]);
+eq(run(silent).filter(x => x.goalId).map(x => [x.type, x.score, x.action.kind]), [['nodata', 50, 'goal']]);
+eq(L.lfBriefing(silent, 'week').lines[1].text, 'No entries yet.');
 
 console.log('life tests passed');
