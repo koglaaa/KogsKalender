@@ -108,8 +108,20 @@ async function nwCheck(s, ids) {
 const nwFound = (o, fresh) => {
   const cat = fresh.find((x) => x.id === o.eventId)?.cat || o.cat;
   const plan = items.get(o.taskId)?.plan;
-  return { ...o, status: "failed", calId: calIds[cat], ...(plan && plan.eventId !== o.eventId && { was: plan }) };
+  const more = { status: "failed", calId: calIds[cat], err: "It is in the calendar, but not linked here yet." };
+  return { ...o, ...more, ...(plan && plan.eventId !== o.eventId && { was: plan }) };
 };
+/* the calendar shows a block whose answer got lost: from now on it is that event and cannot be moved away from it,
+   which would leave a copy behind */
+function nwAdoptLost() {
+  if (nw.run || !nw.ops.some((o) => o.status === "failed" && !o.eventId) || !nwCal().ok) return;
+  const busy = nwBusy(),
+    ops = lwReconcile(nw.ops, busy);
+  if (ops.every((o, i) => o.eventId === nw.ops[i].eventId)) return;
+  nw.ops = ops.map((o, i) => (o.eventId && !nw.ops[i].eventId ? nwFound(o, busy) : o));
+  Object.assign(nw, { undo: [], redo: [] });
+  nwTouch();
+}
 async function nwApply() {
   const s = nw,
     ctx = nwCtx(),
@@ -155,22 +167,27 @@ function nwFinish(s, ids) {
   refreshCalendar();
   const undo = s.answers.last;
   if (failed) return toast(`${saved.length} added, ${failed} failed. You can try the failed ones again.`, null, 9000);
-  toast(`${lfCount(undo.length, "blocks")} added to your calendar`, () => nwTakeBack(s, undo), 10000);
+  /* the week may have been opened again since */
+  const back = () => nwTakeBack(nw?.key === s.key ? nw : s, undo);
+  toast(`${lfCount(undo.length, "blocks")} added to your calendar`, back, 10000);
 }
 LF_ACT.nwApply = () => nwApply();
 
 /* ---------- taking it back ---------- */
-/* true when the event and everything linked to it is gone; the task link goes first, or the app would take the
-   missing event for one deleted by hand */
+/* true when the event and everything linked to it is gone; the links go first: the app would take a missing event of
+   a task for one deleted by hand, and a session without its event would count as planned for ever */
 async function nwUnmake(s, op) {
   const task = op.taskId && items.get(op.taskId),
     linked = task?.plan?.eventId === op.eventId;
   if (linked && !(await patch(op.taskId, { plan: op.was || null }))) return false;
+  const session = lfFind("b_", op.eventId),
+    unlinked = session && (await lfSessionSet(op.eventId, null));
+  if (session && !unlinked) return false;
   if (!(await deleteOld(op.eventId, op.calId))) {
     if (linked) await patch(op.taskId, { plan: nwPlanOf(op) });
+    if (unlinked) await unlinked.undo();
     return false;
   }
-  if (op.goalId) await lfSessionSet(op.eventId, null);
   if (op.batchId) await nwBatch(s, op, null);
   return true;
 }
@@ -191,8 +208,12 @@ async function nwTakeBack(s, ids) {
     left.push(...s.ops.filter((o) => ids.includes(o.id) && o.eventId));
   }
   s.run = null;
+  /* what is gone is gone, whatever another window has stored meanwhile */
+  s.at = Date.now();
   s.answers.last = left.map((o) => o.id);
-  Object.assign(s, { step: "review", status: left.length ? "part" : "draft", jump: true, dirty: true });
+  /* an older state would call the removed blocks written */
+  Object.assign(s, { undo: [], redo: [], step: "review", status: left.length ? "part" : "draft" });
+  Object.assign(s, { jump: true, dirty: true });
   await nwSave(s);
   await refreshCalendar();
   lfDraw();
@@ -460,6 +481,7 @@ function nwJump(el) {
 function nwRender(el) {
   if (nwDrag?.on) return;
   nwGet();
+  nwAdoptLost();
   const ctx = nwCtx(),
     step = (nw.step = nwStep(ctx));
   lfHtml(el, `<div class="nwV">${nwCalPanel(ctx, step)}${nwAskPanel(ctx, step)}</div>`);
@@ -497,8 +519,10 @@ async function nwBook(goalId, s, e) {
     return gone;
   };
   if (!stored) {
-    await undo();
-    throw { message: "It could not be stored, so the calendar entry was removed again.", said: true };
+    const end = (await undo())
+      ? "so the calendar entry was removed again."
+      : "and the calendar entry could not be removed. Please delete it in Google Calendar.";
+    throw { message: "It could not be stored, " + end, said: true };
   }
   await refreshCalendar();
   return { ok: true, undo };

@@ -189,9 +189,9 @@ function nwFamilyTimes(ctx) {
 }
 function nwFamilyCard(ctx) {
   const known = ctx.busy.filter((x) => x.kind === "event" && NW_FAMILY.test(x.name));
-  if (nw.pick?.id !== "family") {
+  if (nw.pick?.id !== "family" || (ctx.cal.ok && !nw.pick.cal)) {
     const has = nwDrafts("family").map((o) => o.s);
-    nw.pick = { id: "family", list: nwFamilyTimes(ctx).map((x) => ({ ...x, on: has.includes(x.s) })) };
+    nw.pick = { id: "family", cal: ctx.cal.ok, list: nwFamilyTimes(ctx).map((x) => ({ ...x, on: has.includes(x.s) })) };
   }
   const n = nw.pick.list.filter((x) => x.on).length;
   const text = known.length
@@ -228,10 +228,16 @@ function nwTaskFits(t) {
 }
 /* steps of goals that are due by then count as tasks */
 function nwDueSteps() {
-  const planned = new Set(lfSessions().map((x) => x.step));
+  const planned = new Set(
+    lfSessions()
+      .filter((x) => x.state === "planned")
+      .map((x) => x.step),
+  );
   for (const o of nw.ops) if (o.step && !nwOpen(o)) planned.add(o.step);
   const rows = [];
-  for (const g of lfGoals({ year: +nwEnd().slice(0, 4) }))
+  /* around New Year the steps of both years */
+  const goals = [nw.week, nwEnd()].flatMap((d) => lfGoals({ year: +d.slice(0, 4) }));
+  for (const g of new Map(goals.map((x) => [x.id, x])).values())
     for (const s of g.kind === "steps" ? lfOpenSteps(g) : [])
       if (s.due && s.due <= nwEnd() && (s.due >= nw.week || s.due < lfToday()) && !planned.has(s.id))
         rows.push({
@@ -259,8 +265,8 @@ function nwTasks() {
 const nwTaskPick = (t) => (nw.pick?.id === "tasks" && nw.pick.by[t.id]) || nw.answers.tasks[t.id] || "plan";
 /* proposes the chosen tasks; a deadline early in the day needs the block the day before */
 function nwTaskPlan(ctx) {
-  const chosen = nwTasks().filter((t) => nwTaskPick(t) === "plan");
   const keep = nw.ops.filter((o) => o.q !== "tasks" || !nwOpen(o) || o.locked);
+  const chosen = nwTasks().filter((t) => nwTaskPick(t) === "plan" && !(t.step && keep.some((o) => o.step === t.step)));
   const due = (t) => (t.time && t.time < "12:00" && t.due > nw.week ? lfAdd(t.due, -1) : t.due);
   const tasks = chosen.map((t) => ({ ...t, due: due(t) }));
   const r = lwPropose({ ...nwAsked(ctx, keep), windows: nwDays().map(nwWorkWindow), tasks });
@@ -614,11 +620,16 @@ function nwRestIdea(ctx, list) {
   return [day, ...evening.slice(0, nwType() === "normal" || nwType() === "exam" ? 1 : 2)].filter(Boolean);
 }
 function nwRestCard(ctx) {
-  if (nw.pick?.id !== "rest") {
+  /* chosen again once the calendar is known: before that every evening looks free */
+  if (nw.pick?.id !== "rest" || (ctx.cal.ok && !nw.pick.cal)) {
     const list = nwRestTimes(ctx),
       has = nwDrafts("rest").map((o) => o.s),
       idea = nwAnswered("rest") ? [] : nwRestIdea(ctx, list);
-    nw.pick = { id: "rest", list: list.map((x) => ({ ...x, on: has.includes(x.s) || idea.includes(x) })) };
+    nw.pick = {
+      id: "rest",
+      cal: ctx.cal.ok,
+      list: list.map((x) => ({ ...x, on: has.includes(x.s) || idea.includes(x) })),
+    };
   }
   const n = nw.pick.list.filter((x) => x.on).length;
   const cal = `<label class="nwCk"><input type="checkbox" data-lfc="nwRestCal"${nw.answers.restCal ? " checked" : ""}>Also put it in the calendar</label>`;

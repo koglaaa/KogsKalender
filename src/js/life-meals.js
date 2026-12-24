@@ -38,7 +38,12 @@ function lmvWeek(id) {
 const lmvWeeks = () => lfDocs("_mw_");
 const lmvRecipes = () => lfDocs("_mr_").map((r) => ({ ...r, id: r.id.slice(4) }));
 const lmvPantry = () => ({ items: lfDoc("_mp")?.items || {} });
-const lmvPrefs = () => ({ avoid: [], tags: [], maxMin: null, ...lfPlan()?.mealPrefs });
+/* a new year keeps the preferences of the one before until it has its own: words to avoid must not get lost */
+function lmvPrefs() {
+  const years = [...lf.plans.keys()].sort((a, b) => b - a),
+    from = [lfYear(), ...years].find((y) => lfPlan(y)?.mealPrefs);
+  return { avoid: [], tags: [], maxMin: null, ...lfPlan(from)?.mealPrefs };
+}
 const lmvMinutes = (r) => r?.total ?? r?.active ?? null;
 /* id → the portions of every batch, with the document that holds it */
 function lmvBatches() {

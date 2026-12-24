@@ -69,22 +69,26 @@ LF_ACT.lmvCooked = (f) =>
 /* the batch and every meal that was to use it */
 LF_ACT.lmvDrop = (b) => {
   const id = b.dataset.id,
-    name = lmvNameOf(id);
-  return lmvDo(() => {
-    const changes = {};
-    for (const w of lmvWeeks())
-      Object.assign(
-        changes,
-        lmvChange(w.id, (week) => {
-          const keys = [];
-          for (const [k, s] of Object.entries(week.slots))
-            if (s?.batch === id) (delete week.slots[k], (keys[0] = "slots"));
-          if (week.batches[id]) (delete week.batches[id], keys.push("batches"));
-          return keys.length ? keys : null;
-        }),
-      );
-    return changes;
-  }, `${name} removed from cooking`);
+    name = lmvNameOf(id),
+    block = lmvWeeks().some((w) => w.batches?.[id]?.eventId);
+  return lmvDo(
+    () => {
+      const changes = {};
+      for (const w of lmvWeeks())
+        Object.assign(
+          changes,
+          lmvChange(w.id, (week) => {
+            const keys = [];
+            for (const [k, s] of Object.entries(week.slots))
+              if (s?.batch === id) (delete week.slots[k], (keys[0] = "slots"));
+            if (week.batches[id]) (delete week.batches[id], keys.push("batches"));
+            return keys.length ? keys : null;
+          }),
+        );
+      return changes;
+    },
+    `${name} removed from cooking${block ? ". Its block stays in your calendar" : ""}`,
+  );
 };
 
 /* ---------- shopping list ---------- */
@@ -143,20 +147,21 @@ function lmvTick(field, key, on, text) {
   return lmvDo(
     () =>
       lmvChange(lmvShown(), (w) => {
-        if (on) w[field][key] = true;
+        if (on) w[field][key] = on;
         else delete w[field][key];
         return [field];
       }),
     text,
   );
 }
-LF_ACT.lmvBought = (f) =>
-  lmvTick(
-    "bought",
-    f.dataset.key,
-    f.checked,
-    `${lmvItem(f.dataset.key)?.n || "Item"}: ${f.checked ? "bought" : "open again"}`,
-  );
+/* keeps how much was bought, so that a dish added later asks for the rest */
+LF_ACT.lmvBought = (f) => {
+  const item = lmvItem(f.dataset.key),
+    got = (item?.got || []).map((a) => ({ ...a }));
+  for (const a of item?.buy || []) lmAddAmount(got, a);
+  const text = `${item?.n || "Item"}: ${f.checked ? "bought" : "open again"}`;
+  return lmvTick("bought", f.dataset.key, f.checked && (got.length ? got : true), text);
+};
 function lmvRemember() {
   try {
     return localStorage.getItem(LMV_STOCK_KEY) === "1";

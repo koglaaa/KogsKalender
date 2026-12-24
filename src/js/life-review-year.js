@@ -31,7 +31,8 @@ function lfYpMarks(goal) {
     full = lfFill(goal, lfToday()),
     start = goal.kind === "total" ? lfN(goal.start) : 0,
     span = lfN(goal.target) - start;
-  if (goal.kind !== "total" && !lfRhythm(goal)) return out;
+  /* marks of a money routine would be amounts, and those stay hidden */
+  if (goal.kind !== "total" && (!lfRhythm(goal) || lfYpMoney(goal))) return out;
   if (goal.kind === "total" && !(span > 0)) return out;
   const marks = goal.kind === "total" ? [25, 50, 75, 100] : [25, 50, 100, 150, 200];
   let v = 0,
@@ -167,8 +168,11 @@ function lfYpOutcome(goal, s) {
         : "first period running",
       s.kept.of ? s.kept.hit / s.kept.of : null,
     ];
-  if (lfRhythm(goal))
-    return [`${lfNum(s.value)} of ${lfNum(s.expected)} planned`, s.expected ? s.value / s.expected : null];
+  if (lfRhythm(goal)) {
+    const share = s.expected ? s.value / s.expected : null;
+    if (lfYpMoney(goal) && !lfYpAmounts) return [share == null ? "hidden" : lfPct(share) + "% of the plan", share];
+    return [`${lfNum(s.value)} of ${lfNum(s.expected)} planned`, share];
+  }
   if (goal.kind === "steps") return [lfOutOf({ unit: "steps" }, s.value, s.target), s.pct / 100];
   return [lfYpMoney(goal) && !lfYpAmounts ? `${s.pct}% of the way` : lfOutOf(goal, s.value, s.target), s.pct / 100];
 }

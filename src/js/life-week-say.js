@@ -15,7 +15,10 @@ function nwCmdText(cmd, goals) {
       cmd.from && cmd.to ? ` ${cmd.from}–${cmd.to}` : cmd.from ? ` from ${cmd.from}` : cmd.to ? ` until ${cmd.to}` : "";
     return `${day}${part} kept free`;
   }
-  if (cmd.cmd === "move") return `${name} on ${day}${cmd.at ? " at " + cmd.at : ""}`;
+  if (cmd.cmd === "move") {
+    const part = { m: " morning", a: " afternoon", e: " evening" }[cmd.part] || "";
+    return `${name}${cmd.old ? " from " + nwDayName(cmd.old) : ""} on ${day}${part}${cmd.at ? " at " + cmd.at : ""}`;
+  }
   if (cmd.cmd === "count") return cmd.n ? `${name}: ${cmd.n} this week` : `${name}: none this week`;
   if (cmd.cmd === "avoid") return `${name}: not on ${day}`;
   return `${cmd.name} before ${day}`;
@@ -68,7 +71,7 @@ function nwPrompt(text, goals) {
     .join("\n");
   return `Turn one sentence about a week plan into commands. Answer ONLY with JSON: {"cmds":[...]}. Allowed commands:
 {"cmd":"keepfree","d":"YYYY-MM-DD","from":"HH:MM","to":"HH:MM"} keeps a day, or a part of it, free (from and to are optional)
-{"cmd":"move","goal":"id","d":"YYYY-MM-DD","at":"HH:MM"} puts a session of a routine on a day (at is optional)
+{"cmd":"move","goal":"id","d":"YYYY-MM-DD","at":"HH:MM","old":"YYYY-MM-DD","part":"m"} puts a session of a routine on a day (optional: at = start, old = the day it is moved from, part = m, a or e for morning, afternoon or evening)
 {"cmd":"count","goal":"id","n":0-14} sessions of a routine in this week, 0 = none
 {"cmd":"avoid","goal":"id","d":"YYYY-MM-DD"} no session of the routine on that day
 {"cmd":"before","name":"short name","d":"YYYY-MM-DD"} something to get done before that day
@@ -96,6 +99,14 @@ function nwSayText(e) {
   return "That didn’t work. Please try again.";
 }
 async function nwTell(text) {
+  if (lwOtherWeek(text, nw.week, lfToday())) {
+    nw.say = {
+      text: `This plan is for ${nwSpanText(nw.week)} Open the week you mean above the calendar, then say it again.`,
+    };
+    lfDraw();
+    if (!$("nwSay").value) $("nwSay").value = text;
+    return;
+  }
   const s = nw,
     goals = nwGoals().map(({ id, name, area }) => ({ id, name, area })),
     known = lwParse(text, { week: s.week, goals });

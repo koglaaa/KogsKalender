@@ -77,20 +77,33 @@ LF_ACT.rvDelete = () => {
   });
   $("rvWord").focus();
 };
+/* what this device keeps of Life: begun reviews and questionnaires, the chosen year, … */
+function lfRvForget() {
+  try {
+    for (const key of Object.keys(localStorage)) if (/^todo-(life|meals)-/.test(key)) localStorage.removeItem(key);
+  } catch (e) {
+    console.error(e);
+  }
+}
 LF_ACT.rvDeleteYes = async () => {
   if ($("rvWord").value.trim().toLowerCase() !== LF_RV_WORD) {
     $("rvErr").textContent = `Type the word ${LF_RV_WORD} first.`;
     return $("rvWord").focus();
   }
+  if (nw?.run) return ($("rvErr").textContent = "Your week is being written right now. Please wait a moment.");
+  /* an unsaved week draft would store itself again afterwards */
+  clearTimeout(nwSaveT);
   const done = await lfCommit(() => {
     /* only documents that lfRead has recognised as Life */
     const ids = [...lf.raw.keys()].filter((id) => LF_ID.test(id));
     return { changes: Object.fromEntries(ids.map((id) => [id, null])) };
   });
-  if (!done) return;
+  if (!done) return void (nw?.dirty && nwTouch());
   $("rvDelDlg").close();
+  nw = null;
   lfRv = null;
-  lfRvKeep();
+  lfRvAside = {};
+  lfRvForget();
   lfArgs.delete("review");
   lfDid(done, "All Life data deleted");
 };

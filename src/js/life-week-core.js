@@ -14,7 +14,7 @@
      caps      {opMin:240, count:3, dayMin:null}   per day: drafted minutes, drafted blocks, events + drafts
 
    lwWindows(week, {from=8, to=22}={}) -> 7 windows, Monday first
-   lwBusy(events) -> [{id,s,e,name,cat,kind,free,blocks}] sorted by s. In: s/e as ms, Date or ISO string,
+   lwBusy(events) -> [{id,s,e,name,cat,kind,free,blocks,own?}] sorted by s. own: false = not made by the app. In: s/e as ms, Date or ISO string,
         kind "event"(default)|"multi"|"allday". blocks=false for multi, allday and free ones.
    lwConflicts(ops, busy, {now, keepfree}={}) -> Map opId -> [{with,name,type:"event"|"op"|"past"|"rest",min,key,ok}]
         Only ops with a conflict; saved ops are not listed. ok=true: accepted by the user (never for "past").
@@ -32,9 +32,11 @@
    lwApplyPlan(ops, {busy}={}) -> [{key,opId,kind,name,cat,s,e,op}] in time order. key is stable per op. Saved ops,
         ops with an eventId and (with busy) failed ops found in the calendar are left out.
    lwParse(text, {week, goals}) -> [cmd, ...] or null (null as soon as any part is not understood)
-        {cmd:"keepfree",d,from?,to?} {cmd:"move",goal,d,at?} {cmd:"count",goal,n} {cmd:"avoid",goal,d}
+        {cmd:"keepfree",d,from?,to?} {cmd:"move",goal,d,at?,old?,part?} {cmd:"count",goal,n} {cmd:"avoid",goal,d}
         {cmd:"before",name,d}       goal = goal id, from/to/at = "HH:MM"; hours 1-6 without am/pm mean afternoon.
+        old = the day the session is taken from, part = "m"|"a"|"e" (morning, afternoon, evening)
         Cooking needs a goal with area "food" (or id "cook") in goals.
+   lwOtherWeek(text, week, today) -> true when the text says "next/this week" and means another one than `week`
    lwCheckCmd(cmd, {week, goals}) -> clean copy of the command or null (use for every AI answer)
    lwRun(state, cmd) -> {ops, answers, changed, notes:[text]}
         state {week, ops, goals (as in lwPropose), busy, windows, caps, now, answers:{keepfree,avoid,count,before}}
@@ -86,7 +88,7 @@ function lwBusy(events) {
       const kind = x.kind === "multi" || x.kind === "allday" ? x.kind : "event";
       const free = !!x.free;
       const base = { id: x.id || "", s: lwMs(x.s), e: lwMs(x.e), name: x.name || "", cat: x.cat || "" };
-      return { ...base, kind, free, blocks: kind === "event" && !free };
+      return { ...base, kind, free, blocks: kind === "event" && !free, ...(x.own != null && { own: x.own }) };
     })
     .filter((x) => x.e > x.s)
     .sort((a, b) => a.s - b.s || a.e - b.e);
@@ -161,7 +163,9 @@ function lwReconcile(ops, busy) {
   const used = new Set((ops || []).map((o) => o.eventId).filter(Boolean));
   return (ops || []).map((op) => {
     if (op.status !== "failed" || op.eventId) return op;
-    const ev = list.find((x) => x.id && !used.has(x.id) && x.s === op.s && x.e === op.e && x.name === op.name);
+    /* never an event the user made: taking the block back would delete it */
+    const same = (x) => x.s === op.s && x.e === op.e && x.name === op.name;
+    const ev = list.find((x) => x.id && x.own !== false && !used.has(x.id) && same(x));
     if (!ev) return op;
     used.add(ev.id);
     const { err, ...rest } = op;
@@ -417,7 +421,10 @@ function lwCheckCmd(cmd, { week, goals } = {}) {
   }
   if (cmd.cmd === "move") {
     if (!dayOk() || !goalOk() || (cmd.at != null && (!lwTime(cmd.at) || cmd.at === "24:00"))) return null;
-    return { ...out, goal: cmd.goal, d: cmd.d, ...(cmd.at && { at: cmd.at }) };
+    if (cmd.old != null && !lwWindows(from).some((w) => w.d === cmd.old)) return null;
+    if (cmd.part != null && !Object.hasOwn(LW_PART_HOURS, cmd.part)) return null;
+    const more = Object.fromEntries(["at", "old", "part"].filter((k) => cmd[k]).map((k) => [k, cmd[k]]));
+    return { ...out, goal: cmd.goal, d: cmd.d, ...more };
   }
   if (cmd.cmd === "count")
     return goalOk() && Number.isInteger(cmd.n) && cmd.n >= 0 && cmd.n <= 14
@@ -520,20 +527,25 @@ function lwTokens(text) {
   const days = Object.keys(LW_DAYS).join("|");
   const parts = Object.keys(LW_PARTS).join("|");
   const re = new RegExp(
-    "(^| )(?:on |am |an |den |dem |the )?(?:next |nächsten |kommenden )?(" + days + ")s?( ?(?:" + parts + "))?(?= |$)",
+    "(^| )(?:on |am |an |den |dem |the )?(?:next |nächsten |kommenden )?(" +
+      days +
+      ")s?( ?(?:" +
+      parts +
+      "))?(?=[ ,;]|$)",
     "g",
   );
   return text
     .replace(re, (m, sp, day, part) => sp + "@" + LW_DAYS[day] + (part ? "~" + LW_PARTS[part.trim()] : ""))
-    .replace(/(^| )(?:(?:the|on the|am|das|über das) )?(?:weekend|wochenende)(?= |$)/g, "$1@w");
+    .replace(/(^| )(?:(?:the|on the|am|das|über das) )?(?:weekend|wochenende)(?=[ ,;]|$)/g, "$1@w");
 }
-/* "6pm", "18.30", "18 uhr" -> "HH:MM" or null */
-function lwClock(t) {
+/* "6pm", "18.30", "18 uhr" -> "HH:MM" or null; part: the part of the day it was said with */
+function lwClock(t, part) {
   const m = /^(\d{1,2})(?:[:.](\d\d))?\s?(am|pm|uhr|h)?$/.exec(t || "");
   if (!m) return null;
   let h = +m[1];
   if (m[3] === "pm" && h < 12) h += 12;
   else if (m[3] === "am" && h === 12) h = 0;
+  else if (!m[3] && part) h += part !== "m" && h >= 1 && h < 12 ? 12 : 0;
   else if (m[3] !== "am" && h >= 1 && h <= 6) h += 12;
   return h < 24 && +(m[2] || 0) < 60 ? lwPad(h) + ":" + (m[2] || "00") : null;
 }
@@ -598,12 +610,13 @@ function lwKeep(text, ctx) {
   const m = LW_KEEP.map((re) => re.exec(text)).find(Boolean);
   if (!m) return null;
   const range = m.groups.range || m.groups.range2 || "";
-  const times = (range.match(new RegExp(LW_T, "g")) || []).map(lwClock);
-  if (times.includes(null)) return null;
+  const typed = range.match(new RegExp(LW_T, "g")) || [];
+  if (typed.some((t) => !lwClock(t))) return null;
   const toOnly = /^ (before|until|till|bis|vor) /.test(range);
   return lwDayList(m.groups.days, ctx.week).map(({ d, part }) => {
+    const times = typed.map((t) => lwClock(t, part));
     let [from, to] = times.length === 2 ? times : toOnly ? [null, times[0]] : [times[0], null];
-    if (!range && part) [from, to] = LW_PART_HOURS[part];
+    if (part) [from, to] = [from || LW_PART_HOURS[part][0], to || LW_PART_HOURS[part][1]];
     return { cmd: "keepfree", d, ...(from && { from }), ...(to && { to }) };
   });
 }
@@ -618,7 +631,8 @@ const LW_AVOID = [
 ].map(lwRe);
 function lwAvoid(text, ctx, last) {
   const m = LW_AVOID.map((re) => re.exec(text)).find(Boolean);
-  if (!m) return null;
+  /* a rule holds for whole days: "not on Friday evening" would become more than was said */
+  if (!m || m.groups.days.includes("~")) return null;
   const goal = m.groups.g ? lwGoalFor(m.groups.g, ctx.goals) : last;
   return goal ? lwDayList(m.groups.days, ctx.week).map(({ d }) => ({ cmd: "avoid", goal, d })) : null;
 }
@@ -647,19 +661,20 @@ function lwCount(text, ctx) {
 }
 const LW_AT = "(?: (?:at|um|@) " + LW_T.replace("(", "(?<at>") + ")?";
 const LW_MOVE = [
-  "(?:move|shift|put|schedule|push) (?<g>.+?)(?: from @\\d(?:~[mae])?)? (?:to |onto |for )?DAYAT",
+  "(?:move|shift|put|schedule|push) (?<g>.+?)(?: from (?<old>@\\d)(?:~[mae])?)? (?:to |onto |for )?DAYAT",
   "do (?<g>.+?) DAYAT",
-  "(?:verschieb|verschiebe|leg|lege|plane) (?<g>.+?)(?: von @\\d(?:~[mae])?)? (?:auf |nach |für )?DAYAT",
-  "(?<g>.+?)(?: von @\\d(?:~[mae])?)? (?:auf |nach )?DAYAT (?:verschieben|legen)",
+  "(?:verschieb|verschiebe|leg|lege|plane) (?<g>.+?)(?: von (?<old>@\\d)(?:~[mae])?)? (?:auf |nach |für )?DAYAT",
+  "(?<g>.+?)(?: von (?<old>@\\d)(?:~[mae])?)? (?:auf |nach )?DAYAT (?:verschieben|legen)",
 ].map((p) => lwRe(p.replace("AT", LW_AT)));
 function lwMove(text, ctx) {
   const m = LW_MOVE.map((re) => re.exec(text)).find(Boolean);
   if (!m) return null;
   const goal = lwGoalFor(m.groups.g, ctx.goals);
-  const at = m.groups.at ? lwClock(m.groups.at) : null;
+  const [{ d, part }] = lwDayList(m.groups.day, ctx.week);
+  const at = m.groups.at ? lwClock(m.groups.at, part) : null;
   if (!goal || (m.groups.at && !at)) return null;
-  const [{ d }] = lwDayList(m.groups.day, ctx.week);
-  return [{ cmd: "move", goal, d, ...(at && { at }) }];
+  const old = m.groups.old && lwDayList(m.groups.old, ctx.week)[0].d;
+  return [{ cmd: "move", goal, d, ...(at ? { at } : part && { part }), ...(old && { old }) }];
 }
 const LW_BEFORE = ["(?<a>.+?) (?:before|by|bis|vor) DAY(?<b> .+)?", "(?:before|by|bis|vor) DAY (?<b>.+)"].map(lwRe);
 /* "something before Wednesday": only with "I need to" or an action verb, so statements stay null */
@@ -686,6 +701,11 @@ function lwClause(clause, ctx, last) {
     lwBefore(text, ctx, must)
   );
 }
+/* the week shown is the one the commands are for */
+function lwOtherWeek(text, week, today) {
+  const said = /\b(?:(next|nächste[rn]?|kommende[rn]?)|this|diese[rn]?) (?:week|woche)\b/i.exec(text);
+  return !!said && lfWeekStart(week) !== lfAdd(lfWeekStart(today), said[1] ? 7 : 0);
+}
 function lwNormal(text) {
   return String(text)
     .toLowerCase()
@@ -709,6 +729,8 @@ function lwParse(text, { week, goals } = {}) {
   for (const c of clauses) {
     const cmds = lwClause(c, ctx, last);
     if (!cmds) return null;
+    /* "no gym and no cooking on Friday": the day may belong to both, so nobody guesses */
+    if (cmds[0].cmd === "avoid" && out.at(-1)?.cmd === "count" && !out.at(-1).n) return null;
     out.push(...cmds);
     last = cmds.find((x) => x.goal)?.goal || last;
   }
@@ -759,17 +781,18 @@ function lwRunAvoid(state, r, cmd) {
   r.changed = true;
   lwClear(state, r, (o) => o.goalId === cmd.goal && lfYmd(o.s) === cmd.d, state.windows || []);
 }
-/* the draft of the goal to move: not on the target day already, earliest first */
+/* the draft of the goal to move: the one of the named day, the one on the target day for another time, else the first */
 function lwRunMove(state, r, cmd) {
   const own = r.ops.filter((o) => o.goalId === cmd.goal && !lwFixed(o)).sort((a, b) => a.s - b.s);
   const goal = (state.goals || []).find((g) => g.id === cmd.goal);
-  if (!cmd.at && r.ops.some((o) => o.goalId === cmd.goal && lfYmd(o.s) === cmd.d))
+  if (!cmd.at && !cmd.part && r.ops.some((o) => o.goalId === cmd.goal && lfYmd(o.s) === cmd.d))
     return r.notes.push(goal.name + " is already on " + lfDayText(cmd.d));
-  let op = own.find((o) => lfYmd(o.s) !== cmd.d) || own[0];
-  if (!op && r.ops.some((o) => o.goalId === cmd.goal)) {
-    r.notes.push(goal.name + " is locked or already in the calendar");
-    return;
-  }
+  let op = own.find((o) => lfYmd(o.s) === (cmd.old || cmd.d));
+  if (!op && !cmd.old) op = own[0];
+  /* what is in the calendar is not moved, and a second one next to it was not asked for */
+  const there = r.ops.some((o) => o.goalId === cmd.goal) || (goal.left <= 0 && goal.sessions?.length);
+  if (!op && there) return r.notes.push(goal.name + " is locked or already in the calendar, so it was not moved");
+  if (!op && cmd.old) return r.notes.push("There is no draft of " + goal.name + " on " + lfDayText(cmd.old));
   const made = !op;
   if (made) {
     const item = { goalId: goal.id, name: goal.name || "", cat: goal.cat || "Privat" };
@@ -784,7 +807,10 @@ function lwRunMove(state, r, cmd) {
     const s = lwAt(cmd.d, lfMinOfDay(cmd.at, 0));
     slot = { d: cmd.d, s, e: s + (op.e - op.s) };
   } else {
-    const windows = (state.windows || []).filter((w) => w.d === cmd.d);
+    const [from, to] = LW_PART_HOURS[cmd.part] || [];
+    const windows = (state.windows || [])
+      .filter((w) => w.d === cmd.d)
+      .map((w) => (cmd.part ? { d: w.d, from, to } : w));
     const caps = { opMin: 1440, count: 99, dayMin: null };
     slot = lwReslot({ ...state, caps }, op, r.ops, { ...r.answers, avoid }, windows);
   }

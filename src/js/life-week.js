@@ -65,7 +65,8 @@ function nwGet() {
   return nw;
 }
 function nwOpenWeek(week) {
-  if (nw?.run) return;
+  /* opened again it would be read before the last change is stored */
+  if (nw?.run || nw?.week === lfWeekStart(week)) return;
   nwSave();
   lfPopClose();
   nw = nwMake(week);
@@ -73,10 +74,23 @@ function nwOpenWeek(week) {
   lfDraw();
 }
 const nwPlain = (s) => ({ mode: s.mode, step: s.step, answers: s.answers, ops: s.ops, status: s.status });
+/* another window has stored this week in the meantime: which blocks are in the calendar is taken from there, or they
+   could be written a second time and not be taken back any more */
+function nwMerge(s) {
+  const doc = lf.raw.get(nwDocId(s.key));
+  if (s.run || !doc || !(doc.at > s.at)) return;
+  const theirs = Object.values(doc.ops || {}).filter(Boolean),
+    mine = new Map(s.ops.map((o) => [o.id, o]));
+  for (const o of theirs) if (o.eventId || mine.get(o.id)?.eventId) mine.set(o.id, structuredClone(o));
+  s.ops = nwSorted([...mine.values()]);
+  if (doc.answers?.last) s.answers.last = [...doc.answers.last];
+  Object.assign(s, { undo: [], redo: [] });
+}
 /* → true when stored or nothing to store */
 async function nwSave(s = nw) {
   clearTimeout(nwSaveT);
   if (!s?.dirty) return true;
+  nwMerge(s);
   s.dirty = false;
   s.at = Date.now();
   const ops = Object.fromEntries(s.ops.map((o) => [o.id, o]));
@@ -158,7 +172,8 @@ function nwEvent({ cat, ev, s, end, allDay, dld }) {
   const long = allDay && lfDiff(lfYmd(s), lfYmd(end)) > 1;
   const kind = isBlk(ev) || long || /\(Tag \d/.test(ev.summary || "") ? "multi" : allDay ? "allday" : "event";
   const free = ev.transparency === "transparent" || !!dld;
-  return { id: ev.id || "", s: +s, e: +end, name: ev.summary || "(no title)", cat, kind, free };
+  const own = String(ev.description || "").includes(APPMARK);
+  return { id: ev.id || "", s: +s, e: +end, name: ev.summary || "(no title)", cat, kind, free, own };
 }
 function nwBusy() {
   const a = lwAt(nw.week, 0),
