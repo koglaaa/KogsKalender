@@ -1,0 +1,106 @@
+/* ---- Life data: export as CSV or JSON, and deleting all of it ---- */
+
+/* text cells are safe for a spreadsheet (tlCell); numbers get a decimal comma, like the other CSV files here */
+const lfRvCell = (v) => (typeof v === "number" ? (Number.isFinite(v) ? String(v).replace(".", ",") : "") : tlCell(v));
+const lfRvCsv = (rows) => "\uFEFF" + rows.map((r) => r.map(lfRvCell).join(";")).join("\r\n") + "\r\n";
+const lfRvGoalsAll = () =>
+  [...lf.goals.values()].sort((a, b) => String(a.name || "").localeCompare(String(b.name || "")));
+function lfRvGoalsCsv() {
+  const head =
+    "Goal;Area;Kind;Unit;From;To;Level;Minimum;Standard;Stretch;Target;Original amount;Current amount;Value;Expected by now;Percent;State;Priority;Archived";
+  const row = (goal) => {
+    const g = lfNowGoal(goal),
+      s = lfStatsOf(goal.id),
+      o = lfRvOriginal(goal),
+      none = s.state === "nodata";
+    return [
+      ...[goal.name || "", LF_AREA_NAMES[g.area] || "Other", lfRhythm(g) ? "every week" : g.kind],
+      ...[g.kind === "steps" ? "steps" : g.unit || (g.area === "finance" ? "€" : "sessions"), g.from || "", g.to || ""],
+      ...[lfRhythm(g) ? LF_LEVEL_NAMES[g.level || "std"] : "", g.min ?? "", g.std ?? "", g.stretch ?? ""],
+      ...[s.target, o.a, o.b, none ? "" : s.value, lfRound(s.expected), none ? "" : s.pct],
+      ...[lfStateOf(goal, s)[1], g.prio || 2, goal.archived ? "yes" : "no"],
+    ];
+  };
+  return lfRvCsv([head.split(";"), ...lfRvGoalsAll().map(row)]);
+}
+function lfRvEntriesCsv() {
+  const src = {
+    manual: "by hand",
+    block: "planned session",
+    import: "import",
+    time: "logged time",
+    task: "task",
+    meals: "meal plan",
+  };
+  const rows = lfRvGoalsAll().flatMap((goal) =>
+    lfEntries(goal).map((e) => [
+      ...[e.d, goal.name || "", LF_AREA_NAMES[goal.area] || "Other", lfN(e.v)],
+      ...[goal.unit || (goal.area === "finance" ? "€" : "sessions"), src[e.src] || "", e.s ? hmMs(e.s) : ""],
+      ...[e.e ? hmMs(e.e) : "", e.note || ""],
+    ]),
+  );
+  rows.sort((a, b) => a[0].localeCompare(b[0]));
+  return lfRvCsv([["Day", "Goal", "Area", "Amount", "Unit", "Source", "From", "To", "Note"], ...rows]);
+}
+/* everything as it is stored, by document */
+const lfRvJson = () => {
+  const documents = Object.fromEntries([...lf.raw].sort(([a], [b]) => (a < b ? -1 : 1)));
+  return JSON.stringify({ app: "KogsKalender", part: "Life", exported: new Date().toISOString(), documents }, null, 2);
+};
+const LF_RV_FILES = {
+  goals: ["life-goals", "csv", lfRvGoalsCsv],
+  entries: ["life-entries", "csv", lfRvEntriesCsv],
+  all: ["life-data", "json", lfRvJson],
+};
+LF_ACT.rvExport = async (b) => {
+  const [name, ext, make] = LF_RV_FILES[b.dataset.v],
+    dl = await (window.claude?.use?.("downloads") ?? null);
+  if (!dl) return toast("Export is not available in this view");
+  try {
+    await dl.save({ filename: `${name}-${lfToday()}.${ext}`, data: make() });
+    toast("File saved");
+  } catch (x) {
+    console.error(x);
+    toast(x?.code === "declined" ? "Export cancelled" : "Export is not available in this view");
+  }
+};
+
+/* ---------- delete everything ---------- */
+const LF_RV_WORD = "delete";
+LF_ACT.rvDelete = () => {
+  const n = [...lf.goals.keys()].length;
+  lfDlg("rvDelDlg", {
+    title: "Delete all Life data?",
+    cls: "small",
+    body: `<p class="lfAskT">This removes ${lfCount(n, "goals")} with all entries, plans, reviews, recipes and meal weeks. Tasks, the time log and Google Calendar stay as they are, also the blocks of planned sessions.</p><label class="rvDel">Type “${LF_RV_WORD}” to confirm<input id="rvWord" autocomplete="off" spellcheck="false"></label><p class="lfErr" id="rvErr" role="alert"></p>`,
+    foot: `<span class="lfSp"></span><button type="button" class="tb" data-lf="close">Cancel</button><button type="button" class="tb dng" data-once data-lf="rvDeleteYes">Delete all Life data</button>`,
+  });
+  $("rvWord").focus();
+};
+LF_ACT.rvDeleteYes = async () => {
+  if ($("rvWord").value.trim().toLowerCase() !== LF_RV_WORD) {
+    $("rvErr").textContent = `Type the word ${LF_RV_WORD} first.`;
+    return $("rvWord").focus();
+  }
+  const done = await lfCommit(() => {
+    /* only documents that lfRead has recognised as Life */
+    const ids = [...lf.raw.keys()].filter((id) => LF_ID.test(id));
+    return { changes: Object.fromEntries(ids.map((id) => [id, null])) };
+  });
+  if (!done) return;
+  $("rvDelDlg").close();
+  lfRv = null;
+  lfRvKeep();
+  lfArgs.delete("review");
+  lfDid(done, "All Life data deleted");
+};
+function lfRvDataPanel() {
+  const some = lf.raw.size > 0,
+    btn = (v, text) => `<button type="button" class="tb" data-once data-lf="rvExport" data-v="${v}">${text}</button>`;
+  return lfPanel("rvData", {
+    title: "Your data",
+    body: some
+      ? `<div class="rvEx"><span>Export CSV</span>${btn("goals", "Goals")}${btn("entries", "Entries")}<span>All as JSON</span>${btn("all", "Export all Life data")}<button type="button" class="lfTx rvRm" data-lf="rvDelete">Delete all Life data</button></div>`
+      : `<p class="lfQuiet">Nothing stored yet.</p>`,
+  });
+}

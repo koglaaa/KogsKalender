@@ -677,13 +677,15 @@ function lfPermutation(values, stat) {
   for (let i = 0; i < 2000; i++) if (Math.abs(stat(lfShuffle(pool, random))) >= seen - 1e-9) hits++;
   return (hits + 1) / 2001;
 }
-const lfPattern = (id, text, n, what, stat, p) => ({
+/* view: the figures behind it, {bars: [{label, v (1 = 100%), n}]} or {dots: [[x, y], ...]} */
+const lfPattern = (id, text, n, what, stat, p, view) => ({
   id,
   text,
   detail: "n = " + n + " " + what + ". Association, not proof of a cause.",
   n,
   stat: lfRound(stat),
   p: p == null ? null : lfRound(p, 4),
+  view,
 });
 const lfWorked = (b) => b.status === "done" || b.workedMin > 0;
 /* 1: blocks that usually run longer or shorter than planned */
@@ -699,8 +701,12 @@ function lfDurationPatterns(blocks) {
   for (const [cat, ratios] of byCat) {
     const m = lfMedian(ratios);
     if (ratios.length < 8 || (m < 1.2 && m > 0.8)) continue;
+    const bars = [
+      { label: "planned", v: 1 },
+      { label: "worked", v: m, n: ratios.length },
+    ];
     const text = cat + " blocks usually take " + Math.round(m * 100) + "% of the planned time";
-    out.push(lfPattern("duration:" + cat, text, ratios.length, "blocks", m, null));
+    out.push(lfPattern("duration:" + cat, text, ratios.length, "blocks", m, null, { bars }));
   }
   return out;
 }
@@ -730,7 +736,8 @@ function lfDayTimePattern(blocks) {
   const { a, b } = best;
   const text =
     "Blocks " + a.label + " are worked more often (" + pct(a) + ") than blocks " + b.label + " (" + pct(b) + ")";
-  return [lfPattern("daytime", text, a.n + b.n, "blocks", best.diff, best.p)];
+  const bars = full.map((g) => ({ label: g.label, v: g.hit / g.n, n: g.n }));
+  return [lfPattern("daytime", text, a.n + b.n, "blocks", best.diff, best.p, { bars })];
 }
 /* 3: exam weeks against normal weeks, per goal */
 function lfExamPatterns(weeks, names) {
@@ -747,7 +754,11 @@ function lfExamPatterns(weeks, names) {
     if (p >= 0.05) continue;
     const points = Math.round(Math.abs(diff) * 100);
     const text = (names[id] || id) + " is " + points + " points " + (diff < 0 ? "lower" : "higher") + " in exam weeks";
-    out.push(lfPattern("exam:" + id, text, own.length, "weeks", diff, p));
+    const bars = [
+      { label: "normal weeks", v: lfMean(values.slice(k)), n: own.length - k },
+      { label: "exam weeks", v: lfMean(values.slice(0, k)), n: k },
+    ];
+    out.push(lfPattern("exam:" + id, text, own.length, "weeks", diff, p, { bars }));
   }
   return out;
 }
@@ -755,11 +766,12 @@ function lfExamPatterns(weeks, names) {
 function lfPair(weeks, a, b) {
   const own = weeks.filter((w) => Number.isFinite((w.values || {})[a]) && Number.isFinite(w.values[b]));
   if (own.length < 8) return null;
+  const dots = own.map((w) => [w.values[a], w.values[b]].map((v) => lfRound(v)));
   const x = lfRanks(own.map((w) => w.values[a])),
     y = lfRanks(own.map((w) => w.values[b]));
   const rho = lfPearson(x, y);
   const p = Math.abs(rho) >= 0.5 ? lfPermutation(y, (v) => lfPearson(x, v)) : 1;
-  return { a, b, n: own.length, rho, p };
+  return { a, b, n: own.length, rho, p, dots };
 }
 /* 4: goals that go together, Holm-corrected over all pairs */
 function lfPairPatterns(weeks, names) {
@@ -768,10 +780,10 @@ function lfPairPatterns(weeks, names) {
   pairs.sort((x, y) => x.p - y.p);
   const out = [];
   for (let i = 0; i < pairs.length && pairs[i].p < 0.05 / (pairs.length - i); i++) {
-    const { a, b, n, rho, p } = pairs[i];
+    const { a, b, n, rho, p, dots } = pairs[i];
     const how = rho > 0 ? " tend to go well in the same weeks" : " tend to trade off against each other";
     const text = (names[a] || a) + " and " + (names[b] || b) + how;
-    out.push(lfPattern("pair:" + a + ":" + b, text, n, "weeks", rho, p));
+    out.push(lfPattern("pair:" + a + ":" + b, text, n, "weeks", rho, p, { dots }));
   }
   return out;
 }
@@ -783,6 +795,25 @@ function lfPatterns(data) {
     ...lfDayTimePattern(blocks),
     ...lfExamPatterns(weeks, names),
     ...lfPairPatterns(weeks, names),
+  ];
+}
+
+/* what each kind of pattern needs and how much of it there is: [{id, label, have, need, unit}] */
+function lfPatternNeeds(data) {
+  const { weeks = [], blocks = [] } = data || {},
+    most = (list) => Math.max(0, ...list);
+  const perCat = new Map();
+  for (const b of blocks) if (b.workedMin > 0 && b.plannedMin > 0) perCat.set(b.cat, (perCat.get(b.cat) || 0) + 1);
+  const part = (b) => (b.hour < 12 ? 0 : b.hour < 17 ? 1 : 2),
+    asked = blocks.filter((b) => b.status === "done" || b.status === "missed");
+  /* two parts of the day are compared, so the second fullest one decides */
+  const parts = [0, 1, 2].map((i) => asked.filter((b) => part(b) === i).length).sort((a, b) => b - a);
+  const known = weeks.filter((w) => Object.keys(w.values || {}).length);
+  return [
+    { id: "pair", label: "Goals that go together", have: known.length, need: 8, unit: "weeks" },
+    { id: "exam", label: "Exam weeks", have: known.filter((w) => w.exam).length, need: 3, unit: "exam weeks" },
+    { id: "duration", label: "Planned and real length", have: most([...perCat.values()]), need: 8, unit: "blocks" },
+    { id: "daytime", label: "Best time of day", have: parts[1], need: 8, unit: "blocks in a second part of the day" },
   ];
 }
 
@@ -798,6 +829,8 @@ const LF_PRIVATE = {
   suggest: "A finance goal has a level suggestion.",
   nodata: "A finance goal has no entries yet.",
 };
+/* a date at the end of a sentence brings its own full stop: "5.10.." → "5.10." */
+const lfStop = (text) => text.replace(/\.\.(?=\s|$)/g, ".");
 /* one insight; goal is null for those about the whole plan (their area is "plan") */
 function lfInsight(type, goal, keyParts, score, fields) {
   const out = {
@@ -808,6 +841,7 @@ function lfInsight(type, goal, keyParts, score, fields) {
     action: null,
     ...fields,
   };
+  for (const k of ["title", "text", "why"]) if (out[k]) out[k] = lfStop(out[k]);
   if (goal) out.goalId = goal.id;
   if (goal && goal.area === "finance") out.private = LF_PRIVATE[type];
   return out;
@@ -881,13 +915,75 @@ function lfOpportunity(ctx, goal, stats) {
     action: { kind: "schedule", label: "Schedule", goalId: goal.id, s: slot.s, e: slot.e },
   });
 }
+/* {name, s, e} of an event that has disappeared → its hours, as far as they are free now */
+function lfFreedSlot(ctx, minutes) {
+  for (const x of ctx.gone || [])
+    for (const f of ctx.free || []) {
+      const s = Math.ceil(Math.max(x.s, f.s, +new Date(ctx.now)) / 9e5) * 9e5;
+      if (Math.min(x.e, f.e) - s >= minutes * 6e4) return { gone: x, s, e: s + minutes * 6e4 };
+    }
+  return null;
+}
+/* an appointment was cancelled: its time goes to the most important routine that still has something open */
+function lfFreed(ctx) {
+  const monday = lfWeekStart(ctx.now),
+    fits = [];
+  for (const goal of ctx.goals || []) {
+    const cur = lfAsOf(goal, ctx.now),
+      stats = ctx.stats.get(goal.id);
+    if (goal.archived || cur.kind !== "rhythm" || !stats || stats.state === "paused" || !stats.week.left) continue;
+    const open = stats.week.left - lfPlanned(ctx.sessions, cur, monday),
+      slot = open > 0 && lfFreedSlot(ctx, lfN(cur.minutes, 60));
+    if (slot && lfWeekStart(lfYmd(slot.s)) === monday) fits.push({ cur, open, slot });
+  }
+  const best = fits.sort((a, b) => lfN(a.cur.prio, 2) - lfN(b.cur.prio, 2) || b.open - a.open)[0];
+  if (!best) return null;
+  const { cur, open, slot } = best,
+    day = lfYmd(slot.s) === lfYmd(ctx.now) ? "Your " : lfDayText(lfYmd(slot.s)) + ": your ";
+  return lfInsight("opportunity", cur, ["freed", slot.gone.s], 65, {
+    title: day + lfTime(slot.gone.s) + " appointment is gone",
+    text: "Time for " + lfName(cur) + "?",
+    why: lfQty(cur, open) + " still open and not planned this week. The time is free in your calendar.",
+    action: { kind: "schedule", label: "Schedule", goalId: cur.id, s: slot.s, e: slot.e },
+  });
+}
+/* ctx.meals = {tomorrow, empty: ["dinner"], left: [{name, n}], shop: null | {week, d, n}} */
+function lfMealInsights(ctx) {
+  const m = ctx.meals,
+    today = lfYmd(ctx.now),
+    out = [];
+  if (!m) return out;
+  const portion = (m.left || [])[0];
+  if (portion && (m.empty || []).length)
+    out.push({
+      ...lfInsight("meal", null, [m.tomorrow], 50, {
+        title: "Tomorrow's " + m.empty[0] + " is open",
+        text: lfCount(portion.n, "portions") + " of " + portion.name + (portion.n === 1 ? " is" : " are") + " left.",
+        why: "No meal is planned for it, and the portion is not assigned to any other meal.",
+        action: { kind: "meals", label: "Plan the meal" },
+      }),
+      area: "food",
+    });
+  const days = m.shop ? lfDiff(today, m.shop.d) : -1;
+  if (m.shop && m.shop.n > 0 && days >= 0 && days <= 2)
+    out.push({
+      ...lfInsight("shop", null, [m.shop.week], 60, {
+        title: "Shopping before " + (days ? lfDayText(m.shop.d) : "you cook today"),
+        text: lfCount(m.shop.n, "items") + " still to buy for the meals you planned.",
+        why: "The first cooking day is " + lfDayText(m.shop.d) + " and the list is not ticked off.",
+        action: { kind: "meals", label: "Open the list" },
+      }),
+      area: "food",
+    });
+  return out;
+}
 function lfWarningWhy(goal, stats, today) {
   if (goal.kind === "steps") {
     const late = lfOpenSteps(goal)
       .filter((s) => s.due && s.due < today)
       .map((s) => s.due)
       .sort();
-    return lfCount(late.length, "steps") + " overdue, the oldest since " + lfDayText(late[0] || today) + ".";
+    return lfStop(lfCount(late.length, "steps") + " overdue, the oldest since " + lfDayText(late[0] || today) + ".");
   }
   if (goal.kind === "total") {
     const now = "Now " + lfQty(goal, stats.value) + ", the plan by today is " + lfQty(goal, stats.expected) + ".";
@@ -926,6 +1022,8 @@ function lfNoData(ctx, goal, stats) {
   });
 }
 function lfWarning(ctx, goal, stats) {
+  /* a way back was agreed: it gets two weeks to work */
+  if (goal.catchUp && lfDiff(goal.catchUp.at, lfYmd(ctx.now)) < 14) return null;
   if (goal.kind === "limit") return lfLimitWarning(ctx, goal, stats);
   if ((stats.state !== "behind" && stats.state !== "risk") || stats.early) return null;
   const risk = stats.state === "risk";
@@ -1010,7 +1108,9 @@ function lfForecast(ctx, goal, stats) {
   });
 }
 /* four weeks in a row far below or above the current level */
-function lfSuggest(ctx, goal, stats) {
+function lfSuggest(ctx, goal, stats, stored) {
+  /* another level is already set for the coming week */
+  if ((stored.level || "std") !== (goal.level || "std")) return null;
   const i = LF_LEVELS.indexOf(goal.level || "std");
   const weeks = stats.recent;
   if (goal.kind !== "rhythm" || stats.state === "nodata" || weeks.length < 4) return null;
@@ -1027,15 +1127,34 @@ function lfSuggest(ctx, goal, stats) {
     action: { kind: "level", label: "Use " + word, goalId: goal.id, level },
   });
 }
+/* free time without a slot that was just offered, and without a pause after it */
+const lfWithout = (free, { s, e }) =>
+  free.flatMap((f) =>
+    f.s < e && f.e > s
+      ? [
+          { s: f.s, e: s },
+          { s: e + 9e5, e: f.e },
+        ].filter((x) => x.e > x.s)
+      : [f],
+  );
 /* all candidates about single goals; a paused goal only gets deadlines */
 function lfGoalInsights(ctx) {
   const rules = [lfOpportunity, lfNoData, lfWarning, lfDeadline, lfTravel, lfMilestone, lfForecast, lfSuggest];
-  return (ctx.goals || []).flatMap((goal) => {
+  const hide = (ctx.state || {}).hide || {},
+    byPrio = [...(ctx.goals || [])].sort((a, b) => lfN(a.prio, 2) - lfN(b.prio, 2));
+  let free = ctx.free;
+  return byPrio.flatMap((goal) => {
     const stats = ctx.stats.get(goal.id);
     if (goal.archived || !stats) return [];
-    const own = stats.state === "paused" ? [lfDeadline] : rules;
     const cur = lfAsOf(goal, ctx.now);
-    return own.map((rule) => rule(ctx, cur, stats)).filter(Boolean);
+    /* after its last day there is nothing left to change, only to be glad about */
+    const own = stats.state === "paused" ? [lfDeadline] : cur.to && cur.to < lfYmd(ctx.now) ? [lfMilestone] : rules;
+    const found = own.map((rule) => rule({ ...ctx, free }, cur, stats, goal)).filter(Boolean),
+      best = found.reduce((a, i) => (a && a.score >= i.score ? a : i), null);
+    /* two goals are not offered the same hour */
+    if (best && best.type === "opportunity" && !(hide[best.key] > +new Date(ctx.now)))
+      free = lfWithout(free, best.action);
+    return found;
   });
 }
 /* next week: what is planned plus the goal time not yet in the calendar, against the capacity */
@@ -1129,20 +1248,26 @@ function lfWeigh(insight, goals, state) {
   const learned = lfClamp(0.5, 1.5, (2 * (acted + 2)) / (acted + off + 4));
   return { ...insight, score: lfRound(insight.score * prio * learned) };
 }
-/* sorted insights: hidden keys dropped, at most one per goal (confirmations aside) */
-function lfInsights(ctx) {
-  const state = ctx.state || {},
-    now = +new Date(ctx.now);
-  const all = [
+/* everything that applies now, hidden or not, best first */
+function lfCandidates(ctx) {
+  return [
     ...lfConfirms(ctx),
     ...lfGoalInsights(ctx),
+    ...lfMealInsights(ctx),
+    lfFreed(ctx),
     lfCapacityInsight(ctx),
     lfRecovery(ctx),
     ...lfReviewInsights(ctx),
   ]
-    .filter((i) => i && !((state.hide || {})[i.key] > now))
-    .map((i) => lfWeigh(i, ctx.goals || [], state))
+    .filter(Boolean)
+    .map((i) => lfWeigh(i, ctx.goals || [], ctx.state || {}))
     .sort((a, b) => b.score - a.score || (a.key < b.key ? -1 : 1));
+}
+/* sorted insights: hidden keys dropped, at most one per goal (confirmations aside) */
+function lfInsights(ctx) {
+  const hide = (ctx.state || {}).hide || {},
+    now = +new Date(ctx.now);
+  const all = lfCandidates(ctx).filter((i) => !(hide[i.key] > now));
   const taken = new Set();
   return all.filter((i) => {
     if (!i.goalId || i.type === "confirm") return true;
@@ -1213,6 +1338,7 @@ function lfBriefing(ctx, kind) {
   if (!lines.length) lines.push({ label: "Planned", text: day ? "Nothing today." : "Nothing this week." });
   for (const g of goals) {
     /* a day lists routines, and limits that need care */
+    if (day && ctx.stats.get(g.id).state === "waiting") continue;
     if (day && g.kind !== "rhythm" && !(g.kind === "limit" && ctx.stats.get(g.id).state === "behind")) continue;
     lines.push({ label: lfName(g), text: lfGoalLine(g, ctx.stats.get(g.id), day ? "day" : "week") });
   }
