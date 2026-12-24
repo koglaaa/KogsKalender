@@ -130,14 +130,16 @@ const levelAndRecovery = () => open(spring, async ({ page, T, go, goal, toast, u
 
   const ask = '({ type: "recovery", key: "recovery:x", action: { from: "2027-04-03", to: "2027-04-04" } })';
   const modes = async () => (await docs())._life_2027.modes.length;
+  /* a write takes real time too, so a slow machine needs more than one step of the clock */
+  const settles = async (n) => { for (let i = 0; i < 20 && (await modes()) !== n; i++) await go(200); return modes(); };
   await T('void lfNiRecovery' + ask); await go(400);
   await page.locator('dialog[open] button', { hasText: 'Cancel' }).click(); await go(500);
   assert.equal(await modes(), 2, 'only after a yes');
   await T('void lfNiRecovery' + ask); await go(400);
   await page.locator('dialog[open] button', { hasText: 'Add recovery days' }).click(); await go(700);
-  assert.equal(await modes(), 3);
+  assert.equal(await settles(3), 3);
   assert.deepStrictEqual((({ kind, from, to }) => [kind, from, to])((await docs())._life_2027.modes[2]), ['recovery', '2027-04-03', '2027-04-04']);
-  await undo(); assert.equal(await modes(), 2);
+  await undo(); assert.equal(await settles(2), 2);
 });
 const outdated = () => open(spring, async ({ page, T, view, click, toast, docs, go }) => {
   await view('insights');

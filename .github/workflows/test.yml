@@ -12,19 +12,9 @@ jobs:
           node-version: 22
       - name: index.html matches src/
         run: node build.js --check
-      - name: Time calculations
-        run: node tests/timelog.test.js
-        env:
-          TZ: Europe/Vienna
-      - name: Life goal calculations
-        run: node tests/life.test.js
-        env:
-          TZ: Europe/Vienna
-      - name: Syntax and build
-        run: node tests/build.test.js
       - name: Install the browser for the page tests
         run: |
           npm install
           npx playwright install --with-deps chromium
-      - name: Page tests
-        run: node tests/run.js tests/ui/
+      - name: All tests
+        run: node tests/run.js
