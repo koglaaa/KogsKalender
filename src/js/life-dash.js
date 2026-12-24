@@ -256,10 +256,11 @@ LF_ACT.checkin = (b) => {
 LF_ACT.logGoal = (field) => {
   $("lfLogF").innerHTML = lfLogFields(lfGoal(field.value));
 };
-/* "1.050,50", "1,5" and "€20" → number; NaN when it is none */
+/* "1.050,50", "1,5", "6.500" (thousands) and "€20" → number; NaN when it is none */
 function lfTyped(text) {
   let t = String(text).replace(/[€\sh]/g, "");
   if (/,\d{1,2}$/.test(t)) t = t.replace(/\./g, "").replace(",", ".");
+  else if (/^-?[1-9]\d{0,2}(\.\d{3})+$/.test(t)) t = t.replace(/\./g, "");
   else t = t.replace(/,/g, "");
   return t && /^-?\d+(\.\d+)?$/.test(t) ? +t : NaN;
 }
