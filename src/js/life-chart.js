@@ -1,5 +1,6 @@
 /* ---- Life charts: plain HTML and SVG that fill their box; one tooltip for pointer and arrow keys ----
      lfLines(key, {from, to, today, plan, value, ahead, fmt, label, whole}) lines over time. plan, value, ahead: [{d, v}] sorted by day
+       pace, name: optional; a second dashed line "at your pace", and another word for "forecast"
      lfColumns(key, {cols: [{label, tip, v, cap, now, next, hit, over}], fmt, label, whole})   one column per period with its target
    key: unique per chart on the page. fmt(number) → text for the axis, whole: no half numbers on it. */
 const lfCharts = new Map();
@@ -50,8 +51,8 @@ function lfEndLabels(ends) {
     .map((e) => `<span class="en ${e.cls}" style="bottom:${e.y - low}%"><b>${esc(e.value)}</b>${esc(e.name)}</span>`)
     .join("");
 }
-function lfLines(key, { from, to, today, plan, value, ahead = [], fmt, label, whole }) {
-  const all = [...plan, ...value, ...ahead].map((p) => p.v),
+function lfLines(key, { from, to, today, plan, value, ahead = [], pace = [], name = "forecast", fmt, label, whole }) {
+  const all = [...plan, ...value, ...ahead, ...pace].map((p) => p.v),
     ticks = lfTicks(plan[0]?.v || 0, Math.max(...all, 1), whole),
     lo = ticks[0],
     hi = ticks[ticks.length - 1],
@@ -63,19 +64,23 @@ function lfLines(key, { from, to, today, plan, value, ahead = [], fmt, label, wh
     list.length > 1 ? `<path class="${cls}" d="${path(list)}" vector-effect="non-scaling-stroke"/>` : "";
   const last = (list) => list[list.length - 1],
     now = last(value),
-    end = last(ahead);
+    end = last(ahead),
+    own = last(pace);
   const area = value.length > 1 ? `<path class="ar" d="${path(value)}L${x(now.d)} 100L${x(value[0].d)} 100Z"/>` : "";
   const labels = lfEndLabels([
     { cls: "p", name: "plan", value: fmt(last(plan)?.v ?? 0), y: plan.length ? y(last(plan).v) : null },
-    { cls: "f", name: "forecast", value: end ? fmt(end.v) : "", y: end ? y(end.v) : null },
+    { cls: "f", name, value: end ? fmt(end.v) : "", y: end ? y(end.v) : null },
+    { cls: "f", name: "at your pace", value: own ? fmt(own.v) : "", y: own ? y(own.v) : null },
   ]);
   lfCharts.set(key, (share) => {
     const d = lfAdd(from, Math.round(share * span)),
       p = lfOnLine(plan, d),
-      v = d <= today ? lfLastOn(value, d) : lfOnLine(ahead, d);
+      v = d <= today ? lfLastOn(value, d) : lfOnLine(ahead, d),
+      o = d <= today ? null : lfOnLine(pace, d);
     const rows = [
       lfDayText(d),
-      v == null ? "" : `${d <= today ? "Actual" : "Forecast"}: ${fmt(v)}`,
+      v == null ? "" : `${d <= today ? "Actual" : name[0].toUpperCase() + name.slice(1)}: ${fmt(v)}`,
+      o == null ? "" : `At your pace: ${fmt(o)}`,
       p == null ? "" : `Plan: ${fmt(p)}`,
     ];
     return {
@@ -85,7 +90,7 @@ function lfLines(key, { from, to, today, plan, value, ahead = [], fmt, label, wh
     };
   });
   const inside = today >= from && today <= to;
-  return `<div class="lfCh ln" data-chart="${esc(key)}" tabindex="0" role="img" aria-label="${esc(label)}"><div class="bx">${lfAxis(ticks, y, fmt)}<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${area}${line("pl", plan)}${line("fc", ahead)}${line("vl", value)}</svg>${
+  return `<div class="lfCh ln" data-chart="${esc(key)}" tabindex="0" role="img" aria-label="${esc(label)}"><div class="bx">${lfAxis(ticks, y, fmt)}<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${area}${line("pl", plan)}${line("ow", pace)}${line("fc", ahead)}${line("vl", value)}</svg>${
     inside ? `<span class="nw" style="left:${x(today)}%"><em>today</em></span>` : ""
   }${now ? `<span class="dt v" style="left:${x(now.d)}%;bottom:${y(now.v)}%"></span>` : ""}${labels}<span class="cx" hidden></span></div><div class="tx">${lfMonthMarks(from, to, x)}</div></div>`;
 }
