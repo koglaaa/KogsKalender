@@ -40,7 +40,7 @@ function lfWzOptions(q) {
 }
 function lfWzCustomTile(q, own) {
   if (lfWzOpenTile === q.id)
-    return `<div class="lfzO in"><label for="lfWzOther">Your number${q.unit === "€" ? " in €" : ", " + esc(q.unit)}</label><span><input id="lfWzOther" data-fid="other" inputmode="decimal" autocomplete="off" value="${own == null ? "" : esc(lfNum(own))}"><button type="button" class="tb pri" data-lf="wzTyped">OK</button></span></div>`;
+    return `<div class="lfzO in"><label for="lfWzOther">Your number${q.unit === "€" ? " in €" : ", " + esc(q.unit)}</label><span><input id="lfWzOther" data-fid="other" inputmode="decimal" autocomplete="off" value="${own ?? ""}"><button type="button" class="tb pri" data-lf="wzTyped">OK</button></span></div>`;
   return lfWzTile({
     ...{ key: "C", act: "wzCustom", on: own != null, cls: own == null ? "own" : "" },
     title: own == null ? "Custom" : lfWzNumText(q, own),
@@ -149,7 +149,7 @@ LF_ACT.wzArea = (b) => {
 function lfWzDrawPair(q, st) {
   const v = lfWzAnswers(st)(q.id) || {};
   const field = (id, label, n, more = "") =>
-    `<label>${label}<input id="${id}" data-fid="${id}" inputmode="decimal" autocomplete="off" value="${n == null ? "" : esc(lfNum(n))}" ${more}></label>`;
+    `<label>${label}<input id="${id}" data-fid="${id}" inputmode="decimal" autocomplete="off" value="${n ?? ""}" ${more}></label>`;
   return `<div class="lfzF two">${field("lfWzA", "Balance today (€)", v.start, "data-first")}${field("lfWzB", `Target for the end of ${st.year} (€)`, v.target, "data-next")}</div>${lfWzErr}`;
 }
 function lfWzReadPair(st) {

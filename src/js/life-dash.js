@@ -225,7 +225,7 @@ LF_ACT.step = async (b) => {
 function lfLogFields(goal) {
   const g = lfNowGoal(goal),
     unit = g.unit || (g.area === "finance" ? "€" : "sessions");
-  const v = g.balance || g.kind === "limit" ? "" : lfNum(lfStepOf(g));
+  const v = g.balance || g.kind === "limit" ? "" : String(lfStepOf(g));
   return `<div class="lfTwo"><label>${g.balance ? "New balance" : "Amount"} (${esc(unit)})<input id="lfV" inputmode="decimal" autocomplete="off" value="${esc(v)}" autofocus></label>
 <label>Day<input type="date" id="lfD" value="${lfToday()}"></label></div><label>Note<input id="lfN" autocomplete="off" maxlength="200" placeholder="optional"></label><p class="lfErr" id="lfE" role="alert"></p>
 <div class="lfPopA"><button type="button" class="tb" data-lf="close">Cancel</button><button type="button" class="tb pri" data-enter data-once data-lf="log" data-id="${esc(goal.id)}">Save</button></div>`;
@@ -256,27 +256,27 @@ LF_ACT.checkin = (b) => {
 LF_ACT.logGoal = (field) => {
   $("lfLogF").innerHTML = lfLogFields(lfGoal(field.value));
 };
-/* "1.050,50", "1,5", "6.500" (thousands) and "€20" → number; NaN when it is none */
+/* "1.050,50", "1,050.50", "1,5", "6.500" (thousands), "2 h" and "€20" → number; NaN when it is none ("1h30") */
 function lfTyped(text) {
-  let t = String(text).replace(/[€\sh]/g, "");
-  if (/,\d{1,2}$/.test(t)) t = t.replace(/\./g, "").replace(",", ".");
-  else if (/^-?[1-9]\d{0,2}(\.\d{3})+$/.test(t)) t = t.replace(/\./g, "");
-  else t = t.replace(/,/g, "");
+  let t = String(text).replace(/[€\s]/g, "").replace(/h$/i, "");
+  if (/^-?[1-9]\d{0,2}(,\d{3})+(\.\d+)?$/.test(t)) t = t.replace(/,/g, "");
+  else if (/^-?[1-9]\d{0,2}(\.\d{3})+(,\d+)?$/.test(t)) t = t.replace(/\./g, "").replace(",", ".");
+  else t = t.replace(",", ".");
   return t && /^-?\d+(\.\d+)?$/.test(t) ? +t : NaN;
 }
+/* what is wrong with an amount and a day typed for the goal; "" = nothing. Days outside the goal would not count */
+function lfEntryWrong(stored, v, d) {
+  const goal = lfFill(stored, lfToday());
+  if (!Number.isFinite(v)) return "Enter a number.";
+  if (!d) return "Enter a day like 7.1.";
+  if (d > lfToday()) return "This day is still to come.";
+  return lfInGoal(goal, d) ? "" : `The goal runs from ${lfDM(goal.from)} to ${lfDM(goal.to)}`;
+}
 LF_ACT.log = async (b) => {
-  const goal = lfFill(lfGoal(b.dataset.id), lfToday()),
+  const goal = lfGoal(b.dataset.id),
     v = lfTyped($("lfV").value),
-    d = $("lfD").value;
-  const wrong = !Number.isFinite(v)
-    ? "Enter a number."
-    : !d
-      ? "Enter a day like 7.1."
-      : d > lfToday()
-        ? "This day is still to come."
-        : d < goal.from || d > goal.to
-          ? `The goal runs from ${lfDM(goal.from)} to ${lfDM(goal.to)}`
-          : "";
+    d = $("lfD").value,
+    wrong = lfEntryWrong(goal, v, d);
   $("lfE").textContent = wrong;
   if (!wrong && (await lfLog(goal.id, { d, v, note: $("lfN").value.trim() || undefined }))) lfPopClose();
 };

@@ -300,6 +300,7 @@ function lfLimitWays(goal, g, s) {
   const p = lfPeriod(g, lfToday()),
     left = lfDiff(lfToday(), p.end) + 1,
     free = s.target - s.value,
+    by = g.unit === "€" || g.area === "finance" ? 10 : 1,
     out = [];
   if (free > 0)
     out.push({
@@ -309,7 +310,7 @@ function lfLimitWays(goal, g, s) {
       text: `for ${lfCount(left, "days")}`,
       next: null,
     });
-  const to = Math.ceil(Math.max(s.value, s.projected || 0) / 10) * 10;
+  const to = Math.ceil(Math.max(s.value, s.projected || 0) / by) * by;
   out.push({
     id: "raise",
     title: "Raise the limit",
@@ -323,6 +324,8 @@ function lfLimitWays(goal, g, s) {
 function lfWays(goal, s) {
   if (s.state !== "behind" && s.state !== "risk") return [];
   const g = lfFill(lfNowGoal(goal), lfToday());
+  /* a routine or limit that has ended: there is no week left to change */
+  if (g.to < lfToday() && (lfRhythm(g) || g.kind === "limit")) return [];
   const make = { total: lfTotalWays, steps: lfStepWays, limit: lfLimitWays }[g.kind] || lfRhythmWays;
   return make(goal, g, s);
 }
@@ -567,14 +570,8 @@ LF_ACT.editEntry = (b) => {
 LF_ACT.saveEntry = async (b) => {
   const goal = lfGoal(b.dataset.id),
     v = lfTyped($("lfV").value),
-    d = $("lfD").value;
-  const wrong = !Number.isFinite(v)
-    ? "Enter a number."
-    : !d
-      ? "Enter a day like 7.1."
-      : d > lfToday()
-        ? "This day is still to come."
-        : "";
+    d = $("lfD").value,
+    wrong = lfEntryWrong(goal, v, d);
   $("lfE").textContent = wrong;
   if (wrong) return;
   const r = await lfEditEntry(goal.id, b.dataset.entry, { d, v, note: $("lfN").value.trim() });

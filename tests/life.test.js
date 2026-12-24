@@ -275,6 +275,9 @@ i = of(ctx(thu, [gym], full, { free }), 'opportunity');
 eq(i.action, { kind: 'schedule', label: 'Schedule', goalId: 'gym', s: at('2027-03-05', 18), e: at('2027-03-05', 19) });
 eq([i.key, i.text], ['opportunity:gym:2027-W09', 'Free on Fri 5.3. at 18:00.']);
 eq(of(ctx(thu, [gym], full, { free: null }), 'opportunity'), undefined);
+/* meals and tasks count by themselves: no session is offered for them */
+for (const type of ['meals', 'tasks'])
+  eq(of(ctx(thu, [{ ...gym, minutes: type === 'meals' ? 0 : 60, source: { type } }], full, { free }), 'opportunity'), undefined);
 eq(of(ctx(thu, [gym], full, { free: free.slice(0, 1) }), 'opportunity'), undefined);
 eq(of(ctx(at('2027-03-01'), [gym], full, { free }), 'opportunity'), undefined, 'Monday, plenty of days left');
 const three3 = [1, 2, 3].map(n => session(at('2027-03-05', 8 + n * 3), 'planned', 'p' + n));
@@ -495,6 +498,10 @@ eq(L.lfStats(later, [], at('2027-03-02'), []).week.target, 3);
 eq(L.lfWeekTarget(later, '2027-06-07', []).target, 4);
 const sooner = L.lfChange(later, { std: 2 }, '2027-04-05');
 eq([sooner.hist.length, sooner.hist[0].at, sooner.hist[0].std], [1, '2027-04-05', 3]);
+/* the pending value, but from an earlier day; other fields leave the pending change alone */
+const early = L.lfChange(later, { std: 4 }, '2027-04-05');
+eq([early.hist[0].at, L.lfAsOf(early, '2027-04-05').std, L.lfAsOf(early, '2027-04-04').std], ['2027-04-05', 4, 3]);
+eq(L.lfChange(later, { prio: 1 }, '2027-04-05').hist, later.hist);
 eq(L.lfStats({ ...L.lfChange(save, { target: 20000 }, '2027-07-01') }, paid, at('2027-03-02'), []).target, 10000);
 
 // nodata: missing is not zero

@@ -53,7 +53,8 @@ function lfEndLabels(ends) {
 }
 function lfLines(key, { from, to, today, plan, value, ahead = [], pace = [], name = "forecast", fmt, label, whole }) {
   const all = [...plan, ...value, ...ahead, ...pace].map((p) => p.v),
-    ticks = lfTicks(plan[0]?.v || 0, Math.max(...all, 1), whole),
+    /* a balance can fall below where it started */
+    ticks = lfTicks(Math.min(plan[0]?.v || 0, ...all), Math.max(...all, 1), whole),
     lo = ticks[0],
     hi = ticks[ticks.length - 1],
     span = Math.max(1, lfDiff(from, to));

@@ -90,13 +90,15 @@ function lfAsOf(goal, d) {
 /* new goal with `changes` valid from atYmd on. Changes pending for later days are replaced. */
 function lfChange(goal, changes, atYmd) {
   const at = lfYmd(atYmd),
-    same = (a, b) => (a ?? null) === (b ?? null);
-  if (LF_VERSIONED.every((k) => !(k in changes) || same(changes[k], goal[k]))) {
+    same = (a, b) => (a ?? null) === (b ?? null),
+    then = lfAsOf(goal, at);
+  /* a value that is only pending for a later day is still a change on this one */
+  if (LF_VERSIONED.every((k) => !(k in changes) || (same(changes[k], goal[k]) && same(changes[k], then[k])))) {
     const plain = Object.entries(changes).filter(([k]) => !LF_VERSIONED.includes(k));
     return { ...goal, ...Object.fromEntries(plain) };
   }
   const before = lfAsOf(goal, lfAdd(at, -1)),
-    next = { ...lfAsOf(goal, at), ...changes };
+    next = { ...then, ...changes };
   const hist = (goal.hist || []).filter((h) => h.at && lfYmd(h.at) < at);
   const keys = LF_VERSIONED.filter((k) => k in before || k in next);
   /* a second change on one day keeps the values from before the first; null = was not set */
@@ -896,8 +898,11 @@ function lfPlanned(sessions, goal, monday) {
   );
   return goal.unit === "h" ? lfSum(own.map((b) => (b.e - b.s) / 36e5)) : own.length;
 }
+/* counted from meals or tasks, or without a length: a session in the calendar would mean nothing */
+const lfBookable = (goal) =>
+  goal.kind === "rhythm" && goal.minutes !== 0 && !["tasks", "meals"].includes((goal.source || {}).type);
 function lfOpportunity(ctx, goal, stats) {
-  if (goal.kind !== "rhythm" || !ctx.free || !stats.week.left) return null;
+  if (!lfBookable(goal) || !ctx.free || !stats.week.left) return null;
   const monday = lfWeekStart(ctx.now);
   const open = stats.week.left - lfPlanned(ctx.sessions, goal, monday);
   if (open <= 0) return null;
@@ -931,7 +936,7 @@ function lfFreed(ctx) {
   for (const goal of ctx.goals || []) {
     const cur = lfAsOf(goal, ctx.now),
       stats = ctx.stats.get(goal.id);
-    if (goal.archived || cur.kind !== "rhythm" || !stats || stats.state === "paused" || !stats.week.left) continue;
+    if (goal.archived || !lfBookable(cur) || !stats || stats.state === "paused" || !stats.week.left) continue;
     const open = stats.week.left - lfPlanned(ctx.sessions, cur, monday),
       slot = open > 0 && lfFreedSlot(ctx, lfN(cur.minutes, 60));
     if (slot && lfWeekStart(lfYmd(slot.s)) === monday) fits.push({ cur, open, slot });

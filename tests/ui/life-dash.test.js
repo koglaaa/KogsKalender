@@ -31,6 +31,12 @@ const tabAndKeys = () => open(spring, async ({ page, go, T, text, click }) => {
   assert.equal(await page.locator('#tabs .lfBdg').count(), 0);
   await T('lfSetBadge(() => 3); render()'); await go();
   assert.equal(await text('#tabs .lfBdg'), '3');
+  // the next year can be chosen, so that it can be planned before it starts
+  assert.deepStrictEqual(await page.locator('#lfYr option').allInnerTexts(), ['2027', '2028']);
+  // typed numbers, German and English
+  const typed = { '1.050,50': 1050.5, '1,050.50': 1050.5, '1,5': 1.5, '6.500': 6500, '6,500': 6500, '0,125': 0.125, '1.000.000': 1e6, '2 h': 2, '€20': 20, '-1.234': -1234 };
+  for (const [t, n] of Object.entries(typed)) assert.equal(await T(`lfTyped(${JSON.stringify(t)})`), n, t);
+  for (const t of ['1h30', 'abc', '', '1,2,3']) assert.equal(await T(`Number.isNaN(lfTyped(${JSON.stringify(t)}))`), true, t);
   // everything fits the window: the page itself does not scroll
   assert.ok(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight + 1), 'no page scroll');
 });
@@ -107,6 +113,12 @@ const editing = () => open(spring, async ({ page, go, T, text, click, undo, goal
   await click('[data-lf="saveGoal"]');
   assert.match(await text('#lfGoalP'), /Sketch every week/);
   assert.match(await text('#lfStepsP'), /Buy paper/);
+  // what changed elsewhere while the dialog was open stays
+  await T('lfGoalForm("paper")'); await page.fill('#lfF_name', 'The paper');
+  await T('lfStepToggle("paper", "p3")'); await go(300);
+  await click('[data-lf="saveGoal"]');
+  g = await goal('paper');
+  assert.deepStrictEqual([g.name, g.steps.find(s => s.id === 'p3').done], ['The paper', true]);
   // typing is not lost when data arrives in the background
   await click('[data-lf="newGoal"]');
   await page.fill('#lfF_name', 'Half typed');
@@ -138,7 +150,10 @@ const stepsWaysDelete = () => open(spring, async ({ page, go, T, text, click, un
   assert.match(await text(row('savings')), /Catching up: €385 a month/);
 
   await T('lfGo("goals","books")'); await go();
-  await click('[data-lf="editEntry"] >> nth=0'); await page.fill('#lfV', '2'); await click('[data-lf="saveEntry"]');
+  await click('[data-lf="editEntry"] >> nth=0'); await page.fill('#lfV', '2');
+  await page.fill('#lfPop .eud', '30.12.2026'); await page.locator('#lfPop .eud').dispatchEvent('change'); await click('[data-lf="saveEntry"]');
+  assert.match(await text('#lfE'), /goal runs from/, 'a day that would not count is refused');
+  await page.fill('#lfPop .eud', '30.3.2027'); await page.locator('#lfPop .eud').dispatchEvent('change'); await click('[data-lf="saveEntry"]');
   assert.equal((await entries('books')).find(e => e.d === '2027-03-30').v, 2);
   await click('[data-lf="delGoal"]'); await click('#lfAskDlg [data-lf="close"] >> nth=1');
   assert.ok(await goal('books'), 'cancel keeps it');
@@ -172,6 +187,10 @@ const everything = colorScheme => open({ ...spring, docs: {
     await T(`lfGoalForm("${id}")`); await go(100);
     await T('$("lfGoalDlg").close()');
   }
+  // small limits rise by one, a finished routine offers no way back, a balance under its start stays in the chart
+  assert.equal(await T('lfWays({ ...lfGoal("over"), area: "food" }, lfStatsOf("over")).find(w => w.id === "raise").next.target'), 44);
+  assert.equal(await T('lfWays({ ...lfGoal("run"), to: "2027-03-20" }, { ...lfStatsOf("run"), state: "behind" }).length'), 0);
+  assert.ok(await T('(() => { const h = lfLines("t", { from: "2027-01-01", to: "2027-12-31", today: "2027-04-01", plan: [{ d: "2027-01-01", v: 500 }, { d: "2027-12-31", v: 2000 }], value: [{ d: "2027-01-01", v: 500 }, { d: "2027-04-01", v: 200 }], fmt: String, label: "" }); return !/bottom:-/.test(h); })()'));
   await page.click('[data-lf="view"][data-view="dash"]'); await go();
   assert.equal(await page.evaluate(() => window.__evil), undefined, 'names never become HTML');
   assert.equal(await page.locator('#life img').count(), 0);

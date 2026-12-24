@@ -160,7 +160,8 @@ function lfYearLine(year) {
 }
 function lfYearPick(year) {
   const own = new Date().getFullYear(),
-    years = [...new Set([...lf.plans.keys(), own, year])].sort((a, b) => a - b);
+    /* the next one too, so that it can be planned before it starts */
+    years = [...new Set([...lf.plans.keys(), own, own + 1, year])].sort((a, b) => a - b);
   const opts = years.map((y) => `<option value="${y}"${y === year ? " selected" : ""}>${y}</option>`).join("");
   return `<select class="lfYr" id="lfYr" data-lfc="year" aria-label="Year">${opts}</select>`;
 }

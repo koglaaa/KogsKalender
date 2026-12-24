@@ -98,7 +98,7 @@ async function lfWzCalendar() {
     /* without the calendar the questions still work */
     console.error(e);
   }
-  if (lfWz) lfWzChanged();
+  lfWzArrived();
 }
 function lfWzCap(st) {
   const v = lfWzPlain(st.ans.capacity) || {};
@@ -256,7 +256,14 @@ LF_ACT.wzFix = (b) => lfWzTakeFixes(lfWzBalance(lfWz).fixes.filter((f) => f.id =
 LF_ACT.wzFixAll = () => lfWzTakeFixes(lfWzBalance(lfWz).fixes);
 LF_ACT.wzLater = () => lfWzEdit(Object.fromEntries(lfWzStagger(lfWz).map((x) => [x.key, { from: x.from }])), true);
 LF_ACT.wzFixBack = () => {
-  lfWz.edits = lfWz.before;
+  /* only what the fixes set: a name or amount typed since then stays */
+  const { before } = lfWz;
+  for (const [key, now] of Object.entries(lfWz.edits)) {
+    for (const k of ["level", "from"]) {
+      delete now[k];
+      if (before[key]?.[k] !== undefined) now[k] = before[key][k];
+    }
+  }
   delete lfWz.before;
   lfWzChanged();
 };
@@ -533,7 +540,8 @@ function lfWzWrites(st) {
       changes[doc] = lfDocChange(doc, next);
     } else {
       const data = Object.fromEntries(Object.entries(x.goal).filter(([k, v]) => k !== "id" && v != null));
-      changes["_lg_" + lfNewId()] = { ...data, created: Date.now() };
+      /* a goal of one's own keeps its id, so that a second try after a failure does not add it again */
+      changes["_lg_" + (x.key.startsWith("o:") ? x.key.slice(2) : lfNewId())] = { ...data, created: Date.now() };
     }
   }
   const plan = { ...old, ...lfWzPlanFields(st), year: st.year, started: old?.started || lfWzStart(st) };

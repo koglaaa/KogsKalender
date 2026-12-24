@@ -175,6 +175,45 @@ const failure = () => open(empty, async x => {
 });
 
 /* an existing plan: what was not touched stays as it is, changes keep their history */
+/* failure of the connection: neither the write nor taking it back works; the next try adds nothing twice */
+const offline = () => open(empty, async x => {
+  const { page, T, click, goals, text } = x;
+  await x.start();
+  await T('lfWz.own.push({ key: "o:own1", name: "Chess", area: "private", n: 1, minutes: 60 }), lfWz.ans.areas = ["fitness", "private"], lfWz.ans.gym = 3, lfWzTo("summary")');
+  await page.evaluate(() => { let i = 0; window.__dbFail = () => ++i > 2; });
+  await click('[data-lf="wzSave"]');
+  assert.match(await text('#lfWzErr'), /Not saved/);
+  assert.equal((await goals()).length, 2);
+  await page.evaluate(() => { window.__dbFail = () => false; window.__emit(); }); await x.go(400);
+  await click('[data-lf="wzSave"]');
+  assert.deepStrictEqual((await goals()).map(g => g.name).sort(), ['Chess', 'Go to the gym']);
+  assert.ok((await x.docs())._life_2027, 'the second try stored the plan');
+});
+/* a draft left open for a while does not undo what was changed elsewhere since */
+const oldDraft = () => open(spring, async x => {
+  const { page, T, go, click, docs, goals, start } = x;
+  await start();
+  await T('lfWzTo("saving")'); await x.pick(5000);
+  await T('$("lfWzDlg").close()');
+  await T('lfSavePlan(2027, { modes: [...lfPlan(2027).modes, { id: "m3", kind: "exam", from: "2027-06-07", to: "2027-06-20", note: "" }], capacity: { sleep: 7, daily: 3, fixed: 38, buffer: 0.15 } })');
+  await go(400);
+  await start(); await T('lfWzTo("summary")'); await go();
+  await click('[data-lf="wzSave"]');
+  const p = (await docs())._life_2027;
+  assert.deepStrictEqual([p.modes.map(m => m.id), p.capacity.sleep], [['m1', 'm2', 'm3'], 7]);
+  assert.equal((await goals()).find(g => g.id === 'savings').target, 5000, 'the answer of the draft counts');
+});
+/* the calendar answers late: a line half typed stays */
+const lateCalendar = () => open(empty, async x => {
+  const { page, T, start, go } = x;
+  await start();
+  await page.fill('#lfWz_good', 'One'); await page.press('#lfWz_good', 'Tab');
+  await page.locator('#lfWz_leave').pressSequentially('Half ty');
+  await T('lfWzArrived()'); await go();
+  assert.deepStrictEqual([await page.inputValue('#lfWz_good'), await page.inputValue('#lfWz_leave')], ['One', 'Half ty']);
+  await page.keyboard.type('ped');
+  assert.equal(await page.inputValue('#lfWz_leave'), 'Half typed');
+});
 const secondRun = () => open(spring, async x => {
   const { page, start, at, text, click, goals, docs, T, go } = x;
   const before = await goals();
@@ -232,7 +271,9 @@ const capacity = () => open(empty, async x => {
   // more than five routines: the least important start later
   await click('[data-lf="wzLater"]');
   assert.match(await text('.lfzFix'), /from 1\.1\.[^]*from 1\.2\./);
+  await T('lfWzEdit({ gym: { name: "Lift" } })');
   await click('[data-lf="wzFixBack"]');
+  assert.equal(await T('lfWz.edits.gym.name'), 'Lift', 'a name typed after the fix stays');
   assert.equal((await T('lfWzBalance(lfWz)')).left, over.left);
   await click('[data-lf="wzLater"]');
   await T('lfWzTo("summary")'); await go();
@@ -361,7 +402,7 @@ const early = () => open(december, async x => {
 });
 
 (async () => {
-  const all = { fiveAreas, branches, reload, keyboardOnly, failure, secondRun, capacity, calendarAndOwn, scenario, levels, early };
+  const all = { fiveAreas, branches, reload, keyboardOnly, failure, offline, oldDraft, lateCalendar, secondRun, capacity, calendarAndOwn, scenario, levels, early };
   for (const [name, f] of Object.entries(all)) {
     if (process.argv[2] && name !== process.argv[2]) continue;
     try { await f(); console.log('ok ' + name); } catch (e) { console.log('FAILED ' + name + '\n' + (e.stack || e).toString().slice(0, 900)); process.exitCode = 1; }

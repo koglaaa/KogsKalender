@@ -364,9 +364,13 @@ LF_ACT.saveGoal = async () => {
     problem = lfGoalProblem(g);
   $("lfGe").textContent = problem ? problem[1] : "";
   if (problem) return lfField(problem[0])?.focus();
-  const { old, started } = lfForm,
-    monday = lfPicked("at") === "monday";
-  const next = !old ? g : started ? lfChange(old, g, monday ? lfNextMonday() : lfToday()) : { ...old, ...g };
+  const { started } = lfForm,
+    monday = lfPicked("at") === "monday",
+    /* the goal as it is stored now: what changed elsewhere while the dialog was open stays */
+    old = lfForm.old && (lfGoal(lfForm.id) || lfForm.old),
+    text = (v) => JSON.stringify(v ?? null),
+    set = old && Object.fromEntries(Object.entries(g).filter(([k, v]) => text(v) !== text(lfForm.old[k])));
+  const next = !old ? g : started ? lfChange(old, set, monday ? lfNextMonday() : lfToday()) : { ...old, ...set };
   const id = await lfSaveGoal(old ? next : Object.fromEntries(Object.entries(g).filter(([, v]) => v != null)));
   if (!id) return;
   $("lfGoalDlg").close();

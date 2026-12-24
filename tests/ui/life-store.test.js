@@ -163,6 +163,13 @@ const sessions = () => app(seed, async ctx => {
   await run('lfConfirmSession("ev2", true)');
   assert.equal((await checks('uni')).length, 0);
   assert.equal((await docs())['_lc_2027-03'].b_ev2.state, 'done');
+  // nor does one that counts finished tasks or meals: it would count twice
+  for (const type of ['tasks', 'meals']) {
+    const g = await run(`lfSaveGoal({ name: "Cook ahead", area: "food", kind: "rhythm", unit: "sessions", std: 1, source: { type: "${type}", match: "prep" } })`);
+    await run(`lfSessionSet("${type}1", { g: "${g}", s: ${at('2027-03-02', 17)}, e: ${at('2027-03-02', 18)} })`);
+    await run(`lfConfirmSession("${type}1", true)`);
+    assert.equal((await checks(g)).length, 0, type);
+  }
   // new and removed sessions
   await run('lfSessionSet("ev_3", { g: "gym", s: new Date(2027, 3, 5, 18), e: new Date(2027, 3, 5, 19) })');
   assert.equal((await docs())['_lc_2027-04'].b_ev_3.state, 'planned');

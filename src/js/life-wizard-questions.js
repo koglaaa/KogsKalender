@@ -294,7 +294,7 @@ function lfWzOlds(year) {
   return { byQ: out, rest: all.filter((g) => !taken.has(g.id)) };
 }
 /* the day new goals begin: the first day of the year, or today when it is running */
-const lfWzStart = (st) => (lfToday() > st.year + "-01-01" ? lfToday() : st.year + "-01-01");
+const lfWzStart = (st) => (lfToday().startsWith(st.year + "-") ? lfToday() : st.year + "-01-01");
 const lfWzStarted = (old) => !!old && (old.from || "") <= lfToday();
 /* minimum, standard and stretch stay in order after one of them was changed */
 function lfWzOrder(g) {
@@ -354,7 +354,9 @@ function lfWzGoals(st) {
       st.drop.includes(old.id) ? "drop" : areas.includes(old.area) ? "" : "area",
     );
   }
-  for (const own of st.own) add(own.key, lfWzEdited(st, own.key, lfWzOwnGoal(st, own)), null);
+  /* one that a failed try has stored already is among the goals above */
+  for (const own of st.own.filter((x) => !lf.goals.has(x.key.slice(2))))
+    add(own.key, lfWzEdited(st, own.key, lfWzOwnGoal(st, own)), null);
   const place = (x) => LF_AREAS.indexOf(x.goal.area);
   return out.sort((x, y) => place(x) - place(y));
 }

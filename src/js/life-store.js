@@ -237,7 +237,8 @@ async function lfStore(changes) {
     return null;
   }
   /* shown at once; the snapshot confirms it */
-  for (const { id } of steps) lfKeep(lf, id, changes[id] ? { ...lf.raw.get(id), ...changes[id] } : null);
+  for (const { id, prev } of steps)
+    lfKeep(lf, id, changes[id] ? { ...(lf.raw.get(id) || prev), ...changes[id] } : null);
   lf.cache.clear();
   return steps;
 }
@@ -379,11 +380,11 @@ const lfSessionSet = (eventId, fields) =>
   }).then(lfResult);
 /* entry without times, or overlapping s..e */
 const lfMeets = (entry, s, e) => !(entry.s && entry.e) || (entry.s < e && s < entry.e);
-/* the check-in a confirmed session stands for; logged time counts by itself, so no check-in then */
+/* the check-in a confirmed session stands for; logged time, tasks and meals count by themselves, so none then */
 function lfSessionEntry(changes, goal, session) {
   if (session.c && lfFind("c_", session.c)) return session.c;
   const hours = goal.unit === "h";
-  if (goal.source?.type === "time" || !(lfRhythm(goal) || hours)) return null;
+  if (["time", "tasks", "meals"].includes(goal.source?.type) || !(lfRhythm(goal) || hours)) return null;
   const d = lfYmd(session.s),
     linked = new Set(lfFields("b_").map((x) => x.value.c));
   const imported = lfFields("c_").find(

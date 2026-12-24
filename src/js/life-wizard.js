@@ -8,6 +8,7 @@
      ans    question id → value, {skip:true} or {na:true}         was    the answers the existing plan stood for
      edits  goal key → {amount, minutes, level, prio, from, name}  cues   goal key → text
      drop   ids of existing goals to archive                       own    goals added on the summary
+     base   the answers at the beginning: what differs from them was changed here (lfWzRebase)
      at     the question shown                                     back   true: return to the summary after this one
    Nothing is stored in the plan, and nothing in the calendar, before lfWzSave. */
 const LF_WZ_KEY = "todo-life-draft-";
@@ -61,15 +62,39 @@ function lfWzRead(st) {
 function lfWzFresh(year) {
   const st = { v: 1, year, at: "look", ans: {}, was: {}, edits: {}, cues: {}, drop: [], own: [], back: false };
   lfWzRead(st);
+  st.base = structuredClone(st.ans);
   /* a plan that exists is changed from its summary */
   if (lfPlan(year)) st.at = "summary";
   return st;
 }
 
+/* a kept draft on the plan of today: answers not touched in the draft follow the plan, and areas and periods added
+   since are kept. Otherwise saving an old draft would undo what was changed elsewhere in the meantime. */
+function lfWzRebase(st) {
+  if (!st.base) return st;
+  const now = lfWzFresh(st.year),
+    ans = { ...st.ans },
+    text = (v) => JSON.stringify(v ?? null),
+    key = (x) => x.id || x;
+  for (const id of new Set([...Object.keys(ans), ...Object.keys(now.ans)])) {
+    const was = st.base[id],
+      is = now.ans[id];
+    if (text(ans[id]) === text(was)) ans[id] = is;
+    else if (Array.isArray(ans[id]) && Array.isArray(is)) {
+      const known = new Set([...(Array.isArray(was) ? was : []), ...ans[id]].map(key));
+      ans[id] = [...ans[id], ...is.filter((x) => !known.has(key(x)))];
+    }
+    if (ans[id] === undefined) delete ans[id];
+  }
+  return { ...st, ans, was: now.was, base: now.base };
+}
+
 /* ---------- opening ---------- */
 function lfWzOpen(at) {
-  const year = lfYear();
-  lfWz = lfWzKept(year) || lfWzFresh(year);
+  const year = lfYear(),
+    kept = lfWzKept(year);
+  lfWz = kept ? lfWzRebase(kept) : lfWzFresh(year);
+  lfWzDays = null;
   if (at) Object.assign(lfWz, { at, back: true });
   lfWzSeen = new Set();
   const old = !!lfPlan(year);
@@ -94,6 +119,7 @@ LF_ACT.wzOver = async () => {
   lfWz = lfWzFresh(lfWz.year);
   /* a plan that exists would only show its summary again */
   lfWz.at = "look";
+  lfWzDays = null;
   lfWzSeen = new Set();
   lfWzDraw();
   lfWzCalendar();
@@ -211,6 +237,15 @@ function lfWzChanged() {
   lfWzKeep();
   if (!lfWzPressed) return lfWzDraw();
   addEventListener("pointerup", () => setTimeout(lfWzDraw), { once: true });
+}
+/* news from the calendar: drawn without losing what is being typed */
+function lfWzArrived() {
+  const box = $("lfWzQ");
+  if (!lfWz || !box) return;
+  if (lfWzPressed) return void addEventListener("pointerup", () => setTimeout(lfWzArrived), { once: true });
+  const typed = lfInputs(box).filter((f) => f.value !== f.defaultValue);
+  lfWzDraw();
+  for (const f of typed) if (!f.isConnected && $(f.id)) $(f.id).value = f.value;
 }
 addEventListener("pointermove", () => $("lfWzQ")?.classList.remove("still"));
 addEventListener("pointerdown", () => (lfWzPressed = true), true);
