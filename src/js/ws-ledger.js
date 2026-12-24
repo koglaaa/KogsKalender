@@ -105,7 +105,7 @@ wsAddPage({
       : "";
     lfHtml(
       el,
-      `<div class="wsHead"><h2>${brandLogo("ledger")}</h2><span class="lfHr">${acts}</span></div>
+      `${wsHeadHtml({ acts })}
 <div class="wsBody" data-fit><div class="wsCols n${one ? 1 : 2}" data-keep="wlCols">${html}</div></div>`,
     );
   },

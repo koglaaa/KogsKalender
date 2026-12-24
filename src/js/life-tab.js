@@ -8,7 +8,7 @@
                    <details data-keep>, the focus and unsaved values of fields with an id survive a redraw.
                    el has the height of the window's rest and does not scroll: let a panel inside scroll.
        range()     optional [from, to] (Dates): the calendar days the view needs. Default: this week and the next.
-     order: Dashboard 10, Next week 20, Goals 30, Meals 40, What if 50, Insights 60, Review 70
+     order: Dashboard 10, Plan next week 20, Goals 30, Meals 40, What if 50, Insights 60, Review 70
      lfGo(view, arg)  opens a view, also from another tab. lfArg(view) → the last arg given to it.
      lfDraw()         redraws after something changed (a stored write does it by itself through the snapshot)
 
@@ -77,6 +77,7 @@ function lfGo(view, arg) {
   if (tab !== "life") return setTab("life");
   watchRange();
   lfDraw();
+  wsEnter();
 }
 function lfDraw() {
   if (tab === "life") renderLife();
@@ -176,7 +177,7 @@ function lfHeadHtml() {
   const year = lfYear(),
     at = lfCurrentView().id,
     mode = lfModeOn(lfModes(), lfToday());
-  const views = LF_VIEWS.filter((v) => v.show())
+  const views = (isPhone() ? LF_VIEWS.filter((v) => v.show()) : wsLifeViews())
     .map(
       (v) =>
         `<button type="button" class="chip" data-lf="view" data-view="${esc(v.id)}" aria-pressed="${v.id === at}">${esc(v.label)}</button>`,
@@ -188,15 +189,21 @@ function lfHeadHtml() {
     : mode === "normal"
       ? ""
       : `<span class="lfMode">${esc(name)}</span>`;
-  const week =
-    lfHasView("week") && at !== "week"
-      ? `<button type="button" class="tb" data-lf="view" data-view="week">Plan my week</button>`
-      : "";
   const check = lfGoals().some((g) => g.kind !== "steps" && !(g.from > lfToday()))
     ? `<button type="button" class="tb pri" data-lf="checkin">+ Check in</button>`
     : "";
-  const chips = isPhone() ? wsPhoneChips(views) : `<div class="dkgrp lfVs">${views}</div>`;
-  return `${chips}<h2 class="lfH">${lfYearPick(year)}<small>${esc(lfYearLine(year))}</small></h2><span class="lfHr">${pill}${LF_SLOTS.head?.() || ""}${week}${check}</span>`;
+  const line = `<h2 class="lfH">${lfYearPick(year)}<small>${esc(lfYearLine(year))}</small></h2>`,
+    chips = isPhone() ? wsPhoneChips(views) : `<div class="dkgrp lfVs">${views}</div>`,
+    acts = `${pill}${LF_SLOTS.head?.() || ""}${check}`;
+  if (isPhone() || !wsOn()) return `<div class="lfHead">${chips}${line}<span class="lfHr">${acts}</span></div>`;
+  /* two views stand elsewhere in the map of places: planning is a step of Morrow Plan, Insights belong to all products */
+  if (at === "week")
+    return wsHeadHtml({
+      note: "Plan next week",
+      acts: `${pill}<button type="button" class="tb" data-lf="wsGo" data-to="calendar">Back to the calendar</button>`,
+    });
+  if (at === "insights") return wsHeadHtml({ title: "Insights", note: "What needs a decision" });
+  return wsHeadHtml({ acts, tabs: chips + line });
 }
 LF_ACT.view = (b) => lfGo(b.dataset.view);
 LF_ACT.year = (field) => {
@@ -229,7 +236,7 @@ function renderLife() {
     el.innerHTML = '<p class="empty">Loading …</p>';
     return;
   }
-  if (!el.querySelector(".lfBody")) el.innerHTML = '<div class="lfHead"></div><div class="lfBody" data-fit></div>';
+  if (!el.querySelector(".lfBody")) el.innerHTML = '<div class="lfTop"></div><div class="lfBody" data-fit></div>';
   const body = el.querySelector(".lfBody"),
     view = lfCurrentView(),
     kept = lfKeepState(el);
@@ -240,7 +247,7 @@ function renderLife() {
   }
   lfDrawn = view.id;
   lfTipHide();
-  lfHtml(el.querySelector(".lfHead"), lfHeadHtml());
+  lfHtml(el.querySelector(".lfTop"), lfHeadHtml());
   setH1(!isPhone());
   view.render(body);
   wsPhoneChipAt(el);

@@ -584,9 +584,6 @@ li.ev .pedit {
 .segc .chip {
   transition: color 0.22s ease 0.06s;
 }
-.segc .chip:active {
-  transform: scale(0.97);
-}
 .segc.segt {
   gap: 2px;
   padding: 3px;

@@ -1,5 +1,5 @@
 /* v11 calendar polish */
-.pcol.past .pbody > *:not(.pwin, .hln) {
+.pcol.past .pbody > *:not(.pwin, .hln, .pedit) {
   opacity: 0.7;
 }
 .pcol.past .phead b {

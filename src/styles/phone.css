@@ -55,7 +55,6 @@
   }
   .wsBi[aria-current] {
     color: var(--acc);
-    font-weight: 650;
   }
   .wsBi .lfBdg {
     position: absolute;

@@ -1,0 +1,239 @@
+/* ---- Workspace: Morrow Table, the whole app, on its page ----
+   Morrow Table is an app of its own (repository KogsScanner). build.js puts a copy of it (src/table/app.html, see table.js)
+   into the page as text; here it runs in a frame of its own beside the pages of the workspace, so it keeps its place while
+   another page is open. The frame is sandboxed: it has no storage, no network and no access to this page. What it needs it
+   asks for (host.js in Morrow Table):
+     store     keeps one piece of its storage in this browser
+     pictures, keep, forget   the pictures of recipes, in this browser
+     sheet     reads or writes the Google Sheet, in the words of its Apps Script: {op: "get", rev} or {op: "put", base, data}
+     summary   without a sheet: its data, for the card on Today and the recipes for Meals
+     look      asks Open Food Facts; only the installed app can (curl)
+     photos    ws-table-photo.js
+     file      a barcode or PDF reader from the folder table/, loaded when first needed
+     save, copy, search
+   wtShow() is called by the page, wtPlace() with every redraw of the shell. */
+const WT_KEY = /^kogsnutrition-[a-z0-9-]{1,60}$/;
+const WT_FILES = { barcode: ["barcode-1", "barcode-2"], pdf: ["pdf-1", "pdf-2"] };
+const WT_LOOK = /^https:\/\/(world|search)\.openfoodfacts\.org\/[\w./?=&%,:+*-]+$/;
+const WT_TABS = { nutrition: 400, "recipe-pictures": 900 };
+const WT_CHUNK = 45000;
+/* frame: the iframe; sheet: the sheet it was made for; hash: the page to open first */
+let wtApp = { frame: null, sheet: "", hash: "" };
+const wtMem = new Map();
+const wtFail = (code, text = "") => Object.assign(new Error(text || code), { code, text });
+
+/* ---------- storage ---------- */
+function wtStored() {
+  const all = Object.fromEntries(wtMem);
+  try {
+    for (const k of Object.keys(localStorage)) if (WT_KEY.test(k)) all[k] = localStorage.getItem(k);
+  } catch (e) {
+    console.warn("storage", e);
+  }
+  return all;
+}
+function wtStore({ k, v }) {
+  if (!WT_KEY.test(k)) return;
+  try {
+    if (v === null) localStorage.removeItem(k);
+    else localStorage.setItem(k, v);
+    wtMem.delete(k);
+  } catch (e) {
+    console.error(e);
+    wtMem.set(k, v);
+    toast("This browser could not keep the change of Morrow Table. It is there until you close the page.");
+  }
+}
+addEventListener("storage", (e) => {
+  if (e.key && WT_KEY.test(e.key)) wtSay({ say: "stored", k: e.key, v: e.newValue });
+});
+let wtDb = null;
+const wtPics = () =>
+  (wtDb ||= new Promise((yes, no) => {
+    const r = indexedDB.open("morrow-table-pictures", 1);
+    r.onupgradeneeded = () => r.result.createObjectStore("p", { keyPath: "id" });
+    r.onsuccess = () => yes(r.result);
+    r.onerror = () => no(wtFail("blocked"));
+  }));
+async function wtPicWork(mode, run) {
+  const db = await wtPics();
+  return new Promise((yes, no) => {
+    const t = db.transaction("p", mode),
+      r = run(t.objectStore("p"));
+    t.oncomplete = () => yes(r?.result);
+    t.onerror = t.onabort = () => no(wtFail(t.error?.name === "QuotaExceededError" ? "full" : "blocked"));
+  });
+}
+
+/* ---------- the Google Sheet ----------
+   A1 = {rev, at, len, parts}, below it the data in pieces, each with "~" in front. The Apps Script of the sheet has a lock,
+   this side has none. So a state written here gets a much higher rev than the script would give: should the iPhone write in
+   the same second, no device can take the wrong state for its own, and the next round joins both. */
+async function wtSheet(q) {
+  const rows = WT_TABS[q.app],
+    spreadsheetId = wtApp.sheet;
+  if (!rows || !spreadsheetId) throw wtFail("bad");
+  const m = (await window.claude?.use?.("mcp")) ?? null;
+  if (!m) return { ok: false, code: "connector" };
+  let noTab = false;
+  const read = async (to) => {
+    try {
+      const r = await m.callTool(WF_GS, "get_values", { spreadsheetId, range: `${q.app}!A1:A${to}` }, { cache: { staleTime: 0 } });
+      return r?.payload?.values;
+    } catch (e) {
+      if (wfNoTab(e)) {
+        noTab = true;
+        return [];
+      }
+      throw e;
+    }
+  };
+  const whole = async (extra) => {
+    const got = wfDecode(await read(rows));
+    if (got && !got.ok) return { ok: false, code: "damaged" };
+    return { ...extra, rev: got ? got.rev : 0, data: got ? got.text : null };
+  };
+  try {
+    const first = (await read(1))?.[0]?.[0],
+      meta = first ? JSON.parse(first) : { rev: 0, parts: 0 };
+    if (q.op === "get") return q.rev === meta.rev ? { ok: true, rev: meta.rev, same: true } : await whole({ ok: true });
+    if (q.op !== "put" || typeof q.data !== "string") throw wtFail("bad");
+    if (q.base !== meta.rev) return await whole({ ok: false, code: "conflict" });
+    const parts = [];
+    for (let i = 0; i < q.data.length; i += WT_CHUNK) parts.push(["~" + q.data.slice(i, i + WT_CHUNK)]);
+    if (parts.length >= rows) return { ok: false, code: "full" };
+    const rev = meta.rev + 1000 + Math.floor(Math.random() * 1000),
+      values = [[JSON.stringify({ rev, at: q.at, len: q.data.length, parts: parts.length })], ...parts];
+    while (values.length < meta.parts + 1) values.push([""]);
+    /* Google makes a new tab only through the script of the sheet, so the iPhone has to come first */
+    if (noTab) return { ok: false, code: "notab" };
+    await m.callTool(WF_GS, "update_values", { spreadsheetId, range: `${q.app}!A1:A${values.length}`, values });
+    if (q.app === "nutrition") wfTake(wfLink, values).catch(fail);
+    return { ok: true, rev };
+  } catch (e) {
+    console.error(e);
+    if (WF_ERRORS[e?.code]) return { ok: false, code: "connector" };
+    throw wtFail("offline");
+  }
+}
+
+/* ---------- Open Food Facts, through a program of Windows: only the address goes out, and only to that website ---------- */
+function wtLook(url) {
+  if (!WT_LOOK.test(url)) throw wtFail("bad");
+  if (!wuDesk) throw wtFail("app", "Products can be looked up only in the installed Morrow app on the laptop.");
+  return new Promise((yes, no) => {
+    let out = "";
+    const run = wuDesk.childProcess.spawn("curl.exe", ["-sS", "--max-time", "7", "--proto", "=https", "-A", "MorrowTable", "-w", "\\n%{http_code}", url]);
+    run.stdout.on("data", (s) => (out += s));
+    run.on("error", (e) => no(wtFail("app", /^EPERM/.test(e.message) ? "Morrow was not allowed to look products up. Search again and choose Allow." : "")));
+    run.on("close", (code) => {
+      const cut = out.lastIndexOf("\n");
+      if (code || cut < 0) return no(wtFail("offline"));
+      return yes({ status: +out.slice(cut + 1), text: out.slice(0, cut) });
+    });
+  });
+}
+
+async function wtFiles(name) {
+  const files = WT_FILES[name];
+  if (!files) throw wtFail("bad");
+  return Promise.all(
+    files.map(async (f) => {
+      const r = await fetch(`table/${f}.txt`);
+      if (!r.ok) throw wtFail("load");
+      return r.text();
+    }),
+  );
+}
+async function wtSaveFile({ name, text }) {
+  const dl = (await window.claude?.use?.("downloads")) ?? null;
+  if (!dl) throw wtFail("unavailable");
+  await dl.save({ filename: String(name).replace(/[^\w.-]/g, "-"), data: text });
+}
+/* Today shows what Morrow Table has. With a sheet that comes from the sheet, without one straight from here */
+async function wtSummary({ first, text }) {
+  if (wtApp.sheet) return;
+  const read = wfParse(text);
+  if (!read.ok) return;
+  wfLink.recipes = read.recipes;
+  /* opening the app changes nothing, and another device may have told more */
+  if (!first) await wsPut("_wn", { ...read.summary, readAt: Date.now() });
+  wsDraw();
+}
+const WT_OPS = {
+  store: wtStore,
+  pictures: () => wtPicWork("readonly", (s) => s.getAll()),
+  keep: (list) => wtPicWork("readwrite", (s) => list.forEach((r) => s.put(r))),
+  forget: () => wtPicWork("readwrite", (s) => s.clear()),
+  sheet: async (body) => JSON.stringify(await wtSheet(JSON.parse(body))),
+  summary: wtSummary,
+  look: wtLook,
+  photos: wtPhotos,
+  file: wtFiles,
+  save: wtSaveFile,
+  copy: (text) => navigator.clipboard.writeText(String(text)),
+  search: () => ckOpen(),
+};
+const wtSay = (m) => wtApp.frame?.contentWindow?.postMessage({ table: 1, ...m }, "*");
+addEventListener("message", async (e) => {
+  const m = e.data;
+  if (!wtApp.frame || e.source !== wtApp.frame.contentWindow || m?.table !== 1 || !Object.hasOwn(WT_OPS, m.op)) return;
+  let answer;
+  try {
+    answer = { ok: true, value: await WT_OPS[m.op](m.arg) };
+  } catch (x) {
+    if (!x?.code) console.error(x);
+    answer = { ok: false, code: x?.code || "error", text: x?.text || "" };
+  }
+  if (m.id && e.source === wtApp.frame?.contentWindow) wtSay({ id: m.id, ...answer });
+});
+
+/* ---------- the frame ---------- */
+const wtDark = () => {
+  const set = document.documentElement.dataset.theme;
+  return set ? set === "dark" : matchMedia("(prefers-color-scheme: dark)").matches;
+};
+const wtTheme = () => wtSay({ say: "theme", dark: wtDark() });
+new MutationObserver(wtTheme).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
+matchMedia("(prefers-color-scheme: dark)").addEventListener("change", wtTheme);
+function wtMake(sheet) {
+  const box = $("wtBox"),
+    frame = document.createElement("iframe"),
+    boot = { store: wtStored(), sync: !!sheet, dark: wtDark(), hash: wtApp.hash };
+  Object.assign(frame, { id: "wtFrame", title: PRODUCTS.table.name, className: "new" });
+  frame.addEventListener("load", () => frame.classList.remove("new"));
+  frame.setAttribute("sandbox", "allow-scripts allow-forms");
+  const text = JSON.parse($("tableApp").textContent);
+  frame.srcdoc = text.replace("<!--morrow-->", () => `<script>window.MORROW=${JSON.stringify(boot).replace(/</g, "\\u003c")}</` + "script>");
+  wtApp = { frame, sheet, hash: "" };
+  box.replaceChildren(frame);
+}
+/* the page is open: make the frame when there is none for this sheet yet */
+function wtShow() {
+  const sheet = wfSheetId(wsDocs.get("_ws")?.foodSheet);
+  if (!wtApp.frame || wtApp.sheet !== sheet) wtMake(sheet);
+}
+/* opens a page of Morrow Table, for example "#scan" */
+function wtGo(hash) {
+  if (wtApp.frame) wtSay({ say: "go", hash });
+  else wtApp.hash = hash;
+  setTab("food");
+}
+/* the frame takes the rest of the window; its content scrolls inside */
+function wtFit() {
+  const box = $("wtBox");
+  if (box.hidden) return;
+  /* k: the page may be drawn smaller or larger than its own pixels */
+  const r = box.getBoundingClientRect(),
+    k = box.offsetHeight && r.height ? box.offsetHeight / r.height : 1,
+    top = r.top + scrollY,
+    nav = isPhone() ? document.querySelector("#wsNav")?.offsetHeight || 0 : 0;
+  box.style.height = Math.max(320, ((isPhone() ? innerHeight - nav : fitBottom()) - top) * k) + "px";
+}
+function wtPlace(on) {
+  const box = $("wtBox");
+  box.hidden = !(on && tab === "food" && loaded);
+  wtFit();
+  requestAnimationFrame(wtFit);
+}
+addEventListener("resize", wtFit);

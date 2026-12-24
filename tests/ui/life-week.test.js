@@ -482,7 +482,7 @@ const modes = () => {
   s.events.p.push(ev('t1', 'Trip <i> (Tag 1/2)', '2027-04-17', 8, 20), ev('t2', 'Trip <i> (Tag 2/2)', '2027-04-18', 8, 20));
   return open(s, async h => {
     const { page, go, T, text, click, docs, count } = h;
-    await click('.lfHead [data-lf="mode"]'); await go(500);
+    await click('.lfTop [data-lf="mode"]'); await go(500);
     assert.match(await text('#lfModeL'), /Exam period[\s\S]*25\.1\.–7\.2\. · over · Winter exams[\s\S]*Holiday/);
     assert.match(await text('#lfModeI'), /Trip <i>\s+17\.4\.–18\.4\.[\s\S]*Exam week\s+10\.5\.–14\.5\./);
     await click('[data-lf="lfModeUse"][data-kind="exam"]');
@@ -517,7 +517,7 @@ const proposal = () => open(seed(['gym']), async h => {
   const { page, go, T, text, click, count } = h;
   await T('lfGo("dash")'); await go();
   const s = at('2027-04-07', 18), pop = async (a = s) => {
-    await T(`(() => { const b = document.createElement("button"); b.id = "tryIt"; b.textContent = "x"; Object.assign(b.dataset, { lf: "schedule", goal: "gym", s: ${a}, e: ${a + 36e5} }); document.querySelector("#life .lfHead").append(b); })()`);
+    await T(`(() => { const b = document.createElement("button"); b.id = "tryIt"; b.textContent = "x"; Object.assign(b.dataset, { lf: "schedule", goal: "gym", s: ${a}, e: ${a + 36e5} }); document.querySelector("#life .lfTop").append(b); })()`);
     await click('#tryIt');
   };
   await pop();

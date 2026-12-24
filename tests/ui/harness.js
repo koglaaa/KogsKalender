@@ -18,6 +18,7 @@ const { chromium } = loadPlaywright();
 
 /* Runs inside the page before the app. Everything it exposes starts with __ . */
 const mock = ({ seed, events, calendars, pageSize, dbHold, persist, tourDone }) => {
+  if (window !== top) return;         // not in the frame of Morrow Table
   if (tourDone) localStorage.setItem('todo-tour-seen', JSON.stringify(tourDone));
   /* persist: documents survive page.reload(), as they do on the server */
   const kept = persist && sessionStorage.getItem('mock-db');
@@ -90,6 +91,7 @@ const mock = ({ seed, events, calendars, pageSize, dbHold, persist, tourDone }) 
       return {};
     },
     get_values: a => { const r = window.__sheet(a); if (r.error) throw r.error; return r.result; },
+    update_values: a => { window.__written?.(a); return { payload: {} }; },
     create_file: a => ({ payload: { id: "f" + ++n, title: a.title } }) };
   const mcp = {
     invalidate: async () => { fire(); },

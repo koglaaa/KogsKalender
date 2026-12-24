@@ -127,7 +127,6 @@
 }
 .wsNi[aria-current] {
   background: var(--tint);
-  font-weight: 600;
 }
 .wsNi[aria-current] svg {
   color: var(--acc);

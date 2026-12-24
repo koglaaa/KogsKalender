@@ -1,96 +1,77 @@
-// The KogsNutrition page: empty state, reading a file, damaged and older files, taking recipes over and back, the
-// Today card, names from outside as plain text. Made-up data only. Run: node tests/ui/ws-food.test.js [shot.png]
+// The Morrow Table page: the app in its frame, its storage, what Today learns from it, recipes for Meals and back,
+// what it may ask for, names from outside as plain text. Made-up data only. Run: node tests/ui/ws-food.test.js [shot.png]
 const assert = require('assert'), app = require('./harness.js');
-const { file, at } = require('./ws-food-data.js');
-
-const upload = (page, data) => page.setInputFiles('#wfFile', { name: 'kogsnutrition.json', mimeType: 'application/json',
-  buffer: Buffer.from(typeof data === 'string' ? data : JSON.stringify(data)) });
+const { full: file } = require('./ws-food-data.js');
 
 app({}, async ({ page, T, go, docs }) => {
-  const see = async () => { await page.waitForTimeout(100); await go(600); };
+  const see = async () => { await page.waitForTimeout(150); await go(600); };
+  const until = async (what, ok) => { for (let i = 0; i < 40; i++) { if (await ok()) return; await page.waitForTimeout(100); await go(200); } throw new Error('never came: ' + what); };
   const text = sel => page.locator(sel).first().innerText();
   const click = async sel => { await page.click(sel); await see(); };
-  const load = async data => { await upload(page, data); await see(); };
   const recipes = async () => Object.keys(await docs()).filter(k => k.startsWith('_mr_')).sort();
+  const table = page.frameLocator('#wtFrame');
 
   await T('setTab("today")'); await go(600);
-  assert.match(await text('#wsFood'), /No copy of Morrow Table yet/);
+  assert.match(await text('#wsFood'), /Nothing in Morrow Table yet/);
+  assert.strictEqual(await page.locator('#wtFrame').count(), 0, 'the app is made when it is first opened');
+
   await click('#wsFood [data-lf="wsGo"]');
-  assert.match(await text('#wfStartP'), /More > Backup > Save/);
+  await until('the app', () => table.locator('#nav a').count());
+  assert.match(await text('.wsHead'), /Kept on this device only/);
+  assert.strictEqual(await page.getAttribute('#wtFrame', 'sandbox'), 'allow-scripts allow-forms');
+  assert.strictEqual(await page.locator('#ws a[href*="://"], #wtBox a').count(), 0, 'nothing here leads out of Morrow');
 
-  await load('not json');
-  assert.match(await text('.wfErr'), /not JSON/);
-  for (let i = 0; i < 20 && (await docs())._wn; i++) { await page.waitForTimeout(100); await go(200); }
-  assert.ok(!(await docs())._wn);
+  // the frame takes the rest of the window, no more
+  const box = await page.locator('#wtFrame').boundingBox();
+  assert.ok(box.y + box.height <= 900 && box.y + box.height > 860, 'frame ends at ' + (box.y + box.height));
+  assert.ok(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight), 'the page itself does not scroll');
 
-  await load(file());
+  // something entered there is kept, reaches Today, and its recipes can be taken over
+  const frame = page.frames().find(f => f !== page.mainFrame());
+  await frame.evaluate(f => { Store.replace(KN.mergeData(Store.state, f).state); }, file());
+  await until('the summary', async () => (await docs())._wn);
+  const stored = (await docs())._wn;
+  assert.doesNotMatch(JSON.stringify(stored), /Secret cake|kcal|4321/);
+  assert.ok(await page.evaluate(() => /Minced meat/.test(localStorage.getItem('kogsnutrition-v1'))));
+  await until('the recipes button', () => page.locator('[data-lf="wfRecipesOf"]').count());
+  await click('[data-lf="wfRecipesOf"]');
   assert.match(await text('#wfDlg'), /Take over 2 recipes/i);
-  assert.strictEqual(await page.locator('#wfDlg input:checked').count(), 2);
   await click('[data-lf="wfTake"]');
   assert.strictEqual((await recipes()).length, 2);
-  assert.match(await text('#tMsg'), /2 recipes taken over/);
   await click('#tUndo');
   assert.deepStrictEqual(await recipes(), []);
+  if (process.argv[2]) await page.screenshot({ path: process.argv[2] });
 
-  const stored = (await docs())._wn;
-  assert.strictEqual(stored.at, at);
-  assert.doesNotMatch(JSON.stringify(stored), /Secret cake|kcal|4321/);
-  assert.match(await text('.wsHead'), /Copy from today 12:00 · does not update by itself/);
-  assert.match(await text('#wfSoon'), /Minced meat[^]*do not use[^]*Cheese[^]*check it[^]*Milk/);
-  assert.match(await text('#wfSoon'), /750 ml/);
-  assert.match(await text('#wfPortions'), /Chili[^]*3 portions/);
-  assert.match(await text('#wfShop'), /Apples[^]*6 pcs[^]*Bread[^]*ticked/);
-  assert.doesNotMatch(await text('#wfShop'), /Old butter/);
-  assert.match(await text('#wfPantry'), /Rice[^]*Salt/);
-  assert.match(await text('#wfDiary'), /3 of the last 7 days logged/);
-  assert.strictEqual(await page.getAttribute('.wsHead a.pri', 'rel'), 'noopener');
-  await page.context().grantPermissions(['clipboard-read', 'clipboard-write']).catch(() => {});
-  await click('[data-lf="wfCopy"]');
-  assert.match(await text('#tMsg'), /copied|Could not copy/);
-  if (process.argv[2]) {
-    await T('$("toast").classList.remove("on")'); await page.waitForTimeout(400);
-    await page.screenshot({ path: process.argv[2] });
-  }
-
-  await load('{"app":"KogsNutrition","v":1,"at":5}');
-  assert.match(await text('#tMsg'), /damaged/);
-  assert.deepStrictEqual((await docs())._wn, stored);
-
-  const older = file({ at: at - 864e5 });
-  await load(older);
-  assert.match(await text('#lfAskDlg'), /newer/);
-  await click('#lfAskDlg [data-lf="close"] >> nth=1');
-  assert.strictEqual((await docs())._wn.at, at);
-  await load(older);
-  await click('[data-lf="askYes"]');
-  // the dialog answers with its close event, which a slow machine delivers late
-  for (let i = 0; i < 20 && (await docs())._wn.at === at; i++) { await page.waitForTimeout(100); await go(200); }
-  assert.strictEqual((await docs())._wn.at, at - 864e5);
-  await click('#wfDlg [data-lf="close"] >> nth=1');
-
+  // another page and back: the app keeps its place
+  await frame.evaluate(() => App.go('#pantry')); await see();
   await T('setTab("today")'); await go(600);
-  const card = await text('#wsFood');
-  assert.match(card, /do not use: Minced meat[^]*Use soon: Cheese[^]*Portions ready: Chili[^]*1 thing to buy[^]*yesterday/);
+  assert.ok(await page.locator('#wtBox').isHidden());
+  assert.match(await text('#wsFood'), /do not use: Minced meat[^]*Use soon: Cheese[^]*Portions ready: Chili[^]*1 thing to buy/);
+  await T('setTab("food")'); await see();
+  assert.match(await table.locator('#page').innerText(), /Minced meat/);
 
-  const bad = '<img src=x onerror="window.__hit=1">';
-  const evil = file({ at: at + 1000 });
-  evil.state.lots.a.name = bad;
-  evil.state.shop.s1.name = bad;
-  evil.state.recipes = { q: { name: bad } };
-  await T('setTab("food")'); await go(600);
-  await click('.wfAlt summary');
-  await page.fill('#wfPaste', JSON.stringify(evil));
-  await click('[data-lf="wfPasted"]');
+  // it can ask for its own things only
+  const ask = (op, arg) => frame.evaluate(([o, a]) => HOST.ask(o, a).then(v => ({ v }), e => ({ code: e.code, say: e.say })), [op, arg]);
+  assert.strictEqual((await ask('look', 'https://example.com/?x=1')).code, 'bad');
+  assert.match((await ask('look', 'https://world.openfoodfacts.org/api/v2/product/1.json')).say, /only in the installed Morrow app/);
+  await ask('store', { k: 'todo-tour-seen', v: 'x' });
+  assert.notStrictEqual(await page.evaluate(() => localStorage.getItem('todo-tour-seen')), 'x');
+  await ask('store', { k: 'kogsnutrition-test', v: '1' });
+  assert.strictEqual(await page.evaluate(() => localStorage.getItem('kogsnutrition-test')), '1');
+  assert.strictEqual((await ask('file', '../private')).code, 'bad');
+  assert.match((await ask('photos', [])).say, /cannot read photos in this view/);
+  assert.strictEqual((await ask('sheet', '{"app":"Key","op":"get"}')).code, 'bad');
+  await ask('keep', [{ id: 'p1', at: 1, data: 'x' }]);
+  assert.strictEqual((await ask('pictures')).v.length, 1);
+  await page.emulateMedia({ colorScheme: 'dark' }); await see();
+  assert.strictEqual(await frame.evaluate(() => document.documentElement.dataset.theme), 'dark');
+
+  // names from outside stay text in Morrow
+  const bad = '<img src=x onerror="window.__hit=1">', evil = file();
+  evil.state.recipes = { q: { id: 'q', name: bad, serves: 1, ing: [], steps: [] } };
+  await T(`wtSummary({ text: ${JSON.stringify(JSON.stringify(evil))} })`); await see();
+  await click('[data-lf="wfRecipesOf"]');
   assert.match(await text('#wfDlg'), /<img src=x/);
-  await click('#wfDlg [data-lf="close"] >> nth=1');
-  assert.match(await text('#wfSoon'), /<img src=x/);
-  assert.match(await text('#wfShop'), /<img src=x/);
   assert.strictEqual(await page.locator('#ws img, #wfDlg img').count(), 0);
   assert.strictEqual(await page.evaluate(() => window.__hit), undefined);
-
-  await click('[data-lf="wfRemove"]');
-  await click('[data-lf="askYes"]');
-  for (let i = 0; i < 20 && (await docs())._wn; i++) { await page.waitForTimeout(100); await go(200); }
-  assert.ok(!(await docs())._wn);
-  assert.match(await text('#wfStartP'), /No copy yet/);
 }, { now: '2026-12-22T14:00:00+01:00' }).then(() => console.log('ok ws-food page')).catch(app.die);

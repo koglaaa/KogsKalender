@@ -35,6 +35,7 @@ const PARTS = {
       "ws-ask.css",
       "cards.css",
       "brand.css",
+      "head.css",
       "tour.css",
       "print.css",
       "phone.css",
@@ -126,6 +127,7 @@ const PARTS = {
       "life-review-data.js",
       "life-modes.js",
       "ws-core.js",
+      "ws-places.js",
       "ws-shell.js",
       "ws-phone.js",
       "ws-today.js",
@@ -135,6 +137,9 @@ const PARTS = {
       "ws-ledger.js",
       "ws-utility.js",
       "ws-food-sync.js",
+      "ws-table-photo.js",
+      "ws-table.js",
+      "ws-feel.js",
       "ws-backup.js",
       "ws-ask-core.js",
       "ws-ask.js",
@@ -177,6 +182,16 @@ function build(privateFile) {
   const own = privateFile ? readPrivate(privateFile) : "";
   const part = (folder, f) => (own && f === "private.js" ? own : read(folder, f));
   let html = read("index.template.html");
+  /* Morrow Table, see table.js: one page as text, for the frame that ws-table.js makes */
+  const table = "/* build:table */";
+  if (html.split(table).length !== 2) throw new Error("src/index.template.html needs exactly one " + table);
+  html = html.replace(table, () => JSON.stringify(read("table", "app.html")).replace(/</g, "\\u003c"));
+  /* the installed app takes its first picture from the head of the page, before any code of the page runs */
+  const icon = own && settingsIn(own).icon;
+  if (icon)
+    html = html.replace(/^<link rel="(icon|apple-touch-icon)".*$/gm, (line, rel) =>
+      line.includes("svg+xml") ? "" : `<link rel="${rel}" type="image/png" href="${icon}">`,
+    );
   for (const [name, { folder, files }] of Object.entries(PARTS)) {
     const mark = "/* build:" + name + " */\n";
     if (html.split(mark).length !== 2) throw new Error("src/index.template.html needs exactly one " + mark.trim());

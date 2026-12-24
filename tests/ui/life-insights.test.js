@@ -207,10 +207,10 @@ const dismissing = () => open(spring, async ({ page, view, click, keys, docs, un
   assert.doesNotMatch(await page.locator('#tMsg').innerText(), /^Dismissed/);
 });
 const badge = () => open(spring, async ({ page, text, T, go }) => {
-  const n = +await text('#tabs .lfBdg');
+  const n = +await text('#wsNav .lfBdg');
   assert.ok(n > 0 && n <= await T('lfNiNow().list.length'));
   await T('void lfNtSave({ level: "minimal" })'); await go(1000);
-  assert.ok((+await page.locator('#tabs .lfBdg').innerText().catch(() => 0)) <= n, 'minimal counts less');
+  assert.ok((+await page.locator('#wsNav .lfBdg').innerText().catch(() => 0)) <= n, 'minimal counts less');
 });
 const escaping = () => open({ ...spring, docs: { ...spring.docs, _lg_run: { ...goals.run, name: '<img src=x onerror=window.__x=1>' } } }, async ({ page, view, click }) => {
   for (const v of ['dash', 'insights']) await view(v);

@@ -97,8 +97,9 @@ function renderTime() {
 function fitBottom() {
   return innerHeight - 14;
 }
+/* at once, so that nothing is seen in a wrong size, and again when the frame around it has settled */
 function fitPanes(root) {
-  requestAnimationFrame(() => {
+  const fit = () => {
     for (const e of root.querySelectorAll("[data-fit]")) {
       if (!e.offsetParent) continue;
       if (!matchMedia("(min-width:1001px)").matches) {
@@ -113,7 +114,9 @@ function fitPanes(root) {
       if (e.dataset.fit === "max") e.style.maxHeight = h;
       else e.style.height = h;
     }
-  });
+  };
+  fit();
+  requestAnimationFrame(fit);
 }
 addEventListener("resize", () => {
   const t = document.querySelector("#time:not([hidden]),#life:not([hidden]),#ws:not([hidden]),#list.desk");

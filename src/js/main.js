@@ -128,7 +128,6 @@ const timer = setTimeout(() => {
     },
   );
 })();
-if (PRIVATE.icon) for (const l of document.querySelectorAll('link[rel="icon"], link[rel="apple-touch-icon"]')) Object.assign(l, { type: "image/png", href: PRIVATE.icon });
 /* the installed app notes once per version that it runs and which name it was opened under, in _ws.app */
 async function noteApp(icon) {
   while (!loaded) await new Promise((r) => setTimeout(r, 1000));
@@ -145,7 +144,7 @@ async function noteApp(icon) {
     lfNotifyInit(dk).catch((e) => console.error(e));
     wuInit(dk);
     if (dk.app?.dock)
-      dk.app.dock.setIcon(PRIVATE.icon || document.querySelector('link[rel="icon"][sizes="192x192"]').href).then(
+      dk.app.dock.setIcon(document.querySelector('link[rel="icon"][type="image/png"]').href).then(
         (r) => noteApp(r?.written ? "set" : "kept for the next install"),
         (e) => {
           console.warn("the taskbar icon could not be set", e);
@@ -177,7 +176,7 @@ function parkCalCtl() {
 }
 /* the name of the product; a phone has room for its mark and the name of the page */
 function setH1(desk) {
-  const mark = brandLogo("plan", { mark: !desk });
+  const mark = brandLogo(desk ? "plan" : wsProduct(), { mark: !desk });
   lfHtml(document.querySelector(".htop h1"), desk ? mark : `${mark}<span>${esc(wsPhoneTitle())}</span>`);
 }
 function placeChrome() {
@@ -228,3 +227,5 @@ addEventListener("resize", () => {
 });
 placeChrome();
 render();
+/* until here the page was not shown: it would first stand without its sidebar and then jump */
+document.body.classList.remove("boot");

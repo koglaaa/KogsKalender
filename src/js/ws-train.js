@@ -42,7 +42,7 @@ wsAddPage({
     const html = (one ? [cols.flat()] : cols).map((c) => `<div class="wsCol">${c.join("")}</div>`).join("");
     lfHtml(
       el,
-      `<div class="wsHead"><h2>${brandLogo("train")}</h2><span class="lfHr">${WS_NEW}</span></div>
+      `${wsHeadHtml({ acts: WS_NEW })}
 <div class="wsBody" data-fit><div class="wsCols n${one ? 1 : 2}" data-keep="wtCols">${html}</div></div>`,
     );
   },

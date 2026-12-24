@@ -14,6 +14,10 @@
   --acc: light-dark(#187647, #6fcb9a);
   --tint: light-dark(#e8f3ec, #172e23);
 }
+:root[data-product="life"] {
+  --acc: light-dark(#9c2f74, #e79ac6);
+  --tint: light-dark(#f8eaf2, #371f2d);
+}
 :root[data-product="guide"] {
   --acc: light-dark(#5645a6, #b9adf5);
   --tint: light-dark(#efecf9, #272341);
@@ -80,8 +84,8 @@ form h3,
   line-height: 1.15;
 }
 .wsHead h2 small {
-  font-family: var(--serif);
-  font-size: 18px;
+  font-family: var(--sans);
+  font-size: 15px;
   font-weight: 400;
 }
 
@@ -97,13 +101,6 @@ form h3,
   max-width: 100%;
   object-fit: contain;
   object-position: left center;
-}
-/* the text beside a logo stands on the line of its letters, 84 of 108 parts from the top of the file */
-@media (min-width: 701px) {
-  .wsHead h2 .brand:not(.ph) + small {
-    position: relative;
-    top: calc(var(--bh, 32px) * -0.222);
-  }
 }
 .brand.mark {
   width: var(--bh, 32px);
@@ -156,6 +153,9 @@ form h3,
 }
 .brand[data-brand="ledger"] {
   --mark: light-dark(#9b6809, #e2b45c);
+}
+.brand[data-brand="life"] {
+  --mark: light-dark(#9c2f74, #e79ac6);
 }
 .brand[data-brand="guide"] {
   --mark: light-dark(#5645a6, #b9adf5);
@@ -232,6 +232,9 @@ form h3,
 }
 .wsTile[data-p="plan"] {
   --p: #2059a6;
+}
+.wsTile[data-p="life"] {
+  --p: #9c2f74;
 }
 .wsTile[data-p="table"] {
   --p: #187647;

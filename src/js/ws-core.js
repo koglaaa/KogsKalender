@@ -6,20 +6,19 @@
    DOCUMENTS (collection `todos`, never a field "title")
      _ws   settings {cards: {<card>: false = hidden}, order: [card ids], money: true = amounts shown, scopes: {…},
            foodSheet: id of the Google Sheet of Morrow Table, backup: see ws-backup.js}
-     _wn   last summary read from a Morrow Table backup (ws-food-core.js); rev: its number when it came from the sheet
+     _wn   last summary of Morrow Table (ws-food-core.js); rev: its number when it came from the sheet
      _wa   the conversation with the assistant and its proposals (ws-ask.js)
      wsDoc(id) → copy | null       wsPut(id, data | null) → true when stored; the user has been told otherwise
 
    A PAGE     wsAddPage({id, label, render(el)}); render is called on every refresh. Use lfHtml(el, html).
    A CARD     wsAddCard({id, label, order, need(), render()}) for Today. need() false = nothing to show at all.
               render() → {html, rows}; html is an lfPanel, rows its rough height in lines
-   A PRODUCT  WS_PRODUCTS below: the one place that knows which apps exist and where they open
+   A PLACE    ws-places.js: the one map of all pages, their product and their entry in the sidebar
    Clicks     data-lf="name" → LF_ACT.name, as in Life. LF_ACT.wsGo opens data-to, see wsGo. */
 const WS_ID = /^_(ws|wn|wa)$/;
 const WS_PAGES = [];
 const WS_CARDS = [];
 const WS_TABS = ["today", "assistant", "food", "train", "ledger", "utility"];
-const WS_FOOD_URL = "https://koglaaa.github.io/KogsScanner/nutrition/";
 /* the same as in package.json (tests/build.test.js); shown under Settings */
 const APP_VERSION = "3.4.0-beta.1";
 const WS_FOLD_KEY = "todo-ws-fold";
@@ -87,30 +86,6 @@ let wsFolded = wsLocal(WS_FOLD_KEY),
 /* a phone has the bar at the bottom in place of the sidebar, always; elsewhere the sidebar is the only way to the pages */
 const wsOn = () => !wsOff || isPhone();
 
-/* ---------- the products ---------- */
-/* id: of PRODUCTS in brand.js · to: where a click leads (wsGo). Every product opens inside Morrow, none leads out. */
-const WS_PRODUCTS = [
-  { id: "plan", icon: "cal", to: "calendar", tabs: ["plan", "aufgaben", "kalender", "time", "life"] },
-  { id: "table", icon: "food", to: "food", tabs: ["food"] },
-  { id: "train", icon: "gym", to: "train", tabs: ["train"], tip: "sessions and training goals" },
-  { id: "ledger", icon: "coin", to: "ledger", tabs: ["ledger"], tip: "savings goals and spending limits" },
-  { id: "utility", icon: "file", to: "utility", tabs: ["utility"], tip: "the Markdown converter" },
-];
-let wsLastTab = "plan";
-/* the product the page on screen belongs to; Today and Insights are shared and stay neutral */
-function wsProduct() {
-  if (wsIsPage()) return { today: "morrow", assistant: "guide", food: "table", train: "train", ledger: "ledger", utility: "utility" }[tab];
-  return tab === "life" && lfCurrentView()?.id === "insights" ? "morrow" : "plan";
-}
-const WS_TITLES = { today: "Today", plan: "Overview", aufgaben: "Tasks", kalender: "Calendar", time: "Time", life: "Life" };
-/* "Tasks · Morrow Plan" */
-const wsTitle = () => [wsOn() || !wsIsPage() ? WS_TITLES[tab] : "", PRODUCTS[wsProduct()].name].filter(Boolean).join(" · ");
-/* calendar = the last used tab of Morrow Plan; week = Your next week; insights, goals = those views of Life */
-function wsGo(to) {
-  if (to === "calendar") return setTab(wsLastTab);
-  if (to === "week" || to === "insights" || to === "goals" || to === "meals") return lfGo(lfHasView(to) ? to : "dash");
-  return setTab(to);
-}
 LF_ACT.wsGo = (b) => wsGo(b.dataset.to);
 LF_ACT.wsTask = (b) => openForm(b.dataset.id);
 /* capture is one click from every page; the planner has its own button in the header */

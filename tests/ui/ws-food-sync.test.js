@@ -1,23 +1,38 @@
-// KogsNutrition over the Google Sheet: connecting, waiting, a new state, the same state, a damaged one, disconnecting.
-// Made-up data only. Run: node tests/ui/ws-food-sync.test.js
+// Morrow Table over the Google Sheet: connecting, reading, writing, a change from the iPhone, a damaged state, no
+// connection, disconnecting. Made-up data only. Run: node tests/ui/ws-food-sync.test.js [shot.png]
 const assert = require('assert'), app = require('./harness.js');
-const { file, at, rows } = require('./ws-food-data.js');
+const { full: file, at, rows } = require('./ws-food-data.js');
 const ID = 'made-up-sheet-id-0123456789';
 
-app({}, async ({ page, T, go, docs }) => {
-  const see = async () => { await page.waitForTimeout(100); await go(600); };
+app({}, async ({ page, T, go, docs, calls }) => {
+  const see = async () => { await page.waitForTimeout(150); await go(600); };
+  const until = async (what, ok) => { for (let i = 0; i < 40; i++) { if (await ok()) return; await page.waitForTimeout(100); await go(300); } throw new Error('never came: ' + what); };
   const text = sel => page.locator(sel).first().innerText();
   const click = async sel => { await page.click(sel); await see(); };
-  const send = async values => {
-    await page.evaluate(v => { window.__sheet = () => v.error ? { type: 'error', error: v.error } : { type: 'data', result: { payload: v } }; window.__fire(); }, values);
+  /* a sheet of the test: tab -> column A */
+  const send = async (values, error) => {
+    await page.evaluate(([v, error]) => {
+      window.__tabs ||= {};
+      if (v) window.__tabs.nutrition = v;
+      window.__sheet = a => {
+        const [tab, to] = a.range.split('!A1:A');
+        if (error) return { type: 'error', error };
+        if (!window.__tabs[tab]) return { type: 'error', error: { code: 'tool_error', message: 'Unable to parse range: ' + a.range } };
+        return { type: 'data', result: { payload: { values: window.__tabs[tab].slice(0, +to) } } };
+      };
+      window.__written = a => { window.__tabs[a.range.split('!')[0]] = structuredClone(a.values); };
+      window.__fire();
+    }, [values, error]);
     await see();
   };
   const stores = () => page.evaluate(() => window.__log.filter(l => l[1] === '_wn').length);
   const watched = () => page.evaluate(() => window.__watched.filter(a => a.spreadsheetId));
+  const state = async () => (await page.evaluate(() => JSON.parse(localStorage.getItem('kogsnutrition-v1') || '{}')));
 
   await T('setTab("food")'); await see();
   assert.deepStrictEqual(await watched(), [], 'nothing is read before a sheet is entered');
-  await click('[data-keep="wfAuto"] summary');
+  await send(rows(file(), 3, 500));
+  await click('[data-lf="wfSheetDlg"]');
   await page.fill('#wfSheet', 'no link');
   await click('[data-lf="wfConnect"]');
   assert.match(await text('#tMsg'), /not the link/);
@@ -25,48 +40,62 @@ app({}, async ({ page, T, go, docs }) => {
   await click('[data-lf="wfConnect"]');
   assert.strictEqual((await docs())._ws.foodSheet, ID);
   assert.deepStrictEqual(await watched(), [{ spreadsheetId: ID, range: 'nutrition!A1:A400' }]);
-  assert.match(await text('#wfStartP'), /has not sent anything yet/);
 
-  await send({ values: rows(file(), 3, 500) });
+  // what is in the sheet arrives in the app and on Today
+  await until('the pantry', async () => Object.keys((await state()).lots || {}).length === 8);
   let wn = (await docs())._wn;
   assert.deepStrictEqual([wn.rev, wn.at], [3, at]);
   assert.doesNotMatch(JSON.stringify(wn), /Secret cake|kcal/);
-  assert.match(await text('.wsHead'), /Last change today 12:00 · updates by itself/);
+  assert.match(await text('.wsHead'), /Last change today 12:00/);
   assert.strictEqual(await page.locator('dialog[open]').count(), 0, 'recipes are not offered by themselves');
-  assert.strictEqual(await stores(), 1);
-  await send({ values: rows(file(), 3, 500) });
-  assert.strictEqual(await stores(), 1, 'the same state is not stored again');
+  const n = await stores();
+  await send(rows(file(), 3, 500));
+  assert.strictEqual(await stores(), n, 'the same state is not stored again');
 
-  // a summary made by an older version of this page is made again, once
-  await T('wsPut("_wn", { ...wsDoc("_wn"), v: 1, shop: [] })'); await see();
-  await T('wfLink.rev = null');
-  await send({ values: rows(file(), 3, 500) });
-  wn = (await docs())._wn;
-  assert.deepStrictEqual([wn.rev, wn.v, wn.shop.length], [3, 2, 2]);
+  // something entered here goes into the sheet, with a number far above the last one
+  const frame = page.frames().find(f => f !== page.mainFrame());
+  const change = name => frame.evaluate(name => { const s = structuredClone(Store.fresh()); s.shop[name] = { ...Object.values(s.shop)[0], id: name, name, up: Date.now() }; s.rev++; Store.replace(s); }, name);
+  await change('Oranges');
+  const meta = () => page.evaluate(() => JSON.parse(window.__tabs.nutrition[0][0]));
+  await until('the written sheet', async () => (await meta()).rev > 1000);
+  const put = (await calls('update_values')).at(-1)[1];
+  assert.strictEqual(put.spreadsheetId, ID);
+  assert.strictEqual(put.range, `nutrition!A1:A${put.values.length}`);
+  assert.ok(put.values.length >= rows(file(), 3, 500).length, 'rows of the longer state before are emptied');
+  assert.match(put.values.map(r => r[0]).join(''), /Oranges/);
+  await until('Today knows', async () => (await docs())._wn.shop.some(s => s.name === 'Oranges'));
 
-  // an older clock on the other device: the number of the sheet counts, not the time
-  await send({ values: rows(file({ at: at - 6e4 }), 4) });
-  assert.strictEqual((await docs())._wn.rev, 4);
+  // the iPhone changed something meanwhile: both changes stay
+  const phone = await page.evaluate(() => { const v = window.__tabs.nutrition, x = JSON.parse(v.slice(1).map(r => r[0].slice(1)).join('')); return x; });
+  phone.state.shop.phone = { ...Object.values(phone.state.shop)[0], id: 'phone', name: 'Figs', up: Date.now() };
+  phone.at += 1000;
+  const rev = (await meta()).rev + 1;
+  await page.evaluate(v => { window.__tabs.nutrition = v; }, rows(phone, rev));
+  await change('Leeks');
+  await until('both changes', async () => { const s = await page.evaluate(() => window.__tabs.nutrition.map(r => r[0]).join('')); return /Figs/.test(s) && /Leeks/.test(s) && /Oranges/.test(s); });
+  assert.ok((await state()).shop.phone, 'and the app shows the change of the iPhone');
 
   // half a sheet or no connection keeps the data and says so
-  await send({ values: rows(file(), 5, 500).slice(0, 3) });
+  const good = await page.evaluate(() => window.__tabs.nutrition), last = (await docs())._wn.rev;
+  await send([[JSON.stringify({ ...JSON.parse(good[0][0]), rev: last + 1 })], [good[1][0].slice(0, 50)]]);
   assert.match(await text('.wsHead'), /incomplete/);
-  assert.strictEqual((await docs())._wn.rev, 4);
-  await send({ error: { code: 'needs_reauth', message: 'x' } });
+  assert.strictEqual((await docs())._wn.rev, last);
+  await send(null, { code: 'needs_reauth', message: 'x' });
   assert.match(await text('.wsHead'), /reconnected/);
-  await send({ values: rows(file(), 5) });
-  assert.match(await text('.wsHead'), /updates by itself/);
+  await send(good);
+  assert.match(await text('.wsHead'), /Last change/);
+  if (process.argv[2]) await page.screenshot({ path: process.argv[2] });
 
   await click('[data-lf="wfRecipesOf"]');
   assert.match(await text('#wfDlg'), /Take over 2 recipes/i);
   await click('#wfDlg [data-lf="close"] >> nth=1');
-  if (process.argv[2]) await page.screenshot({ path: process.argv[2] });
-
-  assert.strictEqual(await page.locator('[data-lf="wfRemove"]').count(), 0, 'a synced copy would come back at once');
-  if (!(await page.locator('[data-lf="wfUnlink"]').isVisible())) await click('[data-keep="wfAuto"] summary');
+  await click('[data-lf="wfSheetDlg"]');
   await click('[data-lf="wfUnlink"]');
   assert.strictEqual((await docs())._ws.foodSheet, '');
-  await send({ values: rows(file(), 9) });
-  assert.strictEqual((await docs())._wn.rev, 5, 'no longer read');
-  assert.match(await text('.wsHead'), /does not update by itself/);
+  const writes = (await calls('update_values')).length;
+  await see();
+  assert.match(await text('.wsHead'), /Kept on this device only/);
+  assert.ok((await state()).shop.phone, 'the data stays');
+  await page.waitForTimeout(500); await go(5000);
+  assert.strictEqual((await calls('update_values')).length, writes, 'nothing is written any more');
 }, { now: '2026-12-22T14:00:00+01:00' }).then(() => console.log('ok ws-food sync')).catch(app.die);

@@ -19,7 +19,7 @@ const open = (seed, fn, extra = {}) => app(seed.docs || {}, async ctx => {
 const tabAndKeys = () => open(spring, async ({ page, go, T, text, click }) => {
   assert.equal(await T('tab'), 'life', 'the address opens the tab');
   assert.match(await text('#life'), /Week 13 · Quarter 2 · 25% of the year/);
-  await click('#tabs [data-tab="plan"]');
+  await click('#wsNav [data-to="calendar"]');
   assert.ok(await page.locator('#life').isHidden());
   await page.keyboard.press('4'); await go();
   assert.equal(await T('tab + location.hash'), 'life#life');
@@ -28,9 +28,9 @@ const tabAndKeys = () => open(spring, async ({ page, go, T, text, click }) => {
   assert.equal(await T('LF_VIEWS.map(v => v.id).slice(0,1)[0]'), 'dash');
   // the badge comes from the function another module sets
   await T('lfSetBadge(() => 0); render()'); await go();
-  assert.equal(await page.locator('#tabs .lfBdg').count(), 0);
+  assert.equal(await page.locator('#wsNav .lfBdg').count(), 0);
   await T('lfSetBadge(() => 3); render()'); await go();
-  assert.equal(await text('#tabs .lfBdg'), '3');
+  assert.equal(await text('#wsNav .lfBdg'), '3');
   // the next year can be chosen, so that it can be planned before it starts
   assert.deepStrictEqual(await page.locator('#lfYr option').allInnerTexts(), ['2027', '2028']);
   // typed numbers, German and English
@@ -198,7 +198,7 @@ const everything = colorScheme => open({ ...spring, docs: {
 
 const paused = () => open({ ...spring, now: '2027-05-26T10:00:00+02:00' }, async ({ text, row }) => {
   assert.match(await text(row('gym')), /Paused this week/);
-  assert.match(await text('#life .lfHead'), /Holiday/);
+  assert.match(await text('#life .lfTop'), /Holiday/);
 });
 const beforeStart = () => open(december, async ({ page, go, text, click, T }) => {
   assert.match(await text('#life'), /Starts in 8 days/);

@@ -38,26 +38,19 @@ const wsFoot = (act, icon, text, bad) =>
 function wsNavHtml() {
   if (isPhone()) return wsBarHtml();
   const folded = wsIsFolded(),
-    view = tab === "life" ? lfCurrentView()?.id : "",
-    open = wsOpenProposals();
-  const own = [
-    wsItem({ to: "today", icon: "today", text: "Today", on: tab === "today" }),
-    wsItem({ to: "week", icon: "week", text: "Your next week", on: view === "week" }),
-    wsItem({ to: "assistant", icon: "ask", text: "Guide", on: tab === "assistant", badge: lfBadgeHtml(open) }),
-    wsItem({ to: "insights", icon: "bell", text: "Insights", on: view === "insights", badge: lfBadgeHtml(lfBadge()) }),
-  ];
-  const elsewhere = ["week", "insights"].includes(view);
-  const products = WS_PRODUCTS.map((p) =>
-    wsItem({
-      ...{ to: p.to, product: p.id, text: PRODUCTS[p.id].name, tip: p.tip },
-      on: !elsewhere && p.tabs?.includes(tab),
-    }),
-  );
+    here = wsPlace();
+  const items = (shared) =>
+    WS_PLACES.filter((p) => !!p.shared === shared).map((p) =>
+      wsItem({
+        ...{ to: p.id, product: p.shared ? "" : p.product, icon: p.icon, text: wsPlaceText(p) },
+        ...{ tip: p.tip, on: p === here, badge: p.badge ? lfBadgeHtml(p.badge()) : "" },
+      }),
+    );
   return `<div class="wsTop">${wsBrandHtml(folded)}${
     wsNarrow()
       ? ""
       : `<button type="button" class="wsFold" data-lf="wsFold" aria-expanded="${!folded}" aria-label="${folded ? "Open the sidebar" : "Fold the sidebar"}" title="${folded ? "Open the sidebar" : "Fold the sidebar"}">${wsIcon(WS_ICONS.fold)}</button>`
-  }</div><ul>${own.join("")}</ul><h2><span>Products</span></h2><ul>${products.join("")}</ul><ul class="wsEnd">${wsFoot("wsLinks", "link", "Connections", wsConnections().some(([, cls]) => cls === "bad"))}${wsFoot("wsSettings", "set", "Settings")}</ul>`;
+  }</div><ul>${items(true).join("")}</ul><h2><span>Products</span></h2><ul>${items(false).join("")}</ul><ul class="wsEnd">${wsFoot("wsLinks", "link", "Connections", wsConnections().some(([, cls]) => cls === "bad"))}${wsFoot("wsSettings", "set", "Settings")}</ul>`;
 }
 LF_ACT.wsFold = () => {
   wsFolded = wsLocal(WS_FOLD_KEY, !wsFolded);
@@ -69,15 +62,16 @@ LF_ACT.wsFold = () => {
 function wsShell() {
   const on = wsOn(),
     root = document.documentElement;
-  if (!wsIsPage()) wsLastTab = tab;
+  wsRemember();
   root.dataset.product = wsProduct();
   root.classList.toggle("wsOn", on);
   root.classList.toggle("wsSlim", on && wsIsFolded() && !isPhone());
-  root.classList.toggle("wsPage", on && wsIsPage());
+  root.classList.toggle("wsPage", on && (wsIsPage() || (tab === "life" && !isPhone())));
   $("wsNav").hidden = !on;
   wfWatch();
   wbWatch();
   $("ws").hidden = !on || !wsIsPage();
+  wtPlace(on);
   if (!on) return;
   const key = $("wsNav").contains(document.activeElement) ? focusKey(document.activeElement) : "",
     to = document.activeElement?.dataset?.to;
@@ -126,9 +120,9 @@ function wsConnections() {
       wfLink.id
         ? wfSyncText() + (food ? ` Last change ${wsAgo(food.at)}.` : "")
         : food
-        ? `Copy from ${wsAgo(food.at)}, read ${wsAgo(food.readAt)}. It does not update by itself.`
-        : "No copy yet. The two apps run in different places, so a backup file carries the data over.",
-      `<button type="button" class="tb" data-lf="wsFromSet" data-to="food">${food ? "Open" : "Set up"}</button>`,
+        ? `Kept on this device only. Last change ${wsAgo(food.at)}.`
+        : "Kept on this device only. Connect the Google Sheet your iPhone uses, and both have the same.",
+      `<button type="button" class="tb" data-lf="wsFromSet" data-to="food">Open</button>`,
     ],
     [
       PRODUCTS.train.name,

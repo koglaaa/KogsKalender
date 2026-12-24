@@ -401,7 +401,7 @@ function waFreshHtml() {
     tasks: lfCount(tasks, "open tasks"),
     goals: goals ? lfCount(goals, "goals") : "No goals yet",
     hours: last ? "Last entry " + wsAgo(last) : "Nothing logged yet",
-    food: food ? (wfLive() ? "Last change " : "Copy from ") + wsAgo(food.at) : "No copy of Morrow Table yet",
+    food: food ? "Last change " + wsAgo(food.at) : "Nothing in Morrow Table yet",
     money: "Money goals with amounts",
   };
   const row = ([id, label]) =>

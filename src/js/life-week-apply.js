@@ -493,9 +493,10 @@ function nwRender(el) {
   queueMicrotask(() => nwJump(el));
 }
 lfAddView({
-  ...{ id: "week", label: "Next week", order: 20, render: nwRender },
+  ...{ id: "week", label: "Plan next week", order: 20, render: nwRender },
   range: () => [lfParse(nwGet().week), lfParse(lfAdd(nw.week, 7))],
 });
+$("wPlan").addEventListener("click", () => wsGo("week"));
 LF_ACT.planweek = (b) => {
   const week = b?.dataset?.week;
   if (week && week >= nwThisWeek()) nwOpenWeek(week);

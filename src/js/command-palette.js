@@ -12,7 +12,7 @@ function ckBuild() {
     ],
     ["Go to Overview", "1", () => setTab("plan")],
     ["Go to Tasks", "2", () => setTab("aufgaben")],
-    ["Go to Life", "4", () => setTab("life")],
+    ["Go to Morrow Life", "4", () => wsGo("life")],
     ...(wsOn()
       ? [
           ["Go to Today", "0", () => setTab("today")],
@@ -21,7 +21,7 @@ function ckBuild() {
           ["Go to Morrow Train", null, () => setTab("train")],
           ["Go to Morrow Ledger", null, () => setTab("ledger")],
           ["Go to Morrow Utility", null, () => setTab("utility")],
-          ["Go to Your next week", null, () => wsGo("week")],
+          ["Plan next week", null, () => wsGo("week")],
         ]
       : []),
     [

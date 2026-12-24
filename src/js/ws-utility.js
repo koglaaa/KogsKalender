@@ -53,7 +53,7 @@ wsAddPage({
   render(el) {
     lfHtml(
       el,
-      `<div class="wsHead"><h2>${brandLogo("utility")}</h2></div>
+      `${wsHeadHtml({})}
 <div class="wsBody" data-fit><div class="wsCols n${isPhone() ? 1 : 2}" data-keep="wuCols"><div class="wsCol">${wuTool()}</div></div></div>`,
     );
   },

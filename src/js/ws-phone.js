@@ -28,7 +28,7 @@ function wsBarHtml() {
 /* what stands at the top of the page; the four places are named as in the bar */
 const wsPhoneTitle = () => {
   if (tab === "plan") return "Tasks";
-  if (tab === "life") return { dash: "Goals", goals: "Goals", week: "Next week" }[lfCurrentView()?.id] || lfCurrentView()?.label || "Goals";
+  if (tab === "life") return { dash: "Goals", goals: "Goals", week: "Plan next week" }[lfCurrentView()?.id] || lfCurrentView()?.label || "Goals";
   return WS_TITLES[tab] || "";
 };
 /* goals = the dashboard of Life; a second tap on the open place leads back to its top */
@@ -44,14 +44,14 @@ LF_ACT.wsTabTo = (b) => {
 /* ---------- More ---------- */
 function wsMoreHtml() {
   const mark = (to, icon) => {
-    const product = WS_PRODUCTS.find((p) => p.to === to);
-    return product ? wsTile(product.id) : wsIcon(WS_ICONS[icon]);
+    const place = WS_PLACES.find((p) => p.id === to && !p.shared);
+    return place ? wsTile(place.product) : wsIcon(WS_ICONS[icon]);
   };
   const row = ([to, icon, text, note, badge = ""]) =>
     `<li><button type="button" class="wsMi" data-lf="wsMoreGo" data-to="${to}">${mark(to, icon)}<span><b>${esc(text)}</b><small>${esc(note)}</small></span>${badge}</button></li>`;
   const own = [
     ["assistant", "ask", "Guide", "Ask about your week, goals or food", lfBadgeHtml(wsOpenProposals())],
-    ...(lfHasView("week") ? [["week", "week", "Your next week", "Plan it in a few steps"]] : []),
+    ...(lfHasView("week") ? [["week", "week", "Plan next week", "In a few steps"]] : []),
     ["insights", "bell", "Insights", "What needs a decision", lfBadgeHtml(lfBadge())],
     ["time", "clock", "Time", "Timer, today’s log and hours"],
     ["food", "food", PRODUCTS.table.name, "Stock, portions and shopping"],

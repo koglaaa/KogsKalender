@@ -38,4 +38,19 @@ function rows(x, rev, size = 45000) {
   for (let i = 0; i < text.length; i += size) parts.push(['~' + text.slice(i, i + size)]);
   return [[JSON.stringify({ rev, at: x.at, len: text.length, parts: parts.length })], ...parts];
 }
-module.exports = { file, at, rows };
+/* the same with everything that Morrow Table itself insists on */
+function full(over) {
+  const x = file(over), s = x.state, each = (t, f) => { for (const [id, r] of Object.entries(s[t] ||= {})) Object.assign(r, { id, at, up: at, ...f(r) }); };
+  each('foods', () => ({}));
+  each('buys', () => ({}));
+  each('hints', () => ({}));
+  each('marks', () => ({}));
+  each('diary', () => ({ meal: 'lunch', moveIds: [], lotId: null }));
+  each('lots', () => ({}));
+  each('recipes', () => ({}));
+  each('shop', () => ({ need: [] }));
+  each('moves', () => ({}));
+  Object.assign(s, { rev: 1, tomb: {}, profile: {}, done: [] });
+  return x;
+}
+module.exports = { file, full, at, rows };

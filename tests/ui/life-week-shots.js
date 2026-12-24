@@ -58,7 +58,7 @@ const xmas = async ({ shot, click }) => {
   await click('[data-lf="nwTake"]'); await shot('4-next');
 };
 const meals = html => html.replace('/* ---- Life: life-meals ---- */', 'function lfWeekMeals(k){return {cook:[{batchId:"b1",name:"Vegetable curry",minutes:60},{batchId:"b2",name:"Lentil soup",minutes:45}],shop:{minutes:45,n:14},open:3}}');
-const modes = async ({ page, go, shot, click }) => { await click('.lfHead [data-lf="mode"]'); await go(800); await shot('modes'); await page.keyboard.press('Escape'); };
+const modes = async ({ page, go, shot, click }) => { await click('.lfTop [data-lf="mode"]'); await go(800); await shot('modes'); await page.keyboard.press('Escape'); };
 
 (async () => {
   for (const c of ['light', 'dark']) await run('flow-' + c, week(), c, big, flow);

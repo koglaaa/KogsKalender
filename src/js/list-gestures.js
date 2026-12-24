@@ -28,7 +28,7 @@ const KEYS = {
     calMode = "month";
     setTab("kalender");
   },
-  4: () => setTab("life"),
+  4: () => wsGo("life"),
   0: () => wsOn() && setTab("today"),
   a: () => wsOn() && setTab("assistant"),
   "?": () =>
@@ -368,7 +368,7 @@ function renderTabs() {
           ["plan", "Overview"],
           ["aufgaben", "Tasks"],
           ["time", "Time"],
-          ["life", "Life"],
+          ...(wsOn() ? [] : [["life", "Life"]]),
         ]
   )
     .map(
@@ -427,6 +427,7 @@ function setTab(t) {
   if (t !== "aufgaben") startCal();
   render();
   if (typeof tlPaintChip === "function") tlPaintChip();
+  wsEnter();
 }
 $("tabs").addEventListener("click", (e) => {
   const b = e.target.closest("[data-tab]");

@@ -73,7 +73,7 @@ const TOUR_ART = {
     '<div class="trBox"><b>Did Run outside happen?</b><span>Planned Tue 18:00 to 18:45</span>' +
     '<div class="trEnd"><span class="trBtn">No</span><span class="trBtn on">Yes</span></div></div>',
 };
-const lfHeadBtn = (view) => [`#life .lfHead [data-view="${view}"]`];
+const lfHeadBtn = (view) => [`#life .lfTop [data-view="${view}"]`, `#wsNav [data-to="${view}"]`];
 const wsNavBtn = (to) => [`#wsNav [data-to="${to}"]`];
 const RELEASES = [
   {
@@ -114,11 +114,11 @@ const RELEASES = [
           "Amounts stay hidden until you press Show.",
       },
       {
-        tab: "life",
-        targets: lfHeadBtn("week"),
+        tab: "plan",
+        targets: ["#wPlan"],
         title: "A travel week",
         text:
-          "Your next week asks which days you are away. " +
+          "“Plan next week” asks which days you are away. " +
           "Only these days pause, the others run at their minimum.",
       },
       {
@@ -261,7 +261,7 @@ const RELEASES = [
     steps: [
       {
         tab: "life",
-        targets: ['#tabs [data-tab="life"]'],
+        targets: ['#wsNav [data-to="life"]', '#tabs [data-tab="life"]'],
         art: "lifeGoals",
         title: "A new tab for the year",
         text:
@@ -286,10 +286,10 @@ const RELEASES = [
           "“+1” logs something, and logged time or finished tasks count by themselves.",
       },
       {
-        tab: "life",
-        targets: lfHeadBtn("week"),
+        tab: "plan",
+        targets: ["#wPlan"],
         art: "lifeWeek",
-        title: "Your next week",
+        title: "Plan next week",
         text:
           "The app proposes free times for tasks, sport, meals and rest, and you adjust them. " +
           "Google Calendar changes only when you press Add.",
