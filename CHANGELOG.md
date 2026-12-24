@@ -1,4 +1,40 @@
-## Unreleased: experimental (Save logs, delay split)
+# Changelog
+
+Versions follow the pattern major.minor.patch. The new features are explained in [FEATURES.md](FEATURES.md).
+
+## 2.0.0 (2026-12-24)
+
+The first release since the shareable version 1.0.0. It adds time tracking next to planning. Tasks, templates and settings from 1.0.0 are kept; see "Updating an existing copy" in [SETUP.md](SETUP.md).
+
+### Added
+- Timer bar on every tab with Pause, Continue later and Finish.
+- Time tab: the day's plan next to the time worked, with late starts, overruns and blocks without logged time.
+- Hours archive by year, quarter, month and week, with CSV, print and optional CSV folders on the computer.
+- Slot planner that looks up to 12 months ahead and moves flexible blocks out of the way.
+- Start, Duration and End fields in every form with times; the third is suggested.
+- Working hours for each day of the week, and "Outside hours".
+- "Add with AI" logs time and controls the timer.
+- A choice of what to keep when a task with parts is deleted, and one Undo for "Mark done" on several tasks.
+- A short tour after each update, and "What's new" under the gear.
+
+### Changed
+- The Tasks tab fills the window and has a details panel.
+- The source is split into files in `src/`; `index.html` is built from them and checked by tests on every push.
+- CSV export needs the **downloads** capability.
+
+### Fixed
+- More than 30 fixes for saving, Undo, calendar blocks, repeating tasks and clock changes, listed below.
+
+### Removed
+- `ToDo-app.zip`; use GitHub's **Code → Download ZIP**.
+
+---
+
+# Development history of 2.0.0
+
+The steps that led to 2.0.0, newest first. Some early entries describe features that were changed again later.
+
+## Experimental (final steps, Save logs, delay split)
 
 ### Changed
 - **Change the task of a running timer**: the pencil next to the name in the timer bar opens the list. The time so far is kept, and "General work, no task" can be chosen too.
@@ -148,9 +184,8 @@
 - `node tests/timelog.test.js`: 34 checks (pauses, segments, ripple shift, gaps, on-plan overlap, block matching).
 - Rendered in headless Chrome with sample data: start, pause, resume, "something came up" and "end block" work; no script errors.
 
-# Changelog
 
-## Unreleased: experimental/work-hours
+## Earlier: experimental/work-hours
 
 ### Added (step S1: time log, confirm and manual capture)
 - Time log entries, stored as `todos` docs with id `_tl_<id>` (never shown as tasks).
@@ -162,7 +197,7 @@
 - Undo for logging, editing and deleting.
 - Pure helpers (`tlMinutes`, `tlSum`, `tlConflicts`, `tlBuild`, `tlValidate`, `tlFmt`) with tests in `tests/timelog.test.js`.
 
-## Unreleased: experimental (steps 2 to 4)
+## Earlier: experimental (steps 2 to 4)
 
 ### Added (step S2: hours report and CSV)
 - "Time log and hours" in the ⚙ menu: a report for this week, last week or this month, filterable by course text.

@@ -73,6 +73,22 @@ The installed desktop app can also write the hours archive as CSV files into fol
 - The app only creates and updates its own CSV files. It never deletes or moves files.
 - If you don't want the app to ask at all, ask Claude in the setup chat to remove the line with `claude-artifacts-manifest` from `index.html`.
 
+## Updating an existing copy
+
+Your tasks, templates and settings are stored separately from the page, so they stay when the page is replaced in the **same** artifact.
+
+1. Download the current `index.html` and `icon-512.png` (step 3).
+2. Open the chat in which you set up the app, or start a new one and add the link to your artifact.
+3. Attach both files and send:
+
+```
+Please update my existing planner artifact with the attached index.html. Publish it as a new version of the same artifact, not as a new one, so that its database stays.
+- First read the current version. Keep my app name (APP_NAME and <title>) and my category names, if I renamed them, everywhere in the new file. Change nothing else.
+- Keep the capabilities db, mcp (Google Calendar), sample and desktop as they are, and add downloads (for the CSV export).
+```
+
+4. Reload the app and allow the new access if it asks. A short tour shows what changed.
+
 ---
 
 ## Troubleshooting

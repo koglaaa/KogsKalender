@@ -2,7 +2,9 @@
 
 **New here? Follow the step-by-step [setup guide (SETUP.md)](SETUP.md).**
 
-A planning app for tasks with deadlines, estimates, parts and time blocks, next to your Google Calendar week.
+A planning app for tasks with deadlines, estimates, parts and time blocks, next to your Google Calendar week. It also tracks the time you work and compares it with your plan.
+
+**Current version: 2.0.0.** [All new features explained](FEATURES.md) · [Changelog](CHANGELOG.md) · [Update an existing copy](SETUP.md#updating-an-existing-copy)
 
 It is built for Claude: it runs as a **Claude artifact** on claude.ai and uses three things that only exist there:
 
@@ -11,6 +13,14 @@ It is built for Claude: it runs as a **Claude artifact** on claude.ai and uses t
 - the **Google Calendar connector** (reads your events, creates and moves task blocks).
 
 Opening `index.html` directly in a browser shows the interface only; nothing is saved and nothing connects.
+
+## What it does
+
+- **Plan:** tasks with deadlines, estimates and parts; finds free times and puts blocks into your Google Calendar.
+- **Track:** a timer on every tab, or add time afterwards.
+- **Compare:** the Time tab shows each day's plan next to what you worked.
+- **Report:** hours by week, month, quarter and year, as CSV or printed timesheet.
+- **Add with AI:** type or dictate tasks, events and worked time in plain words.
 
 ## What you need
 
