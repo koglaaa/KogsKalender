@@ -10,7 +10,7 @@
    aiCity          city named in front of the time zone in the AI instructions
    aiWorkWords     more words for the category Tutoring in the AI instructions, e.g. "Sprechstunde"
    aiEventExample  one more example of a reference to an event, with its quotes, e.g. '"nach X"'
-   logos           pictures of the products, see brand.js; empty = neutral placeholders with the name as text */
+   logos           pictures of the products, see brand.js; empty = an M in the colour of the product */
 const PRIVATE = {
   diskRoot: "",
   calendars: {},

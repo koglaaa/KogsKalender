@@ -2,6 +2,13 @@
 
 Versions follow the pattern major.minor.patch. The new features are explained in [FEATURES.md](FEATURES.md).
 
+## 3.2.0-beta.3 (2026-12-24, experimental)
+
+### Changed
+- Until the logos are entered, every product shows an **M in bold Palatino in its own colour** instead of a grey name plate; the app icon shows the same M.
+
+---
+
 ## 3.2.0-beta.2 (2026-12-24, experimental)
 
 ### Added

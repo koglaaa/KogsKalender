@@ -5,8 +5,8 @@
    PICTURES come from PRIVATE.logos: { "morrow-plan-lockup": { src: "data:image/…" or an address, w, h }, … }
      names    morrow-<file>-<lockup | mark>, on dark ground morrow-<file>-reverse-<lockup | mark>; file: see below
      w, h     size of the file in pixels, so that nothing moves while it loads
-   Without its file a picture is a neutral placeholder: the name as plain text in the space the picture will take.
-   The placeholder is never styled to look like the logo.
+   Until its file is there a picture is an M in bold Palatino in the colour of the product (Lukas, 24.12.2026), with the
+   name beside it where there is room. As soon as a file is entered, it takes the place of both.
      brandLogo(id, {mark}) → HTML; the name is said once, so give a link around it no second name */
 const PRODUCTS = {
   morrow: { name: "Morrow", file: "master" },
@@ -28,5 +28,7 @@ function brandLogo(id, { mark = false } = {}) {
     light = brandFile(`morrow-${file}-${kind}`, "bLight", name),
     dark = brandFile(`morrow-${file}-reverse-${kind}`, "bDark", name);
   if (light) return `<span class="brand ${kind}${dark ? " both" : ""}">${light}${dark}</span>`;
-  return `<span class="brand ${kind} ph"${mark ? ` role="img" aria-label="${esc(name)}"` : ""}>${mark ? "" : esc(name)}</span>`;
+  const m = `<b aria-hidden="true">M</b>`;
+  if (mark) return `<span class="brand mark ph" data-brand="${file}" role="img" aria-label="${esc(name)}">${m}</span>`;
+  return `<span class="brand lockup ph" data-brand="${file}">${m}<span>${esc(name)}</span></span>`;
 }

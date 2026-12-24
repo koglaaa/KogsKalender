@@ -106,18 +106,42 @@ form h3,
 :root[data-theme="dark"] .brand.both .bDark {
   display: block;
 }
-/* until the file is there: plain text on a neutral ground, on purpose not a logo */
+/* until the file is there: an M in bold Palatino in the colour of the product, and the name */
 .brand.ph {
-  padding: 0 10px;
-  border-radius: 6px;
-  background: color-mix(in srgb, var(--mute) 13%, transparent);
-  color: var(--mute);
-  font: 600 15px/1 var(--sans);
+  gap: 0.36em;
+  font: 400 calc(var(--bh, 32px) * 0.72) / 1 var(--serif);
+  color: var(--ink);
   letter-spacing: 0;
   white-space: nowrap;
 }
-.brand.ph.mark {
-  padding: 0;
+.brand.ph.lockup {
+  align-items: baseline;
+  height: auto;
+}
+.brand.ph b {
+  color: var(--mark);
+  font: 700 calc(var(--bh, 32px) * 0.94) / 1 "Palatino Linotype", Palatino, "Book Antiqua", "URW Palladio L", P052, Georgia, serif;
+}
+.brand[data-brand="master"] {
+  --mark: light-dark(#172633, #e6ebf0);
+}
+.brand[data-brand="plan"] {
+  --mark: light-dark(#2059a6, #8db8ee);
+}
+.brand[data-brand="table"] {
+  --mark: light-dark(#187647, #6fcb9a);
+}
+.brand[data-brand="train"] {
+  --mark: light-dark(#b73d24, #f0917e);
+}
+.brand[data-brand="ledger"] {
+  --mark: light-dark(#9b6809, #e2b45c);
+}
+.brand[data-brand="guide"] {
+  --mark: light-dark(#5645a6, #b9adf5);
+}
+.brand[data-brand="utility"] {
+  --mark: light-dark(#087b83, #63c5cc);
 }
 .htop h1 {
   --bh: 38px;
