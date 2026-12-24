@@ -50,7 +50,7 @@ const mock = ({ seed, events, calendars, pageSize, dbHold, persist, tourDone }) 
       docs.set(id, { ...docs.get(id), ...structuredClone(v) });
     }),
     delete: () => write('delete', id, null, () => docs.delete(id)) });
-  const col = { doc, onSnapshot: f => { subs.push(f); if (!dbHold) emit(); } };   // dbHold: until __emit()
+  const col = { doc, get: async () => snap(), onSnapshot: f => { subs.push(f); if (!dbHold) emit(); } };   // dbHold: until __emit()
 
   const ev = window.__events = { u: [], t: [], p: [], ...events }, watches = [];   // u Uni, t Tutoring, p Privat
   const cal = a => !a.calendarId || a.calendarId === 'primary' ? 'p' : a.calendarId;
@@ -88,7 +88,9 @@ const mock = ({ seed, events, calendars, pageSize, dbHold, persist, tourDone }) 
       for (const k in ev) ev[k] = ev[k].filter(e => e.id !== a.eventId);
       fire();
       return {};
-    } };
+    },
+    get_values: a => { const r = window.__sheet(a); if (r.error) throw r.error; return r.result; },
+    create_file: a => ({ payload: { id: "f" + ++n, title: a.title } }) };
   const mcp = {
     invalidate: async () => { fire(); },
     watchTool: (server, tool, a, f) => { window.__watched.push(structuredClone(a)); const w = { tool, a, f, on: true }; watches.push(w); fire(); return () => { w.on = false; }; },

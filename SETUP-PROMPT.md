@@ -12,6 +12,7 @@ Please set up the attached planner app as my own private Claude artifact.
 3. Declare these capabilities for the artifact:
    - **db**: a database, read and write for the owner only (admin). The app uses one collection, `todos`.
    - **mcp**: the Google Calendar connector with the tools `list_calendars`, `list_events`, `get_event`, `create_event`, `update_event`, `delete_event`.
+     Optional: Google Drive with `create_file` for the daily backup, and Google Sheets with `get_values` for Morrow Table.
    - **sample**: so the page can ask Claude (used by "Add with AI").
    - **downloads**: so the CSV button in the Time tab's Archive can save a file.
    - **desktop**: optional. It lets the installed desktop app set its own icon and keep the hours archive as CSV folders on my computer. It can also show notifications while it is open, if I allow them. Only the folders need full file access (`full-access`, already named in the `claude-artifacts-manifest` line near the top of `index.html`).

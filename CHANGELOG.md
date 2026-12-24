@@ -2,6 +2,13 @@
 
 Versions follow the pattern major.minor.patch. The new features are explained in [FEATURES.md](FEATURES.md).
 
+## 3.2.0-beta.2 (2026-12-24, experimental)
+
+### Added
+- **Daily backup in Google Drive**: switch it on under Connections. Once a day, while the page is open, all data goes into a new file in your Drive; with a Google Sheet of Morrow Table a second file holds that app's data. Files are only added, never changed or deleted. Needs the Google Drive connector with `create_file`.
+
+---
+
 ## 3.2.0-beta.1 (2026-12-24, experimental)
 
 The workspace is now called **Morrow**: KogsKalender is Morrow Plan, KogsNutrition is Morrow Table, KogsKonverter is Morrow Utility and the assistant is Guide. Money goals carry the name Morrow Ledger, training Morrow Train. Stored data, keys, folders and addresses keep their old names, so nothing has to be moved.

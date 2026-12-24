@@ -91,6 +91,10 @@ Please update my existing planner artifact with the attached index.html. Publish
 | "Add with AI" does nothing | It needs Claude access on the page, and a paid plan works best. |
 | Opening `index.html` directly shows an empty app | That's expected. It only works as a Claude artifact. |
 
+## Backups
+
+Under **Connections** in the sidebar you can switch on a daily backup to your Google Drive (needs the Google Drive connector with the tool `create_file`). Each file `morrow-plan-<day>.json` holds everything the app has stored. To restore something, attach the file in the chat with Claude in which you set up the app and say what should come back. A file `morrow-table-<day>.json` can be read in Morrow Table under More > Backup. Old files are not deleted; remove them in Drive when you like.
+
 ## Good to know
 
 - Time zone is Europe/Vienna. Working hours default to Monday–Friday 08–20 and weekend planning to 10–18 (change them under ⚙ → Working hours).

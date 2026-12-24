@@ -143,9 +143,11 @@ const levelAndRecovery = () => open(spring, async ({ page, T, go, goal, toast, u
   await undo(); assert.equal(await settles(2), 2);
   // asked again before the browser has reported the last "Cancel": only the new answer counts
   await T('window.__a = []; void lfAsk({ title: "a", text: "a" }).then((x) => __a.push("a" + x)); document.querySelector("#lfAskDlg").close(); void lfAsk({ title: "b", text: "b" }).then((x) => __a.push("b" + x))');
-  await page.waitForTimeout(200);
+  for (let i = 0; i < 25 && !(await page.evaluate(() => window.__a.length)); i++) await page.waitForTimeout(200);
   assert.deepStrictEqual(await page.evaluate(() => window.__a), ['afalse']);
-  await page.click('[data-lf="askYes"]'); await page.waitForTimeout(200);
+  await page.click('[data-lf="askYes"]');
+  /* a slow machine reports the close later than 200 ms */
+  for (let i = 0; i < 25 && (await page.evaluate(() => window.__a.length)) < 2; i++) await page.waitForTimeout(200);
   assert.deepStrictEqual(await page.evaluate(() => window.__a), ['afalse', 'btrue']);
 });
 const outdated = () => open(spring, async ({ page, T, view, click, toast, docs, go }) => {

@@ -73,6 +73,7 @@ function wsShell() {
   root.classList.toggle("wsPage", on && wsIsPage());
   $("wsNav").hidden = !on;
   wfWatch();
+  wbWatch();
   $("ws").hidden = !on || !wsIsPage();
   if (!on) return;
   const key = $("wsNav").contains(document.activeElement) ? focusKey(document.activeElement) : "",
@@ -132,6 +133,7 @@ function wsConnections() {
       "No app yet, so no workouts arrive. Tick sessions off under Life; the way in for a later app is ready.",
     ],
     [PRODUCTS.utility.name, "", "Your converter for Windows (KogsKonverter). It runs on its own and gets nothing from here."],
+    wbRow(),
   ];
 }
 function wsLinksHtml() {

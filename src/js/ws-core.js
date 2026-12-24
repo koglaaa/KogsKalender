@@ -5,7 +5,7 @@
 
    DOCUMENTS (collection `todos`, never a field "title")
      _ws   settings {cards: {<card>: false = hidden}, order: [card ids], money: true = amounts shown, scopes: {…},
-           foodSheet: id of the Google Sheet of Morrow Table}
+           foodSheet: id of the Google Sheet of Morrow Table, backup: see ws-backup.js}
      _wn   last summary read from a Morrow Table backup (ws-food-core.js); rev: its number when it came from the sheet
      _wa   the conversation with the assistant and its proposals (ws-ask.js)
      wsDoc(id) → copy | null       wsPut(id, data | null) → true when stored; the user has been told otherwise

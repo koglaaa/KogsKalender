@@ -154,8 +154,8 @@ const RELEASES = [
         targets: ['#wsNav [data-lf="wsLinks"]'],
         title: "Connections",
         text:
-          "See what is linked, when it was read and what is not connected. " +
-          "You can start this tour again under Settings.",
+          "See what is linked and when it was read, and switch on a daily backup to your Google Drive. " +
+          "This tour is also under Settings.",
       },
     ],
     changes: {
@@ -164,6 +164,7 @@ const RELEASES = [
         "Today opens with what is next, what to do first and what to decide.",
         "Travel week: choose the days you are away, and keep the evening before free for packing.",
         "Money goals show what remains and how far you are ahead or behind.",
+        "Daily backup of all data to your Google Drive, off until you switch it on under Connections.",
         "Settings with three text sizes; the page also fits itself to the width of the window.",
       ],
       fixed: [
