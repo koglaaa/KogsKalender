@@ -66,6 +66,9 @@ const TOUR_ART = {
   lifeIf: () =>
     '<div class="trBox"><b>Save for a reserve</b><div class="trLine"><span>€ a month</span><span class="trChip">160</span>' +
     '<span class="trChip on">200</span></div><span>Projected €2,350 by 31.12.</span></div>',
+  ledger: () =>
+    '<div class="trBox"><span><b>Save €2,000</b> €1,200 of €2,000</span>' +
+    "<span>€800 remaining, €200 ahead</span></div>",
   lifeInsight: () =>
     '<div class="trBox"><b>Did Run outside happen?</b><span>Planned Tue 18:00 to 18:45</span>' +
     '<div class="trEnd"><span class="trBtn">No</span><span class="trBtn on">Yes</span></div></div>',
@@ -73,6 +76,105 @@ const TOUR_ART = {
 const lfHeadBtn = (view) => [`#life .lfHead [data-view="${view}"]`];
 const wsNavBtn = (to) => [`#wsNav [data-to="${to}"]`];
 const RELEASES = [
+  {
+    id: "2027-01-c",
+    title: "What's new: Morrow",
+    steps: [
+      {
+        tab: "today",
+        targets: ["#wsNav"],
+        title: "Your apps are now Morrow",
+        text:
+          "KogsKalender is Morrow Plan, KogsNutrition is Morrow Table and the assistant is Guide. " +
+          "Your data has not moved.",
+      },
+      {
+        tab: "today",
+        targets: ["#ws .wsLead"],
+        title: "One line for now",
+        text:
+          "What comes next, what to do first and what needs a decision. " +
+          "Start or schedule the task from here.",
+      },
+      {
+        tab: "today",
+        targets: ["#ws .wsBody .pn"],
+        title: "Appointments open here",
+        text:
+          "Click an appointment to see or change it. " +
+          "If Google cannot be read, Today says so instead of showing a free day.",
+      },
+      {
+        tab: "today",
+        targets: wsNavBtn("today"),
+        art: "ledger",
+        title: "Morrow Ledger",
+        text:
+          "Money goals show what remains and how far you are ahead of or behind the plan. " +
+          "Amounts stay hidden until you press Show.",
+      },
+      {
+        tab: "life",
+        targets: lfHeadBtn("week"),
+        title: "A travel week",
+        text:
+          "Your next week asks which days you are away. " +
+          "Only these days pause, the others run at their minimum.",
+      },
+      {
+        tab: "life",
+        targets: lfHeadBtn("goals"),
+        title: "Goals in their product's colour",
+        text: "Gold marks Ledger, red Train and green Table. State is always written out, never only a colour.",
+      },
+      {
+        tab: "assistant",
+        targets: wsNavBtn("assistant"),
+        title: "Guide",
+        text:
+          "The assistant under its new name. " +
+          "It names its sources and only proposes; nothing is added without your click.",
+      },
+      {
+        tab: "food",
+        targets: ["#ws .wsBody .pn"],
+        title: "Morrow Table",
+        text:
+          "A dated copy of your stock and shopping list. " +
+          "Changes are made in the app itself.",
+      },
+      {
+        tab: "today",
+        targets: ['#wsNav [data-lf="wsSettings"]'],
+        title: "Settings",
+        text: "Text size, light or dark, cards and working hours are in one place now. Try Large if the text is small.",
+      },
+      {
+        tab: "plan",
+        targets: ['#wsNav [data-lf="wsLinks"]'],
+        title: "Connections",
+        text:
+          "See what is linked, when it was read and what is not connected. " +
+          "You can start this tour again under Settings.",
+      },
+    ],
+    changes: {
+      new: [
+        "Morrow names, colours and type in every part; the logos follow, until then you see plain name plates.",
+        "Today opens with what is next, what to do first and what to decide.",
+        "Travel week: choose the days you are away, and keep the evening before free for packing.",
+        "Money goals show what remains and how far you are ahead or behind.",
+        "Settings with three text sizes; the page also fits itself to the width of the window.",
+      ],
+      fixed: [
+        "An appointment is never added twice when Google's answer gets lost.",
+        "When one calendar cannot be read, the page says so and does not count the time as free.",
+        "Hidden amounts are no longer in the page at all, not even for a screen reader.",
+        "The calendar in Your next week no longer jumps while you choose.",
+      ],
+      inside: ["No fonts are loaded from Google any more.", "Changing a start time across a clock change is exact."],
+    },
+  },
   {
     id: "2027-01-b",
     title: "What's new: one workspace",

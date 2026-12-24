@@ -109,11 +109,14 @@ LF_ACT.rvDeleteYes = async () => {
 };
 function lfRvDataPanel() {
   const some = lf.raw.size > 0,
+    money = lfRvGoalsAll().some((g) => g.area === "finance")
+      ? `<p class="lfQuiet">These files contain the figures of your money goals, also while they are hidden on Today.</p>`
+      : "",
     btn = (v, text) => `<button type="button" class="tb" data-once data-lf="rvExport" data-v="${v}">${text}</button>`;
   return lfPanel("rvData", {
     title: "Your data",
     body: some
-      ? `<div class="rvEx"><span>Export CSV</span>${btn("goals", "Goals")}${btn("entries", "Entries")}<span>All as JSON</span>${btn("all", "Export all Life data")}<button type="button" class="lfTx rvRm" data-lf="rvDelete">Delete all Life data</button></div>`
+      ? `<div class="rvEx"><span>Export CSV</span>${btn("goals", "Goals")}${btn("entries", "Entries")}<span>All as JSON</span>${btn("all", "Export all Life data")}<button type="button" class="lfTx rvRm" data-lf="rvDelete">Delete all Life data</button></div>${money}`
       : `<p class="lfQuiet">Nothing stored yet.</p>`,
   });
 }

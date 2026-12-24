@@ -100,7 +100,7 @@ function nwColHtml(ctx, d, hours, preview) {
   const events = ctx.busy.filter((x) => x.kind === "event" && on(x)),
     ops = nw.ops.filter((o) => on(o) && !(o.eventId && inCal.has(o.eventId)));
   const lanes = nwLanes([...events, ...ops]);
-  const keep = ctx.keepfree
+  const keep = nwKeptShown(ctx)
     .filter((k) => k.d === d)
     .map(lwSpan)
     .map(([s, e]) => `<div class="nwKp" style="${nwBox(d, { s, e }, hours)}"><small>Kept free</small></div>`);

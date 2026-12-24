@@ -2005,7 +2005,7 @@ li.ev .prog {
 .grp h2 {
   margin-top: 22px;
 }
-@media (min-width: 1100px) {
+@media (min-width: 1001px) {
   .wrap,
   #cal.wrap {
     max-width: none;

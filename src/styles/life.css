@@ -1752,6 +1752,12 @@ span.lfMode {
     grid-template-columns: minmax(0, 1fr) 390px;
   }
 }
+/* the views come first when the line gets short */
+@media (min-width: 1001px) and (max-width: 1150px) {
+  .lfHead .lfH small {
+    display: none;
+  }
+}
 /* narrow windows: one column, the page scrolls */
 @media (max-width: 1000px) {
   .lfHead {

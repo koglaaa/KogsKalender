@@ -1,6 +1,6 @@
 # Connecting other apps to Life
 
-All Life data sits in the app's own database, collection `todos`, in documents whose id starts with `_`. An app or script that may write there (for example Claude, on your request, or a companion page that shares the database) can hand over data in the formats below. Nothing connects by itself: there is no server, and no gym app is connected yet.
+All Life data sits in the app's own database, collection `todos`, in documents whose id starts with `_`. An app or script that may write there (for example Claude, on your request, or a companion page that shares the database) can hand over data in the formats below. Nothing connects by itself: there is no server, and no training app is connected yet (Morrow Train is a name without an app so far; its sessions would come through the inbox below).
 
 General rules
 
@@ -98,9 +98,9 @@ Stock confirmed within 14 days and not expired is taken off the shopping list. O
 | `lmParseIng(line)`, `lmKey(name)`, `lmUnit(q, u)`, `lmAisle(name)` | reading ingredients |
 | `lmCounts(weeks)` | what counts for meal goals |
 
-## KogsNutrition
+## Morrow Table (technical name KogsNutrition)
 
-KogsNutrition stores its data only on the phone. The page "KogsNutrition" reads its backup file
+Morrow Table stores its data only on the phone. The page "Morrow Table" reads its backup file
 (`{app:"KogsNutrition", v:1, at, state}`), shows it read-only and keeps a summary in `_wn`: open stock, open shopping
 items and on how many of the last 7 days something was logged, never diary contents or nutrients. Recipes can be taken
 over as `_mr_kn-<id>` documents. The functions are described at the top of `src/js/ws-food-core.js`.

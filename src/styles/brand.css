@@ -34,6 +34,11 @@
 .wsCol > .pn:is(.pLedger, .pTrain, .pTable) .lfPt {
   color: var(--acc);
 }
+.lfAr:is(.pLedger, .pTrain, .pTable) {
+  border-color: color-mix(in srgb, var(--acc) 35%, var(--line));
+  background: var(--tint);
+  color: color-mix(in srgb, var(--acc) 80%, var(--ink));
+}
 :focus-visible,
 #wsNav :focus-visible {
   outline-color: var(--focus);

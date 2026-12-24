@@ -397,6 +397,7 @@ function nwCalPanel(ctx, step) {
     ? ""
     : `<span class="nwOffl${ctx.cal.off ? " off" : ""}" role="status">${esc(ctx.cal.text)}</span>`;
   return lfPanel("nwCalP", {
+    scroll: true,
     title: nwSpanText(nw.week),
     sub: "week " + +nw.key.slice(-2),
     actions: `${state}${nwBarHtml(ctx)}`,
@@ -464,7 +465,7 @@ function nwAskPanel(ctx, step) {
   const foot = `${say}<div class="nwFt"><span class="nwCn"><span>${nwCounts(ctx)}</span><small id="nwWhy" role="status">${esc(why)}</small></span>${button}</div>`;
   const rows = nwRows(ctx, step);
   return lfPanel("nwAskP", {
-    title: nw.week === lfAdd(nwThisWeek(), 7) ? "Your next week" : "Your week",
+    title: "Questions",
     sub: `${step === "done" ? "planned" : `step ${at} of ${list.length + 1}`}${nw.saving ? " · " + nw.saving : ""}`,
     actions,
     body: `${rows ? `<div class="nwRs">${rows}</div>` : ""}${nwCardHtml(ctx, step)}${nwSayHtml()}`,

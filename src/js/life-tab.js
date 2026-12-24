@@ -111,7 +111,10 @@ function lfDM(d) {
   return x.getDate() + "." + (x.getMonth() + 1) + "." + (x.getFullYear() === lfYear() ? "" : x.getFullYear());
 }
 /* the label of an area: words, no colour, because the coloured dots already stand for the calendars */
-const lfAreaTag = (area) => `<span class="lfAr">${esc(LF_AREA_NAMES[area] || "Other")}</span>`;
+/* money goals belong to Morrow Ledger, training to Train and meals to Table: the tag has the product's colour */
+const LF_AREA_PRODUCT = { finance: "pLedger", fitness: "pTrain", food: "pTable" };
+const lfAreaTag = (area) =>
+  `<span class="lfAr ${LF_AREA_PRODUCT[area] || ""}">${esc(LF_AREA_NAMES[area] || "Other")}</span>`;
 function lfInDays(d) {
   const n = lfDiff(lfToday(), d);
   return n === 0 ? "today" : n === 1 ? "tomorrow" : n > 0 ? "in " + n + " days" : lfCount(-n, "days") + " ago";
@@ -124,10 +127,12 @@ const lfHtml = (el, html) => {
   el.innerHTML = html;
   return true;
 };
-function lfPanel(id, { title, mark = "", sub = "", actions = "", body = "", foot = "", cls = "", flush = false }) {
+function lfPanel(id, { title, mark = "", sub = "", actions = "", body = "", foot = "", cls = "", flush = false, scroll = false }) {
+  /* scroll: nothing inside takes the focus, so the keyboard needs the list itself to scroll it */
+  const keys = scroll ? ` tabindex="0" role="region" aria-label="${esc(title)}"` : "";
   return `<section class="pn lfP ${cls}" id="${id}"><div class="pnh"><span class="lfPt">${esc(title)}</span>${mark}${
     sub ? `<small>${esc(sub)}</small>` : ""
-  }${actions ? `<span class="pnr">${actions}</span>` : ""}</div><div class="pnb${flush ? " flush" : ""}" data-keep="${id}">${body}</div>${
+  }${actions ? `<span class="pnr">${actions}</span>` : ""}</div><div class="pnb${flush ? " flush" : ""}" data-keep="${id}"${keys}>${body}</div>${
     foot ? `<div class="lfFt">${foot}</div>` : ""
   }</section>`;
 }

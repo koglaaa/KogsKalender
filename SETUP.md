@@ -2,7 +2,7 @@
 
 This guide takes you from zero to your own working copy of the planner in about 10 minutes. You don't need to install anything or write code.
 
-The repository is called **KogsKalender**, but your copy can have any name. It is called **ToDo** unless you choose another name in step 4.
+The repository is called **KogsKalender**, but your copy can have any name. The app itself is called **Morrow**.
 
 ---
 
@@ -40,24 +40,14 @@ On the GitHub page of this repository:
 1. Click the green **Code** button, then **Download ZIP**.
 2. Unzip it. You only need two files from it: **`index.html`** and **`icon-512.png`**. (The other files are the source code and the tests; see "How the source is organised" in the README.)
 
-## Step 4: Choose your app name
-
-Open [`SETUP-PROMPT.md`](SETUP-PROMPT.md). Its first line under the divider reads:
-
-```
-My app name: ToDo
-```
-
-Leave it as **ToDo**, or replace it with any name you like, for example `Planner` or `Semester`. That name appears in the browser tab, in the app's header and as the artifact's title.
-
-## Step 5: Let Claude set it up
+## Step 4: Let Claude set it up
 
 1. Start a **new chat** on claude.ai.
 2. Attach **`index.html`** and **`icon-512.png`** (paperclip icon).
-3. Copy everything below the divider line from `SETUP-PROMPT.md`, including your app name, paste it into the chat and send it.
+3. Copy everything below the divider line from `SETUP-PROMPT.md`, paste it into the chat and send it.
 4. Claude publishes the app and lists your Google calendars. It asks whether you want to keep the category names (Uni, Tutoring, Privat) or rename them to your own calendars. Answer, and Claude finishes the setup.
 
-## Step 6: Open the app
+## Step 5: Open the app
 
 1. Open the link Claude gives you.
 2. The page asks for access to your **database**, **Google Calendar** and **Claude**. Allow all three. The first CSV export also asks to save a download.
@@ -83,8 +73,8 @@ Your tasks, templates and settings are stored separately from the page, so they 
 
 ```
 Please update my existing planner artifact with the attached index.html. Publish it as a new version of the same artifact, not as a new one, so that its database stays.
-- First read the current version. Keep my app name (APP_NAME and <title>) and my category names, if I renamed them, everywhere in the new file. Change nothing else.
-- Keep the capabilities db, mcp (Google Calendar), sample and desktop as they are. Only if I use KogsNutrition with a Google Sheet: add the connector Google Sheets with the tool `get_values` to mcp. Also add downloads (for the CSV export). If desktop is declared, the page may also ask for notifications.
+- First read the current version. Keep my category names, if I renamed them, everywhere in the new file. Change nothing else.
+- Keep the capabilities db, mcp (Google Calendar), sample and desktop as they are. Only if I use Morrow Table with a Google Sheet: add the connector Google Sheets with the tool `get_values` to mcp. Also add downloads (for the CSV export). If desktop is declared, the page may also ask for notifications.
 ```
 
 4. Reload the app and allow the new access if it asks. A short tour shows what changed.
@@ -99,7 +89,6 @@ Please update my existing planner artifact with the attached index.html. Publish
 | Tasks don't show in the right calendar | The calendar names must match the categories exactly. Ask Claude in the setup chat to rename the categories. |
 | "Export is not available in this view" | The artifact needs the **downloads** capability. Ask Claude in the setup chat to declare it. |
 | "Add with AI" does nothing | It needs Claude access on the page, and a paid plan works best. |
-| I want to change the app name later | In the setup chat, ask Claude: "Rename my app to … (change `APP_NAME` and `<title>` in index.html) and republish." |
 | Opening `index.html` directly shows an empty app | That's expected. It only works as a Claude artifact. |
 
 ## Good to know

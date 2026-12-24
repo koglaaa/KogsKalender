@@ -698,7 +698,7 @@ function nwPreview(ctx, step) {
   const picked = nw.pick?.id === step ? nw.pick.list.filter((x) => x.on) : null;
   if (step === "tasks" && nwTasks().length) return nwTaskPlan(ctx).ops;
   if (step === "meals" && nwMeals()) return nwMealPlan(ctx).ops;
-  if (picked) return picked.map((x) => ({ ...x, name: x.name || nwItemOf(ctx, step)?.name || "" }));
+  if (picked) return picked.filter((x) => x.s).map((x) => ({ ...x, name: x.name || nwItemOf(ctx, step)?.name || "" }));
   const it = step === "gifts" || step.startsWith("goal:") ? nwItemOf(ctx, step) : null;
   return it ? nwItemPlan(ctx, it).ops : [];
 }

@@ -10,13 +10,19 @@ function nwAwayModes() {
   const away = nwAwayDays();
   return nwDays().map((d) => ({ kind: away.includes(d) ? "holiday" : "recovery", from: d, to: d }));
 }
-function nwAwaySet(days, pack) {
+function nwAwayKept(days, pack) {
   const kept = (nw.answers.keepfree || []).filter((k) => !k.away),
     first = days[0] && lfAdd(days[0], -1);
   const before = pack && first >= nw.week ? [{ d: first, ...NW_PACK, away: true }] : [];
-  nw.answers.away = days;
-  nw.answers.keepfree = [...kept, ...before, ...days.map((d) => ({ d, away: true }))];
+  return [...kept, ...before, ...days.map((d) => ({ d, away: true }))];
 }
+function nwAwaySet(days, pack) {
+  nw.answers.keepfree = nwAwayKept(days, pack);
+  nw.answers.away = days;
+}
+const nwAwayPicked = () => nw.pick.list.filter((x) => x.on).map((x) => x.d);
+/* what the calendar shows as kept free; while the days are being chosen, the chosen ones */
+const nwKeptShown = (ctx) => (nw.pick?.id === "away" ? nwAwayKept(nwAwayPicked(), nw.pick.pack) : ctx.keepfree);
 /* days on which something longer than a day is in the calendar */
 function nwAwayGuess(ctx) {
   const on = (d) => ctx.busy.some((x) => x.kind === "multi" && lwCut(lwAt(d, 0), lwAt(d, 1440), x.s, x.e));
@@ -40,10 +46,11 @@ function nwAwayCard(ctx) {
 }
 LF_ACT.nwPack = (f) => {
   nw.pick.pack = f.checked;
+  lfDraw();
 };
 LF_ACT.nwAwayTake = () => {
-  const { list, pack } = nw.pick,
-    days = list.filter((x) => x.on).map((x) => x.d);
+  const days = nwAwayPicked(),
+    { pack } = nw.pick;
   nwDo(() => {
     nwAwaySet(days, pack);
     nwAnswer("away", days.length ? nwList(days.map(lfDayText)) : "none");

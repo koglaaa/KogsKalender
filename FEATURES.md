@@ -1,6 +1,6 @@
 # The features, explained
 
-Sections 1 to 11 came with version 2.0. Sections 12 to 20 describe the **Life** tab of version 3.0 and sections 21 to 23 the workspace of version 3.1. Both are betas on the `experimental` branch.
+Sections 1 to 11 came with version 2.0. Sections 12 to 20 describe the **Life** tab of version 3.0 and sections 21 to 23 the workspace of versions 3.1 and 3.2. Both are betas on the `experimental` branch.
 
 Version 1.0 planned your tasks. Version 2.0 also tracks what you really worked, compares it with the plan and moves the plan along when something changes. This page explains each new feature and how to use it. The short list is in the [changelog](CHANGELOG.md), and updating an existing copy is described in [SETUP.md](SETUP.md#updating-an-existing-copy).
 
@@ -27,8 +27,8 @@ The new features are made for the computer. The phone view keeps working as befo
 19. [Insights and notifications](#19-insights-and-notifications)
 20. [Reviews and your data](#20-reviews-and-your-data)
 21. [Workspace: sidebar and Today](#21-workspace-sidebar-and-today)
-22. [Assistant](#22-assistant)
-23. [KogsNutrition page](#23-kogsnutrition-page)
+22. [Guide](#22-guide)
+23. [Morrow Table page](#23-morrow-table-page)
 
 ## 1. Timer
 
@@ -167,6 +167,8 @@ A normal week looks like this: on Thursday or later, open **Next week** and acce
 
 **Next week** shows the calendar of the coming week on the left and one question at a time on the right: what kind of week it is, which tasks, meals, routines and rest. Each question has a proposal in your free times.
 
+For a **travel week** the first question is which days you are away. Only these days pause and stay without proposals; the other days run at the minimum of each routine. The evening before can be kept free for packing.
+
 - Proposals are drafts with a dashed frame. Drag them, or change their length at the lower edge.
 - Type special wishes, for example "Keep Friday free" or "Gym on Tuesday at 18". Common sentences are understood directly; for others the app asks Claude and shows the change before it applies.
 - **Review** lists everything. Overlaps are shown in red and have to be solved or allowed.
@@ -200,22 +202,24 @@ System notifications work in the **installed desktop app while it is open**. In 
 
 ## 21. Workspace: sidebar and Today
 
-The **sidebar** leads to Today, the assistant, Your next week and Insights, and to the products: KogsKalender (all tabs as before), KogsNutrition, KogsKonverter (opens its own page) and, later, KogsGym. The arrow folds it. **Connections** shows what is linked and how old it is, and can switch the sidebar off on this computer; **⚙ > Sidebar** brings it back.
+The **sidebar** leads to Today, Your next week, Guide and Insights, and to the products: Morrow Plan (all tabs as before, formerly KogsKalender), Morrow Table (formerly KogsNutrition), Morrow Utility (formerly KogsKonverter, opens its own page) and, later, Morrow Train. The arrow folds it. **Connections** shows what is linked and how old it is, and can switch the sidebar off on this computer; **⚙ > Sidebar** brings it back.
 
-**Today** (key `0`) shows three days of appointments, tasks that are late or due soon, open decisions, the goals of the week, the next training, food and money goals. **Cards** hides or reorders them. Amounts of money are masked until you press **Show**.
+**Settings** holds the text size, the appearance, the cards of Today, money and working hours.
 
-## 22. Assistant
+**Today** (key `0`) starts with one line: what is next, what to do first and what needs a decision. Below it shows three days of appointments, tasks that are late or due soon, open decisions, the goals of the week, the next training, food and money goals. **Settings** hides or reorders the cards. Money goals (Morrow Ledger) show what remains and how far they are ahead or behind. Amounts of money are masked until you press **Show**.
 
-Ask in your own words (key `a`, or the field on Today). The assistant reads only the areas that are switched on under the field, and says below each answer what it used. The calendar is read from Google for every answer.
+## 22. Guide
+
+Ask in your own words (key `a`, or the field on Today). Guide reads only the areas that are switched on under the field, and says below each answer what it used. The calendar is read from Google for every answer.
 
 It cannot change anything. When you ask it to plan something, **proposals** appear on the right: events, tasks, times for tasks, sessions of a goal or shopping lines. Untick or change what does not fit, then press **Add**. The calendar is checked again first, and a proposal that no longer fits stops with the reason. **Take back** removes what was added, unless you have changed it since.
 
-The conversation is kept in your own database (the last 40 messages). **New conversation** deletes it. The assistant needs the page to be open in Claude and uses your Claude allowance.
+The conversation is kept in your own database (the last 40 messages). **New conversation** deletes it. Guide needs the page to be open in Claude and uses your Claude allowance.
 
-## 23. KogsNutrition page
+## 23. Morrow Table page
 
-KogsNutrition keeps its data on the phone. Save a backup there (**More > Backup > Save**), bring the file to the computer and drop it on the page. You then see what to use soon, cooked portions, the shopping list by aisle and the pantry, with the date of the copy.
+Morrow Table keeps its data on the phone. Save a backup there (**More > Backup > Save**), bring the file to the computer and drop it on the page. You then see what to use soon, cooked portions, the shopping list by aisle and the pantry, with the date of the copy.
 
-With a private Google Sheet the page **updates by itself**: KogsNutrition saves its data there, and this page reads it about every minute while it is open. Enter the link of the sheet under **Update by itself**. The page only reads; stock and shopping are changed in KogsNutrition. Without a sheet, the copy stays as it was until you read a new file.
+With a private Google Sheet the page **updates by itself**: Morrow Table saves its data there, and this page reads it about every minute while it is open. Enter the link of the sheet under **Update by itself**. The page only reads; stock and shopping are changed in Morrow Table. Without a sheet, the copy stays as it was until you read a new file.
 
 Recipes in the backup can be taken over into [Meals](#18-meals); one Undo removes them again. Of the diary only the number of logged days is kept, never what was eaten.

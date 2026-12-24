@@ -668,6 +668,7 @@ function lfNiBriefPanel() {
   const chip = (id, text) =>
     `<button type="button" class="chip" data-lf="insBrief" data-v="${id}" aria-pressed="${lfNiBrief === id}">${text}</button>`;
   return lfPanel("ivBrf", {
+    scroll: true,
     title: "Briefing",
     sub: b.title,
     actions: `<span class="dkgrp">${chip("day", "Today")}${chip("week", "This week")}</span>`,

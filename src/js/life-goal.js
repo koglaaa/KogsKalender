@@ -37,15 +37,18 @@ const lfKpi = (name, value, small = "", cls = "") =>
 const lfOffCls = (s) => (s.state === "risk" ? "kBad" : s.state === "behind" ? "kWarn" : "");
 function lfTotalKpis(g, s) {
   const over = s.state === "done",
-    month = s.needMonth != null;
+    month = s.needMonth != null,
+    gap = lfRound(s.value - s.expected);
   const rate = month ? lfQty(g, s.needMonth) : s.need == null ? "–" : lfQty(g, lfRound(s.need, 1)),
     pace = month ? s.pace * (365.25 / 84) : s.pace;
-  const days = s.bufferDays
-    ? lfCount(Math.abs(s.bufferDays), "days") + (s.bufferDays > 0 ? " ahead" : " behind")
-    : "exactly on it";
   return [
     lfKpi(g.balance ? "Balance" : "So far", lfQty(g, s.value), `${s.pct}% of ${lfQty(g, s.target)}`, lfOffCls(s)),
-    lfKpi("Should be by now", lfQty(g, s.expected), days),
+    lfKpi("Remaining", lfQty(g, Math.max(0, lfRound(s.target - s.value))), over ? "target reached" : "until " + lfDM(g.to)),
+    lfKpi(
+      gap > 0 ? "Ahead of plan" : "Behind plan",
+      gap ? lfQty(g, Math.abs(gap)) : "–",
+      gap ? `${lfQty(g, s.expected)} planned by now` : `exactly on it, ${lfQty(g, s.expected)}`,
+    ),
     lfKpi(
       "Forecast",
       s.forecast == null || over ? "–" : lfQty(g, lfWhole(g) ? Math.round(s.forecast) : s.forecast),

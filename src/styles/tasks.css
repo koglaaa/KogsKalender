@@ -943,8 +943,8 @@ li.item.folded .pbar {
 /* pencil only on hover, so it never hides time or title */
 .pbody .pedit.pe2 {
   opacity: 0;
-  width: 22px;
-  height: 22px;
+  width: calc(24px / var(--z, 1));
+  height: calc(24px / var(--z, 1));
   right: 4px;
   margin-top: 1px;
 }
@@ -971,7 +971,7 @@ li.item.folded .pbar {
 }
 .hl {
   color: var(--ink);
-  opacity: 0.62;
+  opacity: 0.72;
   font-variant-numeric: tabular-nums;
 }
 .phead b {

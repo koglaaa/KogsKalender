@@ -110,7 +110,7 @@ function tlPopCalc() {
   d.setHours(hmv[0], hmv[1], 0, 0);
   let ms = d.getTime();
   if (ms > now + 6e4) {
-    if (ms - now > 12 * 36e5) ms -= 864e5;
+    if (ms - now > 12 * 36e5) ms = d.setDate(d.getDate() - 1);
     else {
       info.textContent = "That's later than now (" + hmMs(now) + ").";
       info.classList.add("warn");

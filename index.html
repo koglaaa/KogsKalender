@@ -2019,7 +2019,7 @@ li.ev .prog {
 .grp h2 {
   margin-top: 22px;
 }
-@media (min-width: 1100px) {
+@media (min-width: 1001px) {
   .wrap,
   #cal.wrap {
     max-width: none;
@@ -4416,8 +4416,8 @@ li.item.folded .pbar {
 /* pencil only on hover, so it never hides time or title */
 .pbody .pedit.pe2 {
   opacity: 0;
-  width: 22px;
-  height: 22px;
+  width: calc(24px / var(--z, 1));
+  height: calc(24px / var(--z, 1));
   right: 4px;
   margin-top: 1px;
 }
@@ -4444,7 +4444,7 @@ li.item.folded .pbar {
 }
 .hl {
   color: var(--ink);
-  opacity: 0.62;
+  opacity: 0.72;
   font-variant-numeric: tabular-nums;
 }
 .phead b {
@@ -10145,6 +10145,12 @@ span.lfMode {
     grid-template-columns: minmax(0, 1fr) 390px;
   }
 }
+/* the views come first when the line gets short */
+@media (min-width: 1001px) and (max-width: 1150px) {
+  .lfHead .lfH small {
+    display: none;
+  }
+}
 /* narrow windows: one column, the page scrolls */
 @media (max-width: 1000px) {
   .lfHead {
@@ -14687,6 +14693,11 @@ button.lfzO {
 }
 .wsCol > .pn:is(.pLedger, .pTrain, .pTable) .lfPt {
   color: var(--acc);
+}
+.lfAr:is(.pLedger, .pTrain, .pTable) {
+  border-color: color-mix(in srgb, var(--acc) 35%, var(--line));
+  background: var(--tint);
+  color: color-mix(in srgb, var(--acc) 80%, var(--ink));
 }
 :focus-visible,
 #wsNav :focus-visible {
@@ -23505,7 +23516,7 @@ function tlPopCalc() {
   d.setHours(hmv[0], hmv[1], 0, 0);
   let ms = d.getTime();
   if (ms > now + 6e4) {
-    if (ms - now > 12 * 36e5) ms -= 864e5;
+    if (ms - now > 12 * 36e5) ms = d.setDate(d.getDate() - 1);
     else {
       info.textContent = "That's later than now (" + hmMs(now) + ").";
       info.classList.add("warn");
@@ -34033,7 +34044,10 @@ function lfDM(d) {
   return x.getDate() + "." + (x.getMonth() + 1) + "." + (x.getFullYear() === lfYear() ? "" : x.getFullYear());
 }
 /* the label of an area: words, no colour, because the coloured dots already stand for the calendars */
-const lfAreaTag = (area) => `<span class="lfAr">${esc(LF_AREA_NAMES[area] || "Other")}</span>`;
+/* money goals belong to Morrow Ledger, training to Train and meals to Table: the tag has the product's colour */
+const LF_AREA_PRODUCT = { finance: "pLedger", fitness: "pTrain", food: "pTable" };
+const lfAreaTag = (area) =>
+  `<span class="lfAr ${LF_AREA_PRODUCT[area] || ""}">${esc(LF_AREA_NAMES[area] || "Other")}</span>`;
 function lfInDays(d) {
   const n = lfDiff(lfToday(), d);
   return n === 0 ? "today" : n === 1 ? "tomorrow" : n > 0 ? "in " + n + " days" : lfCount(-n, "days") + " ago";
@@ -34046,10 +34060,12 @@ const lfHtml = (el, html) => {
   el.innerHTML = html;
   return true;
 };
-function lfPanel(id, { title, mark = "", sub = "", actions = "", body = "", foot = "", cls = "", flush = false }) {
+function lfPanel(id, { title, mark = "", sub = "", actions = "", body = "", foot = "", cls = "", flush = false, scroll = false }) {
+  /* scroll: nothing inside takes the focus, so the keyboard needs the list itself to scroll it */
+  const keys = scroll ? ` tabindex="0" role="region" aria-label="${esc(title)}"` : "";
   return `<section class="pn lfP ${cls}" id="${id}"><div class="pnh"><span class="lfPt">${esc(title)}</span>${mark}${
     sub ? `<small>${esc(sub)}</small>` : ""
-  }${actions ? `<span class="pnr">${actions}</span>` : ""}</div><div class="pnb${flush ? " flush" : ""}" data-keep="${id}">${body}</div>${
+  }${actions ? `<span class="pnr">${actions}</span>` : ""}</div><div class="pnb${flush ? " flush" : ""}" data-keep="${id}"${keys}>${body}</div>${
     foot ? `<div class="lfFt">${foot}</div>` : ""
   }</section>`;
 }
@@ -35183,15 +35199,18 @@ const lfKpi = (name, value, small = "", cls = "") =>
 const lfOffCls = (s) => (s.state === "risk" ? "kBad" : s.state === "behind" ? "kWarn" : "");
 function lfTotalKpis(g, s) {
   const over = s.state === "done",
-    month = s.needMonth != null;
+    month = s.needMonth != null,
+    gap = lfRound(s.value - s.expected);
   const rate = month ? lfQty(g, s.needMonth) : s.need == null ? "–" : lfQty(g, lfRound(s.need, 1)),
     pace = month ? s.pace * (365.25 / 84) : s.pace;
-  const days = s.bufferDays
-    ? lfCount(Math.abs(s.bufferDays), "days") + (s.bufferDays > 0 ? " ahead" : " behind")
-    : "exactly on it";
   return [
     lfKpi(g.balance ? "Balance" : "So far", lfQty(g, s.value), `${s.pct}% of ${lfQty(g, s.target)}`, lfOffCls(s)),
-    lfKpi("Should be by now", lfQty(g, s.expected), days),
+    lfKpi("Remaining", lfQty(g, Math.max(0, lfRound(s.target - s.value))), over ? "target reached" : "until " + lfDM(g.to)),
+    lfKpi(
+      gap > 0 ? "Ahead of plan" : "Behind plan",
+      gap ? lfQty(g, Math.abs(gap)) : "–",
+      gap ? `${lfQty(g, s.expected)} planned by now` : `exactly on it, ${lfQty(g, s.expected)}`,
+    ),
     lfKpi(
       "Forecast",
       s.forecast == null || over ? "–" : lfQty(g, lfWhole(g) ? Math.round(s.forecast) : s.forecast),
@@ -37219,7 +37238,7 @@ function nwPreview(ctx, step) {
   const picked = nw.pick?.id === step ? nw.pick.list.filter((x) => x.on) : null;
   if (step === "tasks" && nwTasks().length) return nwTaskPlan(ctx).ops;
   if (step === "meals" && nwMeals()) return nwMealPlan(ctx).ops;
-  if (picked) return picked.map((x) => ({ ...x, name: x.name || nwItemOf(ctx, step)?.name || "" }));
+  if (picked) return picked.filter((x) => x.s).map((x) => ({ ...x, name: x.name || nwItemOf(ctx, step)?.name || "" }));
   const it = step === "gifts" || step.startsWith("goal:") ? nwItemOf(ctx, step) : null;
   return it ? nwItemPlan(ctx, it).ops : [];
 }
@@ -37235,13 +37254,19 @@ function nwAwayModes() {
   const away = nwAwayDays();
   return nwDays().map((d) => ({ kind: away.includes(d) ? "holiday" : "recovery", from: d, to: d }));
 }
-function nwAwaySet(days, pack) {
+function nwAwayKept(days, pack) {
   const kept = (nw.answers.keepfree || []).filter((k) => !k.away),
     first = days[0] && lfAdd(days[0], -1);
   const before = pack && first >= nw.week ? [{ d: first, ...NW_PACK, away: true }] : [];
-  nw.answers.away = days;
-  nw.answers.keepfree = [...kept, ...before, ...days.map((d) => ({ d, away: true }))];
+  return [...kept, ...before, ...days.map((d) => ({ d, away: true }))];
 }
+function nwAwaySet(days, pack) {
+  nw.answers.keepfree = nwAwayKept(days, pack);
+  nw.answers.away = days;
+}
+const nwAwayPicked = () => nw.pick.list.filter((x) => x.on).map((x) => x.d);
+/* what the calendar shows as kept free; while the days are being chosen, the chosen ones */
+const nwKeptShown = (ctx) => (nw.pick?.id === "away" ? nwAwayKept(nwAwayPicked(), nw.pick.pack) : ctx.keepfree);
 /* days on which something longer than a day is in the calendar */
 function nwAwayGuess(ctx) {
   const on = (d) => ctx.busy.some((x) => x.kind === "multi" && lwCut(lwAt(d, 0), lwAt(d, 1440), x.s, x.e));
@@ -37265,10 +37290,11 @@ function nwAwayCard(ctx) {
 }
 LF_ACT.nwPack = (f) => {
   nw.pick.pack = f.checked;
+  lfDraw();
 };
 LF_ACT.nwAwayTake = () => {
-  const { list, pack } = nw.pick,
-    days = list.filter((x) => x.on).map((x) => x.d);
+  const days = nwAwayPicked(),
+    { pack } = nw.pick;
   nwDo(() => {
     nwAwaySet(days, pack);
     nwAnswer("away", days.length ? nwList(days.map(lfDayText)) : "none");
@@ -37526,7 +37552,7 @@ function nwColHtml(ctx, d, hours, preview) {
   const events = ctx.busy.filter((x) => x.kind === "event" && on(x)),
     ops = nw.ops.filter((o) => on(o) && !(o.eventId && inCal.has(o.eventId)));
   const lanes = nwLanes([...events, ...ops]);
-  const keep = ctx.keepfree
+  const keep = nwKeptShown(ctx)
     .filter((k) => k.d === d)
     .map(lwSpan)
     .map(([s, e]) => `<div class="nwKp" style="${nwBox(d, { s, e }, hours)}"><small>Kept free</small></div>`);
@@ -38193,6 +38219,7 @@ function nwCalPanel(ctx, step) {
     ? ""
     : `<span class="nwOffl${ctx.cal.off ? " off" : ""}" role="status">${esc(ctx.cal.text)}</span>`;
   return lfPanel("nwCalP", {
+    scroll: true,
     title: nwSpanText(nw.week),
     sub: "week " + +nw.key.slice(-2),
     actions: `${state}${nwBarHtml(ctx)}`,
@@ -38260,7 +38287,7 @@ function nwAskPanel(ctx, step) {
   const foot = `${say}<div class="nwFt"><span class="nwCn"><span>${nwCounts(ctx)}</span><small id="nwWhy" role="status">${esc(why)}</small></span>${button}</div>`;
   const rows = nwRows(ctx, step);
   return lfPanel("nwAskP", {
-    title: nw.week === lfAdd(nwThisWeek(), 7) ? "Your next week" : "Your week",
+    title: "Questions",
     sub: `${step === "done" ? "planned" : `step ${at} of ${list.length + 1}`}${nw.saving ? " · " + nw.saving : ""}`,
     actions,
     body: `${rows ? `<div class="nwRs">${rows}</div>` : ""}${nwCardHtml(ctx, step)}${nwSayHtml()}`,
@@ -42282,6 +42309,7 @@ function lfNiBriefPanel() {
   const chip = (id, text) =>
     `<button type="button" class="chip" data-lf="insBrief" data-v="${id}" aria-pressed="${lfNiBrief === id}">${text}</button>`;
   return lfPanel("ivBrf", {
+    scroll: true,
     title: "Briefing",
     sub: b.title,
     actions: `<span class="dkgrp">${chip("day", "Today")}${chip("week", "This week")}</span>`,
@@ -43548,11 +43576,14 @@ LF_ACT.rvDeleteYes = async () => {
 };
 function lfRvDataPanel() {
   const some = lf.raw.size > 0,
+    money = lfRvGoalsAll().some((g) => g.area === "finance")
+      ? `<p class="lfQuiet">These files contain the figures of your money goals, also while they are hidden on Today.</p>`
+      : "",
     btn = (v, text) => `<button type="button" class="tb" data-once data-lf="rvExport" data-v="${v}">${text}</button>`;
   return lfPanel("rvData", {
     title: "Your data",
     body: some
-      ? `<div class="rvEx"><span>Export CSV</span>${btn("goals", "Goals")}${btn("entries", "Entries")}<span>All as JSON</span>${btn("all", "Export all Life data")}<button type="button" class="lfTx rvRm" data-lf="rvDelete">Delete all Life data</button></div>`
+      ? `<div class="rvEx"><span>Export CSV</span>${btn("goals", "Goals")}${btn("entries", "Entries")}<span>All as JSON</span>${btn("all", "Export all Life data")}<button type="button" class="lfTx rvRm" data-lf="rvDelete">Delete all Life data</button></div>${money}`
       : `<p class="lfQuiet">Nothing stored yet.</p>`,
   });
 }
@@ -46778,6 +46809,9 @@ const TOUR_ART = {
   lifeIf: () =>
     '<div class="trBox"><b>Save for a reserve</b><div class="trLine"><span>€ a month</span><span class="trChip">160</span>' +
     '<span class="trChip on">200</span></div><span>Projected €2,350 by 31.12.</span></div>',
+  ledger: () =>
+    '<div class="trBox"><span><b>Save €2,000</b> €1,200 of €2,000</span>' +
+    "<span>€800 remaining, €200 ahead</span></div>",
   lifeInsight: () =>
     '<div class="trBox"><b>Did Run outside happen?</b><span>Planned Tue 18:00 to 18:45</span>' +
     '<div class="trEnd"><span class="trBtn">No</span><span class="trBtn on">Yes</span></div></div>',
@@ -46785,6 +46819,105 @@ const TOUR_ART = {
 const lfHeadBtn = (view) => [`#life .lfHead [data-view="${view}"]`];
 const wsNavBtn = (to) => [`#wsNav [data-to="${to}"]`];
 const RELEASES = [
+  {
+    id: "2027-01-c",
+    title: "What's new: Morrow",
+    steps: [
+      {
+        tab: "today",
+        targets: ["#wsNav"],
+        title: "Your apps are now Morrow",
+        text:
+          "KogsKalender is Morrow Plan, KogsNutrition is Morrow Table and the assistant is Guide. " +
+          "Your data has not moved.",
+      },
+      {
+        tab: "today",
+        targets: ["#ws .wsLead"],
+        title: "One line for now",
+        text:
+          "What comes next, what to do first and what needs a decision. " +
+          "Start or schedule the task from here.",
+      },
+      {
+        tab: "today",
+        targets: ["#ws .wsBody .pn"],
+        title: "Appointments open here",
+        text:
+          "Click an appointment to see or change it. " +
+          "If Google cannot be read, Today says so instead of showing a free day.",
+      },
+      {
+        tab: "today",
+        targets: wsNavBtn("today"),
+        art: "ledger",
+        title: "Morrow Ledger",
+        text:
+          "Money goals show what remains and how far you are ahead of or behind the plan. " +
+          "Amounts stay hidden until you press Show.",
+      },
+      {
+        tab: "life",
+        targets: lfHeadBtn("week"),
+        title: "A travel week",
+        text:
+          "Your next week asks which days you are away. " +
+          "Only these days pause, the others run at their minimum.",
+      },
+      {
+        tab: "life",
+        targets: lfHeadBtn("goals"),
+        title: "Goals in their product's colour",
+        text: "Gold marks Ledger, red Train and green Table. State is always written out, never only a colour.",
+      },
+      {
+        tab: "assistant",
+        targets: wsNavBtn("assistant"),
+        title: "Guide",
+        text:
+          "The assistant under its new name. " +
+          "It names its sources and only proposes; nothing is added without your click.",
+      },
+      {
+        tab: "food",
+        targets: ["#ws .wsBody .pn"],
+        title: "Morrow Table",
+        text:
+          "A dated copy of your stock and shopping list. " +
+          "Changes are made in the app itself.",
+      },
+      {
+        tab: "today",
+        targets: ['#wsNav [data-lf="wsSettings"]'],
+        title: "Settings",
+        text: "Text size, light or dark, cards and working hours are in one place now. Try Large if the text is small.",
+      },
+      {
+        tab: "plan",
+        targets: ['#wsNav [data-lf="wsLinks"]'],
+        title: "Connections",
+        text:
+          "See what is linked, when it was read and what is not connected. " +
+          "You can start this tour again under Settings.",
+      },
+    ],
+    changes: {
+      new: [
+        "Morrow names, colours and type in every part; the logos follow, until then you see plain name plates.",
+        "Today opens with what is next, what to do first and what to decide.",
+        "Travel week: choose the days you are away, and keep the evening before free for packing.",
+        "Money goals show what remains and how far you are ahead or behind.",
+        "Settings with three text sizes; the page also fits itself to the width of the window.",
+      ],
+      fixed: [
+        "An appointment is never added twice when Google's answer gets lost.",
+        "When one calendar cannot be read, the page says so and does not count the time as free.",
+        "Hidden amounts are no longer in the page at all, not even for a screen reader.",
+        "The calendar in Your next week no longer jumps while you choose.",
+      ],
+      inside: ["No fonts are loaded from Google any more.", "Changing a start time across a clock change is exact."],
+    },
+  },
   {
     id: "2027-01-b",
     title: "What's new: one workspace",

@@ -2,6 +2,33 @@
 
 Versions follow the pattern major.minor.patch. The new features are explained in [FEATURES.md](FEATURES.md).
 
+## 3.2.0-beta.1 (2026-12-24, experimental)
+
+The workspace is now called **Morrow**: KogsKalender is Morrow Plan, KogsNutrition is Morrow Table, KogsKonverter is Morrow Utility and the assistant is Guide. Money goals carry the name Morrow Ledger, training Morrow Train. Stored data, keys, folders and addresses keep their old names, so nothing has to be moved.
+
+### Added
+- **Today** starts with one line: what is next, what to do first, what to decide. Appointments can be opened there.
+- **Travel week** in Your next week: choose the days you are away. Only these days pause, nothing is proposed on them, and the evening before can be kept free for packing.
+- **Money goals** show what remains and how far they are ahead of or behind the plan.
+- **Settings** in the sidebar: text size (Compact, Standard, Large), appearance, cards, money and working hours.
+- `logos` in `private.js` for the product logos of a private copy; without them neutral name plates are shown.
+
+### Changed
+- One colour per product, page titles in Georgia and everything else in the system font. No fonts are loaded from Google any more.
+- The page scales with the width of the window.
+- Export of Life data says when the files contain money goals.
+
+### Fixed
+- **An event is never created twice**: when the answer of Google Calendar is lost, the app looks the event up before trying again.
+- When one calendar cannot be read, the others are shown, the page says which one is missing, and its time does not count as free.
+- Masked amounts are not in the page any more, not even for a screen reader.
+- Setting the start of a running timer to the evening before is exact when the clocks change.
+
+### Removed
+- `brand` in `private.js`, replaced by `logos`.
+
+---
+
 ## 3.1.0-beta.3 (2026-12-24, experimental)
 
 ### Changed
