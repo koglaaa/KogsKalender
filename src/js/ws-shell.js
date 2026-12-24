@@ -135,7 +135,7 @@ function wsConnections() {
     [
       PRODUCTS.train.name,
       "",
-      "No app yet, so no workouts arrive. Tick sessions off under Life; the way in for a later app is ready.",
+      "No app yet, so no workouts arrive. Its page shows your sessions and training goals; the way in for a later app is ready.",
     ],
     [PRODUCTS.utility.name, "", "Your converter for Windows (KogsKonverter). It runs on its own and gets nothing from here."],
     wbRow(),

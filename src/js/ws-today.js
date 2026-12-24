@@ -238,7 +238,7 @@ function wsTraining() {
     now = Date.now();
   return {
     goals,
-    next: mine.find((x) => x.state === "planned" && x.e > now),
+    ahead: mine.filter((x) => x.state === "planned" && x.e > now).sort((a, b) => a.s - b.s),
     ask: mine.filter((x) => x.state === "planned" && x.e <= now),
   };
 }
@@ -246,7 +246,8 @@ wsAddCard({
   ...{ id: "training", label: "Training", order: 50 },
   need: () => lfGoals().some((g) => g.area === "fitness"),
   render() {
-    const { goals, next, ask } = wsTraining();
+    const { goals, ahead, ask } = wsTraining(),
+      next = ahead[0];
     const line = next
       ? `<p class="wsBig"><b>${esc(goals.get(next.g).name)}</b><span>${lfDayText(lfYmd(next.s))} ${hmMs(next.s)}–${hmMs(next.e)}, planned</span></p>`
       : `<p class="lfQuiet">No session planned in the calendar.</p>`;

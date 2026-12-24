@@ -203,7 +203,7 @@ System notifications work in the **installed desktop app while it is open**. In 
 
 ## 21. Workspace: sidebar and Today
 
-The **sidebar** leads to Today, Your next week, Guide and Insights, and to the products: Morrow Plan (all tabs as before, formerly KogsKalender), Morrow Table (formerly KogsNutrition), Morrow Utility (formerly KogsKonverter, opens its own page) and, later, Morrow Train. The arrow folds it. **Connections** shows what is linked and how old it is, can save a daily backup to your Google Drive, and can switch the sidebar off on this computer; **⚙ > Sidebar** brings it back.
+The **sidebar** leads to Today, Your next week, Guide and Insights, and to the products: Morrow Plan (all tabs as before, formerly KogsKalender), Morrow Table (formerly KogsNutrition), Morrow Utility (formerly KogsKonverter, opens its own page) and Morrow Train (sessions and training goals; there is no app for workouts yet). The arrow folds it. **Connections** shows what is linked and how old it is, can save a daily backup to your Google Drive, and can switch the sidebar off on this computer; **⚙ > Sidebar** brings it back.
 
 **Settings** holds the text size, the appearance, the cards of Today, money and working hours.
 

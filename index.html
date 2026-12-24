@@ -28423,6 +28423,8 @@ const TABMAP = {
   guide: "assistant",
   table: "food",
   food: "food",
+  train: "train",
+  gym: "train",
 };
 let tab = TABMAP[location.hash.slice(1)] || "plan";
 const isPhone = () => matchMedia("(max-width:700px)").matches;
@@ -30131,6 +30133,7 @@ function ckBuild() {
           ["Go to Today", "0", () => setTab("today")],
           ["Go to Guide", "a", () => setTab("assistant")],
           ["Go to Morrow Table", null, () => setTab("food")],
+          ["Go to Morrow Train", null, () => setTab("train")],
           ["Go to Your next week", null, () => wsGo("week")],
         ]
       : []),
@@ -44774,8 +44777,8 @@ LF_ACT.lfModeStore = async () => {
   lfModeSaid(r, `${LF_MODE_NAMES[kind]} ${lfModeRange({ from, to })} saved`);
 };
 /* ---- Workspace: what all its pages share (web only) ----
-   The workspace is a layer around the calendar app: a sidebar and three pages of their own, "today", "assistant" and
-   "food" (Morrow Table). Everything it shows belongs to someone else: tasks and events to the calendar app, goals to
+   The workspace is a layer around the calendar app: a sidebar and four pages of their own, "today", "assistant",
+   "food" (Morrow Table) and "train" (Morrow Train). Everything it shows belongs to someone else: tasks and events to the calendar app, goals to
    Life, food to Morrow Table. It keeps only the documents below.
 
    DOCUMENTS (collection `todos`, never a field "title")
@@ -44793,7 +44796,7 @@ LF_ACT.lfModeStore = async () => {
 const WS_ID = /^_(ws|wn|wa)$/;
 const WS_PAGES = [];
 const WS_CARDS = [];
-const WS_TABS = ["today", "assistant", "food"];
+const WS_TABS = ["today", "assistant", "food", "train"];
 const WS_FOOD_URL = "https://koglaaa.github.io/KogsScanner/nutrition/";
 const WS_FOLD_KEY = "todo-ws-fold";
 const WS_OFF_KEY = "todo-ws-off";
@@ -44866,13 +44869,13 @@ const wsOn = () => !wsOff || isPhone();
 const WS_PRODUCTS = [
   { id: "plan", icon: "cal", to: "calendar", tabs: ["plan", "aufgaben", "kalender", "time", "life"] },
   { id: "table", icon: "food", to: "food", tabs: ["food"] },
-  { id: "train", icon: "gym", soon: "There is no app for it yet. Plan and tick off sessions under Life." },
+  { id: "train", icon: "gym", to: "train", tabs: ["train"], tip: "sessions and training goals; there is no app for workouts yet" },
   { id: "utility", icon: "file", url: "https://github.com/koglaaa/KogsKonverter", tip: "a Windows tool that runs on its own; this opens its page" },
 ];
 let wsLastTab = "plan";
 /* the product the page on screen belongs to; Today and Insights are shared and stay neutral */
 function wsProduct() {
-  if (wsIsPage()) return { today: "morrow", assistant: "guide", food: "table" }[tab];
+  if (wsIsPage()) return { today: "morrow", assistant: "guide", food: "table", train: "train" }[tab];
   return tab === "life" && lfCurrentView()?.id === "insights" ? "morrow" : "plan";
 }
 const WS_TITLES = { today: "Today", plan: "Overview", aufgaben: "Tasks", kalender: "Calendar", time: "Time", life: "Life" };
@@ -45029,7 +45032,7 @@ function wsConnections() {
     [
       PRODUCTS.train.name,
       "",
-      "No app yet, so no workouts arrive. Tick sessions off under Life; the way in for a later app is ready.",
+      "No app yet, so no workouts arrive. Its page shows your sessions and training goals; the way in for a later app is ready.",
     ],
     [PRODUCTS.utility.name, "", "Your converter for Windows (KogsKonverter). It runs on its own and gets nothing from here."],
     wbRow(),
@@ -45181,7 +45184,7 @@ function wsMoreHtml() {
     ["food", "food", PRODUCTS.table.name, "Stock, portions and shopping"],
     ...(lfHasView("meals") ? [["meals", "food", "Meals", "What you cook this week"]] : []),
     ...(lfGoals().some((g) => g.area === "finance") ? [["ledger", "coin", PRODUCTS.ledger.name, "Your money goals"]] : []),
-    ...(lfGoals().some((g) => g.area === "fitness") ? [["train", "gym", PRODUCTS.train.name, "Your training goals; there is no app for workouts yet"]] : []),
+    ["train", "gym", PRODUCTS.train.name, "Sessions and training goals"],
   ];
   const end = [
     ["links", "link", "Connections", "What is linked and how old it is"],
@@ -45195,7 +45198,7 @@ LF_ACT.wsMoreGo = (b) => {
   $("wsMoreDlg").close();
   if (to === "links") return LF_ACT.wsLinks();
   if (to === "settings") return LF_ACT.wsSettings();
-  if (to === "ledger" || to === "train") lfGo("goals");
+  if (to === "ledger") lfGo("goals");
   else wsGo(to);
   return scrollTo(0, 0);
 };
@@ -45462,7 +45465,7 @@ function wsTraining() {
     now = Date.now();
   return {
     goals,
-    next: mine.find((x) => x.state === "planned" && x.e > now),
+    ahead: mine.filter((x) => x.state === "planned" && x.e > now).sort((a, b) => a.s - b.s),
     ask: mine.filter((x) => x.state === "planned" && x.e <= now),
   };
 }
@@ -45470,7 +45473,8 @@ wsAddCard({
   ...{ id: "training", label: "Training", order: 50 },
   need: () => lfGoals().some((g) => g.area === "fitness"),
   render() {
-    const { goals, next, ask } = wsTraining();
+    const { goals, ahead, ask } = wsTraining(),
+      next = ahead[0];
     const line = next
       ? `<p class="wsBig"><b>${esc(goals.get(next.g).name)}</b><span>${lfDayText(lfYmd(next.s))} ${hmMs(next.s)}–${hmMs(next.e)}, planned</span></p>`
       : `<p class="lfQuiet">No session planned in the calendar.</p>`;
@@ -46012,6 +46016,55 @@ wsAddCard({
         actions: `<button type="button" class="tb" data-lf="wsGo" data-to="food">Open</button>`,
       }),
     };
+  },
+});
+/* ---- Workspace: the page of Morrow Train ----
+   There is no app for workouts yet. The page gathers what Morrow Plan already knows about training: the sessions in the
+   calendar and the fitness goals. It keeps no data of its own; wsTraining() is in ws-today.js. */
+const wtRow = (x, goals) =>
+  `<li><span class="tm">${lfDayText(lfYmd(x.s))}</span><span>${esc(goals.get(x.g).name)}</span><small>${hmMs(x.s)}–${hmMs(x.e)}</small></li>`;
+function wtBody() {
+  const { goals, ask, ahead } = wsTraining(),
+    list = [...goals.values()];
+  const note = lfPanel("wtNote", {
+    title: "Workouts",
+    body: `<p class="lfQuiet">There is no app for exercises and weights yet. Sessions and training goals are kept here.</p>`,
+  });
+  if (!list.length) {
+    const start = lfPanel("wtStart", {
+      title: "No training goal yet",
+      body: `<p class="lfQuiet">With a goal such as “gym, 3 times a week” this page shows your sessions and your week.</p><button type="button" class="tb pri" data-lf="wizard">Start the questions</button>`,
+      cls: "pTrain",
+    });
+    return [[start], [note]];
+  }
+  const next = lfPanel("wtNext", {
+    title: "Planned sessions",
+    body: ahead.length ? `<ul class="wsEv">${ahead.slice(0, 6).map((x) => wtRow(x, goals)).join("")}</ul>` : `<p class="lfQuiet">No session planned in the calendar.</p>`,
+    actions: `<button type="button" class="tb" data-lf="wsGo" data-to="week">Plan sessions</button>`,
+    cls: "pTrain",
+  });
+  const open = ask.length
+    ? lfPanel("wtAsk", { title: "Did you train?", body: `<ul class="wsEv">${ask.map((x) => wtRow(x, goals)).join("")}</ul><p class="lfQuiet">Choose the day marked “?” under This week to confirm it.</p>` })
+    : "";
+  const mine = lfPanel("wtGoals", {
+    title: "Training goals",
+    body: `<ul class="wsMny">${list.map((g) => `<li><button type="button" class="nm" data-lf="openGoal" data-id="${esc(g.id)}">${esc(g.name)}</button><span>${esc(lfFigures(g, lfStatsOf(g.id))[0])}</span></li>`).join("")}</ul>`,
+  });
+  return [[next, open, lfWeekPanel(list)], [mine, note]];
+}
+wsAddPage({
+  id: "train",
+  label: PRODUCTS.train.name,
+  render(el) {
+    const cols = wtBody(),
+      one = isPhone();
+    const html = (one ? [cols.flat()] : cols).map((c) => `<div class="wsCol">${c.join("")}</div>`).join("");
+    lfHtml(
+      el,
+      `<div class="wsHead"><h2>${brandLogo("train")}</h2><span class="lfHr">${WS_NEW}</span></div>
+<div class="wsBody" data-fit><div class="wsCols n${one ? 1 : 2}" data-keep="wtCols">${html}</div></div>`,
+    );
   },
 });
 /* ---- Workspace: Morrow Table by itself, over a private Google Sheet ----

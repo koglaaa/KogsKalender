@@ -1,6 +1,6 @@
 /* ---- Workspace: what all its pages share (web only) ----
-   The workspace is a layer around the calendar app: a sidebar and three pages of their own, "today", "assistant" and
-   "food" (Morrow Table). Everything it shows belongs to someone else: tasks and events to the calendar app, goals to
+   The workspace is a layer around the calendar app: a sidebar and four pages of their own, "today", "assistant",
+   "food" (Morrow Table) and "train" (Morrow Train). Everything it shows belongs to someone else: tasks and events to the calendar app, goals to
    Life, food to Morrow Table. It keeps only the documents below.
 
    DOCUMENTS (collection `todos`, never a field "title")
@@ -18,7 +18,7 @@
 const WS_ID = /^_(ws|wn|wa)$/;
 const WS_PAGES = [];
 const WS_CARDS = [];
-const WS_TABS = ["today", "assistant", "food"];
+const WS_TABS = ["today", "assistant", "food", "train"];
 const WS_FOOD_URL = "https://koglaaa.github.io/KogsScanner/nutrition/";
 const WS_FOLD_KEY = "todo-ws-fold";
 const WS_OFF_KEY = "todo-ws-off";
@@ -91,13 +91,13 @@ const wsOn = () => !wsOff || isPhone();
 const WS_PRODUCTS = [
   { id: "plan", icon: "cal", to: "calendar", tabs: ["plan", "aufgaben", "kalender", "time", "life"] },
   { id: "table", icon: "food", to: "food", tabs: ["food"] },
-  { id: "train", icon: "gym", soon: "There is no app for it yet. Plan and tick off sessions under Life." },
+  { id: "train", icon: "gym", to: "train", tabs: ["train"], tip: "sessions and training goals; there is no app for workouts yet" },
   { id: "utility", icon: "file", url: "https://github.com/koglaaa/KogsKonverter", tip: "a Windows tool that runs on its own; this opens its page" },
 ];
 let wsLastTab = "plan";
 /* the product the page on screen belongs to; Today and Insights are shared and stay neutral */
 function wsProduct() {
-  if (wsIsPage()) return { today: "morrow", assistant: "guide", food: "table" }[tab];
+  if (wsIsPage()) return { today: "morrow", assistant: "guide", food: "table", train: "train" }[tab];
   return tab === "life" && lfCurrentView()?.id === "insights" ? "morrow" : "plan";
 }
 const WS_TITLES = { today: "Today", plan: "Overview", aufgaben: "Tasks", kalender: "Calendar", time: "Time", life: "Life" };

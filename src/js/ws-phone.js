@@ -53,7 +53,7 @@ function wsMoreHtml() {
     ["food", "food", PRODUCTS.table.name, "Stock, portions and shopping"],
     ...(lfHasView("meals") ? [["meals", "food", "Meals", "What you cook this week"]] : []),
     ...(lfGoals().some((g) => g.area === "finance") ? [["ledger", "coin", PRODUCTS.ledger.name, "Your money goals"]] : []),
-    ...(lfGoals().some((g) => g.area === "fitness") ? [["train", "gym", PRODUCTS.train.name, "Your training goals; there is no app for workouts yet"]] : []),
+    ["train", "gym", PRODUCTS.train.name, "Sessions and training goals"],
   ];
   const end = [
     ["links", "link", "Connections", "What is linked and how old it is"],
@@ -67,7 +67,7 @@ LF_ACT.wsMoreGo = (b) => {
   $("wsMoreDlg").close();
   if (to === "links") return LF_ACT.wsLinks();
   if (to === "settings") return LF_ACT.wsSettings();
-  if (to === "ledger" || to === "train") lfGo("goals");
+  if (to === "ledger") lfGo("goals");
   else wsGo(to);
   return scrollTo(0, 0);
 };

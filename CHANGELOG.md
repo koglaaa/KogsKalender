@@ -2,6 +2,13 @@
 
 Versions follow the pattern major.minor.patch. The new features are explained in [FEATURES.md](FEATURES.md).
 
+## 3.3.0-beta.2 (2026-12-24, experimental)
+
+### Added
+- **Morrow Train has a page**: planned sessions, sessions to confirm, the week and the training goals. It opens from the sidebar, from More on the phone, and directly with `#train` at the end of the address, for the Home Screen widget. There is still no app for exercises and weights.
+
+---
+
 ## 3.3.0-beta.1 (2026-12-24, experimental)
 
 ### Added

@@ -305,6 +305,8 @@ const TABMAP = {
   guide: "assistant",
   table: "food",
   food: "food",
+  train: "train",
+  gym: "train",
 };
 let tab = TABMAP[location.hash.slice(1)] || "plan";
 const isPhone = () => matchMedia("(max-width:700px)").matches;

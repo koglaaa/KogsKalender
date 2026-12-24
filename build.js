@@ -131,6 +131,7 @@ const PARTS = {
       "ws-today.js",
       "ws-food-core.js",
       "ws-food.js",
+      "ws-train.js",
       "ws-food-sync.js",
       "ws-backup.js",
       "ws-ask-core.js",

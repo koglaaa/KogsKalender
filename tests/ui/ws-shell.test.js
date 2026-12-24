@@ -14,7 +14,9 @@ app({}, async ({ page, T, go, docs }) => {
   await click('#wsNav [data-to="today"]');
   assert.strictEqual(await T('tab'), 'today');
   assert.ok(!(await shown('header')) && await shown('#wsAgenda') && await shown('#wsTasksP'));
-  assert.match(await page.locator('#wsNav .soon').innerText(), /Morrow Train/);
+  await click('#wsNav [data-to="train"]');
+  assert.match(await current(), /Morrow Train/);
+  await click('#wsNav [data-to="today"]');
 
   // back to the calendar: the last tab, with the marker measured in a visible header
   await page.evaluate(() => setTab('aufgaben')); await see();

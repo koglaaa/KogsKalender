@@ -21,7 +21,7 @@ const barAndMore = () => open(async ({ page, T, tap, see, at, shown, docs }) => 
     await page.locator('.wsBi', { hasText: 'More' }).tap(); await see();
     await tap(`#wsMoreDlg [data-to="${to}"]`);
     assert.ok(!(await shown('#wsMoreDlg')), to);
-    assert.equal((await at()).replace(/\d/g, '').trim(), ['ledger', 'train'].includes(to) ? 'Goals' : 'More', to);
+    assert.equal((await at()).replace(/\d/g, '').trim(), to === 'ledger' ? 'Goals' : 'More', to);
   }
   await page.locator('.wsBi', { hasText: 'More' }).tap(); await see();
   assert.match(await page.locator('#wsMoreDlg').innerText(), /Morrow Utility runs only on a Windows computer/);
@@ -55,9 +55,21 @@ const timer = () => open(async ({ page, T, go }) => {
   assert.ok(stop.width > 0 && bin.height < 130);
 });
 
+/* the addresses of the widget lead to the right page, also while the app is already open; Train works with and without a goal */
+const addresses = () => open(async ({ page, T, see, at }) => {
+  for (const [hash, tab, bar] of [['calendar', 'kalender', 'Calendar'], ['train', 'train', 'More'], ['today', 'today', 'Today']]) {
+    await page.evaluate(h => { location.hash = h; }, hash); await see();
+    assert.deepEqual([await T('tab'), (await at()).replace(/\d/g, '').trim()], [tab, bar], hash);
+  }
+  await T('setTab("train")'); await see();
+  assert.match(await page.locator('#ws').innerText(), /Planned sessions[\s\S]*Training goals/);
+  await T('[...lf.goals.values()].forEach(g => { if (g.area === "fitness") lf.goals.delete(g.id); }),wsDraw()'); await see();
+  assert.match(await page.locator('#ws').innerText(), /No training goal yet/);
+});
+
 /* nothing sticks out to the right, except in rows that scroll by themselves */
 const widths = size => open(async ({ page, T, go }) => {
-  const pages = ['setTab("today")', 'setTab("plan")', 'setTab("aufgaben")', 'setTab("kalender")', 'setTab("time")', 'setTab("assistant")', 'setTab("food")',
+  const pages = ['setTab("today")', 'setTab("plan")', 'setTab("aufgaben")', 'setTab("kalender")', 'setTab("time")', 'setTab("assistant")', 'setTab("food")', 'setTab("train")',
     ...['dash', 'goals', 'week', 'insights', 'review', 'meals', 'sim'].map(v => `lfGo("${v}")`), 'lfGo("goals","gym")', 'lfGo("review",{key:"2027-03"})', 'lfGo("review",{key:"2027"})',
     'openForm()', 'openLog("")', 'lfGoalForm("gym")', 'LF_ACT.wsLinks()', 'LF_ACT.wsSettings()', 'LF_ACT.wsMore()', 'LF_ACT.wizard(document.body)'];
   for (const p of pages) {
@@ -75,6 +87,7 @@ const widths = size => open(async ({ page, T, go }) => {
 (async () => {
   await barAndMore(); console.log('ok bar and More');
   await goalsAndLogging(); console.log('ok goals and logging');
+  await addresses(); console.log('ok addresses');
   await timer(); console.log('ok timer');
   for (const size of [{ width: 375, height: 667 }, { width: 430, height: 932 }]) { await widths(size); console.log('ok ' + size.width); }
 })().catch(app.die);
