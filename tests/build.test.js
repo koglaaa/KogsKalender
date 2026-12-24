@@ -13,6 +13,11 @@ const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 const scripts = [...html.matchAll(/<script>\n([^]*?)\n?<\/script>/g)].map(m => m[1]);
 assert.strictEqual(scripts.length, 1, 'one script in index.html');
 new vm.Script(scripts[0], { filename: 'index.html script' });
+// All files share one scope, where a second function of the same name silently replaces the first. In a strict block it
+// is a syntax error that names the function.
+const strict = code => new vm.Script(`'use strict';{${code}\n}`, { filename: 'one name used by two files' });
+strict(scripts[0]);
+assert.throws(() => strict('function a() {}\nfunction a() {}'), /already been declared/);
 
 const copy = fs.mkdtempSync(path.join(os.tmpdir(), 'kk-build-'));
 try {
