@@ -133,6 +133,7 @@ const timer = setTimeout(() => {
     const dk = await window.claude?.use?.("desktop");
     if (!dk) return;
     tlDiskInit(dk).catch((e) => console.error(e));
+    lfNotifyInit(dk).catch((e) => console.error(e));
     if (dk.app?.dock)
       quiet(
         dk.app.dock.setIcon(

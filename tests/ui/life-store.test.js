@@ -82,7 +82,7 @@ const reading = () => app(seed, async ctx => {
   assert.deepStrictEqual((await docs())._mp, { items: { rice: { q: 1 } } });
   assert.equal(await run('lfSaveDoc("a", { note: 1 })'), false, 'only Life documents');
   assert.equal(await run('lfInsightState(s => { s.hide.k = 5; }).then(r => r.ok)'), true);
-  assert.deepStrictEqual((await docs())._ls, { hide: { k: 5 } });
+  assert.deepStrictEqual((await docs())._ls.hide, { k: 5 });
   assert.equal(await run('window.__u = null, lfSaveReview("2027-03", { answers: { good: "x" } }).then(r => r.undo())'), true);
   assert.equal((await docs())['_lv_2027-03'], undefined);
   assert.equal(await run('lfSavePlan(2028, { look: { word: "calm" } }).then(r => r.ok)'), true);

@@ -27,6 +27,7 @@ const tabAndKeys = () => open(spring, async ({ page, go, T, text, click }) => {
   assert.equal(await T('tab'), 'life', 'arrows do nothing here');
   assert.equal(await T('LF_VIEWS.map(v => v.id).slice(0,1)[0]'), 'dash');
   // the badge comes from the function another module sets
+  await T('lfSetBadge(() => 0); render()'); await go();
   assert.equal(await page.locator('#tabs .lfBdg').count(), 0);
   await T('lfSetBadge(() => 3); render()'); await go();
   assert.equal(await text('#tabs .lfBdg'), '3');
@@ -120,7 +121,7 @@ const stepsWaysDelete = () => open(spring, async ({ page, go, T, text, click, un
   await undo();
   assert.match(await text(row('paper')), /1 step overdue/);
 
-  await click('#lfInsP [data-id="savings"]');
+  await click('#lfInsP [data-lf="insGo"][data-key*="savings"]');
   assert.match(await text('#lfWaysP'), /Catch up[\s\S]*€385 a month[\s\S]*More time[\s\S]*Lower the target[\s\S]*€2,000[\s\S]*Then: on track/);
   await click('[data-way="lower"]');
   let g = await goal('savings');

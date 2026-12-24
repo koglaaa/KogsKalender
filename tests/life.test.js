@@ -5,7 +5,7 @@ const assert = require('assert'), fs = require('fs'), path = require('path');
 
 const src = fs.readFileSync(path.join(__dirname, '..', 'src', 'js', 'life-core.js'), 'utf8');
 const names = 'lfYmd,lfAdd,lfDiff,lfWeekStart,lfWeekKey,lfWeeks,lfModeOn,lfLevel,lfRampLevel,lfWeekTarget,lfExpected,' +
-  'lfStats,lfSimulate,lfCapacity,lfHeat,lfRandom,lfFisher,lfSpearman,lfPatterns,lfInsights,lfPush,lfBriefing,' +
+  'lfStats,lfSimulate,lfCapacity,lfHeat,lfRandom,lfFisher,lfSpearman,lfPatterns,lfPatternNeeds,lfCandidates,lfInsights,lfPush,lfBriefing,' +
   'lfWrapped,lfQty,lfDayText,lfDeltas,lfAsOf,lfChange,LF_SOURCES,LF_AREAS';
 const L = new Function(src + ';return {' + names + '}')();
 
@@ -358,6 +358,49 @@ eq(of({ ...easy, state: { acted: { suggest: 6 } } }, 'suggest').score, 60, 'fact
 eq(of({ ...easy, state: { off: { suggest: 20 } } }, 'suggest').score, 20, 'at least 0.5');
 eq(of({ ...easy, state: { off: { suggest: 2 } } }, 'suggest').score, 26.67);
 eq(of({ ...easy, goals: [{ ...gym, prio: 1 }] }, 'suggest').score, 44);
+
+// two goals are not offered the same hour, the more important one chooses first
+const two = run(ctx(thu, [{ ...gym, id: 'b', prio: 3 }, { ...gym, prio: 1 }], { ...full, b: weekly('b', '2027-01-04', 8, 3) },
+  { free: [{ s: at('2027-03-05', 17), e: at('2027-03-05', 21) }] })).filter(x => x.type === 'opportunity');
+eq(two.map(x => [x.goalId, x.action.s]), [['gym', at('2027-03-05', 17)], ['b', at('2027-03-05', 18, 15)]]);
+
+// a cancelled appointment: its time goes to the most important routine with something open
+const lost = (h, m = 60) => ({ s: at('2027-03-05', h), e: at('2027-03-05', h) + m * 6e4 });
+const open5 = [{ s: at('2027-03-05', 14), e: at('2027-03-05', 18) }];
+const freed = (goals, more) => run(ctx(thu, goals, full, { free: open5, gone: [lost(15)], ...more })).filter(x => /gone/.test(x.title));
+i = freed([gym])[0];
+eq([i.type, i.score, i.title, i.text], ['opportunity', 65, 'Fri 5.3.: your 15:00 appointment is gone', 'Time for Gym?']);
+eq([i.action.s, i.action.e], [at('2027-03-05', 15), at('2027-03-05', 16)], 'the freed hours, not the whole gap');
+eq(freed([{ ...gym, prio: 3 }, { ...gym, id: 'swim', name: 'Swim', prio: 1 }])[0].goalId, 'swim');
+eq(freed([gym], { gone: [lost(15, 45)] }), [], 'too short');
+eq(freed([gym], { free: [] }), [], 'something else is there now');
+eq(freed([gym], { free: null }), [], 'calendar missing');
+eq(freed([gym], { sessions: three3 }), [], 'nothing open any more');
+
+// meals: a portion for an empty slot, the list before the first cooking day
+const food = { tomorrow: '2027-03-05', empty: ['dinner'], left: [{ name: 'Lentil soup', n: 1 }], shop: { week: '2027-W09', d: '2027-03-06', n: 5 } };
+i = of(ctx(thu, [], {}, { meals: food }), 'meal');
+eq([i.key, i.title, i.text, i.area], ['meal:2027-03-05', "Tomorrow's dinner is open", '1 portion of Lentil soup is left.', 'food']);
+eq(of(ctx(thu, [], {}, { meals: { ...food, empty: [] } }), 'meal'), undefined);
+eq(of(ctx(thu, [], {}, { meals: { ...food, left: [] } }), 'meal'), undefined);
+eq(of(ctx(thu, [], {}, { meals: food }), 'shop').title, 'Shopping before Sat 6.3.');
+eq(of(ctx(thu, [], {}, { meals: { ...food, shop: { ...food.shop, n: 0 } } }), 'shop'), undefined);
+eq(of(ctx(at('2027-03-01'), [], {}, { meals: food }), 'shop'), undefined, 'too early');
+
+// solved, over or already agreed: no reminder any more
+const poor = { gym: weekly('gym', '2027-01-04', 8, 1) };
+eq(of(ctx(thu, [{ ...gym, catchUp: { at: '2027-03-01', n: 4, per: 'week' } }], poor), 'warning'), undefined);
+assert.ok(of(ctx(thu, [{ ...gym, catchUp: { at: '2027-02-10', n: 4, per: 'week' } }], poor), 'warning'));
+eq(of(ctx(thu, [{ ...gym, to: '2027-02-28' }], poor), 'warning'), undefined, 'the goal has ended');
+const raised = { ...gym, level: 'stretch', hist: [{ at: '2027-02-15', level: 'std' }] };
+eq(of(ctx(feb, [raised], { gym: weekly('gym', '2027-01-11', 4, 4) }), 'suggest'), undefined, 'set for next week');
+eq(L.lfCandidates({ ...easy, state: { hide: { 'suggest:gym:2027-W06': feb + 1 } } }).some(x => x.type === 'suggest'), true);
+
+// what is still missing for patterns
+eq(L.lfPatternNeeds({ weeks: weeks.slice(0, 5), blocks }).map(x => x.have), [5, 2, 12, 10]);
+eq(L.lfPatternNeeds({}).map(x => [x.have, x.need]), [[0, 8], [0, 3], [0, 8], [0, 8]]);
+eq(found[1].view.bars.map(b => b.n), [10, 10]);
+eq(found[3].view.dots.length, 12);
 
 // push: level, areas, quiet hours over midnight, daily limit
 const list = [90, 60, 55, 40, 35].map((score, n) => ({ key: 'k' + n, score, area: n ? 'fitness' : 'plan' }));
