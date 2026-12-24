@@ -277,13 +277,24 @@ const hidden = () => app({ _life_2027: { year: 2027 } }, async ({ page, go, T })
   assert.equal(await T('lfHasView("meals")'), false);
 }, { now: spring.now, hash: '#life' });
 
+/* the new year has no preferences of its own yet: the words to avoid still hold. Leftovers end when the recipe does */
+const prefsStay = () => { const docs = structuredClone(meals); docs._life_2027.mealPrefs = { avoid: ['coconut'], tags: [], maxMin: null };
+  docs._life_2028 = { year: 2028 };
+  return open(docs, async ({ T }) => {
+    await T('(lfSetYear(2028), 1)');
+    assert.deepStrictEqual(await T('lmvPrefs().avoid'), ['coconut']);
+    const plan = await T('lmvProposeWeek("2027-04-12")');
+    assert.ok(plan.length && !plan.some(p => /coconut/.test(p.name)));
+    const soup = plan.find(p => p.recipe === 'soup');
+    if (soup) assert.ok(soup.slots.every(k => k.slice(0, 10) <= new Date(Date.parse(soup.slots[0].slice(0, 10)) + 3 * 864e5).toISOString().slice(0, 10)), soup.slots.join());
+  }); };
 const dark = () => open(meals, async ({ click, page }) => {
   await click('[data-lf="lmvSuggest"]'); await page.keyboard.press('Escape');
 }, { colorScheme: 'dark', viewport: { width: 1280, height: 720 } });
 
 if (require.main === module) (async () => {
   const only = process.argv[2];
-  for (const t of [starters, portions, goals, pantryAndSuggest, recipeDialog, hostile, failing, hidden, dark]) {
+  for (const t of [starters, portions, goals, pantryAndSuggest, recipeDialog, hostile, failing, prefsStay, hidden, dark]) {
     if (only && t.name !== only) continue;
     await t();
     console.log('ok ' + t.name);

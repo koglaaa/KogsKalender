@@ -196,6 +196,16 @@ function lfNtDue() {
   return lfPush([...lfNtBriefs(ctx, notify), ...fresh], { notify }, ctx.state, Date.now());
 }
 
+/* the claimed one as it is now, or null when it is over or switched off */
+function lfNtStill({ key, day }) {
+  const { ctx, list } = lfNiNow(),
+    notify = lfNtOf(ctx.plan),
+    now = [...lfNtBriefs(ctx, notify), ...list].filter((i) => i.key === key);
+  /* the claim itself has used up one of the day, so the day's list is left out here */
+  const [still] = day === lfToday() ? lfPush(now, { notify }, {}, Date.now()) : [];
+  return still ? { ...still, day } : null;
+}
+
 /* ---------- one window says it ---------- */
 /* true when this window may show it: written with an own mark, and still there after other windows had their chance */
 async function lfNtClaim(key, max) {
@@ -243,16 +253,15 @@ async function lfNtTick() {
   if (lfNtBusy || !loaded || !col || isPhone() || Date.now() - lfNtLast < LF_NT_BREAK) return;
   const way = lfNtWay();
   if (!way) return;
-  const due = lfNtDue();
-  /* claimed before, but something came in between: only if it still holds */
-  if (lfNtHeld && !lfNiNow().list.some((i) => i.key === lfNtHeld.key) && !lfNtHeld.body) lfNtHeld = null;
-  const next = lfNtHeld || due[0];
+  /* claimed before, but something came in between: only if it still holds, today and outside the quiet hours */
+  if (lfNtHeld) lfNtHeld = lfNtStill(lfNtHeld);
+  const next = lfNtHeld || lfNtDue()[0];
   if (!next) return;
   lfNtBusy = true;
   try {
     if (!lfNtHeld && !(await lfNtClaim(next.key, lfNtOf(lfNiNow().ctx.plan).max))) return;
     const now = lfNtWay();
-    lfNtHeld = now ? null : next;
+    lfNtHeld = now ? null : { day: lfToday(), ...next };
     if (!now) return;
     lfNtLast = Date.now();
     await lfNtShow(next, now);

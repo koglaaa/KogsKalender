@@ -262,7 +262,12 @@ function lmvProposeWeek(mon) {
         free.find((k) => k.endsWith("dinner")) ||
         free[0],
       portions = lmNumber(s.recipe.serves) || 2;
-    const rest = free.filter((k) => k.slice(0, 10) > cook.slice(0, 10)).slice(0, Math.floor(portions) - 1);
+    /* leftovers only as long as the recipe keeps, when the user has set that */
+    const keeps = lmNumber(s.recipe.keeps),
+      last = keeps === null ? "9" : lfAdd(cook.slice(0, 10), keeps);
+    const rest = free
+      .filter((k) => k.slice(0, 10) > cook.slice(0, 10) && k.slice(0, 10) <= last)
+      .slice(0, Math.max(0, Math.floor(portions) - 1));
     const slots = [cook, ...rest];
     for (const k of slots) free.splice(free.indexOf(k), 1);
     const min = lmvMinutes(s.recipe),

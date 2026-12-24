@@ -5,7 +5,7 @@ const assert = require('assert'), fs = require('fs'), path = require('path');
 
 const read = (f) => fs.readFileSync(path.join(__dirname, '..', 'src', 'js', f), 'utf8');
 const names = 'lfAdd,lfYmd,lwWindows,lwBusy,lwConflicts,lwAccept,lwSlots,lwPropose,lwLoad,lwReconcile,' +
-  'lwRevalidate,lwApplyPlan,lwParse,lwCheckCmd,lwRun,lwHolidays,lwShopNote,lwSpecial';
+  'lwRevalidate,lwApplyPlan,lwParse,lwOtherWeek,lwCheckCmd,lwRun,lwHolidays,lwShopNote,lwSpecial';
 const L = new Function(read('life-core.js') + read('life-week-core.js') + ';return {' + names + '}')();
 
 const eq = assert.deepStrictEqual, ok = assert.ok;
@@ -198,7 +198,7 @@ const sentences = [
   ['Nothing on Sunday', [keep(6)]],
   ['Move gym to Saturday', [move('gym', 5)]],
   ['Can you move the gym session from Monday to Thursday at 6?', null],
-  ['Can you move the gym session from Monday to Thursday at 6', [move('gym', 3, '18:00')]],
+  ['Can you move the gym session from Monday to Thursday at 6', [{ ...move('gym', 3, '18:00'), old: MON }]],
   ['Shift running to Sunday at 9:30 am', [move('run', 6, '09:30')]],
   ['I want to cook twice, but not on Thursday', [count('cook', 2), avoid('cook', 3)]],
   ['gym 3 times', [count('gym', 3)]],
@@ -246,6 +246,21 @@ const sentences = [
   ['Nicht am Montag verschieben', null],
 ];
 for (const [text, want] of sentences) eq(L.lwParse(text, ctx), want, text);
+/* the part of a day, the day it comes from, and a day that may belong to two routines */
+const more = [
+  ['Move gym to Saturday evening', [{ ...move('gym', 5), part: 'e' }]],
+  ['Move gym to Saturday evening at 8', [move('gym', 5, '20:00')]],
+  ['Verschiebe Gym von Donnerstag auf Samstag', [{ ...move('gym', 5), old: day(3) }]],
+  ['Move the gym to Saturday, keep Friday free', [move('gym', 5), keep(4)]],
+  ['Keep Friday evening from 8 free', [{ ...keep(4), from: '20:00', to: '23:00' }]],
+  ['No gym on Friday evening', null],
+  ['No gym and no cooking on Friday', null],
+  ['Kein Gym und kein Kochen am Freitag', null],
+];
+for (const [text, want] of more) eq(L.lwParse(text, ctx), want, text);
+eq(['Keep Friday free next week', 'Halte nächste Woche den Freitag frei', 'gym twice this week', 'gym twice'].map((t) =>
+  L.lwOtherWeek(t, MON, day(2))), [true, true, false, false]);
+eq(L.lwOtherWeek('next week no gym', MON, '2026-12-31'), false);
 eq(L.lwParse('Sport dreimal', { week: MON, goals: [pg[0]] }), [count('gym', 3)]);
 eq(L.lwParse('cook twice', { week: MON, goals: [pg[0]] }), null);
 eq(L.lwParse('Keep Friday free', { week: '2026-12-28', goals: [] }), [{ cmd: 'keepfree', d: '2027-01-01' }]);
@@ -259,6 +274,12 @@ const bad = [null, 'move', {}, { cmd: 'delete', d: MON }, move('nope', 1), { cmd
   { cmd: 'before', d: MON, name: '  ' }, { cmd: 'before', d: MON, name: 'x'.repeat(81) }];
 for (const b of bad) eq(L.lwCheckCmd(b, ctx), null, JSON.stringify(b));
 eq(L.lwCheckCmd({ ...move('gym', 1), eventId: 'z', extra: 1 }, ctx), move('gym', 1));
+
+/* a user's own event of the same name and time is never taken for the app's */
+const lost = [op('l', day(0), 10, 11, { status: 'failed' })];
+const twin = (own) => [{ ...ev('x', day(0), 10, 11), name: 'l', own }];
+eq(L.lwReconcile(lost, twin(false))[0].eventId, undefined);
+eq(L.lwReconcile(lost, twin(true))[0].eventId, 'x');
 
 /* ---------- running commands ---------- */
 const base = { week: MON, goals: [gym, cook], busy: bigWeek, windows, answers: {} };
@@ -281,6 +302,14 @@ r = run(move('gym', 0, '07:00'));
 ok(r.ops.some((o) => when(o) === day(0) + ' 07:00' && o.src === 'user'));
 r = run(move('gym', 6), { ops: [] });
 eq(r.ops.map((o) => [o.goalId, L.lfYmd(o.s)]), [['gym', day(6)]]);
+r = run({ ...move('gym', 5), part: 'e' });
+ok(r.ops.some((o) => L.lfYmd(o.s) === day(5) && hm(o.s) >= '17:00' && o.goalId === 'gym'));
+const two = [op('m', day(0), 10, 11, { goalId: 'gym' }), op('t', day(3), 10, 11, { goalId: 'gym' })];
+r = run({ ...move('gym', 5), old: day(3) }, { ops: two });
+eq(r.ops.map((o) => [o.id, L.lfYmd(o.s)]), [['m', day(0)], ['t', day(5)]]);
+/* a session that is in the calendar already is not doubled */
+r = run(move('gym', 5), { ops: [], goals: [{ ...gym, left: 0, sessions: [{ id: 'x' }] }] });
+eq([r.ops, r.changed, r.notes.length], [[], false, 1]);
 r = run(count('gym', 1));
 eq(daysOf(r.ops, 'gym').length, 1);
 r = run(count('gym', 5));

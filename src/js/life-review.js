@@ -180,10 +180,13 @@ function lfRvChanges(at) {
 }
 
 /* ---------- the running review ---------- */
-/* {key, step, answers}; kept on this device until it is saved */
-let lfRv = null;
+/* {key, step, answers, at: when the stored review it starts from was saved}; kept on this device until it is saved */
+let lfRv = null,
+  /* other reviews that were begun: key → the same */
+  lfRvAside = {};
 try {
   lfRv = JSON.parse(localStorage.getItem(LF_RV_DRAFT) || "null");
+  lfRvAside = JSON.parse(localStorage.getItem(LF_RV_DRAFT + "-more") || "{}");
 } catch (e) {
   console.error(e);
 }
@@ -191,16 +194,23 @@ function lfRvKeep() {
   try {
     if (lfRv) localStorage.setItem(LF_RV_DRAFT, JSON.stringify(lfRv));
     else localStorage.removeItem(LF_RV_DRAFT);
+    localStorage.setItem(LF_RV_DRAFT + "-more", JSON.stringify(lfRvAside));
   } catch (e) {
     console.error(e);
   }
 }
 function lfRvStart(key) {
   if (lfRv?.key === key) return;
-  const old = lfReview(key)?.answers || {};
-  lfRv = { key, step: 0, answers: { load: "", energy: "", note: "", ...old, keep: {} } };
+  if (lfRv?.step || Object.keys(lfRv?.answers.keep || {}).length) lfRvAside[lfRv.key] = lfRv;
+  const { at = 0, answers = {} } = lfReview(key) || {},
+    begun = lfRvAside[key];
+  delete lfRvAside[key];
+  if (begun && (begun.at || 0) === at) lfRv = begun;
+  else lfRv = { key, step: 0, at, answers: { load: "", energy: "", note: "", ...answers, keep: {} } };
   lfRvKeep();
 }
+/* saved in another window since it was begun: its changes are made, saving again would make them twice */
+const lfRvOld = () => !!lfRv && (lfReview(lfRv.key)?.at || 0) !== (lfRv.at || 0);
 function lfRvSteps(f) {
   if (f.p.kind !== "week") return ["trend", "note", "check"];
   return ["load", "energy", ...(f.rows.some((r) => r.kind === "rhythm") ? ["routines"] : []), "note", "check"];
@@ -233,7 +243,7 @@ function lfRvPick(goal, at) {
     const off = v !== "keep" && !lfRvStep(goal, v, at);
     return `<button type="button" class="chip" data-lf="rvKeep" data-id="${esc(goal.id)}" data-v="${v}" aria-pressed="${way === v}"${off ? ' disabled title="Archive the goal to stop it"' : ""}>${text}</button>`;
   };
-  return `<span class="rvTo${step ? " rvNew" : ""}">${step ? `${lfNum(now)} → ${lfQty(g, step.to)} a week` : `stays at ${lfQty(g, now)}`}</span><span class="dkgrp" role="group" aria-label="${esc(goal.name)}">${btn("less", "Less")}${btn("keep", "Keep")}${btn("more", "More")}</span>`;
+  return `<span class="rvTo${step ? " rvNew" : ""}">${step ? `${lfNum(now)} → ${esc(lfQty(g, step.to))} a week` : `stays at ${esc(lfQty(g, now))}`}</span><span class="dkgrp" role="group" aria-label="${esc(goal.name)}">${btn("less", "Less")}${btn("keep", "Keep")}${btn("more", "More")}</span>`;
 }
 const lfRvBars = (r) => {
   const bar = (w) =>
@@ -512,6 +522,7 @@ document.addEventListener(
   true,
 );
 LF_ACT.rvSave = async () => {
+  if (lfRvOld()) return lfDraw();
   lfRvTake();
   const { key, answers } = lfRv,
     f = lfRvFigures(key),
@@ -521,6 +532,7 @@ LF_ACT.rvSave = async () => {
     before = lfReview(key)?.stats?.changes || [],
     stats = { worked: f.worked, planned: f.planned, hit: f.hit, of: f.of, changes: [...before, ...lfRvChangeRows(at)] };
   const done = await lfCommit(() => {
+    if (lfRvOld()) return null;
     const out = { ["_lv_" + key]: lfDocChange("_lv_" + key, { at: Date.now(), answers, stats }) };
     for (const { goal, next } of changes) {
       const { id, ...data } = next;
@@ -550,7 +562,8 @@ function lfRvDone(key) {
 }
 LF_ACT.rvPlan = () => lfGo("week");
 LF_ACT.rvAgain = (b) => {
-  lfRv = null;
+  if (lfRv?.key === b.dataset.key) lfRv = null;
+  delete lfRvAside[b.dataset.key];
   lfRvStart(b.dataset.key);
   lfDraw();
 };
@@ -577,7 +590,9 @@ function lfRvList(at) {
   const none = done.length ? "" : `<p class="lfQuiet rvNo">Finished reviews are kept here. Skipping one is fine.</p>`;
   return lfPanel("rvLst", {
     title: "Look back",
-    body: `<div class="lfList"><h5>Year</h5>${yearItem}${group("Ready when you are", open, (k) => (lfRv?.key === k && lfRv.step ? "started" : "about 2 min"))}${group("Weeks", of("week"), when)}${group("Months", of("month"), when)}${group("Quarters", of("quarter"), when)}${none}</div>`,
+    body: `<div class="lfList"><h5>Year</h5>${yearItem}${group("Ready when you are", open, (k) =>
+      (lfRv?.key === k && lfRv.step) || lfRvAside[k] ? "started" : "about 2 min",
+    )}${group("Weeks", of("week"), when)}${group("Months", of("month"), when)}${group("Quarters", of("quarter"), when)}${none}</div>`,
     ...{ flush: true, cls: "lfGrow" },
   });
 }
@@ -591,6 +606,10 @@ function lfRvSelected() {
   return lfRv?.key || lfRvOpen()[0] || String(lfYear());
 }
 function lfRvHtml() {
+  if (lfRvOld()) {
+    lfRv = null;
+    lfRvKeep();
+  }
   const key = lfRvSelected();
   let main;
   if (lfRvKind(key) === "year") main = lfRvYearPanel(+key);

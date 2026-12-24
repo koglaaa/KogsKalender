@@ -34,6 +34,7 @@ for (const [line, n, q, u] of [['200 g rice', 'rice', 200, 'g'], ['200g rice', '
   ['2 EL Öl', 'Öl', 2, 'el'], ['1/2 onion', 'onion', 0.5, ''], ['1½ l Milch', 'Milch', 1.5, 'l'],
   ['1,5 kg Kartoffeln', 'Kartoffeln', 1.5, 'kg'], ['1 1/2 cups of flour', 'flour', 1.5, 'cup'], ['salt', 'salt', null, ''],
   ['Milch 1 l', 'Milch', 1, 'l'], ['2-3 onions', 'onions', 3, ''], ['1 lemon', 'lemon', 1, ''], ['7up', '7up', null, ''],
+  ['1.000 g Mehl', 'Mehl', 1000, 'g'], ['1.250 kg flour', 'flour', 1.25, 'kg'],
   ['- 2 Dosen Tomaten', 'Tomaten', 2, 'can']]) eq(L.lmParseIng(line), { n, q, u }, line);
 eq(L.lmParseIng('  '), null);
 eq(L.lmParseIng('200 g'), null);
@@ -86,6 +87,16 @@ eq(flat(L.lmShopping(week, recipes, expired, '2027-03-01')).milk.uncertain, true
 shop = flat(L.lmShopping({ ...week, have: { tomato: true }, bought: { milk: true },
   extra: [{ n: 'Flour', q: 200, u: 'g' }, { n: 'sponge', q: 1 }] }, recipes, pantry, '2027-03-01'));
 eq([shop.tomato.buy, shop.tomato.ticked, shop.milk.bought], [[], true, true]);
+/* bought for one dish, then a second one is added; then the first one is cooked */
+const rice = { r: { name: 'Rice', serves: 2, ing: [{ n: 'rice', q: 200, u: 'g' }, { n: 'salt', q: null, u: '' }] } };
+const dish = (done) => ({ recipe: 'r', portions: 2, d: '2027-03-01', done });
+const buyRice = (batches) => flat(L.lmShopping({ batches, bought: { rice: [g(200)], salt: [some] } }, rice, null, '2027-03-01'));
+let list = buyRice({ a: dish() });
+eq([list.rice.bought, list.salt.bought], [true, true]);
+list = buyRice({ a: dish(), b: dish() });
+eq([list.rice.bought, list.rice.buy, list.salt.bought], [false, [g(200)], true]);
+list = buyRice({ a: dish(true), b: dish() });
+eq([list.rice.bought, list.rice.buy], [false, [g(200)]]);
 eq(shop.flour.buy, [ml(50), g(200)]);
 eq([shop.sponge.aisle, shop.sponge.extra, shop.sponge.buy], ['household', true, [pcs(1)]]);
 eq(flat(L.lmShopping({ extra: [{ n: 'constructor' }] }, recipes)).constructor.ticked, false);

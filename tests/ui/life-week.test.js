@@ -269,6 +269,53 @@ const failures = () => open(seed(['gym', 'run']), async h => {
   assert.match(await text('.nwWarn'), /could not be stored, so nothing was written/);
 });
 
+/* two windows, stale undo, lost answers, a week that is opened again: nothing gets out of the app's sight */
+const known = () => open(seed(['gym']), async h => {
+  const { page, go, T, count } = h;
+  await h.takeAll();
+  const old = (await h.all()).length, n = (await h.ops()).filter(o => o.kind !== 'rest').length;
+  // the other window applied; this one still has an older, unsaved draft
+  const draft = await T('structuredClone(nwPlain(nw))');
+  await h.apply();
+  await T(`Object.assign(nw, ${JSON.stringify(draft)}, { at: 5, dirty: true }) && 1`);
+  await T('void nwSave()'); await go(500);
+  assert.equal(Object.values((await h.docs())[KEY].ops).filter(o => o.eventId).length, n, 'what is written stays known');
+  // the toast is older than the draft on the screen
+  await T('nwOpenWeek(lfAdd(nw.week, 7))'); await go(); await T('nwOpenWeek(lfAdd(nw.week, -7))'); await go(500);
+  await T('nwDo(() => { nw.answers.restCal = true; }) || 1');
+  await page.click('#tUndo'); await go(4000);
+  assert.equal((await h.all()).length, old);
+  assert.equal(await T('nw.answers.restCal'), true, 'the newer draft is kept');
+  assert.equal(await count('[data-lf="nwUndo"]:disabled'), 1, 'no way back to blocks that are gone');
+  await T('nwDo(() => { nw.answers.restCal = false; }) || 1'); await go();
+  // the answer is lost, the event is there: it cannot be dragged away from its copy
+  await page.evaluate(() => { let k = 0; window.__calFail = (tool, a) => {
+    if (tool !== 'create_event' || k++) return false;
+    window.__events[a.calendarId === 'primary' ? 'p' : a.calendarId].push({ id: 'lost', summary: a.summary, description: a.description, start: { dateTime: a.startTime }, end: { dateTime: a.endTime } });
+    return true; }; });
+  await h.apply();
+  const lost = (await h.ops()).find(o => o.eventId === 'lost');
+  assert.equal(lost.status, 'failed');
+  assert.equal(await T(`nwMove(${JSON.stringify(lost.id)}, ${lost.s + 36e5}, ${lost.e + 36e5})`), false);
+  await h.apply();
+  assert.equal((await h.all()).length, old + n);
+  // the session cannot be removed: its event stays too
+  await page.evaluate(() => { window.__dbFail = (op, id) => /^_lc_/.test(id); });
+  await T('nwTakeBack(nw, nw.answers.last)'); await go(5000);
+  const left = (await h.all()).map(e => e.id);
+  for (const [k] of await h.sessions()) if ((await h.ops()).some(o => 'b_' + o.eventId === k)) assert.ok(left.includes(k.slice(2)));
+  assert.ok(left.length > old);
+});
+/* free time is only proposed once the calendar is known */
+const restLater = () => open(seed(['gym']), async h => {
+  const { page, T, go } = h;
+  await T('nwGoTo("rest")'); await go();
+  await T('(window.__evs = evs, evs = {}, nw.pick = null, lfDraw(), 1)');
+  assert.ok(await T('nw.pick.list.length') > 0);
+  await page.evaluate(() => window.T('evs = window.__evs, lfDraw(), 1'));
+  assert.deepStrictEqual(await T('nw.pick.list.filter(x => nwBusy().some(b => b.blocks && lwCut(x.s, x.e, b.s, b.e))).length'), 0);
+});
+
 const offline = () => open(seed(['gym']), async h => {
   const { page, text, click, count, go } = h;
   assert.match(await text('#nwCalP .pnh'), /not reachable|not connected|Calendar error/i);
@@ -474,6 +521,6 @@ const proposal = () => open(seed(['gym']), async h => {
 });
 
 (async () => {
-  const all = { flow, undoAndOver, resume, sentences, withAi, conflicts, failures, offline, grid, newYear, clockChange, christmas, meals, lookalike, modes, proposal };
+  const all = { flow, undoAndOver, resume, sentences, withAi, conflicts, failures, known, restLater, offline, grid, newYear, clockChange, christmas, meals, lookalike, modes, proposal };
   for (const [name, test] of Object.entries(all)) if (!process.argv[2] || name === process.argv[2]) { await test(); console.log('ok ' + name); }
 })().catch(app.die);

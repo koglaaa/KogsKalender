@@ -92,6 +92,18 @@ const draft = () => open(monday, async ({ page, go, review, click, text }) => {
   assert.match(await text('#rvP h3'), /How much energy/, 'goes on where it was left');
 }, { persist: true });
 
+/* the same review open in two windows: the changes are made once. A begun review waits while another is opened */
+const twice = () => open(monday, async ({ page, T, go, review, click, doc, text }) => {
+  await review('2027-W13'); await click('[data-v="right"]'); await click('[data-v="normal"]'); await click('[data-id="gym"][data-v="less"]');
+  await review('2027-03'); await review('2027-W13');
+  assert.match(await text('.rvU'), /3 → 2 sessions a week/, 'not lost');
+  await page.evaluate(() => { window.__docs.set('_lv_2027-W13', { at: 7, answers: { load: 'low' }, stats: { changes: [] } }); window.__emit(); });
+  await go(500);
+  assert.match(await text('#rvP'), /reviewed/);
+  assert.equal(await page.locator('[data-lf="rvSave"]').count(), 0);
+  assert.equal((await doc('_lg_gym')).level, 'std');
+});
+
 const month = () => open(spring, async ({ page, review, text, click, doc, T }) => {
   await review('2027-03');
   const table = await text('.rvT');
@@ -196,8 +208,11 @@ const deleting = () => open({ ...spring, docs: { ...spring.docs, _mr_1: { name: 
     await review('2027');
     await click('[data-lf="rvDelete"]'); await click('[data-lf="rvDeleteYes"]');
     assert.match(await text('#rvErr'), /Type the word delete/); assert.deepStrictEqual(Object.keys(await docs()).filter(life).sort(), Object.keys(before).filter(life).sort());
+    await page.evaluate(() => window.T('nwGet(), nwDo(() => { nw.mode = "exam"; }), localStorage.setItem("todo-life-draft-2027", "{}"), 1'));
     await page.fill('#rvWord', 'Delete'); await click('[data-lf="rvDeleteYes"]'); await go(1000);
+    await go(3000);
     const after = await docs();
+    assert.equal(await page.evaluate(() => localStorage.getItem('todo-life-draft-2027')), null);
     assert.deepStrictEqual(Object.keys(after).filter(life).filter(k => k !== '_ls'), []);
     assert.deepStrictEqual(rest(after), rest(before), 'tasks and logged time are untouched');
     assert.ok(after.a && Object.keys(after).some(k => k.startsWith('_tl_')));
@@ -210,7 +225,7 @@ const deleting = () => open({ ...spring, docs: { ...spring.docs, _mr_1: { name: 
 
 (async () => {
   const only = process.argv[2];
-  for (const test of [weekly, planNext, skipped, failing, draft, month, steps, newYear, yearPage, yourYear, beforeStart, exporting, deleting]) {
+  for (const test of [weekly, planNext, skipped, failing, draft, twice, month, steps, newYear, yearPage, yourYear, beforeStart, exporting, deleting]) {
     if (only && test.name !== only) continue;
     if (process.env.KEEP) { try { await test(); console.log('ok ' + test.name); } catch (e) { console.log('FAIL ' + test.name + '\n' + String(e.stack).slice(0, 1200)); } }
     else { await test(); console.log('ok ' + test.name); }

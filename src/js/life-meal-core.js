@@ -5,7 +5,8 @@
    recipe  {name,serves,active,total,keeps?,tags:[],ing:[{n,q,u,aisle}],steps,fav,note}
    recipes Map id→recipe, object id→recipe, or array of recipes with .id
    week    {slots:{"ymd.breakfast|lunch|dinner":{kind,batch?,ok?,bal?}},
-            batches:{id:{recipe,name,portions,d,done?}}, extra:[{n,q,u}], have:{key:true}, bought:{key:true}}
+            batches:{id:{recipe,name,portions,d,done?}}, extra:[{n,q,u}], have:{key:true}, bought:{key:[amount]}}
+           bought = what was in the list when it was ticked (true in older weeks: whatever is needed)
    weeks   one week or an array of weeks. Batch ids must be unique across weeks: a slot of a later week
            may use a batch of an earlier one, so pass both.
    pantry  {items:{key:{n,q,u,at,exp?}}} (at, exp: "yyyy-mm-dd" or ms)
@@ -23,7 +24,8 @@
        over = slots beyond the portions made. A slot changed to another kind, or removed, frees its portion.
    lmShopping(week,recipes,pantry,today) → [{aisle, items:[item]}] in LM_AISLES order
        item {key,n,aisle,need:[amount],have:[amount],uncertain,stock:[{q,u,at}],buy:[amount],
-             from:[recipe names],extra,ticked,bought}
+             from:[recipe names],extra,ticked,bought,got:[amount]}
+       bought = nothing is missing after what was bought (got); more of it needed later is in buy again.
        need = recipes (scaled portions/serves; done batches left out) plus week.extra.
        have = confirmed stock (at most 14 days old, not expired); it is not taken off extras.
        uncertain = there is stock that was NOT subtracted (old, expired, no amount, other unit): "please check";
@@ -143,7 +145,9 @@ function lmLeading(text) {
   const [, word, tail] = rest.match(/^(\p{L}*)\.?\s*(.*)$/u);
   const unit = word.toLowerCase();
   const known = Object.hasOwn(LM_UNITS, unit) || Object.hasOwn(LM_PACKS, unit);
-  if (known) return { q: lmAmountText(num), u: LM_PACKS[unit] || unit, n: tail };
+  /* "1.000 g" is a thousand, "1.250 kg" is not */
+  const plain = LM_UNITS[unit]?.[1] === 1 && unit !== "x" ? num.replace(/^(\d{1,3})[.,](\d{3})$/, "$1$2") : num;
+  if (known) return { q: lmAmountText(plain), u: LM_PACKS[unit] || unit, n: tail };
   /* "7up" is a name, not seven of "up" */
   return gap || !rest ? { q: lmAmountText(num), u: "", n: rest } : null;
 }
@@ -347,7 +351,17 @@ function lmSubtract(need, stock) {
   const check = buy.length ? unused : [];
   return { have, buy, uncertain: check.length > 0, stock: check.map(({ q, u, at }) => ({ q, u, at })) };
 }
-function lmItem(line, stock, week) {
+/* what is left to buy after the bought amounts, less what cooked batches have used of them */
+function lmAfterBought(buy, got, used) {
+  return buy.flatMap((a) => {
+    const have = got.find((h) => (a.q === null ? h.q === null : h.q !== null && h.u === a.u));
+    if (!have || a.q === null) return have ? [] : [a];
+    const gone = used.find((x) => x.q !== null && x.u === a.u)?.q || 0;
+    const q = lmRound(a.q - Math.max(0, have.q - gone));
+    return q > 0 ? [{ q, u: a.u }] : [];
+  });
+}
+function lmItem(line, stock, week, used) {
   const ticked = !!(week.have && Object.hasOwn(week.have, line.key) && week.have[line.key]);
   const sub = lmSubtract(line.recipe, line.recipe.length ? stock.get(line.key) || [] : []);
   const need = line.recipe.map((a) => ({ ...a }));
@@ -355,34 +369,41 @@ function lmItem(line, stock, week) {
     lmAddAmount(need, a);
     lmAddAmount(sub.buy, a);
   }
+  const mark = week.bought && Object.hasOwn(week.bought, line.key) ? week.bought[line.key] : null;
+  const got = Array.isArray(mark) ? mark : [];
+  const missing = got.length ? lmAfterBought(sub.buy, got, used) : sub.buy;
+  const bought = mark === true || (Array.isArray(mark) && !missing.length);
   return {
     key: line.key,
     n: line.n,
     aisle: line.aisle,
     need,
     ...sub,
-    buy: ticked ? [] : sub.buy,
+    buy: ticked ? [] : bought ? sub.buy : missing,
     uncertain: !ticked && sub.uncertain,
     from: line.from,
     extra: line.extra.length > 0,
     ticked,
-    bought: !!(week.bought && Object.hasOwn(week.bought, line.key) && week.bought[line.key]),
+    bought,
+    got,
   };
 }
 function lmShopping(week, recipes, pantry, today = Date.now()) {
   const byId = new Map(lmRecipes(recipes));
-  const lines = new Map();
+  const lines = new Map(),
+    cooked = new Map();
   for (const batch of Object.values(week?.batches || {})) {
-    const recipe = batch && !batch.done && byId.get(batch.recipe);
+    const recipe = batch && byId.get(batch.recipe);
     const portions = lmNumber(batch?.portions);
     if (!recipe || portions === 0) continue;
     const serves = lmNumber(recipe.serves);
     const factor = serves && portions !== null ? portions / serves : 1;
-    for (const ing of recipe.ing || []) lmNeed(lines, ing, factor, recipe.name || batch.name || "");
+    const to = batch.done ? cooked : lines;
+    for (const ing of recipe.ing || []) lmNeed(to, ing, factor, recipe.name || batch.name || "");
   }
   for (const ing of week?.extra || []) lmNeed(lines, ing, 1, null);
   const stock = lmStock(pantry, today);
-  const items = [...lines.values()].map((line) => lmItem(line, stock, week));
+  const items = [...lines.values()].map((line) => lmItem(line, stock, week, cooked.get(line.key)?.recipe || []));
   items.sort((a, b) => a.n.localeCompare(b.n));
   return LM_AISLES.map((aisle) => ({ aisle, items: items.filter((i) => i.aisle === aisle) })).filter(
     (g) => g.items.length,

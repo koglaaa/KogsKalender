@@ -277,6 +277,13 @@ const quietHours = () => open({ ...spring, now: '2027-04-01T21:30:00+02:00' }, a
   await jump(10 * 36e5); assert.equal((await docs())._ls, undefined, 'at half past seven');
   await jump(36e5); assert.equal((await docs())._ls.shown.day, '2027-04-02');
   assert.ok((await docs())._ls.shown.keys[0].startsWith('briefing:2027-04-02'));
+  // one that was held back is not said later at night, on another day or once it no longer holds
+  const still = (key, day) => T(`!!lfNtStill({ key: "${key}", day: "${day}" })`);
+  assert.equal(await still('briefing:2027-04-02', '2027-04-02'), true);
+  assert.equal(await still('briefing:2027-04-02', '2027-04-01'), false);
+  assert.equal(await still('gone', '2027-04-02'), false);
+  await jump(13.5 * 36e5);
+  assert.equal(await T('lfNtStill({ key: lfNiNow().list[0].key, day: lfToday() })'), null);
 });
 const privacy = () => open(spring, async ({ T }) => {
   const texts = await T('lfNiNow(true).all.filter(i => i.area === "finance").map(lfNtText)');
