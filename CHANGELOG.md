@@ -12,6 +12,7 @@ Versions follow the pattern major.minor.patch. The new features are explained in
 ### Fixed
 - **Shopping and recipes from KogsNutrition** are sorted into the right aisle instead of "other". A copy that is already stored is sorted again by itself.
 - Past events, small times in the day timeline and red words in the dark theme are easier to read. Small buttons in Life and Meals are larger.
+- A question that is asked again right after "Cancel" no longer takes the old answer.
 - In the week of meals, "Mark as out" is reachable with a screen reader.
 
 ---

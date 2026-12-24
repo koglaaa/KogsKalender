@@ -297,8 +297,18 @@ function lfAsk({ title, text, yes = "OK", danger = false }) {
     body: `<p class="lfAskT">${esc(text)}</p>`,
     foot: `<span class="lfSp"></span><button type="button" class="tb" data-lf="close">Cancel</button><button type="button" class="tb ${danger ? "dng" : "pri"}" data-lf="askYes">${esc(yes)}</button>`,
   });
+  /* the browser reports a close a moment later: a question asked again at once must not take the answer of the last one */
+  d.lfEnd?.(false);
   d.lfYes = false;
-  return new Promise((done) => d.addEventListener("close", () => done(d.lfYes), { once: true }));
+  return new Promise((done) => {
+    const closed = () => d.open || d.lfEnd(d.lfYes);
+    d.lfEnd = (yes) => {
+      d.removeEventListener("close", closed);
+      d.lfEnd = null;
+      done(yes);
+    };
+    d.addEventListener("close", closed);
+  });
 }
 LF_ACT.askYes = (b) => {
   const d = b.closest("dialog");
