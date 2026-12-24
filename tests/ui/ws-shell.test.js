@@ -40,6 +40,30 @@ app({}, async ({ page, T, go, docs }) => {
   await click('#wsMoney');
   assert.strictEqual((await docs())._ws.money, true);
 
+  await T('$("wsSetDlg").close()');
+
+  // Ledger is a page of its own: the empty page leads to a first goal
+  await click('#wsNav [data-to="ledger"]');
+  assert.strictEqual(await T('tab'), 'ledger');
+  await click('[data-lf="wlNew"][data-kind="total"]');
+  assert.strictEqual(await T('lfForm.goal.area + lfForm.goal.kind'), 'financetotal');
+  await T('$("lfGoalDlg").close()');
+
+  // Utility: one tool, and without the installed app the button says why it cannot open it
+  await click('#wsNav [data-to="utility"]');
+  assert.ok(await page.locator('[data-lf="wuOpen"]').isDisabled());
+  assert.match(await page.locator('#wuConv').innerText(), /installed Morrow app/);
+  // in the installed app it starts the program and nothing else
+  await page.evaluate(() => { window.__run = []; T(`PRIVATE.converter = "X:/Tools/Converter"`);
+    window.__dk = { childProcess: { spawn: (c, a) => { window.__run.push([c, a]); return { on: (e, f) => e === 'exit' && setTimeout(() => f(0), 5) }; } }, fs: { exists: async () => true } }; });
+  await T('wuInit(window.__dk)'); await see();
+  await click('[data-lf="wuOpen"]');
+  assert.deepStrictEqual(await T('window.__run'), [['wscript.exe', ['X:\\Tools\\Converter\\Launch-MarkItDown.vbs']]]);
+  assert.match(await page.locator('#wuConv').innerText(), /open in its own window/);
+  // no product leads out of the app
+  assert.strictEqual(await page.locator('#wsNav a[href]').count(), 0);
+  await click('#wsNav [data-lf="wsSettings"]');
+
   // off: the app looks as before, the menu brings it back
   await click('#wsOffC');
   assert.ok(!(await shown('#wsNav')) && await shown('header'));

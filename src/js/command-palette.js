@@ -19,6 +19,8 @@ function ckBuild() {
           ["Go to Guide", "a", () => setTab("assistant")],
           ["Go to Morrow Table", null, () => setTab("food")],
           ["Go to Morrow Train", null, () => setTab("train")],
+          ["Go to Morrow Ledger", null, () => setTab("ledger")],
+          ["Go to Morrow Utility", null, () => setTab("utility")],
           ["Go to Your next week", null, () => wsGo("week")],
         ]
       : []),

@@ -132,6 +132,8 @@ const PARTS = {
       "ws-food-core.js",
       "ws-food.js",
       "ws-train.js",
+      "ws-ledger.js",
+      "ws-utility.js",
       "ws-food-sync.js",
       "ws-backup.js",
       "ws-ask-core.js",

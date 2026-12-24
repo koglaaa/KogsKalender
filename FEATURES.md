@@ -203,11 +203,11 @@ System notifications work in the **installed desktop app while it is open**. In 
 
 ## 21. Workspace: sidebar and Today
 
-The **sidebar** leads to Today, Your next week, Guide and Insights, and to the products: Morrow Plan (all tabs as before, formerly KogsKalender), Morrow Table (formerly KogsNutrition), Morrow Utility (formerly KogsKonverter, opens its own page) and Morrow Train (sessions and training goals; there is no app for workouts yet). The arrow folds it. **Connections** shows what is linked and how old it is, can save a daily backup to your Google Drive, and can switch the sidebar off on this computer; **⚙ > Sidebar** brings it back.
+The **sidebar** leads to Today, Your next week, Guide and Insights, and to the products: Morrow Plan (all tabs as before, formerly KogsKalender), Morrow Table (formerly KogsNutrition), Morrow Train (sessions and training goals; there is no app for workouts yet), Morrow Ledger (savings goals and spending limits with what remains, the plan and the latest entries) and Morrow Utility (its one tool so far, the Markdown converter, formerly KogsKonverter, opens from there in the installed app on Windows). The arrow folds it. **Connections** shows what is linked and how old it is, can save a daily backup to your Google Drive, and can switch the sidebar off on this computer; **⚙ > Sidebar** brings it back.
 
 **Settings** holds the text size, the appearance, the cards of Today, money and working hours.
 
-**Today** (key `0`) starts with one line: what is next, what to do first and what needs a decision. Below it shows three days of appointments, tasks that are late or due soon, open decisions, the goals of the week, the next training, food and money goals. **Settings** hides or reorders the cards. Money goals (Morrow Ledger) show what remains and how far they are ahead or behind. Amounts of money are masked until you press **Show**.
+**Today** (key `0`) starts with one line: what is next, what to do first and what needs a decision. Below it shows three days of appointments, tasks that are late or due soon, open decisions, the goals of the week, the next training, food and money goals. **Settings** hides or reorders the cards. Money goals (Morrow Ledger) show what remains and how far they are ahead or behind. Amounts of money are masked until you press **Show**, here and in Morrow Ledger.
 
 ## 22. Guide
 

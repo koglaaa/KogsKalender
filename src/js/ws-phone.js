@@ -43,8 +43,12 @@ LF_ACT.wsTabTo = (b) => {
 
 /* ---------- More ---------- */
 function wsMoreHtml() {
+  const mark = (to, icon) => {
+    const product = WS_PRODUCTS.find((p) => p.to === to);
+    return product ? wsTile(product.id) : wsIcon(WS_ICONS[icon]);
+  };
   const row = ([to, icon, text, note, badge = ""]) =>
-    `<li><button type="button" class="wsMi" data-lf="wsMoreGo" data-to="${to}">${wsIcon(WS_ICONS[icon])}<span><b>${esc(text)}</b><small>${esc(note)}</small></span>${badge}</button></li>`;
+    `<li><button type="button" class="wsMi" data-lf="wsMoreGo" data-to="${to}">${mark(to, icon)}<span><b>${esc(text)}</b><small>${esc(note)}</small></span>${badge}</button></li>`;
   const own = [
     ["assistant", "ask", "Guide", "Ask about your week, goals or food", lfBadgeHtml(wsOpenProposals())],
     ...(lfHasView("week") ? [["week", "week", "Your next week", "Plan it in a few steps"]] : []),
@@ -52,8 +56,8 @@ function wsMoreHtml() {
     ["time", "clock", "Time", "Timer, today’s log and hours"],
     ["food", "food", PRODUCTS.table.name, "Stock, portions and shopping"],
     ...(lfHasView("meals") ? [["meals", "food", "Meals", "What you cook this week"]] : []),
-    ...(lfGoals().some((g) => g.area === "finance") ? [["ledger", "coin", PRODUCTS.ledger.name, "Your money goals"]] : []),
     ["train", "gym", PRODUCTS.train.name, "Sessions and training goals"],
+    ["ledger", "coin", PRODUCTS.ledger.name, "Savings goals and spending limits"],
   ];
   const end = [
     ["links", "link", "Connections", "What is linked and how old it is"],
@@ -67,8 +71,7 @@ LF_ACT.wsMoreGo = (b) => {
   $("wsMoreDlg").close();
   if (to === "links") return LF_ACT.wsLinks();
   if (to === "settings") return LF_ACT.wsSettings();
-  if (to === "ledger") lfGo("goals");
-  else wsGo(to);
+  wsGo(to);
   return scrollTo(0, 0);
 };
 

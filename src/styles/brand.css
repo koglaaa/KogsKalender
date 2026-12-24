@@ -18,6 +18,19 @@
   --acc: light-dark(#5645a6, #b9adf5);
   --tint: light-dark(#efecf9, #272341);
 }
+:root[data-product="train"] {
+  --acc: light-dark(#b73d24, #f0917e);
+  --tint: light-dark(#f9ede8, #3a211b);
+}
+:root[data-product="ledger"] {
+  --acc: light-dark(#9b6809, #e2b45c);
+  --tint: light-dark(#f8f1df, #33290f);
+}
+:root[data-product="utility"],
+.pUtility {
+  --acc: light-dark(#087b83, #63c5cc);
+  --tint: light-dark(#e5f3f4, #10292b);
+}
 /* money goals belong to Morrow Ledger, training to Morrow Train: only a small mark, wherever they appear */
 .pLedger {
   --acc: light-dark(#9b6809, #e2b45c);
@@ -31,7 +44,7 @@
   --acc: light-dark(#187647, #6fcb9a);
   --tint: light-dark(#e8f3ec, #172e23);
 }
-.wsCol > .pn:is(.pLedger, .pTrain, .pTable) .lfPt {
+.wsCol > .pn:is(.pLedger, .pTrain, .pTable, .pUtility) .lfPt {
   color: var(--acc);
 }
 .lfAr:is(.pLedger, .pTrain, .pTable) {
@@ -149,6 +162,159 @@ form h3,
 }
 .brand[data-brand="utility"] {
   --mark: light-dark(#087b83, #63c5cc);
+}
+/* ---- the sidebar: Morrow's ink with the white logo, in light and dark alike; the bar of a phone stays light ---- */
+@media (min-width: 701px) {
+  #wsNav {
+    color-scheme: dark;
+    --card: #172633;
+    --ink: #f4f6f8;
+    --mute: #b3c0cc;
+    --line: #35485a;
+    --tint: #2c4154;
+    --acc: #f4f6f8;
+    --focus: #8fbdf5;
+    color: var(--ink);
+    border-right-color: #172633;
+    scrollbar-width: thin;
+    scrollbar-color: #4a6076 transparent;
+  }
+  :root[data-theme="dark"] #wsNav {
+    border-right-color: var(--line);
+  }
+  :root #wsNav .wsLogo .bLight {
+    display: none;
+  }
+  :root #wsNav .wsLogo .brand.both .bDark {
+    display: block;
+  }
+  #wsNav .wsNi:hover {
+    background: #223546;
+  }
+  #wsNav .wsNi[aria-current]:hover {
+    background: var(--tint);
+  }
+  :root.wsOn #tlGo {
+    --focus: #8fbdf5;
+    border-color: #f4f6f8;
+    background: #172633;
+    color: #f4f6f8;
+  }
+  :root.wsOn #tlGo:hover {
+    background: #f4f6f8;
+    color: #172633;
+  }
+}
+.wsTile {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  margin: 0 -3px;
+  border-radius: 7px;
+  background: var(--p);
+}
+/* on its colour the mark is always the white one */
+:root .wsTile .brand.both .bLight {
+  display: none;
+}
+:root .wsTile .brand.both .bDark {
+  display: block;
+}
+.wsTile .brand.mark {
+  --bh: 11px;
+  --mark: #fff;
+  width: auto;
+}
+.wsTile .brand.ph {
+  --bh: 18px;
+}
+.wsTile[data-p="plan"] {
+  --p: #2059a6;
+}
+.wsTile[data-p="table"] {
+  --p: #187647;
+}
+.wsTile[data-p="train"] {
+  --p: #b73d24;
+}
+.wsTile[data-p="ledger"] {
+  --p: #9b6809;
+}
+.wsTile[data-p="utility"] {
+  --p: #087b83;
+}
+/* ---- Morrow Ledger and Morrow Utility ---- */
+.wlSum {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0 10px;
+  margin: 2px 0 12px;
+  color: var(--mute);
+}
+.wlSum b {
+  font-size: 30px;
+  font-weight: 650;
+  line-height: 1.2;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.wlDots {
+  letter-spacing: 0.08em;
+}
+.wlBar .lfBar {
+  display: block;
+  width: 100%;
+}
+.kpis.wlK {
+  margin: 18px 0 0;
+}
+.wlK .kpi:first-child {
+  padding-left: 0;
+}
+.wlK .kpi b {
+  font-size: 18px;
+}
+@media (max-width: 700px) {
+  .kpis.lfKp.wlK {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px 0;
+  }
+  .kpis.lfKp.wlK .kpi {
+    padding: 0;
+    border: 0;
+  }
+}
+.wlAct + .lfQuiet {
+  margin-top: 10px;
+}
+.wlAct {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 16px 0 2px;
+}
+.wlIntro {
+  max-width: 60ch;
+  margin: 2px 0 0;
+}
+.wlEv li {
+  padding: 6px 0;
+}
+.wlEv li > b {
+  flex: 1;
+}
+.wlEv li > b small {
+  display: block;
+  font-weight: 400;
+  color: var(--mute);
+}
+.wlAmt {
+  margin-left: auto;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 .htop h1 {
   --bh: 38px;

@@ -2,6 +2,19 @@
 
 Versions follow the pattern major.minor.patch. The new features are explained in [FEATURES.md](FEATURES.md).
 
+## 3.4.0-beta.1 (2026-12-24, experimental)
+
+### Added
+- **Morrow Ledger is a page of its own** in the sidebar and under More on the phone: every savings goal and spending limit with the amount so far, what remains, how far it is ahead of or behind the plan, the target date and the latest entries. Contributions and spending are added there. Amounts stay hidden until "Show amounts".
+- **Morrow Utility is a page of its own**. Its one tool so far, the Markdown converter, opens from there in the installed app on Windows. No product in the sidebar leads out of Morrow any more.
+- Settings show the version.
+
+### Changed
+- The sidebar has Morrow's dark ink with the white logo, and each product its own mark in its colour.
+- The installed app takes the icon of Morrow.
+
+---
+
 ## 3.3.0-beta.2 (2026-12-24, experimental)
 
 ### Added

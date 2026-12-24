@@ -13715,7 +13715,7 @@ button.lfzO {
   font-weight: 400;
   color: var(--mute);
 }
-:is(.wsNi:not(.soon), .wsFold, .wsLogo):hover {
+:is(.wsNi, .wsFold, .wsLogo):hover {
   background: color-mix(in srgb, var(--ink) 6%, transparent);
 }
 .wsNi[aria-current] {
@@ -13724,10 +13724,6 @@ button.lfzO {
 }
 .wsNi[aria-current] svg {
   color: var(--acc);
-}
-.wsNi.soon {
-  color: var(--mute);
-  cursor: default;
 }
 #wsNav :focus-visible {
   outline: 2px solid var(--acc);
@@ -14678,6 +14674,19 @@ button.lfzO {
   --acc: light-dark(#5645a6, #b9adf5);
   --tint: light-dark(#efecf9, #272341);
 }
+:root[data-product="train"] {
+  --acc: light-dark(#b73d24, #f0917e);
+  --tint: light-dark(#f9ede8, #3a211b);
+}
+:root[data-product="ledger"] {
+  --acc: light-dark(#9b6809, #e2b45c);
+  --tint: light-dark(#f8f1df, #33290f);
+}
+:root[data-product="utility"],
+.pUtility {
+  --acc: light-dark(#087b83, #63c5cc);
+  --tint: light-dark(#e5f3f4, #10292b);
+}
 /* money goals belong to Morrow Ledger, training to Morrow Train: only a small mark, wherever they appear */
 .pLedger {
   --acc: light-dark(#9b6809, #e2b45c);
@@ -14691,7 +14700,7 @@ button.lfzO {
   --acc: light-dark(#187647, #6fcb9a);
   --tint: light-dark(#e8f3ec, #172e23);
 }
-.wsCol > .pn:is(.pLedger, .pTrain, .pTable) .lfPt {
+.wsCol > .pn:is(.pLedger, .pTrain, .pTable, .pUtility) .lfPt {
   color: var(--acc);
 }
 .lfAr:is(.pLedger, .pTrain, .pTable) {
@@ -14809,6 +14818,159 @@ form h3,
 }
 .brand[data-brand="utility"] {
   --mark: light-dark(#087b83, #63c5cc);
+}
+/* ---- the sidebar: Morrow's ink with the white logo, in light and dark alike; the bar of a phone stays light ---- */
+@media (min-width: 701px) {
+  #wsNav {
+    color-scheme: dark;
+    --card: #172633;
+    --ink: #f4f6f8;
+    --mute: #b3c0cc;
+    --line: #35485a;
+    --tint: #2c4154;
+    --acc: #f4f6f8;
+    --focus: #8fbdf5;
+    color: var(--ink);
+    border-right-color: #172633;
+    scrollbar-width: thin;
+    scrollbar-color: #4a6076 transparent;
+  }
+  :root[data-theme="dark"] #wsNav {
+    border-right-color: var(--line);
+  }
+  :root #wsNav .wsLogo .bLight {
+    display: none;
+  }
+  :root #wsNav .wsLogo .brand.both .bDark {
+    display: block;
+  }
+  #wsNav .wsNi:hover {
+    background: #223546;
+  }
+  #wsNav .wsNi[aria-current]:hover {
+    background: var(--tint);
+  }
+  :root.wsOn #tlGo {
+    --focus: #8fbdf5;
+    border-color: #f4f6f8;
+    background: #172633;
+    color: #f4f6f8;
+  }
+  :root.wsOn #tlGo:hover {
+    background: #f4f6f8;
+    color: #172633;
+  }
+}
+.wsTile {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 26px;
+  height: 26px;
+  margin: 0 -3px;
+  border-radius: 7px;
+  background: var(--p);
+}
+/* on its colour the mark is always the white one */
+:root .wsTile .brand.both .bLight {
+  display: none;
+}
+:root .wsTile .brand.both .bDark {
+  display: block;
+}
+.wsTile .brand.mark {
+  --bh: 11px;
+  --mark: #fff;
+  width: auto;
+}
+.wsTile .brand.ph {
+  --bh: 18px;
+}
+.wsTile[data-p="plan"] {
+  --p: #2059a6;
+}
+.wsTile[data-p="table"] {
+  --p: #187647;
+}
+.wsTile[data-p="train"] {
+  --p: #b73d24;
+}
+.wsTile[data-p="ledger"] {
+  --p: #9b6809;
+}
+.wsTile[data-p="utility"] {
+  --p: #087b83;
+}
+/* ---- Morrow Ledger and Morrow Utility ---- */
+.wlSum {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0 10px;
+  margin: 2px 0 12px;
+  color: var(--mute);
+}
+.wlSum b {
+  font-size: 30px;
+  font-weight: 650;
+  line-height: 1.2;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.wlDots {
+  letter-spacing: 0.08em;
+}
+.wlBar .lfBar {
+  display: block;
+  width: 100%;
+}
+.kpis.wlK {
+  margin: 18px 0 0;
+}
+.wlK .kpi:first-child {
+  padding-left: 0;
+}
+.wlK .kpi b {
+  font-size: 18px;
+}
+@media (max-width: 700px) {
+  .kpis.lfKp.wlK {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px 0;
+  }
+  .kpis.lfKp.wlK .kpi {
+    padding: 0;
+    border: 0;
+  }
+}
+.wlAct + .lfQuiet {
+  margin-top: 10px;
+}
+.wlAct {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 16px 0 2px;
+}
+.wlIntro {
+  max-width: 60ch;
+  margin: 2px 0 0;
+}
+.wlEv li {
+  padding: 6px 0;
+}
+.wlEv li > b {
+  flex: 1;
+}
+.wlEv li > b small {
+  display: block;
+  font-weight: 400;
+  color: var(--mute);
+}
+.wlAmt {
+  margin-left: auto;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }
 .htop h1 {
   --bh: 38px;
@@ -16542,6 +16704,8 @@ html {
    aiCity          city named in front of the time zone in the AI instructions
    aiWorkWords     more words for the category Tutoring in the AI instructions, e.g. "Sprechstunde"
    aiEventExample  one more example of a reference to an event, with its quotes, e.g. '"nach X"'
+   icon            picture of the installed app and of the browser tab, a square PNG as data:, at most 1024 px and 256 KB
+   converter       folder of the Markdown converter on this computer, written with "/", for the page of Morrow Utility
    logos           pictures of the products, see brand.js; empty = an M in the colour of the product */
 const PRIVATE = {
   diskRoot: "",
@@ -16551,6 +16715,8 @@ const PRIVATE = {
   aiCity: "",
   aiWorkWords: "",
   aiEventExample: "",
+  icon: "",
+  converter: "",
   logos: {},
 };
 /* ---- Morrow: the names and pictures of all products, the one place that knows them ----
@@ -28432,6 +28598,8 @@ const TABMAP = {
   food: "food",
   train: "train",
   gym: "train",
+  ledger: "ledger",
+  utility: "utility",
 };
 let tab = TABMAP[location.hash.slice(1)] || "plan";
 const isPhone = () => matchMedia("(max-width:700px)").matches;
@@ -30141,6 +30309,8 @@ function ckBuild() {
           ["Go to Guide", "a", () => setTab("assistant")],
           ["Go to Morrow Table", null, () => setTab("food")],
           ["Go to Morrow Train", null, () => setTab("train")],
+          ["Go to Morrow Ledger", null, () => setTab("ledger")],
+          ["Go to Morrow Utility", null, () => setTab("utility")],
           ["Go to Your next week", null, () => wsGo("week")],
         ]
       : []),
@@ -44803,8 +44973,10 @@ LF_ACT.lfModeStore = async () => {
 const WS_ID = /^_(ws|wn|wa)$/;
 const WS_PAGES = [];
 const WS_CARDS = [];
-const WS_TABS = ["today", "assistant", "food", "train"];
+const WS_TABS = ["today", "assistant", "food", "train", "ledger", "utility"];
 const WS_FOOD_URL = "https://koglaaa.github.io/KogsScanner/nutrition/";
+/* the same as in package.json (tests/build.test.js); shown under Settings */
+const APP_VERSION = "3.4.0-beta.1";
 const WS_FOLD_KEY = "todo-ws-fold";
 const WS_OFF_KEY = "todo-ws-off";
 const wsDocs = new Map();
@@ -44871,18 +45043,18 @@ let wsFolded = wsLocal(WS_FOLD_KEY),
 const wsOn = () => !wsOff || isPhone();
 
 /* ---------- the products ---------- */
-/* id: of PRODUCTS in brand.js · to: where a click leads (wsGo) · url: opens outside · soon: why it cannot be opened yet.
-   Morrow Ledger has no line: it is the money goals inside Morrow Plan. */
+/* id: of PRODUCTS in brand.js · to: where a click leads (wsGo). Every product opens inside Morrow, none leads out. */
 const WS_PRODUCTS = [
   { id: "plan", icon: "cal", to: "calendar", tabs: ["plan", "aufgaben", "kalender", "time", "life"] },
   { id: "table", icon: "food", to: "food", tabs: ["food"] },
-  { id: "train", icon: "gym", to: "train", tabs: ["train"], tip: "sessions and training goals; there is no app for workouts yet" },
-  { id: "utility", icon: "file", url: "https://github.com/koglaaa/KogsKonverter", tip: "a Windows tool that runs on its own; this opens its page" },
+  { id: "train", icon: "gym", to: "train", tabs: ["train"], tip: "sessions and training goals" },
+  { id: "ledger", icon: "coin", to: "ledger", tabs: ["ledger"], tip: "savings goals and spending limits" },
+  { id: "utility", icon: "file", to: "utility", tabs: ["utility"], tip: "the Markdown converter" },
 ];
 let wsLastTab = "plan";
 /* the product the page on screen belongs to; Today and Insights are shared and stay neutral */
 function wsProduct() {
-  if (wsIsPage()) return { today: "morrow", assistant: "guide", food: "table", train: "train" }[tab];
+  if (wsIsPage()) return { today: "morrow", assistant: "guide", food: "table", train: "train", ledger: "ledger", utility: "utility" }[tab];
   return tab === "life" && lfCurrentView()?.id === "insights" ? "morrow" : "plan";
 }
 const WS_TITLES = { today: "Today", plan: "Overview", aufgaben: "Tasks", kalender: "Calendar", time: "Time", life: "Life" };
@@ -44929,12 +45101,11 @@ const wsIsFolded = () => wsFolded || wsNarrow();
 function wsBrandHtml(folded) {
   return `<button type="button" class="wsLogo" data-lf="wsGo" data-to="today" title="Today">${brandLogo("morrow", { mark: folded })}</button>`;
 }
-function wsItem({ to, url, icon, text, on, badge = "", tag = "", soon = "", tip: more = "" }) {
-  const body = `${wsIcon(WS_ICONS[icon])}<span>${esc(text)}</span>${badge}${tag ? `<small>${esc(tag)}</small>` : ""}`,
-    tip = `title="${esc(soon || more ? text + ": " + (soon || more) : text)}"`;
-  if (soon) return `<li><span class="wsNi soon" ${tip} aria-disabled="true">${body}</span></li>`;
-  if (url)
-    return `<li><a class="wsNi" ${tip} href="${esc(url)}" target="_blank" rel="noopener">${body}</a></li>`;
+/* a product shows its own mark, white on a tile in its colour; the other places have a line icon */
+const wsTile = (id) => `<i class="wsTile" data-p="${id}" aria-hidden="true">${brandLogo(id, { mark: true })}</i>`;
+function wsItem({ to, product, icon, text, on, badge = "", tip: more = "" }) {
+  const body = `${product ? wsTile(product) : wsIcon(WS_ICONS[icon])}<span>${esc(text)}</span>${badge}`,
+    tip = `title="${esc(more ? text + ": " + more : text)}"`;
   return `<li><button type="button" class="wsNi" ${tip} data-lf="wsGo" data-to="${esc(to)}"${on ? ' aria-current="page"' : ""}>${body}</button></li>`;
 }
 /* a button at the foot; bad = a dot that says something there does not work */
@@ -44954,8 +45125,7 @@ function wsNavHtml() {
   const elsewhere = ["week", "insights"].includes(view);
   const products = WS_PRODUCTS.map((p) =>
     wsItem({
-      ...{ to: p.to, url: p.url, icon: p.icon, text: PRODUCTS[p.id].name, soon: p.soon, tip: p.tip },
-      tag: p.soon ? "later" : p.url ? "↗" : "",
+      ...{ to: p.to, product: p.id, text: PRODUCTS[p.id].name, tip: p.tip },
       on: !elsewhere && p.tabs?.includes(tab),
     }),
   );
@@ -45041,7 +45211,7 @@ function wsConnections() {
       "",
       "No app yet, so no workouts arrive. Its page shows your sessions and training goals; the way in for a later app is ready.",
     ],
-    [PRODUCTS.utility.name, "", "Your converter for Windows (KogsKonverter). It runs on its own and gets nothing from here."],
+    [PRODUCTS.utility.name, "", "The Markdown converter for Windows. Its page opens it; it gets nothing from here."],
     wbRow(),
   ];
 }
@@ -45070,9 +45240,10 @@ function wsSettingsHtml() {
   return `${phone ? "" : size}
 <h4>Appearance</h4><div class="wsPick" role="group" aria-label="Appearance">${pick("wsTheme", Object.entries(TH), theme)}</div>
 <h4>Cards on Today</h4><ul class="wsCs">${rows}</ul>
-<label class="chk"><input type="checkbox" id="wsMoney" data-lfc="wsMoney"${set.money ? " checked" : ""}>Show amounts of money on Today</label>
+<label class="chk"><input type="checkbox" id="wsMoney" data-lfc="wsMoney"${set.money ? " checked" : ""}>Show amounts of money on Today and in Morrow Ledger</label>
 <h4>More</h4><div class="wsPick"><button type="button" class="tb" data-lf="wsHours">Working hours …</button>${phone ? "" : `<button type="button" class="tb" data-lf="wsTour">What’s new</button>`}</div>
-${phone ? "" : `<label class="chk"><input type="checkbox" id="wsOffC" data-lfc="wsOffSet"${wsOff ? "" : " checked"}>Show the sidebar on this computer</label><p class="lfQuiet">Without it, the menu ⚙ at the top right brings it back.</p>`}`;
+${phone ? "" : `<label class="chk"><input type="checkbox" id="wsOffC" data-lfc="wsOffSet"${wsOff ? "" : " checked"}>Show the sidebar on this computer</label><p class="lfQuiet">Without it, the menu ⚙ at the top right brings it back.</p>`}
+<p class="lfQuiet">Morrow ${APP_VERSION}</p>`;
 }
 function wsSettingsDraw() {
   const box = $("wsSetDlg")?.querySelector(".lfDb");
@@ -45181,8 +45352,12 @@ LF_ACT.wsTabTo = (b) => {
 
 /* ---------- More ---------- */
 function wsMoreHtml() {
+  const mark = (to, icon) => {
+    const product = WS_PRODUCTS.find((p) => p.to === to);
+    return product ? wsTile(product.id) : wsIcon(WS_ICONS[icon]);
+  };
   const row = ([to, icon, text, note, badge = ""]) =>
-    `<li><button type="button" class="wsMi" data-lf="wsMoreGo" data-to="${to}">${wsIcon(WS_ICONS[icon])}<span><b>${esc(text)}</b><small>${esc(note)}</small></span>${badge}</button></li>`;
+    `<li><button type="button" class="wsMi" data-lf="wsMoreGo" data-to="${to}">${mark(to, icon)}<span><b>${esc(text)}</b><small>${esc(note)}</small></span>${badge}</button></li>`;
   const own = [
     ["assistant", "ask", "Guide", "Ask about your week, goals or food", lfBadgeHtml(wsOpenProposals())],
     ...(lfHasView("week") ? [["week", "week", "Your next week", "Plan it in a few steps"]] : []),
@@ -45190,8 +45365,8 @@ function wsMoreHtml() {
     ["time", "clock", "Time", "Timer, today’s log and hours"],
     ["food", "food", PRODUCTS.table.name, "Stock, portions and shopping"],
     ...(lfHasView("meals") ? [["meals", "food", "Meals", "What you cook this week"]] : []),
-    ...(lfGoals().some((g) => g.area === "finance") ? [["ledger", "coin", PRODUCTS.ledger.name, "Your money goals"]] : []),
     ["train", "gym", PRODUCTS.train.name, "Sessions and training goals"],
+    ["ledger", "coin", PRODUCTS.ledger.name, "Savings goals and spending limits"],
   ];
   const end = [
     ["links", "link", "Connections", "What is linked and how old it is"],
@@ -45205,8 +45380,7 @@ LF_ACT.wsMoreGo = (b) => {
   $("wsMoreDlg").close();
   if (to === "links") return LF_ACT.wsLinks();
   if (to === "settings") return LF_ACT.wsSettings();
-  if (to === "ledger") lfGo("goals");
-  else wsGo(to);
+  wsGo(to);
   return scrollTo(0, 0);
 };
 
@@ -45509,7 +45683,7 @@ wsAddCard({
       rows: goals.length * 1.4 + 1,
       html: lfPanel("wsMon", {
         ...{ title: PRODUCTS.ledger.name, sub: "money goals", cls: "pLedger", body: `<ul class="wsMny${shown ? "" : " mask"}">${goals.map(row).join("")}</ul>` },
-        actions: `<button type="button" class="tb" data-lf="wsPeek" aria-pressed="${shown}">${shown ? "Hide" : "Show"}</button>`,
+        actions: `<button type="button" class="tb" data-lf="wsPeek" aria-pressed="${shown}">${shown ? "Hide" : "Show"}</button><button type="button" class="tb" data-lf="wsGo" data-to="ledger">Open</button>`,
       }),
     };
   },
@@ -46071,6 +46245,178 @@ wsAddPage({
       el,
       `<div class="wsHead"><h2>${brandLogo("train")}</h2><span class="lfHr">${WS_NEW}</span></div>
 <div class="wsBody" data-fit><div class="wsCols n${one ? 1 : 2}" data-keep="wtCols">${html}</div></div>`,
+    );
+  },
+});
+/* ---- Workspace: the page of Morrow Ledger ----
+   The money goals of Morrow Plan (area "finance") as a page of their own: what is saved or spent, what remains, whether it
+   is ahead of the plan, and the last entries. It keeps no data of its own; goals and entries are those of Life.
+   Amounts follow the setting "Show amounts": hidden until asked for, here and on Today. */
+const wlGoals = () => lfGoals().filter((g) => g.area === "finance");
+const wlHide = (text) => (wsSet().money ? esc(text) : `<span class="wlDots" role="img" aria-label="hidden">••••</span>`);
+const wlFact = (name, html, cls = "") => `<div class="kpi ${cls}"><span>${esc(name)}</span><b>${html}</b></div>`;
+
+/* what a goal of each kind says about itself: [name, amount or text, class, is it an amount] */
+function wlFacts(goal, s) {
+  const g = lfNowGoal(goal),
+    qty = (v) => lfQty(g, lfRound(v));
+  if (["waiting", "nodata"].includes(s.state) || !["total", "limit"].includes(g.kind)) {
+    const [, sub] = lfFigures(goal, s);
+    return [["Status", s.state === "waiting" ? "starts " + lfDM(g.from) : sub, "", false]];
+  }
+  if (g.kind === "limit") {
+    const word = g.period === "week" ? "week" : "month",
+      over = s.value > s.target;
+    return [
+      [over ? "Over the limit" : "Still free", qty(Math.abs(s.target - s.value)), over ? "kBad" : "", true],
+      ["Heading for", s.projected == null ? "too early to say" : qty(s.projected), s.state === "behind" ? "kWarn" : "", s.projected != null],
+      [`Counts this ${word}, until`, lfDM(lfPeriod(g, lfToday()).end), "", false],
+    ];
+  }
+  const gap = lfRound(s.value - s.expected);
+  return [
+    ["Remaining", qty(Math.max(0, s.target - s.value)), "", true],
+    [gap >= 0 ? "Ahead of plan" : "Behind plan", gap ? qty(Math.abs(gap)) : "exactly on plan", gap < 0 ? lfOffCls(s) || "kWarn" : "", !!gap],
+    ["Target date", lfDM(g.to), "", false],
+    ...(s.needMonth > 0 && s.state !== "done" ? [["Needed a month", qty(s.needMonth), "", true]] : []),
+  ];
+}
+function wlGoalPanel(goal) {
+  const s = lfStatsOf(goal.id),
+    g = lfNowGoal(goal),
+    known = !["waiting", "nodata"].includes(s.state),
+    total = lfQty(g, s.target),
+    id = esc(goal.id);
+  const what = g.kind === "limit" ? "spent of" : g.balance ? "balance, target" : "saved of";
+  const lead = known
+    ? `<p class="wlSum"><b>${wlHide(lfQty(g, s.value))}</b><span>${what} ${wlHide(total)}</span></p>`
+    : `<p class="wlSum"><b>${wlHide(total)}</b><span>${g.kind === "limit" ? "is the limit, nothing entered yet" : "to save, nothing entered yet"}</span></p>`;
+  /* a bar gives the share away, so it is empty while the amounts are hidden */
+  const bar = `<div class="wlBar">${wsSet().money ? lfBarHtml(goal, s) : lfTrack({ share: 0 })}</div>`;
+  const list = wlFacts(goal, s);
+  const facts = list
+    .map(([name, v, cls, money]) => wlFact(name, money ? wlHide(v) : esc(v), cls))
+    .join("");
+  const add =
+    lfManual(g) && s.state !== "waiting"
+      ? `<button type="button" class="tb pri" data-lf="logPop" data-id="${id}">${g.balance ? "Enter new balance" : g.kind === "limit" ? "Add spending" : "Add contribution"}</button>`
+      : "";
+  return lfPanel("wl_" + goal.id.replace(/\W/g, "_"), {
+    title: goal.name || "Money goal",
+    mark: lfStateHtml(goal, s),
+    body: `${lead}${bar}<div class="kpis lfKp wlK" style="--n:${list.length}">${facts}</div><p class="wlAct">${add}<button type="button" class="tb" data-lf="openGoal" data-id="${id}">Open goal with history</button></p>`,
+    cls: "pLedger",
+  });
+}
+
+/* the last entries of all money goals together */
+function wlRecent(goals) {
+  const list = goals
+    .flatMap((g) => lfEntries(g).map((e) => ({ ...e, goal: g })))
+    .sort((a, b) => b.d.localeCompare(a.d))
+    .slice(0, 12);
+  const row = (e) => {
+    const g = lfNowGoal(e.goal);
+    return `<li><span class="tm">${lfDayText(e.d)}</span><b>${esc(e.goal.name)}${e.note ? `<small>${esc(e.note)}</small>` : ""}</b><span class="wlAmt">${wlHide((g.balance || g.kind === "limit" || e.v < 0 ? "" : "+") + lfQty(g, e.v))}</span></li>`;
+  };
+  return lfPanel("wlRecent", {
+    title: "Latest entries",
+    body: list.length
+      ? `<ul class="wsEv wlEv">${list.map(row).join("")}</ul>`
+      : `<p class="lfQuiet">Nothing entered yet. Contributions and spending appear here with their day and note.</p>`,
+  });
+}
+function wlBody() {
+  const goals = wlGoals();
+  if (goals.length) return [goals.map(wlGoalPanel), [wlRecent(goals)]];
+  const start = lfPanel("wlStart", {
+    title: "Your first money goal",
+    body: `<p class="wlIntro">Name what you save for, the amount and the date. This page then shows what you have, what remains and whether you are ahead of your plan.</p>
+<p class="wlAct"><button type="button" class="tb pri" data-lf="wlNew" data-kind="total">Add a savings goal</button><button type="button" class="tb" data-lf="wlNew" data-kind="limit">Set a monthly spending limit</button></p>`,
+    cls: "pLedger",
+  });
+  return [[start], [wlRecent([])]];
+}
+LF_ACT.wlNew = (b) => {
+  const kind = b.dataset.kind === "limit" ? "limit" : "total";
+  lfGoalForm(null, { kind, area: "finance", unit: "€", ...(kind === "limit" && { period: "month" }) });
+};
+wsAddPage({
+  id: "ledger",
+  label: PRODUCTS.ledger.name,
+  render(el) {
+    const cols = wlBody(),
+      one = isPhone(),
+      shown = wsSet().money,
+      some = wlGoals().length > 0;
+    const html = (one ? [cols.flat()] : cols).map((c) => `<div class="wsCol">${c.join("")}</div>`).join("");
+    const acts = some
+      ? `<button type="button" class="tb" data-lf="wsPeek" aria-pressed="${shown}">${shown ? "Hide amounts" : "Show amounts"}</button><button type="button" class="tb" data-lf="wlNew" data-kind="total">+ Add savings goal</button><button type="button" class="tb" data-lf="wlNew" data-kind="limit">+ Add spending limit</button>`
+      : "";
+    lfHtml(
+      el,
+      `<div class="wsHead"><h2>${brandLogo("ledger")}</h2><span class="lfHr">${acts}</span></div>
+<div class="wsBody" data-fit><div class="wsCols n${one ? 1 : 2}" data-keep="wlCols">${html}</div></div>`,
+    );
+  },
+});
+/* ---- Workspace: the page of Morrow Utility ----
+   One line for each tool; so far that is the Markdown converter, a Windows program of its own. The button starts it. Only
+   the installed app may start programs (desktop.childProcess), so elsewhere the page says so.
+   PRIVATE.converter = folder of the converter, with "/". */
+const WU_START = "Launch-MarkItDown.vbs";
+let wuDesk = null,
+  wuState = "";
+/* main.js calls this once the desktop functions are there; dk.childProcess exists only in the installed app */
+function wuInit(dk) {
+  wuDesk = dk?.childProcess ? dk : null;
+  if (tab === "utility") wsDraw();
+}
+function wuSay(text) {
+  wuState = text;
+  if (tab === "utility") wsDraw();
+}
+const wuPath = () => (PRIVATE.converter ? PRIVATE.converter.replace(/\/+$/, "") + "/" + WU_START : "");
+async function wuOpen() {
+  const file = wuPath();
+  try {
+    if (!(await wuDesk.fs.exists(file))) return wuSay(`The converter was not found. It should be here: ${file}`);
+    wuSay("The converter is opening …");
+    const run = wuDesk.childProcess.spawn("wscript.exe", [file.replace(/\//g, "\\")]);
+    run.on("error", (e) => {
+      console.error(e);
+      wuSay(/^EPERM/.test(e.message) ? "Windows access was not allowed, so the converter could not be opened. Click again and choose Allow." : `The converter could not be opened. ${e.message}`);
+    });
+    run.on("exit", (code) => wuSay(code ? "The converter could not be opened." : "The converter is open in its own window."));
+  } catch (e) {
+    console.error(e);
+    wuSay(/^EPERM/.test(e.message) ? "Access to this computer was not allowed, so the converter could not be opened." : `The converter could not be opened. ${e.message}`);
+  }
+}
+LF_ACT.wuOpen = () => wuOpen();
+function wuTool() {
+  const why = !wuDesk
+    ? isPhone()
+      ? "It is a Windows program, so it opens on the laptop, not on a phone."
+      : "It opens from the installed Morrow app on the laptop. A page in the browser may not start programs."
+    : wuPath()
+      ? ""
+      : "Its folder is not set up in this copy of Morrow.";
+  return lfPanel("wuConv", {
+    title: "Markdown converter",
+    body: `<p class="wlIntro">Turns PDF, Word, PowerPoint, Excel, web pages, e-mails and text files into Markdown. You choose the files and where the result is saved.</p>
+<p class="wlAct"><button type="button" class="tb pri" data-lf="wuOpen"${why ? " disabled" : ""}>Open the converter</button></p><p class="lfQuiet" role="status">${esc(why || wuState || "It opens in a window of its own.")}</p>`,
+    cls: "pUtility",
+  });
+}
+wsAddPage({
+  id: "utility",
+  label: PRODUCTS.utility.name,
+  render(el) {
+    lfHtml(
+      el,
+      `<div class="wsHead"><h2>${brandLogo("utility")}</h2></div>
+<div class="wsBody" data-fit><div class="wsCols n${isPhone() ? 1 : 2}" data-keep="wuCols"><div class="wsCol">${wuTool()}</div></div></div>`,
     );
   },
 });
@@ -47929,6 +48275,14 @@ const timer = setTimeout(() => {
     },
   );
 })();
+if (PRIVATE.icon) for (const l of document.querySelectorAll('link[rel="icon"], link[rel="apple-touch-icon"]')) Object.assign(l, { type: "image/png", href: PRIVATE.icon });
+/* the installed app notes once per version that it runs and which name it was opened under, in _ws.app */
+async function noteApp(icon) {
+  while (!loaded) await new Promise((r) => setTimeout(r, 1000));
+  const old = wsSet().app;
+  if (old?.v === APP_VERSION && old.icon === icon) return;
+  await wsSave({ app: { v: APP_VERSION, at: Date.now(), icon, size: innerWidth + "x" + innerHeight } });
+}
 // ---- desktop app: own icon on the taskbar, install button
 (async () => {
   try {
@@ -47936,13 +48290,15 @@ const timer = setTimeout(() => {
     if (!dk) return;
     tlDiskInit(dk).catch((e) => console.error(e));
     lfNotifyInit(dk).catch((e) => console.error(e));
+    wuInit(dk);
     if (dk.app?.dock)
-      quiet(
-        dk.app.dock.setIcon(
-          "data:image/png;base64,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",
-        ),
-        "the taskbar icon could not be set",
-      );
+      dk.app.dock.setIcon(PRIVATE.icon || document.querySelector('link[rel="icon"][sizes="192x192"]').href).then(
+        (r) => noteApp(r?.written ? "set" : "kept for the next install"),
+        (e) => {
+          console.warn("the taskbar icon could not be set", e);
+          return noteApp("failed: " + e.message);
+        },
+      ).catch((e) => console.error(e));
     else if (dk.install) {
       const b = $("instApp"),
         st0 = await dk.install.state();

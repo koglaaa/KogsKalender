@@ -21,7 +21,7 @@ const barAndMore = () => open(async ({ page, T, tap, see, at, shown, docs }) => 
     await page.locator('.wsBi', { hasText: 'More' }).tap(); await see();
     await tap(`#wsMoreDlg [data-to="${to}"]`);
     assert.ok(!(await shown('#wsMoreDlg')), to);
-    assert.equal((await at()).replace(/\d/g, '').trim(), to === 'ledger' ? 'Goals' : 'More', to);
+    assert.equal((await at()).replace(/\d/g, '').trim(), 'More', to);
   }
   await page.locator('.wsBi', { hasText: 'More' }).tap(); await see();
   assert.match(await page.locator('#wsMoreDlg').innerText(), /Morrow Utility runs only on a Windows computer/);

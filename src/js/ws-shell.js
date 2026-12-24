@@ -25,12 +25,11 @@ const wsIsFolded = () => wsFolded || wsNarrow();
 function wsBrandHtml(folded) {
   return `<button type="button" class="wsLogo" data-lf="wsGo" data-to="today" title="Today">${brandLogo("morrow", { mark: folded })}</button>`;
 }
-function wsItem({ to, url, icon, text, on, badge = "", tag = "", soon = "", tip: more = "" }) {
-  const body = `${wsIcon(WS_ICONS[icon])}<span>${esc(text)}</span>${badge}${tag ? `<small>${esc(tag)}</small>` : ""}`,
-    tip = `title="${esc(soon || more ? text + ": " + (soon || more) : text)}"`;
-  if (soon) return `<li><span class="wsNi soon" ${tip} aria-disabled="true">${body}</span></li>`;
-  if (url)
-    return `<li><a class="wsNi" ${tip} href="${esc(url)}" target="_blank" rel="noopener">${body}</a></li>`;
+/* a product shows its own mark, white on a tile in its colour; the other places have a line icon */
+const wsTile = (id) => `<i class="wsTile" data-p="${id}" aria-hidden="true">${brandLogo(id, { mark: true })}</i>`;
+function wsItem({ to, product, icon, text, on, badge = "", tip: more = "" }) {
+  const body = `${product ? wsTile(product) : wsIcon(WS_ICONS[icon])}<span>${esc(text)}</span>${badge}`,
+    tip = `title="${esc(more ? text + ": " + more : text)}"`;
   return `<li><button type="button" class="wsNi" ${tip} data-lf="wsGo" data-to="${esc(to)}"${on ? ' aria-current="page"' : ""}>${body}</button></li>`;
 }
 /* a button at the foot; bad = a dot that says something there does not work */
@@ -50,8 +49,7 @@ function wsNavHtml() {
   const elsewhere = ["week", "insights"].includes(view);
   const products = WS_PRODUCTS.map((p) =>
     wsItem({
-      ...{ to: p.to, url: p.url, icon: p.icon, text: PRODUCTS[p.id].name, soon: p.soon, tip: p.tip },
-      tag: p.soon ? "later" : p.url ? "↗" : "",
+      ...{ to: p.to, product: p.id, text: PRODUCTS[p.id].name, tip: p.tip },
       on: !elsewhere && p.tabs?.includes(tab),
     }),
   );
@@ -137,7 +135,7 @@ function wsConnections() {
       "",
       "No app yet, so no workouts arrive. Its page shows your sessions and training goals; the way in for a later app is ready.",
     ],
-    [PRODUCTS.utility.name, "", "Your converter for Windows (KogsKonverter). It runs on its own and gets nothing from here."],
+    [PRODUCTS.utility.name, "", "The Markdown converter for Windows. Its page opens it; it gets nothing from here."],
     wbRow(),
   ];
 }
@@ -166,9 +164,10 @@ function wsSettingsHtml() {
   return `${phone ? "" : size}
 <h4>Appearance</h4><div class="wsPick" role="group" aria-label="Appearance">${pick("wsTheme", Object.entries(TH), theme)}</div>
 <h4>Cards on Today</h4><ul class="wsCs">${rows}</ul>
-<label class="chk"><input type="checkbox" id="wsMoney" data-lfc="wsMoney"${set.money ? " checked" : ""}>Show amounts of money on Today</label>
+<label class="chk"><input type="checkbox" id="wsMoney" data-lfc="wsMoney"${set.money ? " checked" : ""}>Show amounts of money on Today and in Morrow Ledger</label>
 <h4>More</h4><div class="wsPick"><button type="button" class="tb" data-lf="wsHours">Working hours …</button>${phone ? "" : `<button type="button" class="tb" data-lf="wsTour">What’s new</button>`}</div>
-${phone ? "" : `<label class="chk"><input type="checkbox" id="wsOffC" data-lfc="wsOffSet"${wsOff ? "" : " checked"}>Show the sidebar on this computer</label><p class="lfQuiet">Without it, the menu ⚙ at the top right brings it back.</p>`}`;
+${phone ? "" : `<label class="chk"><input type="checkbox" id="wsOffC" data-lfc="wsOffSet"${wsOff ? "" : " checked"}>Show the sidebar on this computer</label><p class="lfQuiet">Without it, the menu ⚙ at the top right brings it back.</p>`}
+<p class="lfQuiet">Morrow ${APP_VERSION}</p>`;
 }
 function wsSettingsDraw() {
   const box = $("wsSetDlg")?.querySelector(".lfDb");

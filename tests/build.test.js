@@ -10,6 +10,7 @@ const real = build(root, '--check');
 assert.strictEqual(real.status, 0, 'index.html differs from src/: run node build.js\n' + real.stderr);
 
 const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
+assert.ok(html.includes(`const APP_VERSION = "${require('../package.json').version}"`), 'the version under Settings is the one of package.json');
 const scripts = [...html.matchAll(/<script>\n([^]*?)\n?<\/script>/g)].map(m => m[1]);
 assert.strictEqual(scripts.length, 1, 'one script in index.html');
 new vm.Script(scripts[0], { filename: 'index.html script' });

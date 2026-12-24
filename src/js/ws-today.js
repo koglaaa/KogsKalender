@@ -275,7 +275,7 @@ wsAddCard({
       rows: goals.length * 1.4 + 1,
       html: lfPanel("wsMon", {
         ...{ title: PRODUCTS.ledger.name, sub: "money goals", cls: "pLedger", body: `<ul class="wsMny${shown ? "" : " mask"}">${goals.map(row).join("")}</ul>` },
-        actions: `<button type="button" class="tb" data-lf="wsPeek" aria-pressed="${shown}">${shown ? "Hide" : "Show"}</button>`,
+        actions: `<button type="button" class="tb" data-lf="wsPeek" aria-pressed="${shown}">${shown ? "Hide" : "Show"}</button><button type="button" class="tb" data-lf="wsGo" data-to="ledger">Open</button>`,
       }),
     };
   },

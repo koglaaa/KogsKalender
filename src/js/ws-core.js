@@ -18,8 +18,10 @@
 const WS_ID = /^_(ws|wn|wa)$/;
 const WS_PAGES = [];
 const WS_CARDS = [];
-const WS_TABS = ["today", "assistant", "food", "train"];
+const WS_TABS = ["today", "assistant", "food", "train", "ledger", "utility"];
 const WS_FOOD_URL = "https://koglaaa.github.io/KogsScanner/nutrition/";
+/* the same as in package.json (tests/build.test.js); shown under Settings */
+const APP_VERSION = "3.4.0-beta.1";
 const WS_FOLD_KEY = "todo-ws-fold";
 const WS_OFF_KEY = "todo-ws-off";
 const wsDocs = new Map();
@@ -86,18 +88,18 @@ let wsFolded = wsLocal(WS_FOLD_KEY),
 const wsOn = () => !wsOff || isPhone();
 
 /* ---------- the products ---------- */
-/* id: of PRODUCTS in brand.js · to: where a click leads (wsGo) · url: opens outside · soon: why it cannot be opened yet.
-   Morrow Ledger has no line: it is the money goals inside Morrow Plan. */
+/* id: of PRODUCTS in brand.js · to: where a click leads (wsGo). Every product opens inside Morrow, none leads out. */
 const WS_PRODUCTS = [
   { id: "plan", icon: "cal", to: "calendar", tabs: ["plan", "aufgaben", "kalender", "time", "life"] },
   { id: "table", icon: "food", to: "food", tabs: ["food"] },
-  { id: "train", icon: "gym", to: "train", tabs: ["train"], tip: "sessions and training goals; there is no app for workouts yet" },
-  { id: "utility", icon: "file", url: "https://github.com/koglaaa/KogsKonverter", tip: "a Windows tool that runs on its own; this opens its page" },
+  { id: "train", icon: "gym", to: "train", tabs: ["train"], tip: "sessions and training goals" },
+  { id: "ledger", icon: "coin", to: "ledger", tabs: ["ledger"], tip: "savings goals and spending limits" },
+  { id: "utility", icon: "file", to: "utility", tabs: ["utility"], tip: "the Markdown converter" },
 ];
 let wsLastTab = "plan";
 /* the product the page on screen belongs to; Today and Insights are shared and stay neutral */
 function wsProduct() {
-  if (wsIsPage()) return { today: "morrow", assistant: "guide", food: "table", train: "train" }[tab];
+  if (wsIsPage()) return { today: "morrow", assistant: "guide", food: "table", train: "train", ledger: "ledger", utility: "utility" }[tab];
   return tab === "life" && lfCurrentView()?.id === "insights" ? "morrow" : "plan";
 }
 const WS_TITLES = { today: "Today", plan: "Overview", aufgaben: "Tasks", kalender: "Calendar", time: "Time", life: "Life" };
