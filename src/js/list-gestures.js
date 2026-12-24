@@ -29,9 +29,11 @@ const KEYS = {
     setTab("kalender");
   },
   4: () => setTab("life"),
+  0: () => wsOn() && setTab("today"),
+  a: () => wsOn() && setTab("assistant"),
   "?": () =>
     toast(
-      "Shortcuts: / AI field · w start work · n new task · f search · 1 2 3 tabs · 4 Life · t today · ← → week · Esc clear",
+      "Shortcuts: / AI field · w start work · n new task · f search · 1 2 3 tabs · 4 Life · 0 Today · a assistant · t today · ← → week · Esc clear",
     ),
 };
 /* the keys that move the calendar; the Tasks and Life tabs have none */
@@ -50,7 +52,7 @@ function keyAction(k) {
   if (tab === "time" && !isPhone() && Object.hasOwn(DAY_KEYS, k)) return () => tlGoDay(DAY_KEYS[k]);
   if (k === "w") return !tlTimer && !isPhone() ? tlGoNow : null;
   if (k === "Escape") return selId ? unselect : null;
-  if (Object.hasOwn(CAL_KEYS, k)) return !["aufgaben", "life"].includes(tab) ? CAL_KEYS[k] : null;
+  if (Object.hasOwn(CAL_KEYS, k)) return !["aufgaben", "life"].includes(tab) && !wsIsPage() ? CAL_KEYS[k] : null;
   return Object.hasOwn(KEYS, k) ? KEYS[k] : null;
 }
 document.addEventListener("keydown", (e) => {
@@ -298,6 +300,9 @@ const TABMAP = {
   time: "time",
   zeit: "time",
   life: "life",
+  today: "today",
+  assistant: "assistant",
+  food: "food",
 };
 let tab = TABMAP[location.hash.slice(1)] || "plan";
 const isPhone = () => matchMedia("(max-width:700px)").matches;
@@ -396,7 +401,7 @@ function renderTabs() {
 }
 function setTab(t) {
   tab = TABMAP[t] || t;
-  if (["aufgaben", "time", "life"].includes(tab) && isPhone()) tab = "plan";
+  if ((["aufgaben", "time", "life"].includes(tab) && isPhone()) || (wsIsPage() && !wsOn())) tab = "plan";
   if (tab === "kalender" && !isPhone() && calMode !== "month") tab = "plan";
   t = tab;
   try {
@@ -409,6 +414,8 @@ function setTab(t) {
     /* the address bar keeps its old hash */
   }
   save();
+  /* first the frame: the marker of the chosen tab is measured in the visible header */
+  wsShell();
   renderTabs();
   if (t !== "aufgaben") startCal();
   render();

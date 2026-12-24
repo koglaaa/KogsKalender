@@ -1,0 +1,86 @@
+// Reading a KogsNutrition backup (src/js/ws-food-core.js) without a page. Made-up data only.
+// Run: node tests/ws-food.test.js
+process.env.TZ = 'Europe/Vienna';
+const assert = require('assert'), fs = require('fs'), path = require('path');
+const { file, at } = require('./ui/ws-food-data.js');
+
+const read = (f) => fs.readFileSync(path.join(__dirname, '..', 'src', 'js', f), 'utf8');
+const core = (f, mark) => read(f).split(`/*${mark}-CORE-START*/`)[1].split(`/*${mark}-CORE-END*/`)[0];
+const F = new Function(read('life-core.js') + core('life-meal-core.js', 'LM') + core('ws-food-core.js', 'WF') +
+  ';return {wfParse,wfSummary,wfStock,wfRecipes,wfRecipeDiff}')();
+const eq = assert.deepStrictEqual;
+const names = (list) => list.map((x) => x.name);
+
+/* errors, never a throw */
+const error = (text) => { const r = F.wfParse(text); assert.strictEqual(r.ok, false, String(text).slice(0, 80)); return r.error; };
+assert.match(error('{"app":"Kogs'), /not JSON/);
+assert.match(error('[1]'), /not a KogsNutrition backup/);
+assert.match(error('null'), /not a KogsNutrition backup/);
+assert.match(error('{"app":"Other","v":1}'), /not a KogsNutrition backup/);
+assert.match(error(JSON.stringify(file({ v: 2 }))), /newer/);
+for (const bad of [{ v: 0 }, { at: 'x' }, { at: 1e300 }, { state: null }, { state: { lots: [], moves: {} } },
+  { state: { lots: {}, moves: {}, shop: 'x' } }]) assert.match(error(JSON.stringify(file(bad))), /damaged/);
+assert.match(error(' '.repeat(8 * 1024 * 1024 + 1)), /too large/);
+assert.match(error(undefined), /could not be read/);
+
+/* the summary */
+const r = F.wfParse(JSON.stringify(file())), s = r.summary;
+assert.ok(r.ok);
+eq([r.at, s.v, s.at, s.recipes], [at, 1, at, 2]);
+eq(s.stock.find((x) => x.name === 'Milk'),
+  { name: 'Milk', q: 750, u: 'ml', loc: 'fridge', kind: 'food', date: { kind: 'use_by', d: '2026-12-23' } });
+assert.ok(!names(s.stock).includes('Empty jar'), 'used up stock is left out');
+eq(s.stock.find((x) => x.name === 'Salt').date, null);
+eq(names(s.shop), ['Apples', 'Bread']);
+eq(s.shop[0], { name: 'Apples', q: 6, u: 'pc', aisle: 'produce', checked: false });
+eq(s.shop[1], { name: 'Bread', q: null, u: '', aisle: 'bakery', checked: true });
+eq(s.logged, { from: '2026-12-16', to: '2026-12-22', days: 3 });
+assert.doesNotMatch(JSON.stringify(s), /Secret cake|kcal|4321/);
+eq(F.wfSummary({ lots: {}, moves: {} }, at, '2026-12-22').logged, null, 'no diary is unknown, not 0');
+
+/* hostile content */
+const odd = F.wfParse(JSON.stringify(file({ state: {
+  lots: { a: null, b: 7, c: { id: 'c', name: 'x'.repeat(500), unit: {}, loc: 'moon', date: { kind: 'use_by', d: '2026-13-40' } } },
+  moves: { m: { lotId: 'c', q: 1 }, n: { lotId: 'c', q: '5' }, o: 3 }, shop: { s: { name: 5, bought: false } },
+  recipes: { z: { name: 'R', ing: 'no', tags: [1, 't'], serves: '4', steps: {} } } } })));
+eq(odd.summary.stock, [{ name: 'x'.repeat(120), q: 1, u: '', loc: null, kind: 'food', date: null }]);
+eq(odd.summary.shop, []);
+eq(odd.recipes[0].data, { name: 'R', serves: null, active: null, total: null, keeps: null, tags: ['t'], ing: [], steps: '',
+  fav: false, note: '' });
+const many = { lots: {}, moves: {}, shop: {}, recipes: {} };
+for (let i = 0; i < 450; i++) {
+  many.lots['l' + i] = { id: 'l' + i, name: 'L' + i };
+  many.moves['m' + i] = { lotId: 'l' + i, q: 1 };
+  many.shop['s' + i] = { name: 'S' + i, bought: false };
+  many.recipes['r' + i] = { name: 'R' + i };
+}
+const big = F.wfSummary(many, at, '2026-12-22');
+eq([big.stock.length, big.shop.length, big.recipes, F.wfRecipes(many).length], [400, 200, 300, 300]);
+
+/* groups are judged on the day they are shown */
+const g = F.wfStock(s, '2026-12-22');
+eq(names(g.soon), ['Milk', 'Yoghurt', 'Chili']);
+eq(names(g.check), ['Cheese']);
+eq(names(g.blocked), ['Minced meat']);
+eq(names(g.portions), ['Chili']);
+eq(names(g.rest), ['Rice', 'Salt']);
+const later = F.wfStock(s, '2026-12-30');
+eq(names(later.blocked), ['Minced meat', 'Milk']);
+eq(names(later.check), ['Cheese', 'Yoghurt', 'Chili']);
+eq(names(later.portions), ['Chili']);
+
+/* recipes */
+const [soup, toast] = r.recipes;
+eq([soup.id, soup.data.steps, soup.data.ing[1], soup.data.ing[0].aisle],
+  ['_mr_kn-r1', 'Fry.\nSimmer.', { n: 'onion', q: 1, u: 'pcs', aisle: 'produce' }, 'other']);
+assert.match(toast.id, /^_mr_kn-r-2-[a-z0-9]+$/);
+const diff = (stored) => {
+  const d = F.wfRecipeDiff(r.recipes, new Map(stored));
+  return [d.fresh.map((x) => x.id), d.changed.map((x) => x.id), d.same.map((x) => x.id)];
+};
+eq(diff([]), [[soup.id, toast.id], [], []]);
+eq(diff([[soup.id, { ...soup.data, fav: true, note: 'mine' }]]), [[toast.id], [], [soup.id]]);
+const edited = F.wfRecipeDiff(r.recipes, new Map([[soup.id, { ...soup.data, serves: 6, fav: true, note: 'mine' }]]));
+eq([edited.changed[0].data.serves, edited.changed[0].data.fav, edited.changed[0].data.note], [4, true, 'mine']);
+eq(diff([['_mr_r1', soup.data]]), [[toast.id], [], ['_mr_r1']]);
+console.log('ok ws-food');

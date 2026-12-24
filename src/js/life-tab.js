@@ -79,6 +79,7 @@ function lfGo(view, arg) {
 }
 function lfDraw() {
   if (tab === "life" && !isPhone()) renderLife();
+  wsDraw();
 }
 /* the calendar days to read for the Life tab */
 function lfRange() {
@@ -239,7 +240,7 @@ function renderLife() {
 }
 
 /* ---------- one listener for all clicks ---------- */
-const LF_ROOTS = "#life,dialog.lfDlg,#lfPop";
+const LF_ROOTS = "#life,#ws,#wsNav,dialog.lfDlg,#lfPop";
 async function lfRun(name, el, event) {
   const fn = LF_ACT[name];
   if (!fn) return;

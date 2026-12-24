@@ -120,6 +120,7 @@ function tourGo(t, view) {
   if (t === tab && !viewChanged) return;
   if (viewChanged) tlView = view;
   tab = t;
+  wsShell();
   renderTabs();
   if (t !== "aufgaben") startCal();
   render();

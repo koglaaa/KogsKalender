@@ -1,0 +1,191 @@
+/* ---- Workspace: the sidebar and the frame of its pages ---- */
+const wsIcon = (d) =>
+  `<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+const WS_ICONS = {
+  today: '<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6 7 7M17 17l1.4 1.4M18.4 5.6 17 7M7 17l-1.4 1.4"/>',
+  ask: '<path d="M4 5h16v11H9l-5 4z"/><path d="M8 9h8M8 12.5h5"/>',
+  week: '<rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 9.5h17M8 3v4M16 3v4M10 13l3 2-3 2"/>',
+  cal: '<rect x="3.5" y="5" width="17" height="15" rx="2.5"/><path d="M3.5 9.5h17M8 3v4M16 3v4M8.5 14.5l2.2 2.2 4.3-4.4"/>',
+  food: '<path d="M7 3v7a2.5 2.5 0 0 0 5 0V3M9.500 3v18M17 3c-2 1.500-2.500 4-2.500 6.500S15.500 13 17 13zM17 3v18"/>',
+  gym: '<path d="M3 12h18M6 7v10M18 7v10M3.500 9.500v5M20.500 9.500v5M9 9v6M15 9v6"/>',
+  file: '<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 13h6M12.500 10.500 15 13l-2.500 2.500"/>',
+  bell: '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.500 2h-15zM10 20.500h4"/>',
+  set: '<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.600 5.600l2.100 2.100M16.300 16.300l2.100 2.100M18.400 5.600l-2.100 2.100M7.700 16.300l-2.100 2.100"/>',
+  fold: '<path d="M14 7l-5 5 5 5"/>',
+};
+const wsNarrow = () => matchMedia("(max-width:1100px)").matches;
+const wsIsFolded = () => wsFolded || wsNarrow();
+
+/* ---------- the sidebar ---------- */
+/* the logo comes from private.js; without one the name is plain text, never a drawn stand-in */
+function wsBrandHtml(folded) {
+  const { name, suite, logo, mark } = { name: "Workspace", suite: "", logo: "", mark: "", ...PRIVATE.brand },
+    pic = folded ? mark || logo : logo;
+  const face = pic
+    ? `<img src="${esc(pic)}" alt="${esc(name)}">`
+    : `<b>${esc(folded ? name.slice(0, name.length > 4 ? 1 : 4) : name)}</b>`;
+  return `<button type="button" class="wsLogo" data-lf="wsGo" data-to="today" title="${esc(name)}: Today">${face}${
+    suite && !folded ? `<small>${esc(suite)}</small>` : ""
+  }</button>`;
+}
+function wsItem({ to, url, icon, text, on, badge = "", tag = "", soon = "" }) {
+  const body = `${wsIcon(WS_ICONS[icon])}<span>${esc(text)}</span>${badge}${tag ? `<small>${esc(tag)}</small>` : ""}`,
+    tip = `title="${esc(soon ? text + ": " + soon : text)}"`;
+  if (soon) return `<li><span class="wsNi soon" ${tip} aria-disabled="true">${body}</span></li>`;
+  if (url)
+    return `<li><a class="wsNi" ${tip} href="${esc(url)}" target="_blank" rel="noopener">${body}</a></li>`;
+  return `<li><button type="button" class="wsNi" ${tip} data-lf="wsGo" data-to="${esc(to)}"${on ? ' aria-current="page"' : ""}>${body}</button></li>`;
+}
+function wsNavHtml() {
+  const folded = wsIsFolded(),
+    view = tab === "life" ? lfCurrentView()?.id : "",
+    open = wsOpenProposals();
+  const own = [
+    wsItem({ to: "today", icon: "today", text: "Today", on: tab === "today" }),
+    wsItem({ to: "assistant", icon: "ask", text: "Assistant", on: tab === "assistant", badge: lfBadgeHtml(open) }),
+    wsItem({ to: "week", icon: "week", text: "Your next week", on: view === "week" }),
+    wsItem({ to: "insights", icon: "bell", text: "Insights", on: view === "insights", badge: lfBadgeHtml(lfBadge()) }),
+  ];
+  const elsewhere = ["week", "insights"].includes(view);
+  const products = WS_PRODUCTS.map((p) =>
+    wsItem({
+      ...{ to: p.to, url: p.url, icon: p.icon, text: p.name, soon: p.soon },
+      tag: p.soon ? "later" : p.url ? "↗" : "",
+      on: !elsewhere && p.tabs?.includes(tab),
+    }),
+  );
+  return `<div class="wsTop">${wsBrandHtml(folded)}${
+    wsNarrow()
+      ? ""
+      : `<button type="button" class="wsFold" data-lf="wsFold" aria-expanded="${!folded}" aria-label="${folded ? "Open the sidebar" : "Fold the sidebar"}" title="${folded ? "Open the sidebar" : "Fold the sidebar"}">${wsIcon(WS_ICONS.fold)}</button>`
+  }</div><ul>${own.join("")}</ul><h2><span>Products</span></h2><ul>${products.join("")}</ul><ul class="wsEnd">${`<li><button type="button" class="wsNi" data-lf="wsSettings" title="Connections and settings">${wsIcon(WS_ICONS.set)}<span>Connections</span></button></li>`}</ul>`;
+}
+LF_ACT.wsFold = () => {
+  wsFolded = wsLocal(WS_FOLD_KEY, !wsFolded);
+  wsShell();
+  /* the calendar and the panes measure their width */
+  dispatchEvent(new Event("resize"));
+};
+/* called with every redraw: the sidebar, and which of the frames is visible */
+function wsShell() {
+  const on = wsOn(),
+    root = document.documentElement;
+  if (!wsIsPage()) wsLastTab = tab;
+  root.classList.toggle("wsOn", on);
+  root.classList.toggle("wsSlim", on && wsIsFolded());
+  root.classList.toggle("wsPage", on && wsIsPage());
+  $("wsNav").hidden = !on;
+  $("ws").hidden = !on || !wsIsPage();
+  if (!on) return;
+  const key = $("wsNav").contains(document.activeElement) ? focusKey(document.activeElement) : "",
+    to = document.activeElement?.dataset?.to;
+  if (lfHtml($("wsNav"), wsNavHtml()) && key)
+    $("wsNav").querySelector(to ? `[data-to="${CSS.escape(to)}"]` : key)?.focus({ preventScroll: true });
+}
+
+/* ---------- a page ---------- */
+function renderWs() {
+  const el = $("ws");
+  if (!loaded) {
+    lfHtml(el, '<p class="empty">Loading …</p>');
+    return;
+  }
+  const kept = lfKeepState(el),
+    page = WS_PAGES.find((p) => p.id === tab);
+  if (el.dataset.page !== tab) {
+    kept.scroll = [];
+    el.lfLast = "";
+    el.innerHTML = "";
+    el.dataset.page = tab;
+  }
+  lfTipHide();
+  page.render(el);
+  lfRestoreState(el, kept);
+  fitPanes(el);
+}
+const wsDraw = () => {
+  if (wsIsPage() && wsOn()) renderWs();
+  wsShell();
+};
+/* data that arrives by itself never moves the page under a pointer or while something is typed: refresh() sees to it */
+
+/* ---------- connections and settings ---------- */
+function wsConnections() {
+  const food = wsDoc("_wn");
+  return [
+    [
+      "Google Calendar",
+      calErr ? "bad" : lfCalReady() ? "ok" : "",
+      calErr || (lfCalReady() ? "Connected. It is read here; nothing is written without a click." : "Not read yet."),
+    ],
+    [
+      "KogsNutrition",
+      food ? "ok" : "",
+      food
+        ? `Copy from ${wsAgo(food.at)}, read ${wsAgo(food.readAt)}. It does not update by itself.`
+        : "No copy yet. The two apps run in different places, so a backup file carries the data over.",
+      `<button type="button" class="tb" data-lf="wsFromSet" data-to="food">${food ? "Open" : "Set up"}</button>`,
+    ],
+    ["KogsGym", "", "This app does not exist yet."],
+    ["KogsKonverter", "", "A separate Windows tool. It gets no data from here."],
+  ];
+}
+function wsSettingsHtml() {
+  const set = wsSet(),
+    cards = wsCardList();
+  const conns = wsConnections()
+    .map(([name, cls, text, more = ""]) => `<li><i class="${cls}"></i><span><b>${esc(name)}</b><small>${esc(text)}</small></span>${more}</li>`)
+    .join("");
+  const rows = cards
+    .map(
+      (c, i) =>
+        `<li><label class="chk"><input type="checkbox" id="wsC_${c.id}" data-lfc="wsCard" data-id="${c.id}"${set.cards[c.id] === false ? "" : " checked"}>${esc(c.label)}</label><button type="button" class="tb" data-lf="wsUp" data-id="${c.id}" aria-label="Move ${esc(c.label)} up"${i ? "" : " disabled"}>↑</button></li>`,
+    )
+    .join("");
+  return `<h4>Connections</h4><ul class="wsCon">${conns}</ul><h4>Cards on Today</h4><ul class="wsCs">${rows}</ul>
+<label class="chk"><input type="checkbox" id="wsMoney" data-lfc="wsMoney"${set.money ? " checked" : ""}>Show amounts of money on Today</label>
+<h4>Sidebar</h4><label class="chk"><input type="checkbox" id="wsOffC" data-lfc="wsOffSet"${wsOff ? "" : " checked"}>Show the sidebar on this computer</label><p class="lfQuiet">Without it the app looks as before. The settings menu ⚙ at the top right brings it back.</p>`;
+}
+function wsSettingsDraw() {
+  const box = $("wsSetDlg")?.querySelector(".lfDb");
+  if (!$("wsSetDlg")?.open) return;
+  const key = focusKey(document.activeElement),
+    top = box.scrollTop;
+  box.innerHTML = wsSettingsHtml();
+  box.scrollTop = top;
+  if (key) box.querySelector(key)?.focus();
+}
+LF_ACT.wsSettings = () => lfDlg("wsSetDlg", { title: "Connections and settings", body: wsSettingsHtml(), cls: "wsSetD" });
+LF_ACT.wsFromSet = (b) => {
+  $("wsSetDlg").close();
+  wsGo(b.dataset.to);
+};
+const wsChange = async (fields) => {
+  const saved = wsSave(fields);
+  wsSettingsDraw();
+  wsDraw();
+  if (!(await saved)) wsSettingsDraw();
+};
+LF_ACT.wsCard = (f) => wsChange({ cards: { ...wsSet().cards, [f.dataset.id]: f.checked } });
+LF_ACT.wsMoney = (f) => wsChange({ money: f.checked });
+LF_ACT.wsUp = (b) => {
+  const ids = wsCardList().map((c) => c.id),
+    i = ids.indexOf(b.dataset.id);
+  if (i < 1) return undefined;
+  [ids[i - 1], ids[i]] = [ids[i], ids[i - 1]];
+  return wsChange({ order: ids });
+};
+function wsSwitch(on) {
+  wsOff = wsLocal(WS_OFF_KEY, !on);
+  if (!on && wsIsPage()) setTab("plan");
+  else render();
+  dispatchEvent(new Event("resize"));
+}
+LF_ACT.wsOffSet = (f) => {
+  if (!f.checked) $("wsSetDlg").close();
+  wsSwitch(f.checked);
+};
+$("wsShow").addEventListener("click", () => {
+  $("setM").open = false;
+  wsSwitch(wsOff);
+});

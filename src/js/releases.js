@@ -71,7 +71,86 @@ const TOUR_ART = {
     '<div class="trEnd"><span class="trBtn">No</span><span class="trBtn on">Yes</span></div></div>',
 };
 const lfHeadBtn = (view) => [`#life .lfHead [data-view="${view}"]`];
+const wsNavBtn = (to) => [`#wsNav [data-to="${to}"]`];
 const RELEASES = [
+  {
+    id: "2027-01-b",
+    title: "What's new: one workspace",
+    steps: [
+      {
+        tab: "today",
+        targets: ["#wsNav"],
+        title: "Everything in one place",
+        text:
+          "The sidebar leads to your apps and to three new pages. " +
+          "The calendar, tasks, time and Life work as before.",
+      },
+      {
+        tab: "today",
+        targets: wsNavBtn("today"),
+        title: "Today",
+        text:
+          "Your next appointments, tasks, goals and open decisions on one page. " +
+          "Each card leads to the place where you can change it.",
+      },
+      {
+        tab: "today",
+        targets: ['#ws .wsHead [data-lf="wsSettings"]'],
+        title: "Your cards",
+        text: "Choose which cards you see and in which order. Amounts of money are hidden until you show them.",
+      },
+      {
+        tab: "assistant",
+        targets: wsNavBtn("assistant"),
+        title: "The assistant",
+        text:
+          "Ask about your week, your tasks, goals or food. " +
+          "Every answer says which of your data it used.",
+      },
+      {
+        tab: "assistant",
+        targets: ["#waSc"],
+        title: "You decide what it reads",
+        text: "Switch each area on or off here. Money is off until you switch it on.",
+      },
+      {
+        tab: "assistant",
+        targets: ["#waSide"],
+        title: "Proposals",
+        text:
+          "When you ask it to plan something, the proposals appear here. " +
+          "Nothing is added until you click, and you can take it back.",
+      },
+      {
+        tab: "food",
+        targets: ["#ws .wsBody .pn"],
+        title: "KogsNutrition",
+        text:
+          "Read a backup file of KogsNutrition to see stock, dates and shopping here. " +
+          "It is a copy and does not update by itself.",
+      },
+      {
+        tab: "plan",
+        targets: ["#wsNav"],
+        title: "More room",
+        text:
+          "Fold the sidebar with the arrow. " +
+          "Under Connections you can switch it off, and the ⚙ menu brings it back.",
+      },
+    ],
+    changes: {
+      new: [
+        "A sidebar joins KogsKalender, KogsNutrition and KogsKonverter; KogsGym follows later.",
+        "Today shows agenda, tasks, decisions, goals, training, food and money goals.",
+        "The assistant answers questions about your data and proposes events, tasks, sessions and shopping.",
+        "KogsNutrition backups can be read, and their recipes taken over into Meals.",
+        "Connections shows what is linked and how old it is.",
+        "New keys: 0 opens Today, a opens the assistant.",
+      ],
+      fixed: [],
+      inside: ["Private copies can show their own name and logo in the sidebar."],
+    },
+  },
   {
     id: "2027-01-a",
     title: "What's new: Life",

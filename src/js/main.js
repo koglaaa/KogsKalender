@@ -43,7 +43,7 @@ const hasStart = (x) => !!x && typeof x.startMs === "number";
 /* settings and templates take effect at once, a task is every other document with a title */
 function readOtherDoc(out, id, x) {
   /* first of all: Life documents are never tasks */
-  if (lfRead(out.lf, id, x)) return;
+  if (lfRead(out.lf, id, x) || wsRead(id, x)) return;
   if (id === "_review") out.dismissed = Array.isArray(x?.dismissed) ? x.dismissed : [];
   else if (id === "_settings") {
     if (x?.hours) setWH(x.hours);
@@ -61,6 +61,7 @@ function readDoc(out, id, x) {
   else readOtherDoc(out, id, x);
 }
 function readDocs(docs) {
+  wsDocs.clear();
   const out = {
     items: new Map(),
     entries: new Map(),

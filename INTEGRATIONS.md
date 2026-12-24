@@ -97,3 +97,10 @@ Stock confirmed within 14 days and not expired is taken off the shopping list. O
 | `lmSuggest(recipes, options)` | recipes in order of fit, with reasons |
 | `lmParseIng(line)`, `lmKey(name)`, `lmUnit(q, u)`, `lmAisle(name)` | reading ingredients |
 | `lmCounts(weeks)` | what counts for meal goals |
+
+## KogsNutrition
+
+KogsNutrition stores its data only on the phone. The page "KogsNutrition" reads its backup file
+(`{app:"KogsNutrition", v:1, at, state}`), shows it read-only and keeps a summary in `_wn`: open stock, open shopping
+items and on how many of the last 7 days something was logged, never diary contents or nutrients. Recipes can be taken
+over as `_mr_kn-<id>` documents. The functions are described at the top of `src/js/ws-food-core.js`.

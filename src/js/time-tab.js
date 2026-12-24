@@ -116,7 +116,7 @@ function fitPanes(root) {
   });
 }
 addEventListener("resize", () => {
-  const t = document.querySelector("#time:not([hidden]),#life:not([hidden]),#list.desk");
+  const t = document.querySelector("#time:not([hidden]),#life:not([hidden]),#ws:not([hidden]),#list.desk");
   if (t) fitPanes(t);
 });
 let tlFull = false;

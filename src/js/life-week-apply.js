@@ -9,13 +9,14 @@
 
 /* ---------- one event ---------- */
 const nwErrText = (e) => (e?.said ? e.message : e?.code ? errText(e) : e?.message || "Google did not answer.");
-/* → {eventId, cal} */
-async function nwCreate({ name, cat = "Privat", s, e }) {
+/* more: further fields of the event, such as location → {eventId, cal} */
+async function nwCreate({ name, cat = "Privat", s, e, more = {} }) {
   const ids = await getCalIds(),
     cal = calFor(ids, cat);
   const r = await mcp.callTool(GC, "create_event", {
     ...{ summary: name, calendarId: cal, startTime: iso(new Date(s)), endTime: iso(new Date(e)) },
     description: APPMARK,
+    ...more,
   });
   const eventId = evIdOf(r);
   if (!eventId) throw { message: "Google did not confirm the event.", said: true };

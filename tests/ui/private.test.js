@@ -14,6 +14,7 @@ fs.writeFileSync(own, `const PRIVATE = {
   aiCity: "Wien",
   aiWorkWords: "Sprechstunde",
   aiEventExample: '"nach XY"',
+  brand: { name: "Sample", suite: "Suite", logo: "", mark: "" },
 };`);
 const build = (...args) => spawnSync(process.execPath, [path.join(root, 'build.js'), ...args], { encoding: 'utf8' });
 

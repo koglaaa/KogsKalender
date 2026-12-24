@@ -2,7 +2,9 @@
 const TYPING = "input:not([type=checkbox]):not([type=radio]):not([type=button]),textarea,select,.euw *";
 const typingIn = () => {
   const a = document.activeElement;
-  return !!a?.matches?.(TYPING) && !!a.closest("#list,#plan,#time,#life");
+  /* the assistant's page keeps its field through a redraw */
+  if (a?.id === "waQ") return false;
+  return !!a?.matches?.(TYPING) && !!a.closest("#list,#plan,#time,#life,#ws");
 };
 let heldRender = false,
   pointerDown = false;
@@ -75,6 +77,7 @@ function render() {
     top = grid ? grid.scrollTop : 0;
   parkCalCtl();
   drawPage();
+  wsShell();
   placeChrome();
   if (tab !== "plan" || isPhone()) return;
   fitOv();
@@ -88,6 +91,10 @@ const gridDragging = () =>
   (typeof crt !== "undefined" && crt && crt.on);
 /* which of the areas the current tab shows; a phone has no Tasks, Time or Life tab */
 function showAreas() {
+  if (wsIsPage()) {
+    for (const id of ["list", "plan", "time", "life", "views"]) $(id).hidden = true;
+    return;
+  }
   if (isPhone()) {
     $("time").hidden = $("life").hidden = true;
     const search = tab === "plan" && !!st.q.trim();
@@ -162,7 +169,7 @@ function drawPage() {
   if (needRender) return;
   renderTop();
   lfPaintBadge();
-  if (["aufgaben", "life"].includes(tab) && isPhone()) {
+  if ((["aufgaben", "life"].includes(tab) && isPhone()) || (wsIsPage() && !wsOn())) {
     tab = "plan";
     renderTabs();
   }
@@ -171,5 +178,6 @@ function drawPage() {
   if (tab === "plan") renderPlan();
   if (tab === "time" && !isPhone()) return renderTime();
   if (tab === "life") return renderLife();
+  if (wsIsPage()) return renderWs();
   drawTasks();
 }

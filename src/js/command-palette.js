@@ -13,6 +13,14 @@ function ckBuild() {
     ["Go to Overview", "1", () => setTab("plan")],
     ["Go to Tasks", "2", () => setTab("aufgaben")],
     ...(isPhone() ? [] : [["Go to Life", "4", () => setTab("life")]]),
+    ...(wsOn()
+      ? [
+          ["Go to Today", "0", () => setTab("today")],
+          ["Go to Assistant", "a", () => setTab("assistant")],
+          ["Go to KogsNutrition", null, () => setTab("food")],
+          ["Go to Your next week", null, () => wsGo("week")],
+        ]
+      : []),
     [
       "Month view",
       "3",

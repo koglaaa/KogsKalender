@@ -2,6 +2,24 @@
 
 Versions follow the pattern major.minor.patch. The new features are explained in [FEATURES.md](FEATURES.md).
 
+## 3.1.0-beta.1 (2026-12-24, experimental)
+
+One **workspace** around the calendar: a sidebar, a Today page, an assistant and a page for KogsNutrition. The tabs of 3.0.0 are unchanged. [FEATURES.md](FEATURES.md#21-workspace-sidebar-and-today) explains each part.
+
+### Added
+- **Sidebar** with the pages and the connected products. It can be folded or switched off.
+- **Today**: agenda, tasks, decisions, goals of the week, training, food and money goals as cards that can be hidden and reordered. Amounts are masked until shown.
+- **Assistant**: answers questions about calendar, tasks, goals, hours and food, and names what it used. It only proposes; events, tasks, sessions and shopping lines are added with a click and can be taken back. Each area can be switched off, money is off by default.
+- **KogsNutrition page**: reads a backup file of that app and shows stock, dates, portions and shopping as a dated copy. Recipes can be taken over into Meals.
+- **Connections**: what is linked, and how old each copy is.
+- `brand` in `private.js` for a name and logo in the sidebar of a private copy.
+
+### Not included
+- No automatic sync with KogsNutrition, and no KogsGym yet.
+- The phone view is unchanged.
+
+---
+
 ## 3.0.0-beta.1 (2026-12-24, experimental)
 
 A new **Life** tab for goals, weeks and meals. Everything from 2.0.0 works as before, and nothing appears in Life until you add something. [FEATURES.md](FEATURES.md#12-life-overview) explains each part.

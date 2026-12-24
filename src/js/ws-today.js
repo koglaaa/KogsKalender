@@ -1,0 +1,216 @@
+/* ---- Workspace: Today, what is next and what needs a decision ----
+   Small cards that lead to the app that owns the detail. Unknown is never shown as nothing: a calendar that was not read,
+   goals without entries and food without a copy each say so. */
+
+/* ---------- layout ---------- */
+/* every card with its place: the stored order first, new cards behind it */
+function wsCardList() {
+  const order = wsSet().order,
+    at = (c) => (order.includes(c.id) ? order.indexOf(c.id) : 100 + c.order);
+  return [...WS_CARDS].sort((a, b) => at(a) - at(b));
+}
+/* cards from left to right into the shortest of n columns; the last one of a column takes the height that is left */
+function wsColumns(cards, n) {
+  const cols = Array.from({ length: n }, () => ({ rows: 0, html: [] }));
+  for (const card of cards) {
+    const { html, rows } = card.render(),
+      col = cols.reduce((a, b) => (b.rows < a.rows ? b : a));
+    col.rows += rows + 3;
+    col.html.push(html);
+  }
+  return cols
+    .filter((c) => c.html.length)
+    .map((c) => `<div class="wsCol">${c.html.join("")}</div>`)
+    .join("");
+}
+const wsShown = () => {
+  const hidden = wsSet().cards;
+  return wsCardList().filter((c) => hidden[c.id] !== false && c.need());
+};
+function wsTodayHtml() {
+  const now = new Date(),
+    cards = wsShown(),
+    wide = innerWidth > 1250 ? 3 : 2;
+  const date = now.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
+  const ask = `<form class="wsAskQ" id="wsQuick"><input id="wsQuickQ" autocomplete="off" placeholder="Ask the assistant about your week, goals or food …" aria-label="Ask the assistant"><button type="submit" class="tb pri">Ask</button></form>`;
+  return `<div class="wsHead"><h2>${esc(date)}<small>Week ${isoWeek(now)}</small></h2>${ask}<span class="lfHr"><button type="button" class="tb" data-lf="wsNew">+ New task</button><button type="button" class="tb" data-lf="wsSettings">Cards</button></span></div>
+<div class="wsBody" data-fit><div class="wsCols n${wide}" data-keep="wsToday">${
+    cards.length
+      ? wsColumns(cards, wide)
+      : `<p class="lfQuiet">All cards are hidden. “Cards” brings them back.</p>`
+  }</div></div>`;
+}
+LF_ACT.wsNew = () => openForm();
+wsAddPage({ id: "today", label: "Today", render: (el) => lfHtml(el, wsTodayHtml()) });
+document.addEventListener("submit", (e) => {
+  if (e.target.id !== "wsQuick") return;
+  e.preventDefault();
+  const text = $("wsQuickQ").value.trim();
+  if (!text) return $("wsQuickQ").focus();
+  $("wsQuickQ").value = "";
+  setTab("assistant");
+  wsAsk(text);
+});
+/* "now" and "in 20 min" move on by themselves */
+setInterval(() => {
+  if (tab === "today" && !typingIn() && !document.hidden) wsDraw();
+}, 60000);
+
+/* ---------- agenda ---------- */
+const WS_AGENDA_DAYS = 3;
+function wsEventRow(x, now) {
+  const on = !x.allDay && x.s <= now && x.end > now,
+    past = !x.allDay && x.end <= now;
+  return `<li class="${on ? "on" : past ? "past" : ""}"><span class="tm">${x.allDay ? "all day" : `${hm(x.s)}–${hm(x.end)}`}</span><span class="dot d-${esc(x.cat)}"></span><b>${esc(x.ev.summary || "Event")}</b>${on ? "<small>now</small>" : ""}</li>`;
+}
+const wsDayEvents = (d) => dayEvents(allEvents(false), d).filter((x) => !x.dld);
+function wsAgendaBody(now) {
+  if (calErr) return `<p class="lfQuiet">${esc(calErr)}</p>`;
+  if (!lfCalReady()) return `<p class="lfQuiet">Reading your calendar …</p>`;
+  const part = (i) => {
+    const d = addDays(today(), i),
+      list = wsDayEvents(d);
+    return `<h5>${i ? (i === 1 ? "Tomorrow, " : "") + esc(dshort(d)) : "Today"}</h5>${
+      list.length
+        ? `<ul class="wsEv">${list.map((x) => wsEventRow(x, now)).join("")}</ul>`
+        : `<p class="lfQuiet">Nothing in the calendar.</p>`
+    }`;
+  };
+  return Array.from({ length: WS_AGENDA_DAYS }, (_, i) => part(i)).join("");
+}
+wsAddCard({
+  ...{ id: "agenda", label: "Agenda", order: 10 },
+  render() {
+    let rows = 2;
+    if (lfCalReady() && !calErr)
+      for (let i = 0; i < WS_AGENDA_DAYS; i++) rows += 1 + Math.max(1, wsDayEvents(addDays(today(), i)).length);
+    return {
+      rows,
+      html: lfPanel("wsAgenda", {
+        ...{ title: "Agenda", body: wsAgendaBody(new Date()) },
+        actions: `<button type="button" class="tb" data-lf="wsGo" data-to="plan">Calendar</button>`,
+      }),
+    };
+  },
+});
+
+/* ---------- tasks ---------- */
+/* overdue, due in the next three days, or with a block today */
+function wsTasks() {
+  const t0 = ymd(today());
+  return [...items.values()]
+    .filter((it) => !it.done && !isPart(it))
+    .filter((it) => (it.due && days(it.due) <= 3) || it.plan?.start?.slice(0, 10) === t0)
+    .sort((a, b) => (a.due || "9").localeCompare(b.due || "9"));
+}
+function wsTaskRow(it) {
+  const block = it.plan?.start?.slice(0, 10) === ymd(today()) ? `today ${it.plan.start.slice(11, 16)}` : "",
+    late = it.due && days(it.due) < 0,
+    open = it.due && !it.plan && !liveSubs(it).length;
+  const line = [it.due ? "Due " + dueTxt(it) : "", block, open ? "no time planned" : ""].filter(Boolean).join(" · ");
+  return `<li><span class="dot d-${esc(it.cat)}"></span><button type="button" class="nm" data-lf="wsTask" data-id="${esc(it.id)}" title="${esc(it.title)}">${esc(it.title)}</button><small class="${late ? "red" : ""}">${esc(line)}</small></li>`;
+}
+wsAddCard({
+  ...{ id: "tasks", label: "Tasks", order: 20 },
+  render() {
+    const list = wsTasks(),
+      top = list.slice(0, 7);
+    const more = list.length > top.length ? `<p class="wsNext">${list.length - top.length} more under Tasks</p>` : "";
+    return {
+      rows: Math.max(1, top.length) * 1.4 + 1,
+      html: lfPanel("wsTasksP", {
+        ...{ title: "Tasks", sub: "late, due within 3 days or planned today" },
+        body: top.length
+          ? `<ul class="wsTk">${top.map(wsTaskRow).join("")}</ul>${more}`
+          : `<p class="lfQuiet">Nothing is due in the next three days.</p>`,
+        actions: `<button type="button" class="tb" data-lf="wsGo" data-to="aufgaben">All</button>`,
+      }),
+    };
+  },
+});
+
+/* ---------- decisions, goals, training, money: read from Life ---------- */
+/* while amounts are hidden, the insights about money stay under Insights: their text names amounts */
+const wsDecisions = () => lfNiNow().list.filter((i) => wsSet().money || i.area !== "finance");
+wsAddCard({
+  ...{ id: "decide", label: "To decide", order: 30 },
+  need: () => lfNiGoals().length > 0 && wsDecisions().length > 0,
+  render() {
+    const list = wsDecisions().slice(0, 3);
+    return {
+      rows: list.length * 4,
+      html: lfPanel("wsDecide", {
+        title: "To decide",
+        body: `<div class="wsIns">${list.map(lfNiCard).join("")}</div>`,
+        actions: `<button type="button" class="tb" data-lf="wsGo" data-to="insights">All ${lfNiNow().list.length}</button>`,
+      }),
+    };
+  },
+});
+wsAddCard({
+  ...{ id: "goals", label: "Goals this week", order: 40 },
+  render() {
+    const goals = lfGoals();
+    if (goals.length) return { rows: goals.filter(lfRhythm).length + 4, html: lfWeekPanel(goals) };
+    return {
+      rows: 4,
+      html: lfPanel("wsGoals", {
+        title: "Goals",
+        body: `<p class="lfQuiet">No goals for ${lfYear()} yet. A few questions turn what you want from the year into weekly steps.</p><button type="button" class="tb pri" data-lf="wizard">Start the questions</button>`,
+      }),
+    };
+  },
+});
+/* sessions of the fitness goals; a planned one is never shown as done */
+function wsTraining() {
+  const goals = new Map(
+      lfGoals()
+        .filter((g) => g.area === "fitness")
+        .map((g) => [g.id, g]),
+    ),
+    mine = lfSessions().filter((x) => goals.has(x.g)),
+    now = Date.now();
+  return {
+    goals,
+    next: mine.find((x) => x.state === "planned" && x.e > now),
+    ask: mine.filter((x) => x.state === "planned" && x.e <= now),
+  };
+}
+wsAddCard({
+  ...{ id: "training", label: "Training", order: 50 },
+  need: () => lfGoals().some((g) => g.area === "fitness"),
+  render() {
+    const { goals, next, ask } = wsTraining();
+    const line = next
+      ? `<p class="wsBig"><b>${esc(goals.get(next.g).name)}</b><span>${lfDayText(lfYmd(next.s))} ${hmMs(next.s)}–${hmMs(next.e)}, planned</span></p>`
+      : `<p class="lfQuiet">No session planned in the calendar.</p>`;
+    const open = ask.length ? `<p class="wsNext">${lfCount(ask.length, "sessions")} not confirmed yet, see This week</p>` : "";
+    return {
+      rows: 3,
+      html: lfPanel("wsTrain", {
+        ...{ title: "Training", body: line + open },
+        actions: `<button type="button" class="tb" data-lf="wsGo" data-to="week">Plan sessions</button>`,
+      }),
+    };
+  },
+});
+wsAddCard({
+  ...{ id: "money", label: "Money goals", order: 70 },
+  need: () => lfGoals().some((g) => g.area === "finance"),
+  render() {
+    const shown = wsSet().money,
+      goals = lfGoals().filter((g) => g.area === "finance");
+    const row = (g) => {
+      const s = lfStatsOf(g.id);
+      return `<li><button type="button" class="nm" data-lf="openGoal" data-id="${esc(g.id)}">${esc(g.name)}</button><span>${shown ? esc(lfFigures(g, s)[0]) : "••••"}</span>${lfStateHtml(g, shown ? s : { ...s, state: s.state })}</li>`;
+    };
+    return {
+      rows: goals.length * 1.4 + 1,
+      html: lfPanel("wsMon", {
+        ...{ title: "Money goals", body: `<ul class="wsMny${shown ? "" : " mask"}">${goals.map(row).join("")}</ul>` },
+        actions: `<button type="button" class="tb" data-lf="wsPeek" aria-pressed="${shown}">${shown ? "Hide" : "Show"}</button>`,
+      }),
+    };
+  },
+});
+LF_ACT.wsPeek = () => wsChange({ money: !wsSet().money });

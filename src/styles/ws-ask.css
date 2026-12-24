@@ -1,0 +1,343 @@
+/* ---- Workspace: the assistant ---- */
+.waB {
+  display: grid;
+  grid-template-columns: minmax(0, 62fr) minmax(0, 38fr);
+  gap: 12px;
+}
+.wsHead:has(#waHr) h2 {
+  align-items: baseline;
+}
+.waC,
+.waS {
+  min-height: 0;
+}
+.waS {
+  display: grid;
+}
+.waLog {
+  padding: 18px 22px 24px;
+  font-size: 15px;
+  line-height: 1.55;
+}
+.waLog > * {
+  max-width: 720px;
+}
+.waU {
+  width: fit-content;
+  margin: 26px 0 12px;
+  padding: 8px 14px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--acc) 9%, transparent);
+  font-weight: 500;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.waU:first-child {
+  margin-top: 0;
+}
+.waA {
+  overflow-wrap: anywhere;
+}
+.waA p {
+  margin: 0 0 10px;
+}
+.waA ul {
+  margin: 0 0 10px;
+  padding-left: 20px;
+  list-style: disc;
+}
+.waA li {
+  margin: 3px 0;
+}
+.waA .waUs {
+  margin: 0;
+  font-size: 13px;
+  color: var(--mute);
+}
+.waA .waPn {
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--acc);
+}
+.waA .waEr {
+  color: var(--red);
+  font-size: 14px;
+}
+.waNo {
+  margin-top: 22px;
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--warn);
+  border-radius: 8px;
+}
+.waNo p {
+  margin: 0;
+  font-size: 14.5px;
+}
+.waSh {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 10px;
+}
+
+/* the start */
+.waSt h3 {
+  margin: 0 0 6px;
+  font-size: 18px;
+  font-weight: 650;
+}
+.waSt > p {
+  margin: 0;
+  max-width: 600px;
+  color: var(--mute);
+}
+.waQl {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  margin: 20px 0;
+}
+.waQs {
+  min-height: 56px;
+  padding: 10px 14px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+  color: var(--ink);
+  font: inherit;
+  font-size: 14.5px;
+  font-weight: 500;
+  line-height: 1.35;
+  text-align: left;
+  cursor: pointer;
+}
+.waQs:hover {
+  border-color: var(--acc);
+}
+.waSt .waWk {
+  font-size: 14px;
+}
+.waWk .tb {
+  margin-left: 6px;
+}
+
+/* the field */
+#waF {
+  flex: none;
+  padding: 10px 14px;
+  border-top: 1px solid var(--line);
+}
+.waSc {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 10px;
+  font-size: 13px;
+}
+.waSc > span {
+  margin-right: 4px;
+  color: var(--mute);
+}
+.waCh {
+  min-height: 28px;
+  padding: 0 11px;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: none;
+  color: var(--mute);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+.waCh[aria-pressed="false"] {
+  border-style: dashed;
+}
+.waCh[aria-pressed="true"] {
+  border-color: color-mix(in srgb, var(--acc) 45%, transparent);
+  background: color-mix(in srgb, var(--acc) 10%, transparent);
+  color: var(--ink);
+  font-weight: 500;
+}
+.waCh:hover:not(:disabled) {
+  border-color: var(--acc);
+}
+.waCh:disabled {
+  cursor: default;
+}
+.waIn {
+  display: flex;
+  align-items: stretch;
+  gap: 8px;
+}
+.waIn textarea {
+  flex: 1;
+  min-width: 0;
+  padding: 9px 13px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--bg);
+  color: var(--ink);
+  font: inherit;
+  font-size: 15px;
+  line-height: 1.45;
+  resize: none;
+}
+#waGo {
+  align-self: flex-end;
+}
+#waGo .tb {
+  min-width: 76px;
+  min-height: 40px;
+  font-size: 14px;
+}
+.waB :focus-visible {
+  outline: 2px solid var(--acc);
+  outline-offset: 1px;
+}
+.waKy {
+  margin: 8px 0 0;
+  font-size: 13px;
+  text-align: right;
+  color: var(--mute);
+}
+/* the button of the timer floats over the lower left corner */
+@media (min-width: 1001px) {
+  .waKy {
+    min-height: 32px;
+  }
+}
+
+/* the proposals */
+.waG + .waG {
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+.waG h4,
+.waFh {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 0 0 4px;
+  font-size: 13.5px;
+  font-weight: 600;
+}
+.waG h4 small {
+  flex: none;
+  font-size: 13px;
+  font-weight: 400;
+  color: var(--mute);
+}
+.waG ul,
+.waFr {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.waR {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr) auto;
+  gap: 10px;
+  padding: 10px 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--line) 60%, transparent);
+}
+.waR > input {
+  width: 17px;
+  height: 17px;
+  margin: 2px 0 0;
+  accent-color: var(--acc);
+}
+.waR b {
+  font-size: 14.5px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.waR b .dot {
+  display: inline-block;
+  margin-right: 7px;
+  vertical-align: 1px;
+}
+.waR p {
+  margin: 1px 0;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+}
+.waR small {
+  display: block;
+  font-size: 13px;
+  color: var(--mute);
+  overflow-wrap: anywhere;
+}
+.waR .waW {
+  margin-top: 3px;
+  color: var(--warn);
+}
+.waR:is(.failed, .changed) .waW {
+  color: var(--red);
+}
+.waR.back {
+  opacity: 0.65;
+}
+.waTk {
+  font-style: normal;
+  font-weight: 700;
+  color: var(--ok);
+}
+.waE {
+  display: grid;
+  gap: 6px;
+  align-content: start;
+  justify-items: end;
+}
+.waE em {
+  font-size: 13px;
+  font-style: normal;
+  font-weight: 500;
+  color: var(--mute);
+}
+.waR.added em {
+  color: var(--ok);
+}
+.waR.failed em {
+  color: var(--red);
+}
+.waGb {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+.waFh {
+  margin-top: 22px;
+}
+.waFr li {
+  display: flex;
+  justify-content: space-between;
+  gap: 14px;
+  padding: 9px 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--line) 60%, transparent);
+  font-size: 14px;
+}
+.waFr li:last-child {
+  border-bottom: 0;
+}
+.waFr b {
+  font-weight: 500;
+}
+.waFr span,
+.waFr .off b {
+  color: var(--mute);
+}
+.waFr span {
+  text-align: right;
+}
+@media (max-width: 1000px) {
+  .waB {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .waLog {
+    max-height: 60vh;
+  }
+}

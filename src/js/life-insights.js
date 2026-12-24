@@ -321,7 +321,7 @@ const lfNiActed = (i, hide) =>
   });
 /* the button again after a redraw: a popover needs something to stand next to */
 const lfNiButton = (b) =>
-  b.isConnected ? b : document.querySelector(`#life [data-lf="insGo"][data-key="${CSS.escape(b.dataset.key)}"]`) || b;
+  b.isConnected ? b : document.querySelector(`#life [data-lf="insGo"][data-key="${CSS.escape(b.dataset.key)}"],#ws [data-lf="insGo"][data-key="${CSS.escape(b.dataset.key)}"]`) || b;
 /* asks Google again: the event may be only seconds old */
 async function lfNiSlotFree(s, e) {
   const busy = await busyBetween(new Date(s), new Date(e));

@@ -4,7 +4,7 @@
 
 A planning app for tasks with deadlines, estimates, parts and time blocks, next to your Google Calendar week. It also tracks the time you work and compares it with your plan.
 
-**Current version: 3.0.0-beta.1** (branch `experimental`; the stable version on `main` is 2.0.0). [All new features explained](FEATURES.md) · [Changelog](CHANGELOG.md) · [Update an existing copy](SETUP.md#updating-an-existing-copy)
+**Current version: 3.1.0-beta.1** (branch `experimental`; the stable version on `main` is 2.0.0). [All new features explained](FEATURES.md) · [Changelog](CHANGELOG.md) · [Update an existing copy](SETUP.md#updating-an-existing-copy)
 
 It is built for Claude: it runs as a **Claude artifact** on claude.ai and uses three things that only exist there:
 
@@ -75,6 +75,7 @@ To use the app you only need `index.html` (and `icon-512.png`); you can skip thi
 | `src/js/ai*.js` | "Add with AI" |
 | `src/js/life-core.js`, `life-week-core.js`, `life-meal-core.js` | calculations of the Life tab, without page or database access |
 | `src/js/life-*.js` | Life tab: storage (`life-store.js`), frame (`life-tab.js`) and one group of files per view |
+| `src/js/ws-*.js` | sidebar, Today, KogsNutrition page and assistant; how to add a page, card or product is at the top of `ws-core.js` |
 | `src/js/releases.js`, `tour.js` | "What's new": the texts of each release (add one entry per release) and the tour that shows them |
 | `src/js/private.js` | private settings, all empty here |
 

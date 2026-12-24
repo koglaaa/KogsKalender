@@ -1,6 +1,6 @@
 # The features, explained
 
-Sections 1 to 11 came with version 2.0. Sections 12 to 20 describe the **Life** tab of version 3.0, which is a beta on the `experimental` branch.
+Sections 1 to 11 came with version 2.0. Sections 12 to 20 describe the **Life** tab of version 3.0 and sections 21 to 23 the workspace of version 3.1. Both are betas on the `experimental` branch.
 
 Version 1.0 planned your tasks. Version 2.0 also tracks what you really worked, compares it with the plan and moves the plan along when something changes. This page explains each new feature and how to use it. The short list is in the [changelog](CHANGELOG.md), and updating an existing copy is described in [SETUP.md](SETUP.md#updating-an-existing-copy).
 
@@ -26,6 +26,9 @@ The new features are made for the computer. The phone view keeps working as befo
 18. [Meals](#18-meals)
 19. [Insights and notifications](#19-insights-and-notifications)
 20. [Reviews and your data](#20-reviews-and-your-data)
+21. [Workspace: sidebar and Today](#21-workspace-sidebar-and-today)
+22. [Assistant](#22-assistant)
+23. [KogsNutrition page](#23-kogsnutrition-page)
 
 ## 1. Timer
 
@@ -194,3 +197,23 @@ System notifications work in the **installed desktop app while it is open**. In 
 - **The year:** one page with figures, hours and the outcome of every goal, to print or save as PDF.
 - **Your data:** export goals and entries as CSV or everything as JSON. **Delete all Life data** removes it from the app; sessions already in Google Calendar stay there.
 - Other apps can hand over workouts and recipes: see [INTEGRATIONS.md](INTEGRATIONS.md).
+
+## 21. Workspace: sidebar and Today
+
+The **sidebar** leads to Today, the assistant, Your next week and Insights, and to the products: KogsKalender (all tabs as before), KogsNutrition, KogsKonverter (opens its own page) and, later, KogsGym. The arrow folds it. **Connections** shows what is linked and how old it is, and can switch the sidebar off on this computer; **⚙ > Sidebar** brings it back.
+
+**Today** (key `0`) shows three days of appointments, tasks that are late or due soon, open decisions, the goals of the week, the next training, food and money goals. **Cards** hides or reorders them. Amounts of money are masked until you press **Show**.
+
+## 22. Assistant
+
+Ask in your own words (key `a`, or the field on Today). The assistant reads only the areas that are switched on under the field, and says below each answer what it used. The calendar is read from Google for every answer.
+
+It cannot change anything. When you ask it to plan something, **proposals** appear on the right: events, tasks, times for tasks, sessions of a goal or shopping lines. Untick or change what does not fit, then press **Add**. The calendar is checked again first, and a proposal that no longer fits stops with the reason. **Take back** removes what was added, unless you have changed it since.
+
+The conversation is kept in your own database (the last 40 messages). **New conversation** deletes it. The assistant needs the page to be open in Claude and uses your Claude allowance.
+
+## 23. KogsNutrition page
+
+KogsNutrition keeps its data on the phone. Save a backup there (**More > Backup > Save**), bring the file to the computer and drop it on the page. You then see what to use soon, cooked portions, the shopping list by aisle and the pantry, with the date of the copy. It does not update by itself.
+
+Recipes in the backup can be taken over into [Meals](#18-meals); one Undo removes them again. Of the diary only the number of logged days is kept, never what was eaten.

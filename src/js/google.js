@@ -33,6 +33,7 @@ const inView = (t) => {
 };
 function rangeNow() {
   if (tab === "life" && !isPhone()) return lfRange();
+  if (wsIsPage()) return [mondayOf(today()), addDays(mondayOf(today()), 14)];
   if (tab === "time") {
     const d = new Date(tlDayD || today());
     d.setHours(0, 0, 0, 0);
