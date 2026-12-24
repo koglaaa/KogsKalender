@@ -1,1 +1,170 @@
+// The Life meals engine (src/js/life-meal-core.js) without a page: plain data in, figures out.
+// Run: node tests/life-meal.test.js
+process.env.TZ = 'Europe/Vienna';
+const assert = require('assert'), fs = require('fs'), path = require('path');
+
+const read = (f) => fs.readFileSync(path.join(__dirname, '..', 'src', 'js', f), 'utf8');
+const names = 'lmKey,lmUnit,lmParseIng,lmQty,lmAisle,lmPortions,lmShopping,lmSuggest,lmLeft,lmCovered,lmCounts,' +
+  'LM_STARTERS,LM_AISLES';
+const core = read('life-meal-core.js').split('/*LM-CORE-START*/')[1].split('/*LM-CORE-END*/')[0];
+const L = new Function(read('life-core.js') + core + ';return {' + names + '}')();
+const eq = assert.deepStrictEqual;
+const at = (d, h = 12) => new Date(+d.slice(0, 4), +d.slice(5, 7) - 1, +d.slice(8), h).getTime();
+const flat = (groups) => Object.fromEntries(groups.flatMap((g) => g.items).map((i) => [i.key, i]));
+const g = (q) => ({ q, u: 'g' });
+const ml = (q) => ({ q, u: 'ml' });
+const pcs = (q) => ({ q, u: 'pcs' });
+const some = { q: null, u: '' };
+
+/* units, keys, parsing, display, aisles */
+eq(L.lmUnit(1.2, 'kg'), g(1200));
+eq(L.lmUnit('1,5', 'l'), ml(1500));
+eq(L.lmUnit(2, 'EL'), ml(30));
+eq(L.lmUnit(1, 'TL'), ml(5));
+eq(L.lmUnit(3, 'dag'), g(30));
+eq(L.lmUnit(2, 'Stk.'), pcs(2));
+eq(L.lmUnit(2, ''), pcs(2));
+eq(L.lmUnit(2, 'Dosen'), { q: 2, u: 'can' });
+eq(L.lmUnit(undefined, ''), some);
+eq(L.lmUnit(1, 'constructor'), { q: 1, u: 'constructor' });
+for (const [a, b] of [['Tomato', 'tomatoes'], ['Tomate', 'Tomaten'], ['egg', 'Eggs'], ['Ei', 'Eier'],
+  ['berry', 'Berries'], ['red  onion', 'Red Onions']]) eq(L.lmKey(a), L.lmKey(b), a);
+eq(L.lmKey('hummus'), 'hummus');
+for (const [line, n, q, u] of [['200 g rice', 'rice', 200, 'g'], ['200g rice', 'rice', 200, 'g'],
+  ['2 EL Öl', 'Öl', 2, 'el'], ['1/2 onion', 'onion', 0.5, ''], ['1½ l Milch', 'Milch', 1.5, 'l'],
+  ['1,5 kg Kartoffeln', 'Kartoffeln', 1.5, 'kg'], ['1 1/2 cups of flour', 'flour', 1.5, 'cup'], ['salt', 'salt', null, ''],
+  ['Milch 1 l', 'Milch', 1, 'l'], ['2-3 onions', 'onions', 3, ''], ['1 lemon', 'lemon', 1, ''], ['7up', '7up', null, ''],
+  ['- 2 Dosen Tomaten', 'Tomaten', 2, 'can']]) eq(L.lmParseIng(line), { n, q, u }, line);
+eq(L.lmParseIng('  '), null);
+eq(L.lmParseIng('200 g'), null);
+eq([g(1200), ml(1500), pcs(0.5), pcs(1.5), pcs(3), g(333.333), { q: 2, u: 'can' }, some].map(L.lmQty),
+  ['1.2 kg', '1.5 l', '½', '1½', '3', '333 g', '2 can', 'some']);
+for (const [n, aisle] of [['Tomatoes', 'produce'], ['Kirschtomaten', 'produce'], ['Milch', 'dairy'], ['eggs', 'dairy'],
+  ['eggplant', 'other'], ['coconut milk', 'dry goods'], ['chicken breast', 'meat & fish'], ['Vollkornbrot', 'bakery'],
+  ['rice', 'dry goods'], ['frozen peas', 'frozen'], ['orange juice', 'drinks'], ['Spülmittel', 'household'],
+  ['steak', 'other'], ['cream', 'dairy'], ['ice cream', 'frozen'], ['Schwein', 'meat & fish'],
+  ['Olivenöl', 'dry goods']]) eq(L.lmAisle(n), aisle, n);
+
+/* shopping: scaling, adding up, g and ml apart, missing quantities */
+const recipes = new Map([
+  ['a', { name: 'Soup', serves: 2, total: 30, keeps: 3, tags: ['vegetarian'],
+    ing: [{ n: 'Tomato', q: 2, u: '' }, { n: 'flour', q: 100, u: 'g' }, { n: 'salt' }, { n: 'milk', q: 100, u: 'ml' }] }],
+  ['b', { name: 'Stew', serves: 4, total: 60, fav: true, tags: ['batch'],
+    ing: [{ n: 'tomatoes', q: 4, u: 'pcs' }, { n: 'Flour', q: 0.5, u: 'kg' }, { n: 'Flour', q: 50, u: 'ml' },
+      { n: 'salt', q: null }, { n: 'milk', q: 1, u: 'dl' }, { n: 'peanut butter' }] }]]);
+const week = { batches: { b1: { recipe: 'a', portions: 4, d: '2027-03-02' }, b2: { recipe: 'b', portions: 4 } } };
+let shop = flat(L.lmShopping(week, recipes, null, '2027-03-01'));
+eq(shop.tomato.need, [pcs(8)]);
+eq(shop.tomato.from, ['Soup', 'Stew']);
+eq(shop.flour.need, [g(700), ml(50)]);
+eq(shop.flour.buy, [g(700), ml(50)]);
+eq(shop.milk.buy, [ml(300)]);
+eq(shop.salt.need, [some]);
+eq(L.lmShopping(week, recipes).map((x) => x.aisle), ['produce', 'dairy', 'dry goods']);
+eq(flat(L.lmShopping(week, Object.fromEntries(recipes))).tomato.need, [pcs(8)]);
+/* done batches, unknown recipes and zero portions need nothing */
+eq(L.lmShopping({ batches: { x: { recipe: 'a', portions: 2, done: true }, y: { recipe: 'no', portions: 2 },
+  z: { recipe: 'a', portions: 0 } } }, recipes), []);
+
+/* pantry: only recent stock is subtracted, the rest is flagged */
+const pantry = { items: {
+  flour: { n: 'Flour', q: 1, u: 'kg', at: '2027-02-28' },
+  milk: { n: 'milk', q: 1, u: 'l', at: '2027-02-14' },
+  tomato: { n: 'Tomatoes', q: 3, u: '', at: at('2027-02-15') },
+  salt: { n: 'salt', at: '2027-02-28' },
+} };
+shop = flat(L.lmShopping(week, recipes, pantry, '2027-03-01'));
+eq(shop.flour.buy, [ml(50)], 'grams of stock never cover millilitres');
+eq([shop.flour.have, shop.flour.uncertain], [[g(1000)], false]);
+eq(shop.milk.buy, [ml(300)], '15 days old');
+eq([shop.milk.have, shop.milk.uncertain, shop.milk.stock], [[], true, [{ q: 1000, u: 'ml', at: '2027-02-14' }]]);
+eq(shop.tomato.buy, [pcs(5)], '14 days old still counts');
+eq(shop.salt.buy, []);
+const expired = { items: { milk: { n: 'milk', q: 1, u: 'l', at: '2027-03-01', exp: '2027-02-27' } } };
+eq(flat(L.lmShopping(week, recipes, expired, '2027-03-01')).milk.uncertain, true);
+/* ticked, bought, extras (stock is not taken off what the user adds by hand) */
+shop = flat(L.lmShopping({ ...week, have: { tomato: true }, bought: { milk: true },
+  extra: [{ n: 'Flour', q: 200, u: 'g' }, { n: 'sponge', q: 1 }] }, recipes, pantry, '2027-03-01'));
+eq([shop.tomato.buy, shop.tomato.ticked, shop.milk.bought], [[], true, true]);
+eq(shop.flour.buy, [ml(50), g(200)]);
+eq([shop.sponge.aisle, shop.sponge.extra, shop.sponge.buy], ['household', true, [pcs(1)]]);
+eq(flat(L.lmShopping({ extra: [{ n: 'constructor' }] }, recipes)).constructor.ticked, false);
+
+/* portions: one batch over several days and into the next week */
+const cook = (batch, extra) => ({ kind: 'cook', batch, ...extra });
+const left = (batch, extra) => ({ kind: 'left', batch, ...extra });
+const w1 = { batches: { s: { recipe: 'a', name: 'Soup', portions: 4, d: '2026-12-30', done: true } },
+  slots: { '2026-12-30.dinner': cook('s', { ok: true, bal: true }), '2027-01-01.lunch': left('s') } };
+const w2 = { slots: { '2027-01-04.dinner': left('s') } };
+const p = (weeks) => L.lmPortions(weeks)[0];
+const figures = (x) => [x.made, x.planned, x.eaten, x.left, x.over];
+eq(figures(p(w1)), [4, 2, 1, 2, 0]);
+eq(figures(p([w1, w2])), [4, 3, 1, 1, 0]);
+/* a cancelled meal returns the portion, it never adds one */
+for (const cancelled of [{ kind: 'out', batch: 's' }, { kind: 'none' }, null]) {
+  const w = { ...w1, slots: { ...w1.slots, '2027-01-01.lunch': cancelled } };
+  eq(figures(p([w, w2])), [4, 2, 1, 2, 0]);
+}
+/* more planned than made */
+const many = { slots: Object.fromEntries([5, 6, 7].map((d) => ['2027-01-0' + d + '.lunch', left('s')])) };
+eq(figures(p([w1, w2, many])), [4, 6, 1, 0, 2]);
+
+/* leftovers: use by only with a keeps value, week over New Year */
+let [l] = L.lmLeft([w1, w2], '2027-01-01', recipes);
+eq([l.left, l.free, l.useBy, l.past, l.note], [3, 1, '2027-01-02', false, '']);
+eq(l.next, ['2027-01-01.lunch', '2027-01-04.dinner']);
+eq(l.late, ['2027-01-04.dinner']);
+eq(L.lmLeft(w1, '2027-01-03', recipes)[0].past, true);
+[l] = L.lmLeft(w1, '2027-01-01', new Map([['a', { name: 'Soup' }]]));
+eq([l.useBy, l.past, l.note], [null, false, 'check yourself']);
+eq(L.lmLeft({ batches: { f: { portions: 2, d: '2027-03-05' } } }, '2027-03-01'), [], 'not cooked yet');
+eq(L.lmLeft({ batches: { f: { portions: 2, d: '2027-03-01' } } }, '2027-03-02')[0].cooked, false);
+
+/* suggestions: avoid words are hard, the rest ranks */
+const ids = (opts) => L.lmSuggest(recipes, opts).map((x) => x.id);
+eq(ids(), ['b', 'a']);
+eq(ids({ avoid: ['Peanut'] }), ['a']);
+eq(ids({ avoid: ['nuts'] }), ['a']);
+eq(ids({ avoid: ['vegetarian'] }), ['b']);
+eq(ids({ avoid: ['tomatoes'] }), []);
+eq(ids({ avoid: ['stew'] }), ['a']);
+const one = (n, avoid) => L.lmSuggest([{ id: 1, name: 'x', ing: [{ n }] }], { avoid: [avoid] }).length;
+eq([one('Reis', 'Ei'), one('Eier', 'Ei'), one('Rührei', 'Ei'), one('Haselnüsse', 'Nuss'), one('eggs', 'egg')],
+  [1, 0, 0, 0, 0]);
+const fast = L.lmSuggest(recipes, { maxMin: 40, tags: ['vegetarian'], recent: ['b'], pantry, today: '2027-03-01' });
+eq(fast.map((x) => [x.id, x.fits]), [['a', true], ['b', false]]);
+assert.ok(fast[0].reasons.includes('uses 3 ingredients you have'), fast[0].reasons.join());
+assert.ok(fast[1].reasons.includes('cooked recently'));
+
+/* calendar meals */
+const ev = (id, d, h, name, kind = 'event') => ({ id, s: at(d, h), name, kind });
+const events = [ev(1, '2026-12-28', 19, 'Family dinner'), ev(2, '2026-12-29', 12, 'Essen mit Team'),
+  ev(3, '2027-01-03', 19, 'Abendessen'), ev(4, '2027-01-04', 19, 'Dinner'), ev(5, '2026-12-30', 9, 'Interessen messen'),
+  ev(6, '2026-12-30', 17, 'Cook dinner'), ev(7, '2026-12-31', 0, 'Dinner', 'allday'),
+  ev(8, '2027-01-01', 12, 'Lunch')];
+eq(L.lmCovered('2026-12-28', events, { slots: { '2027-01-01.lunch': { kind: 'cook' } } }).map((c) => c.slot),
+  ['2026-12-28.dinner', '2026-12-29.lunch', '2027-01-03.dinner']);
+
+/* counts: one per slot, also when a slot is in two documents */
+const counts = L.lmCounts([w1, w1, { slots: { '2027-01-02.lunch': { kind: 'out', ok: true, bal: true },
+  '2027-01-02.dinner': { kind: 'cook', bal: true } } }]);
+eq(counts.map((c) => c.match + ' ' + c.d).sort(),
+  ['balanced 2026-12-30', 'balanced 2027-01-02', 'home 2026-12-30', 'prep 2026-12-30']);
+
+/* empty data */
+for (const empty of [undefined, null, {}, []]) {
+  eq(L.lmPortions(empty), []);
+  eq(L.lmShopping(empty, empty, empty), []);
+  eq(L.lmSuggest(empty), []);
+  eq(L.lmLeft(empty, '2027-01-01'), []);
+  eq(L.lmCounts(empty), []);
+}
+eq(L.lmCovered('2027-01-04', undefined), []);
+
+/* starters */
+eq(L.LM_STARTERS.length, 10);
+for (const r of L.LM_STARTERS) {
+  assert.ok(r.name && r.serves > 0 && r.active <= r.total && r.tags.length && r.steps && !('keeps' in r), r.name);
+  for (const i of r.ing) assert.ok(i.n && L.LM_AISLES.includes(i.aisle) && i.aisle !== 'other', r.name + ': ' + i.n);
+}
 console.log('ok life-meal');
