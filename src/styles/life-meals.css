@@ -1,1 +1,651 @@
-/* life-meals */
+/* ---- Life: Meals view (week grid, cooking, shopping list, recipes) ---- */
+.lmvView {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 440px;
+  gap: 14px;
+  height: 100%;
+}
+.lmvView .lfCol > .lmvShop {
+  flex: 1.25 1 0;
+}
+.lmvView .lfCol > .lmvRecipes {
+  flex: 1 1 0;
+}
+.lmvView ul {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.lmvNav {
+  display: inline-flex;
+  gap: 4px;
+}
+.lmvMini {
+  min-height: 24px;
+  padding: 0 8px;
+  font-size: 12px;
+  border-radius: 6px;
+}
+
+/* the week */
+.lmvGrid {
+  display: grid;
+  grid-template-columns: 92px repeat(7, minmax(0, 1fr));
+}
+.lmvGrid > * {
+  border-top: 1px solid var(--line);
+  border-left: 1px solid color-mix(in srgb, var(--line) 60%, transparent);
+}
+.lmvGrid > :nth-child(-n + 8) {
+  border-top: 0;
+}
+.lmvDh {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 2px;
+  height: 54px;
+  padding-top: 5px;
+  font-size: 12.5px;
+  color: var(--mute);
+  white-space: nowrap;
+}
+.lmvDh b {
+  color: var(--ink);
+  font-weight: 600;
+}
+.lmvDh.now,
+.lmvCell.now {
+  background: color-mix(in srgb, var(--acc) 7%, var(--bg));
+}
+.lmvDh.now b {
+  color: var(--acc);
+}
+.lmvDh .tb {
+  min-height: 22px;
+  max-width: 100%;
+  overflow: hidden;
+}
+.lmvRl {
+  display: flex;
+  align-items: center;
+  padding: 0 8px 0 12px;
+  border-left: 0;
+  font-size: 12.5px;
+  font-weight: 550;
+  color: var(--mute);
+}
+.lmvFold {
+  border: 0;
+  background: none;
+  padding: 0;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.lmvFold:hover {
+  color: var(--ink);
+}
+.lmvRl.low,
+.lmvLow {
+  height: 30px;
+}
+.lmvLow {
+  grid-column: 2 / -1;
+  display: flex;
+  align-items: center;
+  padding: 0 10px;
+  font-size: 12.5px;
+  color: var(--mute);
+}
+.lmvCell {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 2px;
+  height: 100px;
+  padding: 6px 8px;
+  overflow: hidden;
+  cursor: pointer;
+}
+.lmvCell:hover {
+  background: var(--card);
+}
+.lmvCell:focus-visible,
+.lmvCell.lmvOver {
+  outline: 2px solid var(--acc);
+  outline-offset: -2px;
+}
+.lmvCell b {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.3;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+.lmvCell small {
+  display: flex;
+  gap: 6px;
+  font-size: 11.5px;
+  color: var(--mute);
+  white-space: nowrap;
+  overflow: hidden;
+}
+.lmvCell i,
+.lmvCheck i,
+.lmvAs {
+  font-style: normal;
+}
+.lmvCell.empty {
+  align-items: center;
+  justify-content: center;
+  color: transparent;
+  font-size: 18px;
+}
+.lmvCell.empty:hover,
+.lmvCell.empty:focus-visible {
+  color: var(--mute);
+}
+.lmvCell.full.k-cook {
+  box-shadow: inset 3px 0 0 var(--acc);
+}
+.lmvCell.full.k-left {
+  box-shadow: inset 3px 0 0 color-mix(in srgb, var(--acc) 45%, var(--bg));
+}
+.lmvCell.full:not(.k-cook, .k-left) b {
+  font-weight: 500;
+  color: var(--mute);
+}
+.lmvCell .lmvOk {
+  color: var(--ok);
+  font-weight: 600;
+}
+.lmvCell .lmvWarn,
+.lmvWarn {
+  color: var(--warn);
+  font-weight: 600;
+}
+.lmvCell.prop b {
+  font-weight: 500;
+  font-style: italic;
+  color: var(--mute);
+  -webkit-line-clamp: 2;
+}
+.lmvCell.prop .tb {
+  align-self: flex-start;
+  border-style: dashed;
+}
+
+/* cooking */
+.lmvBatch {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto 118px 116px auto 28px;
+  align-items: center;
+  gap: 12px;
+  min-height: 46px;
+  padding: 0 8px 0 14px;
+  border-bottom: 1px solid color-mix(in srgb, var(--line) 60%, transparent);
+  cursor: grab;
+  font-size: 13px;
+}
+.lmvBatch > b {
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.lmvBatch.cooked > b {
+  color: var(--mute);
+}
+.lmvStep {
+  display: inline-flex;
+  align-items: center;
+}
+.lmvStep .tb {
+  min-height: 28px;
+  width: 28px;
+  padding: 0;
+}
+.lmvStep em {
+  min-width: 30px;
+  text-align: center;
+  font-style: normal;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.lmvAs {
+  color: var(--mute);
+  white-space: nowrap;
+}
+.lmvDone {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+.lmvEarlier {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 14px;
+}
+.lmvEarlier .lmvSec {
+  width: 100%;
+  margin: 0;
+}
+.lmvLeft {
+  padding: 4px 10px;
+  border: 1px dashed var(--line);
+  border-radius: 8px;
+  font-size: 12.5px;
+  color: var(--mute);
+  cursor: grab;
+}
+.lmvLeft b {
+  color: var(--ink);
+  font-weight: 600;
+}
+.lmvCount {
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--mute);
+}
+
+/* shopping */
+.lmvShop h5 {
+  margin: 0;
+  padding: 9px 14px 2px;
+  font-size: 11.5px;
+  font-weight: 650;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--mute);
+}
+.lmvItem {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 0 10px 0 14px;
+}
+.lmvItem:hover {
+  background: var(--card);
+}
+.lmvItem > label {
+  display: flex;
+  flex: 1 1 0;
+  align-items: center;
+  gap: 9px;
+  cursor: pointer;
+}
+.lmvItem > label span {
+  flex: 1;
+  overflow-wrap: anywhere;
+  font-size: 13.5px;
+}
+.lmvItem em {
+  font-style: normal;
+  font-size: 13px;
+  color: var(--mute);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.lmvItem.got span,
+.lmvItem.own span {
+  color: var(--mute);
+}
+.lmvItem.got span {
+  text-decoration: line-through;
+}
+.lmvItem > .lfX {
+  width: 24px;
+  height: 24px;
+}
+.lmvCheck {
+  display: flex;
+  flex-basis: 100%;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 0 0 4px 24px;
+  font-size: 12px;
+  color: var(--warn);
+}
+.lmvPantry {
+  margin-top: 8px;
+  padding: 8px 14px;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+}
+.lmvPantry summary {
+  cursor: pointer;
+  color: var(--mute);
+  font-weight: 550;
+}
+.lmvRemember {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+  margin: 8px 0 4px;
+}
+.lmvRemember input {
+  margin: 3px 0 0;
+}
+.lmvPantry li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.lmvPantry li span {
+  flex: 1;
+  overflow-wrap: anywhere;
+}
+.lmvPantry em {
+  font-style: normal;
+  color: var(--mute);
+}
+.lmvIn {
+  flex: 1;
+  width: 100%;
+  min-height: 30px;
+  padding: 0 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--ink);
+  font-size: 13px;
+}
+.lmvShop .lfFt {
+  padding: 6px 10px 6px 14px;
+}
+
+/* recipes */
+.lmvFilter {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  gap: 5px;
+  padding: 8px 10px 8px 14px;
+  background: var(--bg);
+  border-bottom: 1px solid var(--line);
+}
+.lmvChip {
+  flex: none;
+  min-height: 30px;
+  padding: 0 9px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--mute);
+  font-size: 12.5px;
+  cursor: pointer;
+}
+.lmvChip[aria-pressed="true"] {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--bg);
+}
+.lmvRec {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 10px 5px 8px;
+  border-bottom: 1px solid color-mix(in srgb, var(--line) 55%, transparent);
+  cursor: grab;
+}
+.lmvRec:hover {
+  background: var(--card);
+}
+.lmvStar {
+  flex: none;
+  width: 26px;
+  height: 26px;
+  border: 0;
+  background: none;
+  color: var(--mute);
+  font-size: 16px;
+  cursor: pointer;
+}
+.lmvStar.on {
+  color: var(--acc);
+}
+.lmvName {
+  flex: 1;
+  cursor: pointer;
+}
+.lmvName b,
+.lmvName small {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.lmvName b {
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.lmvName small {
+  font-size: 12px;
+  color: var(--mute);
+  line-height: 1.35;
+}
+.lmvStart {
+  padding: 10px 14px;
+}
+.lmvStart p {
+  margin: 0 0 6px;
+  font-size: 13.5px;
+  color: var(--mute);
+}
+.lmvStarter {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 28px;
+  font-size: 13.5px;
+  cursor: pointer;
+}
+.lmvStarter span {
+  flex: 1;
+}
+.lmvStarter small {
+  color: var(--mute);
+  white-space: nowrap;
+}
+
+/* popover and dialogs */
+.lmvSec {
+  margin: 4px 0 -4px;
+  font-size: 12px;
+  font-weight: 650;
+  color: var(--mute);
+}
+#lfPop .lmvOpts {
+  display: grid;
+  gap: 4px;
+  max-height: 140px;
+  overflow: auto;
+}
+.lmvOpt {
+  padding: 5px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg);
+  text-align: left;
+  cursor: pointer;
+}
+.lmvOpt:hover {
+  border-color: var(--acc);
+}
+.lmvOpt b,
+.lmvOpt small {
+  display: block;
+  line-height: 1.35;
+}
+.lmvOpt b {
+  font-size: 13.5px;
+  font-weight: 600;
+}
+.lmvOpt small,
+.lmvHint {
+  font-size: 12.5px;
+  color: var(--mute);
+}
+.lmvHint {
+  margin: -4px 0 0;
+}
+.lmvCookRow {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: end;
+  gap: 8px;
+}
+.lmvCookRow .tb {
+  min-height: 36px;
+  padding: 0 18px;
+}
+.lmvKinds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+.lmvProp {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 8px 0;
+  cursor: pointer;
+}
+.lmvProp + .lmvProp {
+  border-top: 1px solid var(--line);
+}
+.lmvProp input {
+  margin-top: 4px;
+}
+.lmvProp b,
+.lmvProp small {
+  display: block;
+}
+.lmvProp small {
+  font-size: 12.5px;
+  color: var(--mute);
+}
+.lmvForm {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+  gap: 20px;
+  align-items: start;
+}
+.lmvCol {
+  display: grid;
+  gap: 12px;
+}
+.lmvCol > .lfChk {
+  justify-self: start;
+}
+/* the popover stays inside a low window */
+#lfPop:has(.lmvKinds) {
+  max-height: calc(100vh / 0.8 - 24px);
+  overflow: auto;
+}
+/* steppers: the field takes what the buttons and the unit leave */
+:is(#lfPop, .lfDlg) :is(.lmvCol, .lmvCookRow) .lfNi input {
+  flex: 1;
+  width: 0;
+  border: 0;
+}
+:is(#lfPop, .lfDlg) :is(.lmvCol, .lmvCookRow) .lfNi em {
+  flex: none;
+  padding: 0 2px;
+  font-style: normal;
+  font-size: 12px;
+  color: var(--mute);
+}
+.lfDlg .lmvThree .lfNi button {
+  width: 26px;
+}
+.lmvThree {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.lmvForm textarea,
+.lmvCopyT {
+  display: block;
+  width: 100%;
+  padding: 7px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--ink);
+  font-size: 14px;
+  line-height: 1.45;
+  resize: vertical;
+}
+.lmvPre {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.lmvPre th {
+  text-align: left;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--mute);
+}
+.lmvPre td,
+.lmvPre th {
+  padding: 3px 6px 3px 0;
+  border-bottom: 1px solid var(--line);
+}
+.lmvPre td:first-child {
+  overflow-wrap: anywhere;
+}
+.lfDlg .lmvPre select {
+  min-height: 28px;
+  font-size: 12.5px;
+}
+#lmvPre {
+  max-height: 210px;
+  overflow: auto;
+}
+
+@media (max-width: 1340px) {
+  .lmvView {
+    grid-template-columns: minmax(0, 1fr) 360px;
+  }
+  .lmvGrid {
+    grid-template-columns: 80px repeat(7, minmax(0, 1fr));
+  }
+  .lmvBatch {
+    grid-template-columns: minmax(0, 1fr) auto 104px 92px auto 28px;
+    gap: 8px;
+  }
+}
+@media (max-height: 880px) {
+  .lmvCell {
+    height: 80px;
+  }
+}
+@media (max-height: 800px) {
+  .lmvCell {
+    height: 64px;
+    padding: 4px 8px;
+  }
+  .lmvCell.prop b {
+    -webkit-line-clamp: 1;
+  }
+  .lmvDh {
+    height: 48px;
+  }
+}
