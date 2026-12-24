@@ -62,6 +62,8 @@ app({}, async ({ page, T, go, docs }) => {
   assert.strictEqual((await docs())._wn.at, at);
   await load(older);
   await click('[data-lf="askYes"]');
+  // the dialog answers with its close event, which a slow machine delivers late
+  for (let i = 0; i < 20 && (await docs())._wn.at === at; i++) { await page.waitForTimeout(100); await go(200); }
   assert.strictEqual((await docs())._wn.at, at - 864e5);
   await click('#wfDlg [data-lf="close"] >> nth=1');
 
