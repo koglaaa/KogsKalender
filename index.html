@@ -14745,6 +14745,13 @@ form h3,
   object-fit: contain;
   object-position: left center;
 }
+/* the text beside a logo stands on the line of its letters, 84 of 108 parts from the top of the file */
+@media (min-width: 701px) {
+  .wsHead h2 .brand:not(.ph) + small {
+    position: relative;
+    top: calc(var(--bh, 32px) * -0.222);
+  }
+}
 .brand.mark {
   width: var(--bh, 32px);
   justify-content: center;
