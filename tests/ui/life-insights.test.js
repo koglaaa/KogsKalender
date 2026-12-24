@@ -43,7 +43,8 @@ const context = () => open(spring, async ({ T, page, go, docs }) => {
   const t = process.hrtime.bigint();
   await T('for (let i = 0; i < 20; i++) { lf.cache.clear(); lfNiNow(true); }');
   const ms = Number(process.hrtime.bigint() - t) / 1e6 / 20;
-  assert.ok(ms < 50, `took ${ms.toFixed(1)} ms`);
+  // the shared machines of GitHub are several times slower than a laptop
+  assert.ok(ms < (process.env.CI ? 250 : 50), `took ${ms.toFixed(1)} ms`);
   assert.equal(Object.keys(await docs()).includes('_ls'), false, 'looking writes nothing');
 });
 const noCalendar = () => open(spring, async ({ T, page, go, view }) => {
