@@ -84,7 +84,8 @@ function wbRow() {
     "Backup in Google Drive",
     on ? (wbState.error ? "bad" : at ? "ok" : "") : "",
     text,
-    on ? btn("wbNow", "Save now") + btn("wbOff", "Off") : btn("wbOn", "Switch on"),
+    on ? btn("wbNow", "Save a copy now") + btn("wbOff", "Switch off") : btn("wbOn", "Switch on"),
+    on ? (wbState.error ? "Unavailable" : at ? "Connected" : "On, no copy yet") : "Off",
   ];
 }
 function wbDraw() {

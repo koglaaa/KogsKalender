@@ -4,7 +4,7 @@ const tplList = () => (Array.isArray(dkTpl) ? dkTpl : PRIVATE.templates);
 function dkTplHtml() {
   const L = tplList();
   const val = (i, k, std) => esc(dkTplVals?.i === i ? dkTplVals[k] : std);
-  return `<section class="dktpl"><h2><span>Recurring work</span><small>one click creates the task with its parts</small></h2><div class="dktl">${L.length ? "" : `<p class="dkok">No templates yet. Open a task and choose "Save as template for recurring work".</p>`}${L.map(
+  return `<section class="dktpl"><h2><span>Recurring work</span><small>One click creates the task with its parts.</small></h2><div class="dktl">${L.length ? "" : `<p class="dkok">No templates yet. Open a task and choose "Save as template for recurring work".</p>`}${L.map(
     (
       t,
       i,

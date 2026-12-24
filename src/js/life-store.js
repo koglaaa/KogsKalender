@@ -264,7 +264,7 @@ function lfCommit(build, { quiet = false } = {}) {
     const changes = lfClean(plan.changes),
       steps = await lfStore(changes);
     if (!steps) {
-      if (!quiet) fail(new Error("Life: not stored"));
+      if (!quiet) fail(new Error("Goals: not stored"));
       return false;
     }
     const back = lfInverse(changes, steps);

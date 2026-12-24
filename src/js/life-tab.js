@@ -1,4 +1,5 @@
-/* ---- Life tab: frame, registry and the helpers every Life view uses (web only) ----
+/* ---- The views of goals, planning, meals and insights: frame, registry and the helpers they share (web only) ----
+   "Life" was their common name until 3.5. It lives on only in names of files, functions and stored data.
 
    A VIEW
      lfAddView({id, label, order, show, render, range})
@@ -8,7 +9,8 @@
                    <details data-keep>, the focus and unsaved values of fields with an id survive a redraw.
                    el has the height of the window's rest and does not scroll: let a panel inside scroll.
        range()     optional [from, to] (Dates): the calendar days the view needs. Default: this week and the next.
-     order: Dashboard 10, Plan next week 20, Goals 30, Meals 40, What if 50, Insights 60, Review 70
+     order: Overview 10, Your next week 20, Goals 30, Meal planning 40, What if 50, Insights 60, Reviews 70
+     Where a view stands and in whose colours: ws-places.js. Goals keeps four of them, the others belong elsewhere.
      lfGo(view, arg)  opens a view, also from another tab. lfArg(view) → the last arg given to it.
      lfDraw()         redraws after something changed (a stored write does it by itself through the snapshot)
 
@@ -51,7 +53,8 @@ let lfViewId = "dash",
   lfBadgeFn = () => 0;
 const lfArgs = new Map();
 try {
-  lfViewId = localStorage.getItem(LF_VIEW_KEY) || "dash";
+  /* an address wins over what was open last */
+  lfViewId = wsReadHash(location.hash)?.view || localStorage.getItem(LF_VIEW_KEY) || "dash";
 } catch (e) {
   console.error(e);
 }
@@ -77,6 +80,7 @@ function lfGo(view, arg) {
   if (tab !== "life") return setTab("life");
   watchRange();
   lfDraw();
+  wsAddress();
   wsEnter();
 }
 function lfDraw() {
@@ -177,7 +181,7 @@ function lfHeadHtml() {
   const year = lfYear(),
     at = lfCurrentView().id,
     mode = lfModeOn(lfModes(), lfToday());
-  const views = (isPhone() ? LF_VIEWS.filter((v) => v.show()) : wsLifeViews())
+  const views = wsGoalViews()
     .map(
       (v) =>
         `<button type="button" class="chip" data-lf="view" data-view="${esc(v.id)}" aria-pressed="${v.id === at}">${esc(v.label)}</button>`,
@@ -185,7 +189,7 @@ function lfHeadHtml() {
     .join("");
   const name = LF_MODE_NAMES[mode] || mode;
   const pill = LF_ACT.mode
-    ? `<button type="button" class="tb lfMode" data-lf="mode" title="Change the life mode">${esc(name)} ▾</button>`
+    ? `<button type="button" class="tb lfMode" data-lf="mode" title="Choose exam, holiday or recovery weeks">${esc(name)} ▾</button>`
     : mode === "normal"
       ? ""
       : `<span class="lfMode">${esc(name)}</span>`;
@@ -196,13 +200,10 @@ function lfHeadHtml() {
     chips = isPhone() ? wsPhoneChips(views) : `<div class="dkgrp lfVs">${views}</div>`,
     acts = `${pill}${LF_SLOTS.head?.() || ""}${check}`;
   if (isPhone() || !wsOn()) return `<div class="lfHead">${chips}${line}<span class="lfHr">${acts}</span></div>`;
-  /* two views stand elsewhere in the map of places: planning is a step of Morrow Plan, Insights belong to all products */
-  if (at === "week")
-    return wsHeadHtml({
-      note: "Plan next week",
-      acts: `${pill}<button type="button" class="tb" data-lf="wsGo" data-to="calendar">Back to the calendar</button>`,
-    });
-  if (at === "insights") return wsHeadHtml({ title: "Insights", note: "What needs a decision" });
+  /* three views stand elsewhere in the map of places */
+  if (at === "week") return wsHeadHtml({ title: "Your next week", note: "Answer, adjust the draft, then put it into your calendar", acts: pill });
+  if (at === "insights") return wsHeadHtml({ title: "Insights", note: "What needs a decision", acts: LF_SLOTS.insightActs?.() || "" });
+  if (at === "meals") return wtHeadHtml("meals");
   return wsHeadHtml({ acts, tabs: chips + line });
 }
 LF_ACT.view = (b) => lfGo(b.dataset.view);

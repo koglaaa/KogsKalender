@@ -323,7 +323,7 @@ function waWhere(a) {
   if (a.type === "buy") return `Shopping list, week ${+a.week.slice(-2)}`;
   const cal = `Google Calendar “${a.cat}”`;
   if (a.type === "task") return a.s ? `Tasks, ${cal}` : `Tasks, ${a.cat}`;
-  return a.type === "session" ? `${cal}, Life` : cal;
+  return a.type === "session" ? `${cal}, ${PRODUCTS.goals.name}` : cal;
 }
 const waCap = (s) => s[0].toUpperCase() + s.slice(1);
 function waNotes(a, pairs) {
@@ -406,7 +406,7 @@ function waFreshHtml() {
   };
   const row = ([id, label]) =>
     `<li class="${on[id] ? "" : "off"}"><b>${label}</b><span>${esc(on[id] ? text[id] : "Switched off, not read")}</span></li>`;
-  return `<p class="lfQuiet">No proposals. When you ask to plan something, it appears here for you to check.</p><h4 class="waFh">What it can read</h4><ul class="waFr">${WA_AREAS.map(row).join("")}</ul>`;
+  return `<ul class="waFr">${WA_AREAS.map(row).join("")}</ul><p class="lfQuiet">When you ask it to plan something, its proposals stand here for you to check first.</p>`;
 }
 function waSideHtml() {
   const msgs = waMsgs(),
@@ -418,7 +418,7 @@ function waSideHtml() {
     if (waGroup(msgs[i].id).length) groups.push(waGroupHtml(msgs[i], msgs[i - 1].text, pairs, false));
   const open = waActions().filter(waIsOpen).length;
   return lfPanel("waProps", {
-    ...{ title: "Proposals", sub: open ? `${open} not added yet` : "" },
+    ...(groups.length ? { title: "Proposals", sub: open ? `${open} not added yet` : "" } : { title: "What it can read", sub: "switch areas on and off below" }),
     body: groups.join("") || waFreshHtml(),
   });
 }

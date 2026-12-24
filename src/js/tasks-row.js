@@ -79,7 +79,7 @@ function rowWarnMeta(it) {
 }
 const FOLD_ICON = (size) =>
   `<svg viewBox="0 0 16 16" width="${size}" height="${size}" aria-hidden="true"><path d="M4 6l4 4 4-4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
-const foldTitle = (it) => (FOLD.has(it.id) ? "Show parts" : "Hide parts");
+const foldTitle = (it) => (isFolded(it) ? "Show parts" : "Hide parts");
 /* what the subtasks are called in counts */
 const subWord = (subs) => (subs.some((s) => s.child) ? "parts" : "done");
 /* the count of parts, the task a part belongs to and, without an own block, the next part's block */
@@ -162,7 +162,7 @@ function partsHtml(it, subs = liveSubs(it)) {
     !it.done && subs.some((s) => !subDone(s)) && !it.plan
       ? `<div class="pbar"><button type="button" class="pact" data-sparts="${esc(it.id)}">Schedule parts …</button><span class="phint">or drag parts onto the calendar · Ctrl-click picks several</span></div>`
       : "";
-  return `<div class="prog"><button type="button" class="pfold" data-fold="${esc(it.id)}" aria-expanded="${!FOLD.has(it.id)}" title="${title}" aria-label="${title}">${FOLD_ICON(14)}</button><i><b style="width:${Math.round((sd / subs.length) * 100)}%"></b></i>${sd} of ${subs.length} ${subWord(subs)}</div><ol class="parts">${lines}</ol>${bar}`;
+  return `<div class="prog"><button type="button" class="pfold" data-fold="${esc(it.id)}" aria-expanded="${!isFolded(it)}" title="${title}" aria-label="${title}">${FOLD_ICON(14)}</button><i><b style="width:${Math.round((sd / subs.length) * 100)}%"></b></i>${sd} of ${subs.length} ${subWord(subs)}</div><ol class="parts">${lines}</ol>${bar}`;
 }
 const rowNoteHtml = (it) =>
   it.note ? `<details class="nfold"><summary>Note</summary><div class="note">${esc(it.note)}</div></details>` : "";
@@ -173,9 +173,10 @@ function rowActsHtml(it) {
       : `<button class="plan" type="button" data-plan="${esc(it.id)}">${it.plan ? "Reschedule" : "Schedule"}</button>`;
   return `<div class="acts2"><button class="edit" type="button" data-open="${esc(it.id)}" aria-label="Edit: ${esc(it.title)}">Edit</button>${plan}</div>`;
 }
-function rowHtml(it) {
+/* open: its parts are shown, folded or not */
+function rowHtml(it, open = false) {
   const subs = liveSubs(it);
-  const cls = `item${it.done ? " done" : ""}${subs.length ? " hasparts" : ""}${subs.length && FOLD.has(it.id) ? " folded" : ""}`;
+  const cls = `item${it.done ? " done" : ""}${subs.length ? " hasparts" : ""}${subs.length && !open && isFolded(it) ? " folded" : ""}`;
   return `<li class="${cls}" data-id="${esc(it.id)}">
 <button class="ck" type="button" role="checkbox" aria-checked="${!!it.done}" aria-label="${it.done ? "Tap to mark not done" : "Hold or press Enter to finish"}: ${esc(it.title)}" title="Hold briefly, or press Enter" data-ck="${esc(it.id)}"><span><b>${it.done ? "✓ Done" : "Done"}</b></span></button>
 <div><div class="body" data-open="${esc(it.id)}"><div class="t">${esc(it.title)}</div><div class="meta">${metaHtml(it, subs)}</div>${rowNoteHtml(it)}</div>${partsHtml(it, subs)}</div>

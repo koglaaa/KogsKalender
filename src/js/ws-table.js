@@ -11,14 +11,19 @@
      photos    ws-table-photo.js
      file      a barcode or PDF reader from the folder table/, loaded when first needed
      save, copy, search
+     at        which of its pages is open; the tabs above the frame (wtHeadHtml) and the address follow
+     added     how many things came onto the shopping list
+   And it is told: go (open a page), theme, tabs (its own row of sections is not needed), stored, sheet, add.
    wtShow() is called by the page, wtPlace() with every redraw of the shell. */
 const WT_KEY = /^kogsnutrition-[a-z0-9-]{1,60}$/;
 const WT_FILES = { barcode: ["barcode-1", "barcode-2"], pdf: ["pdf-1", "pdf-2"] };
 const WT_LOOK = /^https:\/\/(world|search)\.openfoodfacts\.org\/[\w./?=&%,:+*-]+$/;
 const WT_TABS = { nutrition: 400, "recipe-pictures": 900 };
 const WT_CHUNK = 45000;
-/* frame: the iframe; sheet: the sheet it was made for; hash: the page to open first */
-let wtApp = { frame: null, sheet: "", hash: "" };
+/* frame: the iframe; sheet: the sheet it was made for; hash: the page to open first; ready: it can be told something;
+   later: what it is told as soon as it can */
+let wtApp = { frame: null, sheet: "", hash: "", ready: false, later: [] };
+let wtAt = wsReadHash(location.hash)?.page || "";
 const wtMem = new Map();
 const wtFail = (code, text = "") => Object.assign(new Error(text || code), { code, text });
 
@@ -158,7 +163,8 @@ async function wtSummary({ first, text }) {
   wfLink.recipes = read.recipes;
   /* opening the app changes nothing, and another device may have told more */
   if (!first) await wsPut("_wn", { ...read.summary, readAt: Date.now() });
-  wsDraw();
+  if (tab === "life") lfDraw();
+  else wsDraw();
 }
 const WT_OPS = {
   store: wtStore,
@@ -173,6 +179,8 @@ const WT_OPS = {
   save: wtSaveFile,
   copy: (text) => navigator.clipboard.writeText(String(text)),
   search: () => ckOpen(),
+  at: wtNow,
+  added: (n) => toast(`${lfCount(n, "items")} added to Shopping in Morrow Table`),
 };
 const wtSay = (m) => wtApp.frame?.contentWindow?.postMessage({ table: 1, ...m }, "*");
 addEventListener("message", async (e) => {
@@ -188,6 +196,57 @@ addEventListener("message", async (e) => {
   if (m.id && e.source === wtApp.frame?.contentWindow) wtSay({ id: m.id, ...answer });
 });
 
+/* ---------- its pages, as tabs of Morrow ---------- */
+/* the first part of its address, "" before it was open */
+const wtPage = () => wtAt.replace(/^#/, "").split("/")[0];
+function wtNow(hash) {
+  wtApp.ready = true;
+  for (const m of wtApp.later.splice(0)) wtSay(m);
+  if (wtAt === hash) return;
+  wtAt = hash;
+  if (tab !== "food") return;
+  wsAddress();
+  wsDraw();
+}
+const wtTabs = () => !isPhone() && wsOn();
+const WT_PAGES = [
+  ["today", "Overview"],
+  ["meals", "Meal planning"],
+  ["cook", "Recipes"],
+  ["pantry", "Pantry"],
+  ["shopping", "Shopping"],
+];
+/* at: the page that is open, "meals" for the one that Morrow draws itself */
+function wtHeadHtml(at) {
+  const tabs = WT_PAGES.map(
+    ([id, label]) =>
+      `<button type="button" class="chip" data-lf="wtTab" data-page="${id}" aria-pressed="${id === at || (id === "pantry" && at === "receipt")}">${label}</button>`,
+  ).join("");
+  const more = `<button type="button" class="tb" data-lf="wtMore" aria-haspopup="dialog">More ▾</button>`;
+  return wsHeadHtml({
+    note: wfStateHtml(wsDoc("_wn")),
+    acts: `<button type="button" class="tb" data-lf="wtTab" data-page="scan">Scan a product</button><button type="button" class="tb" data-lf="wtTab" data-page="receipt">Add a receipt</button>${more}`,
+    tabs: `<div class="dkgrp lfVs">${tabs}</div>`,
+  });
+}
+LF_ACT.wtTab = (b) => {
+  lfPopClose();
+  const { page } = b.dataset;
+  return page === "meals" ? lfGo("meals") : wtGo("#" + page);
+};
+LF_ACT.wtMore = (b) =>
+  lfPop(
+    b,
+    `<div class="lfMenu"><button type="button" class="tb" data-lf="wtTab" data-page="week">Week report</button><button type="button" class="tb" data-lf="wtTab" data-page="more">Settings of Morrow Table</button><button type="button" class="tb" data-lf="wfSheetDlg">${wfLink.id ? "Google Sheet" : "Connect a Google Sheet"}</button></div>`,
+    "More of Morrow Table",
+  );
+/* tells Morrow Table something, also when its page was not open yet */
+function wtTell(m) {
+  wtShow();
+  if (wtApp.ready) wtSay(m);
+  else wtApp.later.push(m);
+}
+
 /* ---------- the frame ---------- */
 const wtDark = () => {
   const set = document.documentElement.dataset.theme;
@@ -199,13 +258,13 @@ matchMedia("(prefers-color-scheme: dark)").addEventListener("change", wtTheme);
 function wtMake(sheet) {
   const box = $("wtBox"),
     frame = document.createElement("iframe"),
-    boot = { store: wtStored(), sync: !!sheet, dark: wtDark(), hash: wtApp.hash };
+    boot = { store: wtStored(), sync: !!sheet, dark: wtDark(), hash: wtApp.hash || wtAt.replace(/^#?(?=.)/, "#"), tabs: wtTabs() };
   Object.assign(frame, { id: "wtFrame", title: PRODUCTS.table.name, className: "new" });
   frame.addEventListener("load", () => frame.classList.remove("new"));
   frame.setAttribute("sandbox", "allow-scripts allow-forms");
   const text = JSON.parse($("tableApp").textContent);
   frame.srcdoc = text.replace("<!--morrow-->", () => `<script>window.MORROW=${JSON.stringify(boot).replace(/</g, "\\u003c")}</` + "script>");
-  wtApp = { frame, sheet, hash: "" };
+  wtApp = { frame, sheet, hash: "", ready: false, later: wtApp.later };
   box.replaceChildren(frame);
 }
 /* the page is open: make the frame when there is none for this sheet yet */
@@ -217,6 +276,7 @@ function wtShow() {
 function wtGo(hash) {
   if (wtApp.frame) wtSay({ say: "go", hash });
   else wtApp.hash = hash;
+  wtAt = hash;
   setTab("food");
 }
 /* the frame takes the rest of the window; its content scrolls inside */
@@ -236,4 +296,7 @@ function wtPlace(on) {
   wtFit();
   requestAnimationFrame(wtFit);
 }
-addEventListener("resize", wtFit);
+addEventListener("resize", () => {
+  wtFit();
+  wtSay({ say: "tabs", on: wtTabs() });
+});

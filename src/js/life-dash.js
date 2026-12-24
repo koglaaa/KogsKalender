@@ -441,13 +441,13 @@ function lfDueSteps(goals) {
     `<li><button type="button" class="lfCk" data-once data-lf="step" data-id="${esc(g.id)}" data-step="${esc(x.id)}" aria-label="${esc(x.t || "Step")}: done"></button><button type="button" class="nm" data-lf="openGoal" data-id="${esc(g.id)}" title="${esc(g.name)}">${esc(x.t || "Step")}</button><small class="${x.due < lfToday() ? "red" : ""}">${lfDayText(x.due)}, ${lfInDays(x.due)}</small></li>`;
   return `<h5>Next steps</h5><ul class="lfNs">${list.map(row).join("")}</ul>`;
 }
-function lfBoardFoot(sessions) {
+function lfBoardFoot(sessions, more = "") {
   const next = sessions.find((x) => x.state === "planned" && x.s > Date.now()),
     goal = next && lfGoal(next.g);
   const text = goal
     ? `Next: <b>${esc(goal.name)}</b>, ${lfDayText(lfYmd(next.s))} ${hmMs(next.s)}–${hmMs(next.e)}`
     : "No session planned in the calendar";
-  return `<span class="lfNext">${text}</span>`;
+  return `<span class="lfNext">${text}</span>${more}`;
 }
 function lfWeekPanel(goals) {
   const routines = goals.filter(lfRhythm),
@@ -470,7 +470,14 @@ function lfWeekPanel(goals) {
     title: running ? "This week" : "First full week",
     sub: `${lfParse(week).getDate()}.${lfParse(week).getMonth() + 1}.–${lfParse(end).getDate()}.${lfParse(end).getMonth() + 1}.`,
     body,
-    foot: rows.length ? lfBoardFoot(sessions) : "",
+    foot: rows.length
+      ? lfBoardFoot(
+          sessions,
+          rows.some((g) => lfRamping(lfNowGoal(g), week) && lfWeekTarget(g, week, lfModes()).target < lfAmount(lfNowGoal(g), lfNowGoal(g).level || "std"))
+            ? `<small class="lfRampN">The first four weeks start below your standard target.</small>`
+            : "",
+        )
+      : "",
     cls: "lfGrow",
   });
 }
@@ -612,19 +619,22 @@ function lfHeatSvg(goals, year) {
   const first = goals.map((g) => g.from || year + "-01-01").sort()[0] || year + "-01-01";
   let cells = "",
     known = 0;
-  for (let d = year + "-01-01"; d <= year + "-12-31"; d = lfAdd(d, 1)) {
+  const until = String(year) === today.slice(0, 4) ? lfYmd(new Date(year, +today.slice(5, 7), 0)) : year + "-12-31";
+  for (let d = year + "-01-01"; d <= until; d = lfAdd(d, 1)) {
     const h = heat.get(d),
       off = d > today || (d < first && !h);
     if (!off) known++;
     const names = h && goals.filter((g) => byGoal.get(g.id).some((e) => e.d === d && e.v > 0)).map((g) => g.name);
     cells += lfHeatCell(d, h && { level: goals.length === 1 ? 3 : h.level, text: names.join(", ") }, off ? "off" : "");
   }
-  const months = MON.map((m, i) => `<text x="0" y="${lfRound(LF_HEAT.y + i * LF_HEAT.h + 9)}">${m}</text>`).join(""),
+  /* the months to come would only be empty rows */
+  const rows = String(year) === today.slice(0, 4) ? +today.slice(5, 7) : 12;
+  const months = MON.slice(0, rows).map((m, i) => `<text x="0" y="${lfRound(LF_HEAT.y + i * LF_HEAT.h + 9)}">${m}</text>`).join(""),
     marks = [1, 5, 10, 15, 20, 25, 30]
       .map((n) => `<text class="d" x="${lfRound(LF_HEAT.x + (n - 1) * LF_HEAT.w + LF_HEAT.c / 2)}" y="9">${n}</text>`)
       .join("");
   const w = LF_HEAT.x + 31 * LF_HEAT.w - 2,
-    h = LF_HEAT.y + 12 * LF_HEAT.h - 2;
+    h = LF_HEAT.y + rows * LF_HEAT.h - 2;
   const active = [...heat.keys()].filter((d) => d <= today).length;
   return {
     active,
@@ -637,6 +647,8 @@ function lfHeatPanel(goals) {
   if (!all.some((g) => g.id === lfHeatGoal)) lfHeatGoal = "";
   const shown = lfHeatGoal ? all.filter((g) => g.id === lfHeatGoal) : all,
     { active, known, svg } = lfHeatSvg(shown, lfYear());
+  /* nothing to look back on yet: no page of empty dots */
+  if (!known || !all.some((g) => lfEntries(g).length)) return "";
   const opts = all
     .map((g) => `<option value="${esc(g.id)}"${g.id === lfHeatGoal ? " selected" : ""}>${esc(g.name)}</option>`)
     .join("");
@@ -670,4 +682,4 @@ function lfDashHtml() {
   if (!goals.length && !lfPlan()) return lfWelcomeHtml(lfYear());
   return `<div class="lfDash"><div class="lfCol">${lfInsightsPanel(goals)}${lfGoalsPanel(goals)}</div><div class="lfCol side" data-keep="side">${lfWeekPanel(goals)}${lfTimePanel(goals)}${lfHeatPanel(goals)}</div></div>`;
 }
-lfAddView({ id: "dash", label: "Dashboard", order: 10, render: (el) => lfHtml(el, lfDashHtml()) });
+lfAddView({ id: "dash", label: "Overview", order: 10, render: (el) => lfHtml(el, lfDashHtml()) });

@@ -1,7 +1,7 @@
 /* ---- Life: next week (nw) and life modes (lfMode) ---- */
 .nwV {
   display: grid;
-  grid-template-columns: minmax(0, 65fr) minmax(0, 35fr);
+  grid-template-columns: minmax(320px, 40fr) minmax(0, 60fr);
   gap: 14px;
   height: 100%;
 }
@@ -49,12 +49,6 @@
 }
 #nwCalP .lfFt {
   white-space: nowrap;
-}
-/* the floating timer button covers the lower left corner */
-@media (min-width: 1001px) {
-  body.tlOn #nwCalP .lfFt {
-    padding-left: 106px;
-  }
 }
 .nwG {
   display: flex;
@@ -367,7 +361,205 @@
   background: var(--red);
 }
 
+/* the week as days */
+.nwDx,
+.nwDy {
+  display: grid;
+  grid-template-columns: 104px minmax(0, 1fr);
+  gap: 16px;
+  padding: 0 24px 0 16px;
+}
+.nwDx {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  padding-block: 8px 4px;
+  background: var(--bg);
+}
+.nwDx > div {
+  position: relative;
+  height: 16px;
+}
+.nwDx i {
+  position: absolute;
+  transform: translateX(-50%);
+  font-size: 12px;
+  font-style: normal;
+  line-height: 16px;
+  color: var(--mute);
+  font-variant-numeric: tabular-nums;
+}
+.nwDx i:first-child {
+  transform: none;
+}
+.nwDs,
+.nwDc {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.nwDy {
+  padding-block: 12px;
+  border-top: 1px solid var(--line);
+}
+.nwDy.td .nwDh b {
+  color: var(--acc);
+}
+.nwDy.past {
+  color: var(--mute);
+}
+.nwDh > * {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.nwDh b {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 20px;
+}
+.nwDh :is(small, em) {
+  font-size: 13px;
+  font-style: normal;
+  line-height: 18px;
+  color: var(--mute);
+  font-variant-numeric: tabular-nums;
+}
+.nwDr {
+  position: relative;
+  height: 12px;
+  margin: 4px 0 8px;
+  border-radius: 4px;
+  overflow: hidden;
+  background: repeating-linear-gradient(
+      to right,
+      transparent 0 calc(20% - 1px),
+      var(--line) calc(20% - 1px) 20%
+    ),
+    var(--card);
+}
+.nwDr i {
+  position: absolute;
+  inset-block: 0;
+  border-radius: 3px;
+}
+.nwDr .ev {
+  background: color-mix(in srgb, var(--c, var(--pri)) 62%, var(--bg));
+}
+.nwDr .free {
+  border: 1px solid color-mix(in srgb, var(--c) 62%, var(--bg));
+}
+.nwDr :is(.op, .in) {
+  background: var(--acc);
+}
+.nwDr .rs {
+  background: color-mix(in srgb, var(--mute) 30%, var(--bg));
+}
+.nwDr .gh {
+  border: 1px dashed var(--acc);
+}
+.nwDy.past .nwDr i {
+  opacity: 0.5;
+}
+.nwDc {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+}
+.nwDc li,
+.nwDc button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  min-width: 0;
+  min-height: 24px;
+  font-size: 13px;
+  line-height: 18px;
+}
+.nwDc li > span,
+.nwDc button > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.nwDc time {
+  color: var(--mute);
+  font-variant-numeric: tabular-nums;
+}
+.nwDc li:not(.no, .op, .gh)::before {
+  content: "";
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  background: var(--c, var(--mute));
+}
+.nwDc .no {
+  color: var(--mute);
+}
+.nwDc button {
+  padding: 0 8px;
+  border: 1px dashed var(--acc);
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--acc) 9%, var(--bg));
+  font-family: inherit;
+  color: var(--ink);
+  cursor: pointer;
+}
+.nwDc button:hover {
+  background: color-mix(in srgb, var(--acc) 16%, var(--bg));
+}
+.nwDc .in button {
+  border-style: solid;
+}
+.nwDc .clash button {
+  border: 1px solid var(--red);
+}
+.nwDc button b {
+  font-weight: 700;
+  color: var(--red);
+}
+.nwDc .gh {
+  padding: 0 8px;
+  border: 1px dashed color-mix(in srgb, var(--acc) 60%, var(--bg));
+  border-radius: 6px;
+  color: var(--acc);
+}
+
 /* the assistant */
+.nwPg {
+  display: flex;
+  gap: 4px;
+  padding: 12px 14px 4px;
+}
+.nwPg i {
+  flex: 1;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--line);
+}
+.nwPg .ok {
+  background: color-mix(in srgb, var(--acc) 45%, var(--bg));
+}
+.nwPg .on {
+  background: var(--acc);
+}
+.nwRe {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 12px 14px 0;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--card);
+  font-size: 14px;
+}
+.nwRe .tb {
+  flex: none;
+}
 #nwAskP .pnb {
   position: relative;
   padding: 0;
@@ -776,11 +968,6 @@
   align-items: center;
 }
 
-@media (max-width: 1350px) {
-  .nwV {
-    grid-template-columns: minmax(0, 62fr) minmax(0, 38fr);
-  }
-}
 @media (max-width: 1000px) {
   .nwV {
     grid-template-columns: minmax(0, 1fr);

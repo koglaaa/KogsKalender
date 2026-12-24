@@ -193,3 +193,12 @@
   font-weight: 600;
   color: var(--mute);
 }
+/* the whole week stays in view beside today's tasks */
+@media (min-width: 1001px) {
+  .pwrap.ov {
+    grid-template-columns: minmax(0, 1fr) minmax(300px, 34%);
+  }
+  .pwrap.ov .pgrid {
+    grid-template-columns: 52px repeat(7, minmax(60px, 1fr));
+  }
+}

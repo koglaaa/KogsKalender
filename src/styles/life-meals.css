@@ -5,10 +5,10 @@
   gap: 14px;
   height: 100%;
 }
-.lmvView .lfCol > .lmvShop {
+.lmvView .lfCol > .lfGrow.lmvShop {
   flex: 1.25 1 0;
 }
-.lmvView .lfCol > .lmvRecipes {
+.lmvView .lfCol > .lfGrow.lmvRecipes {
   flex: 1 1 0;
 }
 .lmvView ul {
@@ -137,7 +137,6 @@
   overflow: hidden;
 }
 .lmvCell i,
-.lmvCheck i,
 .lmvAs {
   font-style: normal;
 }
@@ -279,14 +278,12 @@
 .lmvItem:hover {
   background: var(--card);
 }
-.lmvItem > label {
-  display: flex;
+.lmvItem > span {
   flex: 1 1 0;
-  align-items: center;
-  gap: 9px;
-  cursor: pointer;
+  min-width: 0;
 }
-.lmvItem > label span {
+.lmvItem > span b {
+  font-weight: 500;
   flex: 1;
   overflow-wrap: anywhere;
   font-size: 13.5px;
@@ -298,25 +295,22 @@
   white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
-.lmvItem.got span,
-.lmvItem.own span {
+.lmvItem.own b {
+  font-weight: 400;
   color: var(--mute);
 }
-.lmvItem.got span {
-  text-decoration: line-through;
+.lmvOn {
+  font-size: 13px;
+  font-style: normal;
+  color: var(--mute);
 }
 .lmvItem > .lfX {
   width: 24px;
   height: 24px;
 }
 .lmvCheck {
-  display: flex;
-  flex-basis: 100%;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-  padding: 0 0 4px 24px;
-  font-size: 12px;
+  display: block;
+  font-size: 13px;
   color: var(--warn);
 }
 .lmvPantry {
@@ -329,15 +323,6 @@
   cursor: pointer;
   color: var(--mute);
   font-weight: 550;
-}
-.lmvRemember {
-  display: flex;
-  gap: 8px;
-  align-items: flex-start;
-  margin: 8px 0 4px;
-}
-.lmvRemember input {
-  margin: 3px 0 0;
 }
 .lmvPantry li {
   display: flex;
@@ -438,29 +423,6 @@
   font-size: 12px;
   color: var(--mute);
   line-height: 1.35;
-}
-.lmvStart {
-  padding: 10px 14px;
-}
-.lmvStart p {
-  margin: 0 0 6px;
-  font-size: 13.5px;
-  color: var(--mute);
-}
-.lmvStarter {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 28px;
-  font-size: 13.5px;
-  cursor: pointer;
-}
-.lmvStarter span {
-  flex: 1;
-}
-.lmvStarter small {
-  color: var(--mute);
-  white-space: nowrap;
 }
 
 /* popover and dialogs */
@@ -648,4 +610,9 @@
   .lmvDh {
     height: 48px;
   }
+}
+.lmvCell .lmvMini {
+  max-width: 100%;
+  white-space: normal;
+  line-height: 14px;
 }

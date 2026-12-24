@@ -1186,3 +1186,17 @@ button.lfzO {
     height: 300px;
   }
 }
+.lfwiLg {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  padding: 8px 16px 0;
+}
+.lfwiA,
+#lfWiCapP .lfFt {
+  flex-wrap: wrap;
+  row-gap: 8px;
+}
+#lfWiCapP .lfFt {
+  padding-block: 8px;
+}

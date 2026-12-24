@@ -123,10 +123,9 @@ LF_ACT.wfUnlink = async () => {
   if (await wsSave({ foodSheet: "" })) toast("Disconnected. Morrow Table keeps what it has on this device.");
   wsDraw();
 };
-/* recipes are offered on a click only: the sheet changes often */
-function wfNewRecipes() {
-  if (!wfLink.recipes?.length) return 0;
-  const diff = wfRecipeDiff(wfLink.recipes, new Map(lfDocs("_mr_").map((r) => [r.id, r])));
-  return diff.fresh.length + diff.changed.length;
+/* the recipes of Morrow Table, always as they are there now, with the documents they have here (ids as in _mr_) */
+function wfLiveRecipes(stored) {
+  const diff = wfRecipeDiff(wfLink.recipes || [], new Map(stored.map((r) => [r.id, r])));
+  return [...diff.fresh, ...diff.changed];
 }
-LF_ACT.wfRecipesOf = () => wfOffer(wfLink.recipes || []);
+const wfIsLive = (id) => (wfLink.recipes || []).some((r) => r.id === id);

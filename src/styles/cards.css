@@ -8,24 +8,23 @@
 .pn,
 .hero,
 .todaybox,
-.dktop section,
 .dkl,
 .dkdet {
   box-shadow: var(--lift);
   transition: box-shadow 0.3s;
 }
 @media (hover: hover) {
-  :is(.pn, .todaybox, .dktop section, .dkl, .dkdet):hover {
+  :is(.pn, .todaybox, .dkl, .dkdet):hover {
     box-shadow: var(--liftOn);
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  :is(.pn, .hero, .todaybox, .dktop section, .dkl, .dkdet) {
+  :is(.pn, .hero, .todaybox, .dkl, .dkdet) {
     transition: none;
   }
 }
 @media print {
-  :is(.pn, .hero, .todaybox, .dktop section, .dkl, .dkdet) {
+  :is(.pn, .hero, .todaybox, .dkl, .dkdet) {
     box-shadow: none;
   }
 }

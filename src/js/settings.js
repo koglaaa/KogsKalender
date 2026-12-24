@@ -50,6 +50,30 @@ try {
 } catch {
   setUiSize("", true);
 }
+/* how close rows and panels stand (density.css); it leaves the text size alone */
+const UI_DENSE = [
+  ["compact", "Compact"],
+  ["standard", "Standard"],
+  ["comfortable", "Comfortable"],
+];
+let uiDense = "standard";
+function setUiDense(v, quietly) {
+  uiDense = UI_DENSE.some(([id]) => id === v) ? v : "standard";
+  document.documentElement.dataset.density = uiDense;
+  if (quietly) return;
+  try {
+    localStorage.setItem("todo-density", uiDense);
+  } catch (e) {
+    console.warn("not remembered on this device", e);
+  }
+  render();
+  dispatchEvent(new Event("resize"));
+}
+try {
+  setUiDense(localStorage.getItem("todo-density"), true);
+} catch {
+  setUiDense("", true);
+}
 /* ---- Settings: working hours ---- */
 const WH_WEEK = [1, 2, 3, 4, 5, 6, 0],
   WH_DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];

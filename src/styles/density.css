@@ -1,0 +1,56 @@
+/* ---- Spacing of the desktop pages: Compact, Standard, Comfortable (Settings) ----
+   Only distances and heights. The text size is a setting of its own (--z in brand.css), so neither changes the other.
+     --d-row   lowest height of a row     --d-btn   height of a button and field
+     --d-pad   inner distance of a panel  --d-gap   distance between two panels */
+@media (min-width: 701px) {
+  :root {
+    --d-text: 15px;
+    --d-row: 40px;
+    --d-btn: 36px;
+    --d-pad: 16px;
+    --d-gap: 24px;
+  }
+  :root[data-density="compact"] {
+    --d-text: 14px;
+    --d-row: 32px;
+    --d-btn: 32px;
+    --d-pad: 12px;
+    --d-gap: 16px;
+  }
+  :root[data-density="comfortable"] {
+    --d-text: 16px;
+    --d-row: 48px;
+    --d-btn: 44px;
+    --d-pad: 24px;
+    --d-gap: 32px;
+  }
+  :is(.lfDash, .lfCol, .lfGv, .lfLow, .lfwi, .ivV, .nwV, .waB, .wsCols, .wsCol, .tlGrid, .lmvG) {
+    gap: var(--d-gap);
+  }
+  :is(#life, #ws, #time, #main, .deskOn) .tb,
+  :is(#lfHead, .lfHr) .tb {
+    min-height: var(--d-btn);
+  }
+  :is(#life, #ws, #time) .pn > .pnb:not(.flush) {
+    padding: var(--d-pad);
+  }
+  :is(#life, #ws, #time) .pn > :is(.pnh, .lfFt) {
+    padding-inline: var(--d-pad);
+  }
+  :is(.wsEv, .wsMny) > li {
+    min-height: var(--d-row);
+    font-size: var(--d-text);
+  }
+}
+/* a window that is not wide gets less air between the panels, never smaller text */
+@media (min-width: 701px) and (max-width: 1379px) {
+  :root {
+    --d-gap: 16px;
+  }
+  :root[data-density="compact"] {
+    --d-gap: 12px;
+  }
+  :root[data-density="comfortable"] {
+    --d-gap: 24px;
+  }
+}

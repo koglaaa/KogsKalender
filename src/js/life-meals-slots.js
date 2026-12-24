@@ -70,13 +70,15 @@ function lmvCook(recipeId, portions, key) {
     day = key ? key.slice(0, 10) : null,
     id = lmvWeekId(day || lmvMonday());
   return lmvDo(
-    () =>
-      lmvChange(id, (w) => {
+    () => ({
+      ...lmvKeepRecipe(recipeId),
+      ...lmvChange(id, (w) => {
         w.batches[batchId] = { recipe: recipeId, name: r.name, portions, d: day };
         if (!key) return ["batches"];
         w.slots[key] = { kind: "cook", batch: batchId };
         return ["slots", "batches"];
       }),
+    }),
     key ? `${lmvSlotName(key)}: ${r.name}` : `${r.name} added to cooking this week`,
   );
 }
@@ -285,7 +287,7 @@ LF_ACT.lmvSuggest = () => {
       : lmvOpenSlots(mon).length
         ? "No recipe passes your preferences."
         : "Every lunch and dinner from today on is filled."
-    : "Add some recipes first.";
+    : "Add recipes in Morrow Table first.";
   const rows = lmvPlan
     .map(
       (p, i) =>
@@ -309,8 +311,9 @@ LF_ACT.lmvAccept = async () => {
   d.close();
   if (!picked.length) return;
   await lmvDo(
-    () =>
-      lmvChange(lmvWeekId(mon), (w) => {
+    () => ({
+      ...Object.assign({}, ...picked.map((p) => lmvKeepRecipe(p.recipe))),
+      ...lmvChange(lmvWeekId(mon), (w) => {
         picked.forEach((p, i) => {
           const slots = p.slots.filter((k) => !w.slots[k]);
           if (!slots.length) return;
@@ -319,6 +322,7 @@ LF_ACT.lmvAccept = async () => {
         });
         return ["slots", "batches"];
       }),
+    }),
     `${lfCount(picked.length, "recipes")} added to the week`,
   );
 };

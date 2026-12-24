@@ -58,7 +58,8 @@ function tlRestoreView(el, m, keep, keepSide, heldKey) {
   const sc = el.querySelector(".tlScroll");
   if (sc) {
     const seven = (sc.scrollWidth * parseFloat(tlPct(m, new Date(m.day).setHours(7)))) / 100;
-    sc.scrollLeft = tlFull ? 0 : keep != null ? keep : seven;
+    /* the label of the hour stands on its line, half of it before it */
+    sc.scrollLeft = tlFull ? 0 : keep != null ? keep : seven - 18;
   }
   if (heldKey) el.querySelector(heldKey)?.focus({ preventScroll: true });
 }

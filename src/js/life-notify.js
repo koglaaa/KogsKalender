@@ -84,6 +84,7 @@ function lfNtAgain() {
   const el = document.querySelector("#life .lfBody");
   if (el) el.lfLast = "";
   lfDraw();
+  lfNtRedraw();
 }
 /* change: fields, or a function of the settings as they are stored when it is its turn */
 async function lfNtSave(change) {
@@ -136,10 +137,7 @@ function lfNtPanel() {
   const check = (name, label) =>
     `<label class="ivCk"><input type="checkbox" name="${name}" id="nt_${name}" data-lfc="ntCheck"${n[name] ? " checked" : ""}>${label}</label>`;
   const row = (label, html, cls = "") => `<div class="ivSr ${cls}"><span>${label}</span><div>${html}</div></div>`;
-  return lfPanel("ivSet", {
-    title: "Notifications",
-    sub: "only while the app is open",
-    body:
+  return (
       row(
         "How much",
         `${lfRadios("ntLevel", levels, n.level, 'data-lfc="ntLevel"')}<small>${LF_NT_LEVELS[n.level][1]}</small>`,
@@ -154,9 +152,22 @@ function lfNtPanel() {
       ) +
       row("About", areas.map(area).join("")) +
       row("Briefing", check("morning", "Every morning") + check("weekly", "On Mondays, the week")) +
-      row("System", `<p>${text}</p>${button}`, "ivSy"),
-  });
+      row("System", `<p>${text}</p>${button}`, "ivSy")
+  );
 }
+/* their own dialog, opened from Settings and from Insights */
+LF_ACT.ntOpen = () => {
+  $("wsSetDlg")?.close();
+  lfDlg("ivSet", { title: "Notifications", sub: "They come only while the app is open.", body: lfNtPanel(), cls: "small" });
+};
+function lfNtRedraw() {
+  const d = $("ivSet");
+  if (!d?.open) return;
+  const key = focusKey(document.activeElement);
+  d.querySelector(".lfDb").innerHTML = lfNtPanel();
+  if (key) d.querySelector(key)?.focus();
+}
+LF_SLOTS.insightActs = () => `<button type="button" class="tb" data-lf="ntOpen">Notifications …</button>`;
 
 /* ---------- what is due ---------- */
 /* one line for the morning. No amounts and nothing about money: it can be read over the shoulder */

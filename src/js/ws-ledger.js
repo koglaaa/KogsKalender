@@ -1,6 +1,6 @@
 /* ---- Workspace: the page of Morrow Ledger ----
    The money goals of Morrow Plan (area "finance") as a page of their own: what is saved or spent, what remains, whether it
-   is ahead of the plan, and the last entries. It keeps no data of its own; goals and entries are those of Life.
+   is ahead of the plan, and the last entries. It keeps no data of its own; goals and entries are those of Morrow Goals.
    Amounts follow the setting "Show amounts": hidden until asked for, here and on Today. */
 const wlGoals = () => lfGoals().filter((g) => g.area === "finance");
 const wlHide = (text) => (wsSet().money ? esc(text) : `<span class="wlDots" role="img" aria-label="hidden">••••</span>`);
@@ -42,7 +42,7 @@ function wlGoalPanel(goal) {
     ? `<p class="wlSum"><b>${wlHide(lfQty(g, s.value))}</b><span>${what} ${wlHide(total)}</span></p>`
     : `<p class="wlSum"><b>${wlHide(total)}</b><span>${g.kind === "limit" ? "is the limit, nothing entered yet" : "to save, nothing entered yet"}</span></p>`;
   /* a bar gives the share away, so it is empty while the amounts are hidden */
-  const bar = `<div class="wlBar">${wsSet().money ? lfBarHtml(goal, s) : lfTrack({ share: 0 })}</div>`;
+  const bar = `<div class="wlBar"${wsSet().money ? "" : ' style="visibility:hidden"'}>${lfBarHtml(goal, s)}</div>`;
   const list = wlFacts(goal, s);
   const facts = list
     .map(([name, v, cls, money]) => wlFact(name, money ? wlHide(v) : esc(v), cls))
@@ -85,7 +85,7 @@ function wlBody() {
 <p class="wlAct"><button type="button" class="tb pri" data-lf="wlNew" data-kind="total">Add a savings goal</button><button type="button" class="tb" data-lf="wlNew" data-kind="limit">Set a monthly spending limit</button></p>`,
     cls: "pLedger",
   });
-  return [[start], [wlRecent([])]];
+  return [[start], []];
 }
 LF_ACT.wlNew = (b) => {
   const kind = b.dataset.kind === "limit" ? "limit" : "total";

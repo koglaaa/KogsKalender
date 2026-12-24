@@ -134,7 +134,7 @@ function lfModeForm(values = {}) {
   const from = values.from || lfToday();
   const m = { kind: "exam", note: "", ...values, from, to: values.to || lfAdd(from, 6) };
   const dlg = lfDlg("lfModeDlg", {
-    title: "Life modes",
+    title: "Special periods",
     sub: "They change the weekly targets of these days. Your yearly targets stay as they are.",
     body: `${lfModeFormHtml(m)}<h4>Your periods</h4><div id="lfModeL">${lfModeListHtml()}</div><h4>From your calendar</h4><div id="lfModeI">${lfModeIdeasHtml()}</div>`,
     foot: `<p class="lfErr" id="lfModeE" role="alert"></p>${m.id ? '<button type="button" class="tb" data-lf="lfModeNew">New period instead</button>' : ""}<button type="button" class="tb" data-lf="close">Close</button><button type="button" class="tb pri" data-once data-lf="lfModeStore">${m.id ? "Save changes" : "Add period"}</button>`,

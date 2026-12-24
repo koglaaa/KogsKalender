@@ -5,7 +5,7 @@ const assert = require('assert'), fs = require('fs'), path = require('path');
 
 const read = (f) => fs.readFileSync(path.join(__dirname, '..', 'src', 'js', f), 'utf8');
 const names = 'lmKey,lmUnit,lmParseIng,lmQty,lmAisle,lmPortions,lmShopping,lmSuggest,lmLeft,lmCovered,lmCounts,' +
-  'LM_STARTERS,LM_AISLES';
+  'LM_AISLES';
 const core = read('life-meal-core.js').split('/*LM-CORE-START*/')[1].split('/*LM-CORE-END*/')[0];
 const L = new Function(read('life-core.js') + core + ';return {' + names + '}')();
 const eq = assert.deepStrictEqual;
@@ -172,10 +172,4 @@ for (const empty of [undefined, null, {}, []]) {
 }
 eq(L.lmCovered('2027-01-04', undefined), []);
 
-/* starters */
-eq(L.LM_STARTERS.length, 10);
-for (const r of L.LM_STARTERS) {
-  assert.ok(r.name && r.serves > 0 && r.active <= r.total && r.tags.length && r.steps && !('keeps' in r), r.name);
-  for (const i of r.ing) assert.ok(i.n && L.LM_AISLES.includes(i.aisle) && i.aisle !== 'other', r.name + ': ' + i.n);
-}
 console.log('ok life-meal');

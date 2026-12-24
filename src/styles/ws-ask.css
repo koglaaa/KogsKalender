@@ -10,6 +10,10 @@
 }
 .waS {
   display: grid;
+  align-items: start;
+}
+.waS > * {
+  max-height: 100%;
 }
 .waLog {
   padding: 18px 22px 24px;
@@ -79,6 +83,12 @@
 }
 
 /* the start */
+/* the first questions stand beside the field */
+.waLog:has(> .waSt) {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+}
 .waSt h3 {
   margin: 0 0 6px;
   font-size: 18px;

@@ -238,7 +238,7 @@ const LF_QUESTIONS = [
     hint: "In exam periods study comes first and the rest drops to its minimum. In holidays routines pause.",
   },
   {
-    ...{ id: "notify", type: "notify", secs: 10, text: "How often should Life speak up?" },
+    ...{ id: "notify", type: "notify", secs: 10, text: "How often should Morrow remind you?" },
     hint: "While the app is open. This can be changed at any time.",
   },
   { id: "summary", type: "summary", secs: 25, text: "Your plan" },

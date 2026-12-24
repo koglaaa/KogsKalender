@@ -42,8 +42,7 @@
        {id,s,name,kind?}; slots already filled in week are skipped.
    lmCounts(weeks) → [{d,v:1,match:"home"|"balanced"|"prep",ref}] sorted by date; the caller filters by
        goal.source.match and adds g. home: eaten cook/left slot. balanced: slot with ok and bal.
-       prep: batch marked done.
-   LM_STARTERS: 10 recipes to offer; save one only when the user picks it. They have no keeps value. */
+       prep: batch marked done. */
 /*LM-CORE-START*/
 const LM_MEALS = ["breakfast", "lunch", "dinner"];
 const LM_AISLES = ["produce", "dairy", "meat & fish", "bakery", "dry goods", "frozen", "drinks", "household", "other"];
@@ -512,45 +511,4 @@ function lmCounts(weeks) {
   return [...out.values()].sort((a, b) => a.d.localeCompare(b.d));
 }
 
-/* ---------- starter recipes ---------- */
-/* lines are "amount name", separated by ";" */
-function lmStarter(name, serves, active, total, tags, lines, steps) {
-  const ing = lines.split(";").map((line) => {
-    const item = lmParseIng(line);
-    return { ...item, aisle: lmAisle(item.n) };
-  });
-  return { name, serves, active, total, tags: tags.split(" "), ing, steps };
-}
-const LM_STARTERS = [
-  lmStarter("Tomato pasta", 2, 10, 25, "vegetarian quick",
-    "200 g pasta;400 g canned tomatoes;1 onion;1 clove garlic;1 tbsp olive oil;salt",
-    "Fry onion and garlic in oil, add tomatoes and simmer. Cook the pasta and mix."),
-  lmStarter("Vegetable fried rice", 2, 20, 25, "vegetarian quick",
-    "150 g rice;2 eggs;2 carrots;150 g frozen peas;1 onion;2 tbsp soy sauce;1 tbsp oil",
-    "Cook the rice. Fry the vegetables, push aside, scramble the eggs, add rice and soy sauce."),
-  lmStarter("Lentil soup", 4, 15, 40, "vegetarian batch",
-    "250 g red lentils;2 carrots;1 onion;2 potatoes;1.2 l vegetable stock;1 tbsp oil;salt",
-    "Fry the chopped vegetables, add lentils and stock, simmer until soft."),
-  lmStarter("Chickpea curry", 4, 15, 35, "vegetarian batch",
-    "480 g canned chickpeas;400 ml coconut milk;400 g canned tomatoes;1 onion;2 tbsp curry powder;250 g rice",
-    "Fry onion and curry powder, add tomatoes, coconut milk and chickpeas. Serve with rice."),
-  lmStarter("Chili with beans", 4, 20, 50, "batch",
-    "400 g minced beef;400 g canned beans;800 g canned tomatoes;2 onions;1 pepper;1 tsp chili powder;salt",
-    "Brown the meat with the onions, add the rest and simmer."),
-  lmStarter("Oven vegetables with feta", 2, 15, 45, "vegetarian",
-    "500 g potatoes;1 zucchini;1 pepper;1 onion;150 g feta;2 tbsp olive oil;salt",
-    "Chop the vegetables, toss with oil, roast and add the feta for the last part."),
-  lmStarter("Chicken and rice pan", 3, 20, 35, "batch",
-    "400 g chicken breast;200 g rice;300 g broccoli;1 onion;1 tbsp oil;salt",
-    "Cook the rice. Fry chicken until cooked through, add onion and broccoli, then the rice."),
-  lmStarter("Vegetable omelette", 1, 10, 15, "vegetarian quick",
-    "3 eggs;1 tomato;1 pepper;30 g cheese;1 tsp butter;salt",
-    "Fry the vegetables briefly, pour over the beaten eggs, add cheese."),
-  lmStarter("Overnight oats", 1, 5, 5, "vegetarian quick breakfast",
-    "60 g oats;120 ml milk;100 g yogurt;1 banana;1 tsp honey",
-    "Mix oats, milk and yogurt, leave in the fridge overnight, top with banana and honey."),
-  lmStarter("Potato soup", 4, 20, 45, "vegetarian batch",
-    "800 g potatoes;2 carrots;1 leek;1 l vegetable stock;100 ml cream;salt;black pepper",
-    "Cook the chopped vegetables in stock until soft, blend partly, stir in the cream."),
-]; // prettier-ignore
 /*LM-CORE-END*/

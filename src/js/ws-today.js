@@ -37,7 +37,7 @@ function wsTodayHtml() {
 <div class="wsBody" data-fit><div class="wsScroll" data-keep="wsToday">${wsLeadHtml(now)}<div class="wsCols n${wide}">${
     cards.length
       ? wsColumns(cards, wide)
-      : `<p class="lfQuiet">All cards are hidden. Settings at the bottom left brings them back.</p>`
+      : `<p class="lfQuiet">All cards are hidden. <button type="button" class="tb" data-lf="wsSettings">Choose cards</button></p>`
   }</div></div></div>`;
 }
 LF_ACT.wsNew = () => openForm();
@@ -129,28 +129,41 @@ function wsAgendaBody(now) {
     : "";
   if (note && !known) return note;
   if (!note && !lfCalReady()) return `<p class="lfQuiet">Reading your calendar …</p>`;
-  const part = (i) => {
+  const day = (d) => (ymd(d) === ymd(today()) ? "Today" : ymd(d) === ymd(addDays(today(), 1)) ? "Tomorrow" : esc(dshort(d)));
+  const part = ({ from, to, list }) =>
+    list.length
+      ? `<h5>${day(from)}${ymd(from) === ymd(addDays(today(), 1)) ? ", " + esc(dshort(from)) : ""}</h5><ul class="wsEv">${list.map((x) => wsEventRow(x, now)).join("")}</ul>`
+      : `<p class="wsFree"><b>${day(from)}${ymd(from) === ymd(to) ? "" : " to " + (day(to) === "Tomorrow" ? "tomorrow" : day(to))}</b> nothing planned</p>`;
+  return note + wsAgendaParts().map(part).join("");
+}
+/* today and the next days with something in them; free days in a row are one part. Days after the two weeks that are read
+   are not known and not named */
+function wsAgendaParts() {
+  const parts = [],
+    left = 14 - ((today().getDay() + 6) % 7);
+  let busy = 0;
+  for (let i = 0; i < left && busy < WS_AGENDA_DAYS; i++) {
     const d = addDays(today(), i),
-      list = wsDayEvents(d);
-    return `<h5>${i ? (i === 1 ? "Tomorrow, " : "") + esc(dshort(d)) : "Today"}</h5>${
-      list.length
-        ? `<ul class="wsEv">${list.map((x) => wsEventRow(x, now)).join("")}</ul>`
-        : `<p class="lfQuiet">Nothing in the calendar.</p>`
-    }`;
-  };
-  return note + Array.from({ length: WS_AGENDA_DAYS }, (_, i) => part(i)).join("");
+      list = wsDayEvents(d),
+      last = parts.at(-1);
+    if (list.length) busy++;
+    if (!list.length && last && !last.list.length) last.to = d;
+    else parts.push({ from: d, to: d, list });
+  }
+  /* free days at the end say nothing new, unless there is nothing else */
+  if (parts.length > 2 && !parts.at(-1).list.length) parts.pop();
+  return parts;
 }
 wsAddCard({
   ...{ id: "agenda", label: "Agenda", order: 10 },
   render() {
     let rows = 2;
-    if (lfCalReady() && !calErr)
-      for (let i = 0; i < WS_AGENDA_DAYS; i++) rows += 1 + Math.max(1, wsDayEvents(addDays(today(), i)).length);
+    if (lfCalReady() && !calErr) for (const p of wsAgendaParts()) rows += 1 + p.list.length;
     return {
       rows,
       html: lfPanel("wsAgenda", {
         ...{ title: "Agenda", body: wsAgendaBody(new Date()) },
-        actions: `<button type="button" class="tb" data-lf="wsGo" data-to="plan">Calendar</button>`,
+        actions: `<button type="button" class="tb" data-lf="wsGo" data-to="calendar">Calendar</button>`,
       }),
     };
   },
@@ -178,17 +191,17 @@ function wsTaskRow(it) {
 }
 wsAddCard({
   ...{ id: "tasks", label: "Tasks", order: 20 },
+  /* the first one stands on top under "Do first" */
+  need: () => wsTasks().length > 1,
   render() {
-    const list = wsTasks(),
+    const list = wsTasks().slice(1),
       top = list.slice(0, 7);
     const more = list.length > top.length ? `<p class="wsNext">${list.length - top.length} more under Tasks</p>` : "";
     return {
       rows: Math.max(1, top.length) * 1.4 + 1,
       html: lfPanel("wsTasksP", {
-        ...{ title: "Tasks", sub: "late, due within 3 days or planned today" },
-        body: top.length
-          ? `<ul class="wsTk">${top.map(wsTaskRow).join("")}</ul>${more}`
-          : `<p class="lfQuiet">Nothing is due in the next three days.</p>`,
+        ...{ title: "Tasks after that", sub: "late, due within 3 days or planned today" },
+        body: `<ul class="wsTk">${top.map(wsTaskRow).join("")}</ul>${more}`,
         actions: `<button type="button" class="tb" data-lf="wsGo" data-to="aufgaben">All</button>`,
       }),
     };

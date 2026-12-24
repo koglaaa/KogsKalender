@@ -13,6 +13,17 @@ try {
 } catch {
   /* no stored sorting (storage blocked or not readable): the default stays */
 }
+/* the inspector: closed by hand, and its width */
+const DK_WIDE = { min: 300, max: 560, std: 380 };
+let dkShut = wsLocal("todo-desk-shut"),
+  dkWidth = DK_WIDE.std,
+  dkAttOpen = false,
+  dkTplShow = false;
+try {
+  dkWidth = Math.min(DK_WIDE.max, Math.max(DK_WIDE.min, +localStorage.getItem("todo-desk-width") || DK_WIDE.std));
+} catch {
+  /* storage blocked: the standard width */
+}
 const dkSave = () => {
   try {
     localStorage.setItem("todo-desk", JSON.stringify({ sort: dkSort, group: dkGroup }));
@@ -179,28 +190,28 @@ function dkWeekHtml(w, i, mx) {
     lab = i === 0 ? "This week" : i === 1 ? "Next week" : "Week " + isoWeek(w.a);
   return `<button type="button" class="dkw${bad ? " bad" : ""}${dkWeek === w.ka ? " on" : ""}" data-dkweek="${w.ka}" title="Show tasks due ${esc(dshort(w.a))}–${esc(dshort(addDays(w.b, -1)))}"><span class="dkwl"><b>${esc(lab)}</b><small>${esc(dkDayMonth(w.a) + "–" + dkDayMonth(addDays(w.b, -1)))}</small></span>
    <span class="dkbars"><i class="pl" style="width:${((w.pl / mx) * 100).toFixed(1)}%"></i><i class="du" style="width:${((w.due / mx) * 100).toFixed(1)}%"></i></span>
-   <span class="dkwn"><span>${esc(hTxt(w.pl))} planned</span><span>${esc(hTxt(w.due))} due</span>${w.un ? `<em>${esc(hTxt(w.un))} not scheduled</em>` : ""}</span></button>`;
+   <span class="dkwn"><span><i class="pl"></i>${esc(hTxt(w.pl))} planned</span><span><i class="du"></i>${esc(hTxt(w.due))} due</span>${w.un ? `<em>${esc(hTxt(w.un))} not scheduled</em>` : ""}</span></button>`;
 }
 function dkLoadHtml(open) {
   const W = dkWeeks(open),
     mx = Math.max(60, ...W.map((w) => Math.max(w.pl, w.due)));
-  return `<section class="dkload"><h2><span>Workload</span><small><i class="pl"></i>planned <i class="du"></i>due</small></h2><div class="dkws">${W.map((w, i) => dkWeekHtml(w, i, mx)).join("")}</div>${dkWeek ? `<button type="button" class="linkb" data-dkweek="">Show all weeks</button>` : ""}</section>`;
+  return `<section class="dkload" aria-label="Workload of the next four weeks"><div class="dkws">${W.map((w, i) => dkWeekHtml(w, i, mx)).join("")}</div></section>`;
 }
 const dkAttRow = ([it, why, c]) =>
   `<li class="${c}" data-dsel="${esc(it.id)}"><span class="dot d-${esc(it.cat)}"></span><b>${esc(it.title)}</b><span>${esc(why)}</span></li>`;
 function dkAttnHtml(open) {
   const att = dkAttention(open);
-  const more = att.length > 8 ? `<li class="mute more">+${att.length - 8} more</li>` : "";
-  const body = att.length
-    ? `<ul class="dkatt">${att.slice(0, 8).map(dkAttRow).join("")}${more}</ul>`
-    : `<p class="dkok">Nothing needs attention. Every task due soon has its blocks.</p>`;
-  return `<section class="dkattn"><h2><span>Needs attention</span><small>${att.length || ""}</small></h2>${body}</section>`;
+  if (!att.length) return "";
+  const more = att.length > 8 ? `<li class="mute more">+${att.length - 8} more</li>` : "",
+    [it, why, c] = att[0];
+  return `<details class="dkattn" data-dkatt${dkAttOpen ? " open" : ""}><summary><b>${lfCount(att.length, "tasks")} ${att.length === 1 ? "needs" : "need"} attention</b><span class="${c}">${esc(it.title)}: ${esc(why)}</span></summary><ul class="dkatt">${att.slice(0, 8).map(dkAttRow).join("")}${more}</ul></details>`;
 }
 /* the open tasks of the table, filtered to the chosen week and sorted */
 function dkRows() {
+  const q = st.q.trim();
   let rows = visible()
-    .filter((it) => !isPart(it) && !it.done)
-    .map((it) => ({ it, w: workOf(it) }));
+    .filter((it) => !isPart(it) && !it.done && (!dkProjects || liveSubs(it).length))
+    .map((it) => ({ it, w: workOf(it), rank: tqRank(it, q) }));
   if (dkWeek) {
     const kb = ymd(addDays(parse(dkWeek), 7));
     rows = rows.filter((r) => r.it.due && r.it.due >= dkWeek && r.it.due < kb);
@@ -208,14 +219,19 @@ function dkRows() {
   return rows.sort((x, y) => {
     const a = dkVal(x.it, x.w, dkSort.k),
       b = dkVal(y.it, y.w, dkSort.k);
-    return (a < b ? -1 : a > b ? 1 : cmpWork(x.it, y.it)) * dkSort.d;
+    /* what fits the search best stands first, whatever the order below it */
+    return (q && y.rank - x.rank) || (a < b ? -1 : a > b ? 1 : cmpWork(x.it, y.it)) * dkSort.d;
   });
 }
-/* forget picked tasks that are gone and select one */
-function dkKeepSelection(rows) {
+/* What is selected is what can be seen: a task that the search or a filter hides stays remembered, but nothing can be done
+   with it until it is visible again. Only when there is no task to remember the first row is taken. → its id or "" */
+function dkShown(rows) {
   for (const id of [...dkPick]) if (!items.get(id) || items.get(id).done) dkPick.delete(id);
   if (!dkSel || !items.get(dkSel) || items.get(dkSel).done) dkSel = rows[0]?.it.id || null;
+  return rows.some((r) => r.it.id === dkSel) ? dkSel : "";
 }
+/* the picked tasks that can be seen */
+const dkPicked = (rows = dkRows()) => rows.map((r) => r.it).filter((it) => dkPick.has(it.id));
 const DK_DASH = "<span class=mute>–</span>";
 function dkDueCell(it) {
   if (!it.due) return DK_DASH;
@@ -246,21 +262,22 @@ function dkNextCell(it, w) {
   const what = kidDocs(it).length || liveSubs(it).length > 1 ? "sparts" : "plan";
   return `<button type="button" class="pact" data-${what}="${esc(it.id)}">Schedule</button>`;
 }
-function dkRowHtml({ it, w }) {
-  return `<tr class="${dkSel === it.id ? "on" : ""}" data-dsel="${esc(it.id)}" tabindex="0">
+function dkRowHtml({ it, w }, shown) {
+  const snippet = tqSnippet(it, st.q);
+  return `<tr class="${shown === it.id ? "on" : ""}" data-dsel="${esc(it.id)}" tabindex="0" aria-selected="${shown === it.id}">
   <td class="dkpk"><input type="checkbox" data-dkpick="${esc(it.id)}" aria-label="Select ${esc(it.title)}" ${dkPick.has(it.id) ? "checked" : ""}></td>
-  <td class="dkt"><span class="dkti"><span class="dot d-${esc(it.cat)}"></span><span class="dktt">${esc(it.title)}</span>${progHtml(it)}</span></td>
+  <td class="dkt"><span class="dkti"><span class="dot d-${esc(it.cat)}"></span><span class="dktt">${sxMarkHtml(st.q, it.title)}${snippet ? `<small>${snippet}</small>` : ""}</span>${progHtml(it)}</span></td>
   <td>${dkDueCell(it)}</td>
   <td class="num">${dkEffortCell(it)}</td><td class="num">${w.pl ? esc(effTxt(w.pl)) : DK_DASH}</td>
   <td class="num ${w.un ? "warn" : ""}">${dkUnplannedCell(w)}</td>
   <td>${dkPartsCell(w)}</td>
   <td class="${w.late ? "red" : ""}">${dkNextCell(it, w)}</td></tr>`;
 }
-function dkGroupHtml(rows, g) {
+function dkGroupHtml(rows, g, shown) {
   const list = rows.filter((r) => dkGroupOf(r.it, r.w) === g);
   if (!list.length) return "";
   const sum = list.reduce((m, r) => m + r.w.un, 0);
-  return `<tbody><tr class="dkg"><th colspan="8"><span>${esc(g)} <small>${list.length}</small></span>${sum ? `<small>${esc(effTxt(sum))} not scheduled</small>` : ""}</th></tr>${list.map(dkRowHtml).join("")}</tbody>`;
+  return `<tbody><tr class="dkg"><th colspan="8"><span>${esc(g)} <small>${list.length}</small></span>${sum ? `<small>${esc(effTxt(sum))} not scheduled</small>` : ""}</th></tr>${list.map((r) => dkRowHtml(r, shown)).join("")}</tbody>`;
 }
 function dkHeadCell([k, l], rows) {
   if (k === "pick")
@@ -271,8 +288,8 @@ function dkHeadCell([k, l], rows) {
     order = on ? (up ? "ascending" : "descending") : "none";
   return `<th data-dksort="${k}" class="${cls}" aria-sort="${order}">${l}${on ? (up ? " ↑" : " ↓") : ""}</th>`;
 }
-const dkTableHtml = (rows) =>
-  `<div class="dktbl"><table><thead><tr>${DKC.map((c) => dkHeadCell(c, rows)).join("")}</tr></thead>${DKG[dkGroup].map((g) => dkGroupHtml(rows, g)).join("")}</table></div>`;
+const dkTableHtml = (rows, shown) =>
+  `<div class="dktbl"><table><thead><tr>${DKC.map((c) => dkHeadCell(c, rows)).join("")}</tr></thead>${st.q.trim() ? `<tbody>${rows.map((r) => dkRowHtml(r, shown)).join("")}</tbody>` : DKG[dkGroup].map((g) => dkGroupHtml(rows, g, shown)).join("")}</table></div>`;
 const dkGroupChips = () =>
   [
     ["due", "Deadline"],
@@ -284,29 +301,104 @@ const dkGroupChips = () =>
         `<button type="button" class="chip" data-dkgroup="${k}" aria-pressed="${dkGroup === k}">${l}</button>`,
     )
     .join("");
+/* the filters that are on, in words */
+function dkFilterWords() {
+  const named = (k) => FG.find(([id]) => id === k)[2].find(([v]) => v === fv(k))[1].toLowerCase(),
+    view = VIEWS.find(([v]) => v === st.view);
+  return [
+    st.cat !== "all" ? st.cat : "",
+    ...["sched", "due", "kind"].filter((k) => fv(k) !== "any").map(named),
+    !["open", "all"].includes(st.view) && view ? view[1].toLowerCase() : "",
+    dkWeek ? "due in the week of " + dkDayMonth(parse(dkWeek)) : "",
+  ].filter(Boolean);
+}
+function dkEmptyHtml() {
+  const q = st.q.trim(),
+    on = dkFilterWords();
+  if (!q && !on.length)
+    return `<div class="empty">${dkProjects ? "<b>No projects yet.</b><span>A project is a task with parts. Open a task, choose Edit task and add its parts.</span>" : "<b>No open tasks.</b><span>Type one at the top, or press “New task”.</span>"}</div>`;
+  return `<div class="empty"><b>No open ${dkProjects ? "projects" : "tasks"} ${q ? `match “${esc(q)}”` : "here"}.</b>${on.length ? `<span>Filters: ${esc(on.join(", "))}</span>` : ""}<span class="dkz">${q ? '<button type="button" class="ghost sm" data-dkclear="q">Clear search</button>' : ""}${on.length ? '<button type="button" class="ghost sm" data-dkclear="f">Clear filters</button>' : ""}</span></div>`;
+}
+function dkCountText(rows, open) {
+  const all = open.filter((it) => !dkProjects || liveSubs(it).length).length,
+    what = dkProjects ? "projects" : "open tasks";
+  return rows.length === all ? `${all} ${all === 1 ? what.slice(0, -1) : what}` : `${rows.length} of ${all} ${what}`;
+}
+function dkInspectorHtml(id) {
+  const it = id && items.get(id),
+    close = `<button type="button" class="lfX" data-dkshut aria-label="Close the details" title="Close (Esc)">×</button>`;
+  return it
+    ? dkDetail(it, close)
+    : `<div class="dkdh"><span>Details</span>${close}</div><p class="calnote">Select a task to see its details here.</p>`;
+}
 function renderDesk() {
   const L = $("list");
   L.classList.remove("compact", "cmp");
   L.classList.add("desk");
-  const open = [...items.values()].filter((it) => !it.done && !isPart(it) && inCat(it));
-  const load = dkLoadHtml(open),
-    attention = dkAttnHtml(open),
-    rows = dkRows();
-  dkKeepSelection(rows);
-  const sel = dkSel && items.get(dkSel),
-    det = sel ? dkDetail(sel) : `<p class="calnote">Pick a task to see its details.</p>`;
+  const open = [...items.values()].filter((it) => !it.done && !isPart(it)),
+    mine = open.filter(inCat),
+    rows = dkRows(),
+    shown = dkShown(rows);
   const keepScroll = L.querySelector(".dktbl")?.scrollTop || 0,
     keepDet = L.querySelector(".dkdet")?.scrollTop || 0;
-  L.innerHTML = `<div class="dktop">${load}
-  ${attention}${dkTplHtml()}</div>
-  <div class="dkmain"><section class="dkl" data-fit><div class="dkbar"><span>Group by</span><div class="segc dkgrp">${dkGroupChips()}</div><span class="dkcnt">${rows.length} open task${rows.length === 1 ? "" : "s"}</span></div>${dkBulkBar()}
-  ${rows.length ? dkTableHtml(rows) : `<p class="empty">No open tasks here.</p>`}</section>
-  <aside class="dkdet" data-fit>${det}</aside></div>`;
+  const top = dkProjects ? "" : `<div class="dktop">${dkLoadHtml(mine)}${dkAttnHtml(mine)}</div>`,
+    /* nothing to show details of: the table takes the width */
+    shut = dkShut || !rows.length,
+    side = shut
+      ? ""
+      : `<div class="dkgrip" role="separator" tabindex="0" aria-orientation="vertical" aria-label="Width of the details" aria-valuemin="${DK_WIDE.min}" aria-valuemax="${DK_WIDE.max}" aria-valuenow="${dkWidth}"></div><aside class="dkdet" data-fit aria-label="Details">${dkInspectorHtml(shown)}</aside>`;
+  L.innerHTML = `${top}<div class="dkmain${shut ? " shut" : ""}" style="--dkw:${dkWidth}px"><section class="dkl" data-fit><div class="dkbar">${
+    st.q.trim() ? `<span class="dkcnt" role="status">${dkCountText(rows, open)}, best match first</span>` : `<span>Group by</span><div class="segc dkgrp">${dkGroupChips()}</div><span class="dkcnt">${dkCountText(rows, open)}</span>`
+  }<button type="button" class="ghost sm" data-dktpls aria-expanded="${dkTplShow}">New from template</button>${dkShut ? `<button type="button" class="ghost sm" data-dkshut>Show details</button>` : ""}</div>${dkTplShow ? dkTplHtml() : ""}${dkBulkBar(rows)}
+  ${rows.length ? dkTableHtml(rows, shown) : dkEmptyHtml()}</section>${side}</div>`;
   fitPanes(L);
   const t = L.querySelector(".dktbl");
   if (t) t.scrollTop = keepScroll;
   const dd = L.querySelector(".dkdet");
   if (dd) dd.scrollTop = keepDet;
+}
+/* selects a task; one that a filter hides gets visible first */
+function dkSelect(id) {
+  if (!items.get(id)) return;
+  dkSel = id;
+  dkShut = wsLocal("todo-desk-shut", false);
+  if (!dkRows().some((r) => r.it.id === id)) dkClear("all");
+  else renderDesk();
+}
+function dkClear(what) {
+  if (what !== "f") {
+    st.q = "";
+    $("q").value = "";
+  }
+  if (what !== "q") {
+    st.cat = "all";
+    st.view = "open";
+    st.f = { ...FDEF };
+    dkWeek = null;
+    if (what === "all") dkProjects = false;
+  }
+  save();
+  renderTabs();
+  render();
+  if (what === "q") $("q").focus();
+}
+/* closing gives the focus back to the row */
+function dkToggleShut() {
+  const id = dkSel;
+  dkShut = wsLocal("todo-desk-shut", !dkShut);
+  renderDesk();
+  const to = dkShut ? `tr[data-dsel="${CSS.escape(id || "")}"]` : ".dkdet [data-dkshut]";
+  ($("list").querySelector(to) || $("list").querySelector("[data-dkshut]"))?.focus({ preventScroll: true });
+}
+function dkSetWidth(px) {
+  dkWidth = Math.round(Math.min(DK_WIDE.max, Math.max(DK_WIDE.min, px)));
+  $("list").querySelector(".dkmain")?.style.setProperty("--dkw", dkWidth + "px");
+  $("list").querySelector(".dkgrip")?.setAttribute("aria-valuenow", dkWidth);
+  try {
+    localStorage.setItem("todo-desk-width", dkWidth);
+  } catch {
+    /* the width holds until the page is closed */
+  }
 }
 /* what is chosen in the bulk bar and in an open template form, filled in again when they are drawn */
 let dkBDueV = "",
@@ -321,10 +413,11 @@ function dkKeep(e) {
 }
 $("list").addEventListener("input", dkKeep);
 $("list").addEventListener("change", dkKeep);
-function dkBulkBar() {
-  const n = dkPick.size;
+function dkBulkBar(rows = dkRows()) {
+  const n = dkPicked(rows).length,
+    hidden = dkPick.size - n;
   if (!n) return "";
-  return `<div class="dkbulk" role="toolbar" aria-label="Selected tasks"><b>${n} selected</b>
+  return `<div class="dkbulk" role="toolbar" aria-label="Selected tasks"><b>${n} selected${hidden ? `<small> · ${hidden} more hidden by the filter, not changed</small>` : ""}</b>
   <button type="button" class="ghost sm" data-dkb="sched">Schedule</button>
   <label>Deadline <input type="date" id="dkBDue" value="${esc(dkBDueV)}"></label><button type="button" class="ghost sm" data-dkb="due">Set</button>
   <label>Category <select id="dkBCat">${CATS.map((c) => `<option${c === dkBCatV ? " selected" : ""}>${c}</option>`).join("")}</select></label><button type="button" class="ghost sm" data-dkb="cat">Set</button>
@@ -502,6 +595,6 @@ const dkBulkActions = {
   sched: (list) => dkBulkSched(list),
 };
 async function dkBulk(act) {
-  const list = [...dkPick].map((id) => items.get(id)).filter((it) => it && !it.done);
+  const list = dkPicked();
   if (list.length) await dkBulkActions[act]?.(list);
 }

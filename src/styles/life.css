@@ -941,6 +941,29 @@ span.lfMode {
   border-top: 0;
   border-left: 1px solid var(--line);
 }
+.lfwiM #lfWiOut,
+#lfGoalP {
+  container-type: inline-size;
+}
+@container (max-width: 560px) {
+  .kpis.lfKp {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .kpis.lfKp .kpi:nth-child(odd) {
+    border-left: 0;
+  }
+  .kpis.lfKp .kpi:nth-child(n + 3) {
+    border-top: 1px solid var(--line);
+  }
+}
+.lfCh {
+  container-type: inline-size;
+}
+@container (max-width: 520px) {
+  .lfCh.ln .tx > span:not(:nth-child(3n + 1)) {
+    display: none;
+  }
+}
 .lfKp .kpi.kBad b {
   color: var(--red);
 }
@@ -1403,6 +1426,22 @@ span.lfMode {
   gap: 10px;
   text-align: left;
 }
+/* a short list of commands */
+.lfMenu {
+  display: grid;
+  gap: 4px;
+}
+.lfMenu .tb {
+  justify-content: flex-start;
+  width: 100%;
+  min-height: 36px;
+  border-color: transparent;
+  background: none;
+  text-align: left;
+}
+.lfMenu .tb:hover {
+  background: var(--tint);
+}
 #lfPop #lfLogF {
   display: grid;
   gap: 10px;
@@ -1749,8 +1788,19 @@ span.lfMode {
 }
 @media (max-width: 1350px) {
   .lfDash {
-    grid-template-columns: minmax(0, 1fr) 390px;
+    grid-template-columns: minmax(0, 60fr) minmax(0, 40fr);
   }
+  /* names and figures in full before the small columns by week */
+  .lfT :is(col.p, .lfTp) {
+    display: none;
+  }
+  .lfT col.f {
+    width: 30%;
+  }
+}
+.lfRampN {
+  display: block;
+  color: var(--mute);
 }
 /* the views come first when the line gets short */
 @media (min-width: 1001px) and (max-width: 1150px) {
@@ -1775,5 +1825,70 @@ span.lfMode {
   }
   #lfChartP .pnb {
     height: 260px;
+  }
+}
+/* names are read in full: two lines rather than an ellipsis */
+.lfBr > button.nm,
+.lfIns h4 {
+  white-space: normal;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.lfBr > button.nm {
+  line-height: 16px;
+}
+.lfInsG {
+  height: auto;
+  min-height: 114px;
+}
+@media (min-width: 701px) and (max-width: 1350px) {
+  .lfDash {
+    grid-template-columns: minmax(0, 62fr) minmax(0, 38fr);
+  }
+  .lfT :is(col.a, .lfTa) {
+    display: none;
+  }
+  .lfT col.f {
+    width: 30%;
+  }
+  .lfT col.q {
+    width: 104px;
+  }
+  .lfT col.s {
+    width: 124px;
+  }
+  .lfBr.hd .c {
+    flex-direction: column;
+    line-height: 16px;
+  }
+  .lfBr.hd small {
+    margin: 0;
+  }
+  .lfBr.hd {
+    height: 40px;
+  }
+  .lfT .lfTn b,
+  .lfT .lfTf :is(b, small) {
+    white-space: normal;
+  }
+  .lfT td {
+    padding-block: 6px;
+  }
+  .lfBr {
+    grid-template-columns: minmax(0, 1fr) repeat(7, 26px) 52px;
+    flex-basis: 40px;
+  }
+  .lfLow {
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  }
+  .lfLow .lfAb {
+    display: block;
+  }
+  .lfLow .lfAb dd {
+    margin: 0 0 8px;
+  }
+  .lfwi {
+    grid-template-columns: minmax(0, 27fr) minmax(0, 36fr) minmax(0, 37fr);
   }
 }

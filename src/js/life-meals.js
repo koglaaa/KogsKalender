@@ -36,8 +36,34 @@ function lmvWeek(id) {
   };
 }
 const lmvWeeks = () => lfDocs("_mw_");
-const lmvRecipes = () => lfDocs("_mr_").map((r) => ({ ...r, id: r.id.slice(4) }));
-const lmvPantry = () => ({ items: lfDoc("_mp")?.items || {} });
+/* Recipes belong to Morrow Table and are read from there as they are now. A document _mr_ is one of 2026 from here, or the
+   copy that is kept once a recipe was planned: with it the week stays complete while Morrow Table cannot be read.
+   Favourite and note are kept here. */
+function lmvRecipes() {
+  const stored = lfDocs("_mr_"),
+    all = new Map(stored.map((r) => [r.id, r]));
+  for (const { id, data } of wfLiveRecipes(stored)) all.set(id, { ...data, id });
+  return [...all.values()].map((r) => ({ ...r, id: r.id.slice(4) }));
+}
+/* fields for the copy of a recipe that has none yet, for a write together with what plans it */
+function lmvKeepRecipe(id) {
+  const r = lfDoc("_mr_" + id) ? null : lmvRecipes().find((x) => x.id === id);
+  if (!r) return {};
+  const { id: own, ...data } = r;
+  return { ["_mr_" + own]: data };
+}
+/* what is at home: the stock of Morrow Table, and what was noted here before it had one */
+const lmvOwnStock = () => lfDoc("_mp")?.items || {};
+function lmvPantry() {
+  const items = {},
+    today = lfToday();
+  (wsDoc("_wn")?.stock || []).forEach((x, i) => {
+    if (x.kind !== "batch") items["table " + i] = { n: x.name, q: x.q, u: x.u, at: today, exp: x.date?.d };
+  });
+  const there = new Set(Object.values(items).map((x) => lmKey(x.n)));
+  for (const [key, x] of Object.entries(lmvOwnStock())) if (x && !there.has(lmKey(x.n || key))) items[key] = x;
+  return { items };
+}
 /* a new year keeps the preferences of the one before until it has its own: words to avoid must not get lost */
 function lmvPrefs() {
   const years = [...lf.plans.keys()].sort((a, b) => b - a),
@@ -229,8 +255,7 @@ function lmvGridPanel(ctx) {
     now = mon === lfWeekStart(lfToday());
   const nav = `<button type="button" class="tb" data-lf="lmvSuggest">Suggest a week</button><button type="button" class="tb" data-lf="lmvPrefs">Preferences</button><span class="lmvNav"><button type="button" class="tb" data-lf="lmvShift" data-by="-7" aria-label="Previous week">‹</button><button type="button" class="tb" data-lf="lmvShift" data-by="0"${now ? " disabled" : ""}>This week</button><button type="button" class="tb" data-lf="lmvShift" data-by="7" aria-label="Next week">›</button></span>`;
   return lfPanel("lmvGridP", {
-    title: "Meals",
-    sub: lmvWeekLabel(mon),
+    title: lmvWeekLabel(mon),
     actions: nav,
     body: lmvGridHtml(ctx),
     flush: true,
@@ -244,10 +269,9 @@ LF_ACT.lmvShift = (b) => {
 };
 
 /* ---------- the view ---------- */
-function lmvShow() {
-  return !!lfPlan()?.meals || lfGoals().some((g) => g.area === "food") || lfDocs("_mr_").length > 0;
-}
 function lmvRender(el) {
+  /* its recipes, stock and shopping list are needed here */
+  if (!isPhone()) wtShow();
   const arg = lfArg("meals");
   if (arg !== lmvArgSeen) {
     lmvArgSeen = arg;
@@ -264,14 +288,13 @@ function lmvRender(el) {
     };
   lfHtml(
     el,
-    `<div class="lmvView"><div class="lfCol">${lmvGridPanel(ctx)}${lmvCookPanel(ctx)}</div><div class="lfCol">${lmvShopPanel(ctx)}${lmvRecipePanel(ctx)}</div></div>`,
+    `<div class="lmvView"><div class="lfCol">${lmvGridPanel(ctx)}${lmvCookPanel(ctx)}</div><div class="lfCol">${Object.keys(ctx.week.batches).length ? lmvShopPanel(ctx) + lmvRecipePanel(ctx) : lmvRecipePanel(ctx) + lmvShopPanel(ctx)}</div></div>`,
   );
 }
 lfAddView({
   id: "meals",
-  label: "Meals",
+  label: "Meal planning",
   order: 40,
-  show: lmvShow,
   render: lmvRender,
   range: () => [lfParse(lmvMonday()), lfParse(lfAdd(lmvMonday(), 7))],
 });

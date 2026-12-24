@@ -127,13 +127,13 @@ function timelineHtml(m) {
   const hEv = tlPlanHeight(m),
     hAc = TL_ROW + TL_TOP * 2,
     nowL = m.isToday ? `<div class="tlNow" style="left:${tlPct(m, m.now)}"><span>${hmMs(m.now)}</span></div>` : "";
-  return `<section class="pn"><div class="pnh">Day timeline${TL_LEGEND}<span class="pnr"><button type="button" class="tb${tlFull ? " on" : ""}" data-tlgo="full" aria-pressed="${tlFull}">${tlFull ? "Whole day" : "07–22"}</button></span></div>
+  return `<section class="pn"><div class="pnh">Day timeline<span class="pnr"><button type="button" class="tb" data-tlgo="full">${tlFull ? "Show 07–22" : "Show whole day"}</button></span></div>
   <div class="tlWrap"><div class="tlLbls"><div style="height:29px"></div><div style="height:${hEv}px">Plan</div><div class="tlMkL" style="height:${TL_MARKS}px"><span title="Start: how far the first session started from the planned start (late, carried over, early)">Start</span><span title="End: how much longer than planned the block ran">End</span></div><div style="height:${hAc}px">Worked</div></div>
   <div class="tlScroll"><div class="tlIn${tlFull ? " full" : ""}" style="--hours:${tlHoursIn(m)}"><div class="tlAxis">${tlAxisHtml(m)}</div>
    <div class="tlLane ev" style="height:${hEv}px">${tlPlanRowHtml(m)}</div>
    <div class="tlMk" style="height:${TL_MARKS}px">${tlMarksHtml(m)}</div>
    <div class="tlLane ac" style="height:${hAc}px" data-tladd="1">${tlWorkRowHtml(m)}<div class="tlDrag" hidden></div></div>${nowL}</div></div></div>
-  <div class="tlHint">Click a block for details · click an orange bar to edit it · <b>click or drag in the Worked row to add time you forgot</b></div></section>`;
+  <div class="tlHint">${TL_LEGEND}<b>Click or drag in the Worked row to add time you forgot</b></div></section>`;
 }
 
 /* ----- figures ----- */
@@ -268,7 +268,7 @@ function tlDeadlineRow(it) {
   const plW = est ? share(pl) : pl ? 100 : 0,
     dnW = est ? share(dn) : 0;
   const tip = `Worked ${tlFmt(dn)} · planned ${tlFmt(pl)}${est ? " · estimate " + tlFmt(est) : ""}`;
-  return `<div class="tlDl"><span class="dot" style="background:var(${tlCatVar(it.cat)})"></span><span class="tlDlT">${esc(it.title)}</span><span class="tlDlD">${esc(dshort(parse(it.due)))}</span><span class="tlDlB" title="${tip}"><i class="pl" style="width:${plW}%"></i><i class="wk" style="width:${dnW}%"></i></span><small class="${est && pl < est ? "over" : ""}">${est ? tlFmt(pl) + " / " + tlFmt(est) : tlFmt(pl)}</small></div>`;
+  return `<div class="tlDl"><span class="dot" style="background:var(${tlCatVar(it.cat)})"></span><span class="tlDlT">${esc(it.title)}</span><span class="tlDlD">${esc(dshort(parse(it.due)))}</span><span class="tlDlB" title="${tip}"><i class="pl" style="width:${plW}%"></i><i class="wk" style="width:${dnW}%"></i></span><small class="${est && pl < est ? "over" : ""}">${est ? `${tlFmt(pl)} of ${tlFmt(est)} planned` : `${tlFmt(pl)} planned`}</small></div>`;
 }
 function deadlinesHtml() {
   const t0 = today(),
@@ -320,8 +320,8 @@ function tlGroupRows(g) {
 function workLogHtml(ents) {
   const table = ents.length
     ? `<table class="tlEnt"><thead><tr><th>Session</th><th>Part / course</th><th>Activity</th><th>Source</th><th>Note</th><th class="num">Pause</th><th class="num">Net</th></tr></thead><tbody>${tlTaskGroups(ents, tlInfo).map(tlGroupRows).join("")}</tbody></table>`
-    : `<div class="tlEmpty">Nothing logged on this day.<br><button type="button" class="tb pri" data-tlgo="log">+ Add time</button> or drag in the Worked row above.</div>`;
-  return `<section class="pn tlEntP"><div class="pnh">Work log<small>by task · ${ents.length} session${ents.length === 1 ? "" : "s"} · ${tlFmt(tlSum(ents))}</small><span class="pnr"><button type="button" class="tb" data-tlgo="log">+ Add time</button></span></div><div class="pnb flush">${table}</div></section>`;
+    : `<div class="tlEmpty">Nothing logged on this day. Press “Add time”, or drag in the Worked row above.</div>`;
+  return `<section class="pn tlEntP"><div class="pnh">Work log<small>by task · ${ents.length} session${ents.length === 1 ? "" : "s"} · ${tlFmt(tlSum(ents))}</small></div><div class="pnb flush">${table}</div></section>`;
 }
 
 /* ----- the whole day ----- */

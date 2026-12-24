@@ -10,6 +10,7 @@ const WS_ICONS = {
   gym: '<path d="M3 12h18M6 7v10M18 7v10M3.500 9.500v5M20.500 9.500v5M9 9v6M15 9v6"/>',
   file: '<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 13h6M12.500 10.500 15 13l-2.500 2.500"/>',
   bell: '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.500 2h-15zM10 20.500h4"/>',
+  find: '<circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/>',
   link: '<path d="M9.500 14.500l5-5M8 11l-2.500 2.500a3.900 3.900 0 0 0 5.500 5.500L13.500 16.500M10.500 7.500 13 5a3.900 3.900 0 0 1 5.500 5.500L16 13"/>',
   set: '<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.600 5.600l2.100 2.100M16.300 16.300l2.100 2.100M18.400 5.600l-2.100 2.100M7.700 16.300l-2.100 2.100"/>',
   clock: '<circle cx="12" cy="12" r="8.500"/><path d="M12 7.500V12l3 2"/>',
@@ -50,7 +51,7 @@ function wsNavHtml() {
     wsNarrow()
       ? ""
       : `<button type="button" class="wsFold" data-lf="wsFold" aria-expanded="${!folded}" aria-label="${folded ? "Open the sidebar" : "Fold the sidebar"}" title="${folded ? "Open the sidebar" : "Fold the sidebar"}">${wsIcon(WS_ICONS.fold)}</button>`
-  }</div><ul>${items(true).join("")}</ul><h2><span>Products</span></h2><ul>${items(false).join("")}</ul><ul class="wsEnd">${wsFoot("wsLinks", "link", "Connections", wsConnections().some(([, cls]) => cls === "bad"))}${wsFoot("wsSettings", "set", "Settings")}</ul>`;
+  }</div><ul>${items(true).join("")}</ul><h2><span>Products</span></h2><ul>${items(false).join("")}</ul><ul class="wsEnd">${wsFoot("ckOpen", "find", "Search and commands")}${wsFoot("wsLinks", "link", "Connections", wsConnections().some(([, cls]) => cls === "bad"))}${wsFoot("wsSettings", "set", "Settings")}</ul>`;
 }
 LF_ACT.wsFold = () => {
   wsFolded = wsLocal(WS_FOLD_KEY, !wsFolded);
@@ -62,7 +63,6 @@ LF_ACT.wsFold = () => {
 function wsShell() {
   const on = wsOn(),
     root = document.documentElement;
-  wsRemember();
   root.dataset.product = wsProduct();
   root.classList.toggle("wsOn", on);
   root.classList.toggle("wsSlim", on && wsIsFolded() && !isPhone());
@@ -112,32 +112,32 @@ function wsConnections() {
     [
       "Google Calendar",
       calErr ? "bad" : lfCalReady() ? "ok" : "",
-      calErr || (lfCalReady() ? "Connected. It is read here; nothing is written without a click." : "Not read yet."),
+      calErr || (lfCalReady() ? "Your calendars are read here. Nothing is written without a click." : "It is being read for the first time."),
+      "",
+      calErr ? "Unavailable" : lfCalReady() ? "Connected" : "Not read yet",
     ],
     [
       PRODUCTS.table.name,
       wfLink.state === "error" ? "bad" : wfLive() || (food && !wfLink.id) ? "ok" : "",
       wfLink.id
-        ? wfSyncText() + (food ? ` Last change ${wsAgo(food.at)}.` : "")
+        ? wfSyncText() + (food ? ` Last change taken over ${wsAgo(food.at)}. It is only read here; Morrow Table sends its own changes.` : "")
         : food
         ? `Kept on this device only. Last change ${wsAgo(food.at)}.`
         : "Kept on this device only. Connect the Google Sheet your iPhone uses, and both have the same.",
-      `<button type="button" class="tb" data-lf="wsFromSet" data-to="food">Open</button>`,
+      `<button type="button" class="tb" data-lf="wsFromSet" data-to="food">Open Morrow Table</button>`,
+      wfLink.id ? { error: "Unavailable", ok: "Connected", empty: "Connected, nothing in it" }[wfLink.state] || "Reading" : "On this device only",
     ],
-    [
-      PRODUCTS.train.name,
-      "",
-      "No app yet, so no workouts arrive. Its page shows your sessions and training goals; the way in for a later app is ready.",
-    ],
-    [PRODUCTS.utility.name, "", "The Markdown converter for Windows. Its page opens it; it gets nothing from here."],
     wbRow(),
   ];
 }
 function wsLinksHtml() {
   const conns = wsConnections()
-    .map(([name, cls, text, more = ""]) => `<li><i class="${cls}"></i><span><b>${esc(name)}</b><small>${esc(text)}</small></span>${more}</li>`)
+    .map(
+      ([name, cls, text, more = "", state = ""]) =>
+        `<li><i class="${cls}"></i><span><b>${esc(name)}</b> <span class="wsState ${cls}">${esc(state)}</span><small>${esc(text)}</small></span>${more}</li>`,
+    )
     .join("");
-  return `<ul class="wsCon">${conns}</ul>`;
+  return `<ul class="wsCon">${conns}</ul><p class="lfQuiet">${PRODUCTS.goals.name}, ${PRODUCTS.train.name} and ${PRODUCTS.ledger.name} keep their data in Morrow itself and need no connection.</p>`;
 }
 function wsSettingsHtml() {
   const set = wsSet(),
@@ -145,21 +145,22 @@ function wsSettingsHtml() {
   const rows = cards
     .map(
       (c, i) =>
-        `<li><label class="chk"><input type="checkbox" id="wsC_${c.id}" data-lfc="wsCard" data-id="${c.id}"${set.cards[c.id] === false ? "" : " checked"}>${esc(c.label)}</label><button type="button" class="tb" data-lf="wsUp" data-id="${c.id}" aria-label="Move ${esc(c.label)} up"${i ? "" : " disabled"}>↑</button></li>`,
+        `<li><label class="chk"><input type="checkbox" id="wsC_${c.id}" data-lfc="wsCard" data-id="${c.id}"${set.cards[c.id] === false ? "" : " checked"}>${esc(c.label)}</label><span class="wsMv"><button type="button" class="tb" id="wsUp_${c.id}" data-lf="wsUp" data-id="${c.id}" data-by="-1" aria-label="Move ${esc(c.label)} up"${i ? "" : " disabled"}>↑</button><button type="button" class="tb" id="wsDn_${c.id}" data-lf="wsUp" data-id="${c.id}" data-by="1" aria-label="Move ${esc(c.label)} down"${i < cards.length - 1 ? "" : " disabled"}>↓</button></span></li>`,
     )
     .join("");
   const pick = (act, list, now) =>
     list
       .map(([v, l]) => `<button type="button" class="tb" id="${act}_${v}" data-lf="${act}" data-v="${v}" aria-pressed="${v === now}">${l}</button>`)
       .join("");
-  const size = `<h4>Text size</h4><div class="wsPick" role="group" aria-label="Text size">${pick("wsSize", UI_SIZES, uiSize)}</div><p class="lfQuiet">On this computer. Compact is the size used before Morrow.</p>`;
+  const size = `<h4>Text size</h4><div class="wsPick" role="group" aria-label="Text size">${pick("wsSize", UI_SIZES, uiSize)}</div><p class="lfQuiet">On this computer.</p>`,
+    dense = `<h4>Spacing</h4><div class="wsPick" role="group" aria-label="Spacing">${pick("wsDense", UI_DENSE, uiDense)}</div><p class="lfQuiet">How close rows and panels stand. The text keeps its size.</p>`;
   /* a phone has its own setting for the text size, no sidebar, and no room for the tour */
   const phone = isPhone();
-  return `${phone ? "" : size}
+  return `${phone ? "" : size + dense}
 <h4>Appearance</h4><div class="wsPick" role="group" aria-label="Appearance">${pick("wsTheme", Object.entries(TH), theme)}</div>
 <h4>Cards on Today</h4><ul class="wsCs">${rows}</ul>
 <label class="chk"><input type="checkbox" id="wsMoney" data-lfc="wsMoney"${set.money ? " checked" : ""}>Show amounts of money on Today and in Morrow Ledger</label>
-<h4>More</h4><div class="wsPick"><button type="button" class="tb" data-lf="wsHours">Working hours …</button>${phone ? "" : `<button type="button" class="tb" data-lf="wsTour">What’s new</button>`}</div>
+<h4>More</h4><div class="wsPick"><button type="button" class="tb" data-lf="wsHours">Working hours …</button><button type="button" class="tb" data-lf="ntOpen">Notifications …</button>${phone ? "" : `<button type="button" class="tb" data-lf="wsTour">What’s new</button>`}</div>
 ${phone ? "" : `<label class="chk"><input type="checkbox" id="wsOffC" data-lfc="wsOffSet"${wsOff ? "" : " checked"}>Show the sidebar on this computer</label><p class="lfQuiet">Without it, the menu ⚙ at the top right brings it back.</p>`}
 <p class="lfQuiet">Morrow ${APP_VERSION}</p>`;
 }
@@ -176,6 +177,10 @@ LF_ACT.wsSettings = () => lfDlg("wsSetDlg", { title: "Settings", body: wsSetting
 LF_ACT.wsLinks = () => lfDlg("wsLinkDlg", { title: "Connections", body: wsLinksHtml(), cls: "wsSetD" });
 LF_ACT.wsSize = (b) => {
   setUiSize(b.dataset.v);
+  wsSettingsDraw();
+};
+LF_ACT.wsDense = (b) => {
+  setUiDense(b.dataset.v);
   wsSettingsDraw();
 };
 LF_ACT.wsTheme = (b) => {
@@ -206,9 +211,10 @@ LF_ACT.wsCard = (f) => wsChange({ cards: { ...wsSet().cards, [f.dataset.id]: f.c
 LF_ACT.wsMoney = (f) => wsChange({ money: f.checked });
 LF_ACT.wsUp = (b) => {
   const ids = wsCardList().map((c) => c.id),
-    i = ids.indexOf(b.dataset.id);
-  if (i < 1) return undefined;
-  [ids[i - 1], ids[i]] = [ids[i], ids[i - 1]];
+    i = ids.indexOf(b.dataset.id),
+    to = i + +b.dataset.by;
+  if (i < 0 || to < 0 || to >= ids.length) return undefined;
+  [ids[to], ids[i]] = [ids[i], ids[to]];
   return wsChange({ order: ids });
 };
 function wsSwitch(on) {
@@ -225,3 +231,4 @@ $("wsShow").addEventListener("click", () => {
   $("setM").open = false;
   wsSwitch(wsOff);
 });
+LF_ACT.ckOpen = () => ckOpen();

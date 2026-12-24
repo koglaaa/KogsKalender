@@ -24,23 +24,6 @@
   font-size: 14.5px;
   overflow-wrap: anywhere;
 }
-.wfPick {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-.wfPick li {
-  padding: 5px 0;
-  border-bottom: 1px solid var(--line);
-}
-.wfPick span {
-  flex: 1;
-  overflow-wrap: anywhere;
-}
-.wfPick small {
-  font-size: 13px;
-  color: var(--mute);
-}
 .wfSheet {
   display: flex;
   gap: 8px;

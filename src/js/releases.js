@@ -186,7 +186,7 @@ const RELEASES = [
         title: "Everything in one place",
         text:
           "The sidebar leads to your apps and to three new pages. " +
-          "The calendar, tasks, time and Life work as before.",
+          "The calendar, tasks and time work as before.",
       },
       {
         tab: "today",
@@ -257,7 +257,7 @@ const RELEASES = [
   },
   {
     id: "2027-01-a",
-    title: "What's new: Life",
+    title: "What's new: goals",
     steps: [
       {
         tab: "life",
@@ -265,7 +265,7 @@ const RELEASES = [
         art: "lifeGoals",
         title: "A new tab for the year",
         text:
-          "Life holds your goals for 2027 and shows what is due this week. " +
+          "This part holds your goals for 2027 and shows what is due this week. " +
           "It uses the time and tasks you already log.",
       },
       {
@@ -330,16 +330,16 @@ const RELEASES = [
     ],
     changes: {
       new: [
-        "The Life tab has goals for eight areas: routines, totals, balances, limits and projects with steps.",
+        "There are goals for eight areas: routines, totals, balances, limits and projects with steps.",
         "A questionnaire of about three minutes builds the plan for a year.",
         "The dashboard shows progress, forecast, this week and a calendar of active days.",
         "Next week plans tasks and routines around your appointments and asks before it writes.",
-        "Life modes for exams, holidays and recovery change the weekly targets of those days.",
+        "Special periods for exams, holidays and recovery change the weekly targets of those days.",
         "“What if” shows forecasts and the weekly capacity before you change a goal.",
         "Meals has recipes, portions, leftovers and a shopping list.",
         "Insights shows what needs a decision, a daily briefing and patterns with enough data.",
         "Reviews for week, month and quarter, and a page for the whole year.",
-        "Life data can be exported as CSV or JSON, and deleted.",
+        "Goal data can be exported as CSV or JSON, and deleted.",
         "Other apps can hand over workouts through a documented format.",
       ],
       fixed: [],

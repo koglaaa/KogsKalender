@@ -103,17 +103,10 @@ document.addEventListener("keydown", (e) => {
   }
 });
 function visible() {
-  const q = st.q.trim().toLowerCase();
   return [...items.values()].filter((it) => {
     if (st.cat !== "all" && it.cat !== st.cat) return false;
     if (!it.done && !fOK(it)) return false;
-    if (
-      q &&
-      !((it.title || "") + " " + (it.note || "") + " " + (it.subs || []).map((s) => s.t).join(" "))
-        .toLowerCase()
-        .includes(q)
-    )
-      return false;
+    if (!tqRank(it, st.q)) return false;
     const b = bucket(it);
     if (isPhone() && st.q.trim()) return true;
     if (st.view === "open") return b !== "done";

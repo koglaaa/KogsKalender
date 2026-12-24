@@ -3,7 +3,8 @@
    A question draws its card with NW_CARDS[kind](ctx, id) and is answered through nwAnswer(). While it is shown,
    nwPreview(ctx) → [{s,e,name}] is drawn into the calendar, so that a proposal is seen before it is taken.
    nw.pick = {id, list:[{s,e,name,note,on}]}: the times to choose from while "Other times" is open. */
-const NW_STAGES = { fitness: 1, reading: 2, food: 2, private: 2, travel: 2, study: 3, career: 3 };
+/* training, then study, then reading and the rest; shopping and cooking come last */
+const NW_STAGES = { fitness: 1, study: 2, career: 2, reading: 3, private: 4, travel: 4, food: 5 };
 const NW_GIFTS = /gift|geschenk|christmas shopping|weihnachtseinkauf/i;
 const NW_FAMILY = /famil|christmas|weihnacht|dinner|lunch|essen|parents|eltern/i;
 const NW_SHOP_HOURS = { from: 9, to: 18 };
@@ -21,13 +22,13 @@ function nwQuestions(ctx) {
     add("family", "Family", nwFamilyTimes(ctx).length > 0);
     add("gifts", "Gifts and errands", !ctx.busy.some((x) => NW_GIFTS.test(x.name)) && lfToday() < nwEve());
   }
+  const quiet = nw.ops.some((o) => o.kind === "rest") || ctx.keepfree.length;
+  add("rest", special ? "Protected time" : "Rest", !quiet && nwRestTimes(ctx).length > 0);
   add("tasks", "Tasks", nwTasks().length > 0);
-  add("meals", "Meals", !!nwMeals());
   const stage = (g) => NW_STAGES[g.area] || 2;
   for (const g of [...ctx.goals].sort((a, b) => stage(a) - stage(b)))
     add("goal:" + g.id, g.name, g.open > nw.ops.filter((o) => o.goalId === g.id && nwOpen(o)).length);
-  const quiet = nw.ops.some((o) => o.kind === "rest") || ctx.keepfree.length;
-  add("rest", special ? "Protected time" : "Rest", !quiet && nwRestTimes(ctx).length > 0);
+  add("meals", "Meals", !!nwMeals());
   return out;
 }
 /* the question to show; when nothing is left it is the review */
@@ -39,11 +40,13 @@ function nwStep(ctx) {
 /* stores the answer in one line and goes on to the next open question */
 function nwAnswer(id, text) {
   nw.answers.q = { ...nw.answers.q, [id]: { t: text } };
+  nw.resume = "";
   nw.pick = null;
   nw.jump = true;
   nw.step = nwQuestions(nwCtx()).find((q) => !nwAnswered(q.id))?.id || "review";
 }
 function nwGoTo(id) {
+  nw.resume = "";
   nw.step = id;
   nw.pick = null;
   nw.jump = true;
@@ -51,6 +54,11 @@ function nwGoTo(id) {
   lfDraw();
 }
 LF_ACT.nwStep = (b) => nwGoTo(b.dataset.q);
+/* from the review: the first question that is still open, else the last one */
+LF_ACT.nwQs = () => {
+  const list = nwQuestions(nwCtx());
+  nwGoTo((list.find((q) => !nwAnswered(q.id)) || list.at(-1)).id);
+};
 /* a question answered again starts from the calendar without its earlier drafts; locked ones stay */
 const nwDrop = (id) => {
   nw.ops = nw.ops.filter((o) => o.q !== id || !nwOpen(o) || o.locked);
@@ -107,7 +115,7 @@ function nwFacts(ctx) {
         ? `${lfCount(timed.length, "events")}, ${hTxt(busyMin)}, most on ${lfDayText(top.d)}`
         : "no events yet",
     ],
-    ["Free", `${hTxt(freeMin)} by 22:00`],
+    ["Free", `${hTxt(freeMin)} on ${nwSpanText(nw.week)}, until 22:00 each day`],
   ];
   const planned = ctx.goals.flatMap((g) => g.sessions.map((x) => ({ ...x, name: g.name }))).sort((a, b) => a.s - b.s);
   if (planned.length) facts.push(["Planned", planned.map((x) => `${x.name} ${nwWhen(x)}`).join(", ")]);
@@ -133,9 +141,17 @@ function nwTypeChoice(ctx) {
   const own = nwLifeMode(),
     special = nwSpecial(ctx);
   if (nw.mode) return { type: nw.mode, why: "chosen" };
-  if (own !== "normal") return { type: own, why: "from your life modes" };
+  if (own !== "normal") return { type: own, why: "from your special periods" };
   const type = { christmas: "special", travel: "travel", exam: "exam" }[special.kind];
   return type ? { type, why: "suggested", name: special.name } : { type: "normal", why: "" };
+}
+/* a draft from an earlier visit: said in words, and opened only on a click */
+function nwResumeHtml() {
+  if (!nw.resume) return "";
+  const n = nw.ops.filter((o) => nwOpen(o) && o.kind !== "rest").length;
+  const what = n ? `with ${lfCount(n, "new blocks")}` : "with your answers";
+  const label = nw.resume === "review" ? "Resume review" : "Resume the questions";
+  return `<div class="nwRe"><span>You have a draft for this week, ${what}.</span><button type="button" class="tb pri" data-lf="nwStep" data-q="${esc(nw.resume)}">${label}</button></div>`;
 }
 function nwWeekCard(ctx) {
   const pick = nwTypeChoice(ctx),
@@ -158,11 +174,11 @@ function nwWeekCard(ctx) {
     .join("");
   const keep = ["exam", "holiday", "recovery"].includes(nw.mode) && nwLifeMode() !== nw.mode;
   const foot = keep
-    ? `<p class="nwMore">Counts for this week only. <button type="button" class="nwLk" data-lf="nwKeepMode">Save it as a life mode</button></p>`
+    ? `<p class="nwMore">Counts for this week only. <button type="button" class="nwLk" data-lf="nwKeepMode">Save it as a special period</button></p>`
     : "";
   const ask = pick.why === "suggested" ? "Is this a special week?" : "What kind of week is it?";
   const text = pick.name ? `${pick.name}. You decide what it means for your plan.` : "";
-  return `<dl class="lfAb nwFa">${facts}</dl>${nwCard(ask, text, `<div class="nwAs">${answers.join("")}</div>${foot}`)}`;
+  return `${nwResumeHtml()}<dl class="lfAb nwFa">${facts}</dl>${nwCard(ask, text, `<div class="nwAs">${answers.join("")}</div>${foot}`)}`;
 }
 LF_ACT.nwType = (b) =>
   nwDo(() => {

@@ -620,4 +620,4 @@ function lfRvHtml() {
   }
   return `<div class="lfGv"><div class="lfCol">${lfRvList(key)}${lfRvDataPanel()}</div><div class="lfCol det">${main}</div></div>`;
 }
-lfAddView({ id: "review", label: "Review", order: 70, render: (el) => lfHtml(el, lfRvHtml()) });
+lfAddView({ id: "review", label: "Reviews", order: 70, render: (el) => lfHtml(el, lfRvHtml()) });

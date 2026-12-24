@@ -526,7 +526,8 @@ function lfNiInbox() {
     sub: lfNiTab === "open" && open.length ? "most important first" : "",
     actions: `<span class="dkgrp">${chip("open", "Open", open.length)}${chip("later", "Snoozed", later.length)}</span>`,
     body: rows.length ? `<ul class="ivU">${rows.map(lfNiRow).join("")}</ul>` : `<p class="lfQuiet ivNo">${none}</p>`,
-    ...{ flush: true, cls: "lfGrow" },
+    flush: true,
+    cls: rows.length ? "lfGrow" : "",
   });
 }
 LF_ACT.insTab = (b) => {
@@ -603,22 +604,22 @@ function lfNiNeed(x) {
   const text = left <= 0 ? "enough, nothing clear so far" : `${left} more ${word}`;
   return `<li><span>${esc(x.label)}</span>${lfTrack({ share: x.have / x.need, tip: `${x.have} of ${x.need} ${x.unit}` })}<small>${esc(text)}</small></li>`;
 }
+/* Only what was found, with the number of weeks or blocks behind it. What is still too little stays folded: a bar that is
+   half full is no result */
 function lfNiPatternPanel() {
   const found = lfNiPatterns();
-  let body = `<p class="lfQuiet">Looking through your weeks …</p>`,
-    sub = "";
-  if (found) {
-    const { data, list, needs } = found,
-      kinds = new Set(list.map((p) => p.id.split(":")[0])),
-      open = needs.filter((x) => !kinds.has(x.id));
-    sub = `from ${lfCount(data.weeks.length, "weeks")} and ${lfCount(data.blocks.length, "planned blocks")}`;
-    body =
-      (list.length ? `<ul class="ivPt">${list.map(lfNiPattern).join("")}</ul>` : "") +
-      (open.length ? `<ul class="ivNd">${open.map(lfNiNeed).join("")}</ul>` : "");
-  }
+  if (!found) return lfPanel("ivPat", { title: "Patterns", body: `<p class="lfQuiet">Looking through your weeks …</p>` });
+  const { data, list, needs } = found,
+    kinds = new Set(list.map((p) => p.id.split(":")[0])),
+    open = needs.filter((x) => !kinds.has(x.id));
+  const wait = open.length
+    ? `<details class="ivWt" data-keep="ivWt"><summary>${list.length ? "What needs more weeks" : "Nothing to say yet: what each pattern still needs"}</summary><ul class="ivNd">${open.map(lfNiNeed).join("")}</ul></details>`
+    : "";
   return lfPanel("ivPat", {
-    ...{ title: "Patterns", sub, body },
-    foot: "Things that happen together. That does not show that one causes the other.",
+    title: "Patterns",
+    sub: `from ${lfCount(data.weeks.length, "weeks")} and ${lfCount(data.blocks.length, "planned blocks")}`,
+    body: (list.length ? `<ul class="ivPt">${list.map(lfNiPattern).join("")}</ul>` : "") + wait,
+    foot: list.length ? "Things that happen together. That does not show that one causes the other." : "",
   });
 }
 
@@ -671,8 +672,7 @@ function lfNiBriefPanel() {
     title: "Briefing",
     sub: b.title,
     actions: `<span class="dkgrp">${chip("day", "Today")}${chip("week", "This week")}</span>`,
-    body: part("Calendar", lfNiBriefPlan(ctx)) + part("Due", due) + part("Goals", goals),
-    cls: "lfGrow",
+    body: part(lfNiBrief === "day" ? "Appointments" : "Days", lfNiBriefPlan(ctx)) + part("Due", due) + part("Goals", goals),
   });
 }
 LF_ACT.insBrief = (b) => {
@@ -684,6 +684,6 @@ LF_ACT.insBrief = (b) => {
 function lfNiHtml() {
   if (!lfNiGoals().length)
     return `<section class="pn lfWel"><div><h3>Insights</h3><p>As soon as you have goals, this page tells you when one needs a decision, where a free hour fits, and what your weeks have in common.</p><div class="lfWelA"><button type="button" class="tb pri" data-lf="newGoal">Add a goal</button></div></div></section>`;
-  return `<div class="lfDash ivV"><div class="lfCol">${lfNiInbox()}${lfNiPatternPanel()}</div><div class="lfCol side" data-keep="ivSide">${lfNiBriefPanel()}${lfNtPanel()}</div></div>`;
+  return `<div class="lfDash ivV"><div class="lfCol">${lfNiInbox()}${lfNiPatternPanel()}</div><div class="lfCol side" data-keep="ivSide">${lfNiBriefPanel()}</div></div>`;
 }
 lfAddView({ id: "insights", label: "Insights", order: 60, render: (el) => lfHtml(el, lfNiHtml()) });

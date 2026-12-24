@@ -238,7 +238,18 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 .wsCols.n2 {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 6fr) minmax(0, 5fr);
+}
+.wsFree {
+  margin: 12px 0 0;
+  color: var(--mute);
+}
+.wsFree:first-child {
+  margin-top: 0;
+}
+.wsFree b {
+  margin-right: 6px;
+  font-weight: 600;
 }
 .wsCol {
   display: flex;
@@ -520,4 +531,62 @@
   :root.wsOn body {
     padding-left: 0;
   }
+}
+
+/* ---------- Morrow Train: the week in one table ---------- */
+.wtT {
+  width: 100%;
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.wtT :is(th, td) {
+  height: var(--d-row, 40px);
+  padding: 0 0 0 16px;
+  text-align: right;
+  font-weight: 400;
+  white-space: nowrap;
+}
+.wtT :is(th, td):first-child {
+  width: 50%;
+  padding-left: 0;
+  text-align: left;
+  white-space: normal;
+}
+.wtT thead th {
+  height: 24px;
+  font-size: 13px;
+  color: var(--mute);
+}
+.wtT tbody tr {
+  border-top: 1px solid var(--line);
+}
+.wtT .nm {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 600;
+  text-align: left;
+  color: var(--ink);
+  cursor: pointer;
+}
+.wtT .nm:hover {
+  color: var(--acc);
+}
+/* ---------- connections in words ---------- */
+.wsCon .wsState {
+  font-size: 13px;
+  font-weight: 600;
+}
+.wsCon .wsState.ok {
+  color: var(--ok);
+}
+.wsCon .wsState.bad {
+  color: var(--red);
+}
+/* ---------- order of the cards on Today ---------- */
+.wsMv {
+  display: inline-flex;
+  gap: 4px;
+  margin-left: auto;
 }

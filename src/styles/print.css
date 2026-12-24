@@ -58,6 +58,14 @@
 }
 
 @media (max-width: 1400px) {
+  .tlGrid {
+    grid-template-columns: minmax(0, 1fr) 320px;
+  }
+  .kpi {
+    padding-inline: 12px;
+  }
+}
+@media (max-width: 1000px) {
   .kpis {
     grid-template-columns: repeat(4, minmax(0, 1fr));
   }
@@ -66,9 +74,6 @@
   }
   .kpi:nth-child(n + 5) {
     border-top: 1px solid var(--line);
-  }
-  .tlGrid {
-    grid-template-columns: minmax(0, 1fr) 320px;
   }
 }
 #tlChip.long {

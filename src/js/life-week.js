@@ -52,7 +52,9 @@ function nwMake(week) {
     week: lfWeekStart(week),
     key,
     mode: doc.mode || null,
-    step: doc.step || "week",
+    /* a stored draft is not opened in the middle: the week and its commitments come first, with the way back into it */
+    step: doc.step === "done" ? "done" : "week",
+    resume: doc.step && !["week", "done"].includes(doc.step) ? doc.step : "",
     answers: { ...a, q: a.q || {}, want: a.want || {}, tasks: a.tasks || {}, un: a.un || {}, off: a.off || [] },
     ops: nwSorted(Object.values(doc.ops || {}).filter(Boolean)),
     status: doc.status || "draft",
@@ -64,7 +66,7 @@ function nwMake(week) {
 function nwGet() {
   if (!nw || nw.week < nwThisWeek()) nw = nwMake(nwDefaultWeek());
   const doc = lf.raw.get(nwDocId(nw.key));
-  if (doc && doc.at > nw.at && !nw.dirty && !nw.run) nw = nwMake(nw.week);
+  if (doc && doc.at > nw.at && !nw.dirty && !nw.run) nw = { ...nwMake(nw.week), step: doc.step || "week", resume: "" };
   return nw;
 }
 function nwOpenWeek(week) {

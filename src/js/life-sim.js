@@ -201,7 +201,7 @@ function lfWiApplyRow(c, changes) {
   const any = Object.keys(changes).length > 0;
   const running = c.g.from <= lfToday();
   const when = running ? `<div class="w">${lfWiWhen("wiFrom")}</div>` : "";
-  return `<div class="lfwiA">${when}<span class="lfSp"></span><button type="button" class="tb" data-lf="wiReset"${lfWiTouched() ? "" : " disabled"}>Reset</button><button type="button" class="tb pri" data-once data-lf="wiApply"${any ? "" : " disabled"}>Apply to goal</button></div>`;
+  return `<div class="lfwiA">${when}<span class="lfSp"></span><button type="button" class="tb" data-lf="wiReset"${lfWiTouched() ? "" : " disabled"}>Reset</button><button type="button" class="tb pri" data-once data-lf="wiApply"${any ? "" : " disabled"}>Change this goal</button></div>`;
 }
 const lfWiWhen = (name) =>
   lfRadios(
@@ -302,7 +302,7 @@ function lfWiPick(goals) {
     .join("");
 }
 const lfWiResult = (p) =>
-  `<div class="lfwiT"><p>${esc(p.text)}</p><small>${esc(p.basis)}</small></div>${p.kpis}<div class="lfwiCh">${p.chart}</div>`;
+  `<div class="lfwiT"><p>${esc(p.text)}</p><small>${esc(p.basis)}</small></div>${p.kpis}${p.legend.length ? `<div class="lfwiLg" id="lfWiLeg">${lfLegend(p.legend)}</div>` : ""}<div class="lfwiCh">${p.chart}</div>`;
 function lfWiHtml() {
   const goal = lfWiGoal();
   if (!goal)
@@ -328,7 +328,6 @@ function lfWiHtml() {
       : "");
   const mid = lfPanel("lfChartP", {
     title: goal.name,
-    actions: `<span id="lfWiLeg">${lfLegend(p.legend)}</span>`,
     body: `<div id="lfWiOut">${lfWiResult(p)}</div>`,
     cls: "lfGrow lfwiM",
   });
@@ -351,7 +350,6 @@ lfAddView({
 function lfWiShow(k, v) {
   const p = lfWiParts(lfWiGoal());
   $("lfWiOut").innerHTML = lfWiResult(p);
-  $("lfWiLeg").innerHTML = lfLegend(p.legend);
   $("lfWiApply").innerHTML = lfWiApplyRow({ g: { from: lfFill(p.g, lfToday()).from } }, p.changes);
   const field = $("lfWiCtlP").querySelector(`input[data-k="${k}"]`);
   if (field) field.value = lfNum(v);
@@ -468,10 +466,14 @@ function lfWiCapPanel(all) {
     (f) =>
       `<li><span><b>${esc(f.name)}</b> ${LF_LEVEL_NAMES[f.to].toLowerCase()} instead of ${LF_LEVEL_NAMES[f.from].toLowerCase()}, saves ${lfNum(f.saves)} h</span><button type="button" class="tb" data-lf="wiFix" data-id="${esc(f.id)}" data-to="${f.to}">Try it</button></li>`,
   );
-  const known = !!lfPlan()?.capacity;
-  const body = `<div class="lfwiB"><p class="${c.over ? "bad" : ""}"><b>${esc(lfBalanceText(c))}</b></p>${lfBalanceBar(c)}${lfBalanceKey()}<p class="s">${lfNum(cap.sleep)} h sleep, ${lfNum(cap.daily)} h daily life, ${lfNum(cap.fixed)} h fixed${known ? "" : " (assumed)"} <button type="button" class="lfTx" data-lf="wiCap">Change</button></p></div>${fixes.length ? `<ul class="lfwiF">${fixes.join("")}</ul>` : ""}<table class="lfwiL"><thead><tr><th>Goal</th><th><span>Min</span><span>Std</span><span>Stretch</span></th><th>Week</th></tr></thead><tbody>${rows.join("")}</tbody></table>`;
+  const known = !!lfPlan()?.capacity,
+    net = lfRound(lfSum(goals.map((g) => (h.get(g.id) || 0) - lfGoalHours(g, g.level || "std"))));
+  const compared = moved.length
+    ? `<p class="s"><b>${net ? `${net > 0 ? "+" : "−"}${lfNum(Math.abs(net))} h a week` : "The same hours"}</b> compared with your targets now.</p>`
+    : "";
+  const body = `<div class="lfwiB"><p class="${c.over ? "bad" : ""}"><b>${esc(lfBalanceText(c))}</b></p>${lfBalanceBar(c)}${lfBalanceKey()}<p class="s">${lfNum(cap.sleep)} h sleep, ${lfNum(cap.daily)} h daily life, ${lfNum(cap.fixed)} h fixed${known ? "" : " (assumed)"} <button type="button" class="lfTx" data-lf="wiCap">Change</button></p>${compared}</div>${fixes.length ? `<ul class="lfwiF">${fixes.join("")}</ul>` : ""}<table class="lfwiL"><thead><tr><th>Goal</th><th><span>Min</span><span>Std</span><span>Stretch</span></th><th>Week</th></tr></thead><tbody>${rows.join("")}</tbody></table>`;
   const running = all.some((g) => !(g.from > lfToday()));
-  const foot = `${running ? lfWiWhen("wiFrom2") : ""}<span class="lfSp"></span><button type="button" class="tb" data-lf="wiLvReset"${moved.length ? "" : " disabled"}>Reset</button><button type="button" class="tb pri" data-once data-lf="wiLvApply"${moved.length ? "" : " disabled"}>Apply${moved.length ? ` (${moved.length})` : ""}</button>`;
+  const foot = `${running ? lfWiWhen("wiFrom2") : ""}<span class="lfSp"></span><button type="button" class="tb" data-lf="wiLvReset"${moved.length ? "" : " disabled"}>Reset</button><button type="button" class="tb pri" data-once data-lf="wiLvApply"${moved.length ? "" : " disabled"}>Change weekly targets${moved.length ? ` (${moved.length})` : ""}</button>`;
   return lfPanel("lfWiCapP", {
     title: "Weekly capacity",
     sub: `${lfNum(c.goalsH)} h for goals`,

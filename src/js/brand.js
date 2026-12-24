@@ -11,7 +11,7 @@
 const PRODUCTS = {
   morrow: { name: "Morrow", file: "master" },
   plan: { name: "Morrow Plan", file: "plan" },
-  life: { name: "Morrow Life", file: "life" },
+  goals: { name: "Morrow Goals", file: "goals" },
   table: { name: "Morrow Table", file: "table" },
   train: { name: "Morrow Train", file: "train" },
   ledger: { name: "Morrow Ledger", file: "ledger" },

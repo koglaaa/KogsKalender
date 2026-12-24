@@ -1,93 +1,125 @@
+/* ---- Search and commands (Ctrl+K, or the button in the sidebar) ----
+   One list for everything Morrow can open or start: pages, tasks, goals, recipes and actions. An action that writes only
+   opens its form. It is apart from the filter of the task table and from the Guide.
+   Without a query: what was used last, then the most common actions. Ranking: tasks-search.js. */
+const CK_USED = "todo-palette";
+const CK_MAX = 8;
+let ckUsed = [];
+try {
+  ckUsed = JSON.parse(localStorage.getItem(CK_USED) || "[]").filter((x) => typeof x === "string");
+} catch {
+  /* not readable: the list starts empty */
+}
+/* [id, text, words that also find it, key, what it does] */
+function ckActions() {
+  const form = (kind) => () => {
+    openForm();
+    if (kind) setKind(kind);
+  };
+  return [
+    ["new-task", "New task", "add create", "n", form()],
+    ["new-event", "New event", "add create appointment calendar", "", form("event")],
+    ["add-time", "Add time you worked", "log hours worked", "", () => {
+      setTab("time");
+      document.querySelector('#time [data-tlgo="log"]')?.click();
+    }],
+    ["start-work", "Start the timer", "work timer", "w", () => !tlTimer && tlGoNow()],
+    ["new-goal", "Add a goal", "new create", "", () => {
+      wsGo("goals");
+      lfGoalForm(null);
+    }],
+    ["ask", "Ask the Guide", "question assistant", "a", () => {
+      setTab("assistant");
+      $("waQ")?.focus();
+    }],
+    ["scan", "Scan a product", "barcode food pantry", "", () => wtGo("#scan")],
+    ["month", "Show the month", "calendar view", "3", () => {
+      calMode = "month";
+      setTab("kalender");
+    }],
+    ["now", "Go to today in the calendar", "date now", "t", () => {
+      anchor = today();
+      save();
+      if (calIds) watchRange();
+      setTab("plan");
+    }],
+    ["settings", "Settings", "text size spacing appearance dark light cards", "", () => LF_ACT.wsSettings()],
+    ["links", "Connections", "google calendar sheet backup drive", "", () => LF_ACT.wsLinks()],
+  ].map(([id, t, more, k, run]) => ({ id: "do/" + id, t, more, k, kind: "Action", run }));
+}
+function ckPages() {
+  const places = WS_PLACES.filter((p) => wsOn() || !p.shared).map((p) => [p.id, wsPlaceText(p), p.tip, () => wsGo(p.id)]);
+  const parts = [
+    ["tasks", "Tasks", PRODUCTS.plan.name],
+    ["time", "Time", PRODUCTS.plan.name],
+    ["projects", "Projects", PRODUCTS.plan.name],
+    ["goals/list", "All goals", PRODUCTS.goals.name],
+    ["goals/what-if", "What if", PRODUCTS.goals.name + ", forecast"],
+    ["goals/reviews", "Reviews", PRODUCTS.goals.name],
+    ["table/meals", "Meal planning", PRODUCTS.table.name],
+    ["table/recipes", "Recipes", PRODUCTS.table.name],
+    ["table/pantry", "Pantry", PRODUCTS.table.name],
+    ["table/shopping", "Shopping", PRODUCTS.table.name],
+  ].map(([hash, text, of]) => [hash, text, of, () => wsOpen("#" + hash)]);
+  return [...places, ...parts].map(([id, t, more, run]) => ({ id: "go/" + id, t, more, k: "", kind: "Page", run }));
+}
+function ckRecords() {
+  const tasks = [...items.values()]
+    .filter((it) => !it.done)
+    .sort(cmp)
+    .map((it) => ({
+      ...{ id: "task/" + it.id, t: it.title || "", more: "", kind: "Task", cat: it.cat, rank: (q) => tqRank(it, q) },
+      k: it.due ? dshort(parse(it.due)) : "",
+      run: () => {
+        wsOpen("#tasks");
+        dkSelect(it.id);
+      },
+    }));
+  const goals = lfGoals().map((g) => ({
+    ...{ id: "goal/" + g.id, t: g.name || "Goal", more: "", k: "", kind: "Goal", run: () => lfGo("goals", g.id) },
+  }));
+  const recipes = (wfLink.recipes || []).map((r) => ({
+    ...{ id: "recipe/" + r.id, t: r.name || "Recipe", more: "", k: "", kind: "Recipe" },
+    run: () => wtGo("#cook/" + String(r.id).replace(/^(_mr_)?kn-/, "")),
+  }));
+  return [...tasks, ...goals, ...recipes];
+}
+/* the hits, best first; a name counts more than the words that also find something */
+function ckFind(q) {
+  const all = [...ckPages(), ...ckActions(), ...ckRecords()];
+  if (!q) {
+    const byId = new Map(all.map((x) => [x.id, x])),
+      used = ckUsed.map((id) => byId.get(id)).filter(Boolean).slice(0, 4);
+    const rest = [...ckActions(), ...ckPages()].filter((x) => !used.some((u) => u.id === x.id)).slice(0, CK_MAX - used.length);
+    return [...used.map((x) => ({ ...x, part: "Used last" })), ...rest.map((x) => ({ ...x, part: used.length ? "Actions" : "" }))];
+  }
+  const rank = (x) => {
+    const name = x.rank ? x.rank(q) : sxRank(q, x.t) && sxRank(q, x.t) + 1;
+    return name || (x.more && sxRank(q, x.t + " " + x.more) ? 1 : 0);
+  };
+  return all
+    .map((x, i) => ({ x, i, r: rank(x) }))
+    .filter((h) => h.r)
+    .sort((a, b) => b.r - a.r || a.i - b.i)
+    .map((h) => h.x);
+}
 function ckBuild() {
-  const q = $("ckq").value.trim().toLowerCase();
-  const cmds = [
-    ["New task", "n", () => openForm()],
-    [
-      "New event",
-      null,
-      () => {
-        openForm();
-        setKind("event");
-      },
-    ],
-    ["Go to Overview", "1", () => setTab("plan")],
-    ["Go to Tasks", "2", () => setTab("aufgaben")],
-    ["Go to Morrow Life", "4", () => wsGo("life")],
-    ...(wsOn()
-      ? [
-          ["Go to Today", "0", () => setTab("today")],
-          ["Go to Guide", "a", () => setTab("assistant")],
-          ["Go to Morrow Table", null, () => setTab("food")],
-          ["Go to Morrow Train", null, () => setTab("train")],
-          ["Go to Morrow Ledger", null, () => setTab("ledger")],
-          ["Go to Morrow Utility", null, () => setTab("utility")],
-          ["Plan next week", null, () => wsGo("week")],
-        ]
-      : []),
-    [
-      "Month view",
-      "3",
-      () => {
-        calMode = "month";
-        setTab("kalender");
-      },
-    ],
-    [
-      "Jump to today",
-      "t",
-      () => {
-        anchor = today();
-        save();
-        if (calIds) watchRange();
-        render();
-      },
-    ],
-    [
-      "Open filters",
-      null,
-      () => {
-        $("fMenu").open = true;
-        $("fBtn").focus();
-      },
-    ],
-    ["Switch theme", null, () => $("theme").click()],
-    ["Zoom in calendar", "+", () => setZoom(zoomF * 1.25)],
-    ["Zoom out calendar", "−", () => setZoom(zoomF / 1.25)],
-  ];
-  const tk = [...items.values()].filter((it) => !it.done).sort(cmp);
-  ckItems = [
-    ...cmds
-      .filter((c) => !q || c[0].toLowerCase().includes(q))
-      .map((c) => ({ t: c[0], k: c[1], kind: "Command", run: c[2] })),
-    ...tk
-      .filter((it) => !q || (it.title || "").toLowerCase().includes(q))
-      .slice(0, q ? 20 : 6)
-      .map((it) => ({
-        t: it.title,
-        k: it.due ? dshort(parse(it.due)) : "",
-        kind: it.cat,
-        cat: it.cat,
-        run: () => {
-          if (isPhone() || tab === "kalender") setTab("plan");
-          selId = it.id;
-          render();
-          setTimeout(() => {
-            const r = document.querySelector(".selrow");
-            r && r.scrollIntoView({ block: "center", behavior: "smooth" });
-          }, 50);
-        },
-      })),
-  ];
+  const q = $("ckq").value.trim(),
+    found = ckFind(q);
+  ckItems = found.slice(0, CK_MAX);
   ckSel = Math.min(ckSel, Math.max(0, ckItems.length - 1));
+  const row = (c, i) => {
+    const head = c.part && c.part !== ckItems[i - 1]?.part ? `<li role="presentation" class="ckh">${c.part}</li>` : "";
+    const place = c.kind === "Page" && c.id.includes("/") && c.more && !q ? "" : c.kind;
+    return `${head}<li role="option" id="ck${i}" aria-selected="${i === ckSel}" data-cki="${i}">${c.cat ? `<span class="dot d-${esc(c.cat)}"></span>` : '<span class="cki"></span>'}<span class="ckt">${sxMarkHtml(q, c.t)}</span><span class="ckk">${esc([place, c.k].filter(Boolean).join("  "))}</span></li>`;
+  };
+  const more = found.length > CK_MAX ? `<li role="presentation" class="cke">${found.length - CK_MAX} more. Type another word to narrow it down.</li>` : "";
   $("ckl").innerHTML = ckItems.length
-    ? ckItems
-        .map(
-          (c, i) =>
-            `<li role="option" id="ck${i}" aria-selected="${i === ckSel}" data-cki="${i}">${c.cat ? `<span class="dot d-${esc(c.cat)}"></span>` : `<span class="cki">›</span>`}<b>${esc(c.t)}</b><span class="ckk">${esc(c.k || "")}</span></li>`,
-        )
-        .join("")
-    : `<li class="cke">Nothing found for “${esc(q)}”.</li>`;
-  $("ckq").setAttribute("aria-activedescendant", "ck" + ckSel);
+    ? ckItems.map(row).join("") + more
+    : `<li role="presentation" class="cke">Nothing found for “${esc(q)}”. Try a task, a goal or a page such as Time.</li>`;
+  $("ckS").textContent = q ? `${found.length} found` : "";
+  if (ckItems.length) $("ckq").setAttribute("aria-activedescendant", "ck" + ckSel);
+  else $("ckq").removeAttribute("aria-activedescendant");
 }
 function ckOpen() {
   if ($("cmdk").open) return $("cmdk").close();
@@ -101,6 +133,12 @@ function ckRun(i) {
   const c = ckItems[i];
   if (!c) return;
   $("cmdk").close();
+  ckUsed = [c.id, ...ckUsed.filter((id) => id !== c.id)].slice(0, 12);
+  try {
+    localStorage.setItem(CK_USED, JSON.stringify(ckUsed));
+  } catch {
+    /* not remembered on this device */
+  }
   c.run();
 }
 $("ckq").addEventListener("input", () => {
@@ -113,7 +151,7 @@ $("ckq").addEventListener("keydown", (e) => {
     ckSel = (ckSel + (e.key === "ArrowDown" ? 1 : -1) + ckItems.length) % Math.max(1, ckItems.length);
     ckBuild();
     document.getElementById("ck" + ckSel)?.scrollIntoView({ block: "nearest" });
-  } else if (e.key === "Enter") {
+  } else if (e.key === "Enter" && !e.isComposing) {
     e.preventDefault();
     ckRun(ckSel);
   }

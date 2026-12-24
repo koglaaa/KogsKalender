@@ -128,12 +128,22 @@
   body.deskchrome .filters #tabs .ind {
     display: none;
   }
-  /* the list has its own numbers, and its filters need the room */
-  body.deskchrome[data-tab="aufgaben"] .filters .sum {
+  /* the calendar shows its own days; numbers and search belong to the task list, the type is in its filter too */
+  body.deskchrome .filters .sum,
+  body.deskchrome:not([data-tab="aufgaben"]) .filters #q,
+  body.deskchrome[data-tab="aufgaben"] .filters #cats,
+  body.deskchrome[data-tab="time"] .filters :is(#cats, .fmenu) {
     display: none;
   }
-  body.deskchrome[data-tab="aufgaben"] .filters #cats {
+  body.deskchrome .filters #cats,
+  body.deskchrome[data-tab="aufgaben"] .filters #views {
     margin-left: auto;
+  }
+  body.deskchrome .filters #q {
+    flex: 0 1 280px;
+  }
+  html.wsOn .calslot #wPlan {
+    display: none;
   }
   .calslot #wPlan {
     order: 5;

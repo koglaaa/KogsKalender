@@ -343,8 +343,8 @@
   cursor: pointer;
   font-size: 14.5px;
 }
-#ckl li b {
-  font-weight: 500;
+#ckl .ckt {
+  font-weight: 400;
   flex: 1;
   min-width: 0;
   white-space: nowrap;
@@ -353,6 +353,16 @@
 }
 #ckl li[aria-selected="true"] {
   background: color-mix(in srgb, var(--acc) 10%, var(--bg));
+}
+#ckl .sx {
+  font-weight: 650;
+}
+#ckl .ckh {
+  padding: 8px 10px 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--mute);
+  cursor: default;
 }
 #ckl .cki {
   width: 10px;

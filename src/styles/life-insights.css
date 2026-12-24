@@ -4,8 +4,7 @@
   max-height: 46%;
 }
 .ivV .lfCol.side > #ivBrf {
-  flex: 1 1 0;
-  min-height: 220px;
+  flex: 0 1 auto;
 }
 .ivU {
   list-style: none;
@@ -207,7 +206,7 @@
 }
 
 /* settings */
-#ivSet .pnb {
+#ivSet .lfDb {
   padding: 6px 14px 10px;
 }
 .ivSr {
@@ -502,6 +501,22 @@
 .rvPick th:last-child {
   width: 330px;
 }
+/* the small columns by week go first when the room gets short; the review itself stays readable */
+@container (max-width: 940px) {
+  .rvPick :is(th, td):nth-child(2) {
+    display: none;
+  }
+  .rvPick th:last-child {
+    width: 300px;
+  }
+  .rvPick .rvTo {
+    display: block;
+    margin-bottom: 4px;
+  }
+}
+.rvWide {
+  container-type: inline-size;
+}
 .rvAct {
   text-align: right;
 }
@@ -562,13 +577,18 @@
 .rvEx > [data-v="all"] {
   grid-column: 2 / -1;
 }
-.rvEx > .rvRm {
-  grid-column: 1 / -1;
-  justify-self: end;
-  margin-top: 2px;
+.rvRm {
+  margin: 12px 0 0;
+  padding-top: 12px;
+  border-top: 1px solid var(--line);
   font-size: 13px;
 }
-.rvEx > .rvRm:hover {
+.rvAll {
+  margin: 8px 0 12px;
+  padding-left: 20px;
+  line-height: 1.5;
+}
+.rvRm .lfTx:hover {
   color: var(--red);
 }
 .lfDlg .rvDel {
@@ -786,5 +806,29 @@
   body.printYear #ypP tr,
   body.printYear #ypP section {
     break-inside: avoid;
+  }
+}
+.ivWt > summary {
+  font-size: 14px;
+  color: var(--mute);
+  cursor: pointer;
+}
+.ivWt[open] > summary {
+  margin-bottom: 10px;
+}
+/* the text of a line comes before its age */
+@media (min-width: 701px) and (max-width: 1350px) {
+  .ivR {
+    grid-template-columns: 74px minmax(0, 1fr) 40px auto;
+  }
+  .ivR > small {
+    display: none;
+  }
+  .ivT span,
+  .rvT td :is(b, small) {
+    white-space: normal;
+  }
+  .rvPick th:nth-child(1) {
+    width: 28%;
   }
 }

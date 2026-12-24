@@ -1,4 +1,4 @@
-/* ---- Life data: export as CSV or JSON, and deleting all of it ---- */
+/* ---- Goal data: export as CSV or JSON, and deleting all of it ---- */
 
 /* text cells are safe for a spreadsheet (tlCell); numbers get a decimal comma, like the other CSV files here */
 const lfRvCell = (v) => (typeof v === "number" ? (Number.isFinite(v) ? String(v).replace(".", ",") : "") : tlCell(v));
@@ -48,9 +48,9 @@ const lfRvJson = () => {
   return JSON.stringify({ app: "KogsKalender", part: "Life", exported: new Date().toISOString(), documents }, null, 2);
 };
 const LF_RV_FILES = {
-  goals: ["life-goals", "csv", lfRvGoalsCsv],
-  entries: ["life-entries", "csv", lfRvEntriesCsv],
-  all: ["life-data", "json", lfRvJson],
+  goals: ["morrow-goals", "csv", lfRvGoalsCsv],
+  entries: ["morrow-goal-entries", "csv", lfRvEntriesCsv],
+  all: ["morrow-goals-data", "json", lfRvJson],
 };
 LF_ACT.rvExport = async (b) => {
   const [name, ext, make] = LF_RV_FILES[b.dataset.v],
@@ -70,10 +70,10 @@ const LF_RV_WORD = "delete";
 LF_ACT.rvDelete = () => {
   const n = [...lf.goals.keys()].length;
   lfDlg("rvDelDlg", {
-    title: "Delete all Life data?",
+    title: "Delete all goal data?",
     cls: "small",
-    body: `<p class="lfAskT">This removes ${lfCount(n, "goals")} with all entries, plans, reviews, recipes and meal weeks. Tasks, the time log and Google Calendar stay as they are, also the blocks of planned sessions.</p><label class="rvDel">Type “${LF_RV_WORD}” to confirm<input id="rvWord" autocomplete="off" spellcheck="false"></label><p class="lfErr" id="rvErr" role="alert"></p>`,
-    foot: `<span class="lfSp"></span><button type="button" class="tb" data-lf="close">Cancel</button><button type="button" class="tb dng" data-once data-lf="rvDeleteYes">Delete all Life data</button>`,
+    body: `<p class="lfAskT">This deletes from Morrow, on all your devices:</p><ul class="rvAll"><li>${lfCount(n, "goals")} with all entries, sessions and yearly plans, also the money goals of Morrow Ledger</li><li>all reviews, drafts of Your next week and dismissed insights</li><li>the meal plan with its cooking days and the recipes kept for it</li></ul><p class="lfAskT">These stay: tasks, projects, the time log, everything in Google Calendar, and the recipes, pantry and shopping list of Morrow Table.</p><label class="rvDel">Type “${LF_RV_WORD}” to confirm<input id="rvWord" autocomplete="off" spellcheck="false"></label><p class="lfErr" id="rvErr" role="alert"></p>`,
+    foot: `<span class="lfSp"></span><button type="button" class="tb" data-lf="close">Cancel</button><button type="button" class="tb dng" data-once data-lf="rvDeleteYes">Delete goals, reviews and meal plan</button>`,
   });
   $("rvWord").focus();
 };
@@ -105,7 +105,7 @@ LF_ACT.rvDeleteYes = async () => {
   lfRvAside = {};
   lfRvForget();
   lfArgs.delete("review");
-  lfDid(done, "All Life data deleted");
+  lfDid(done, "Goals, reviews and meal plan deleted");
 };
 function lfRvDataPanel() {
   const some = lf.raw.size > 0,
@@ -114,9 +114,9 @@ function lfRvDataPanel() {
       : "",
     btn = (v, text) => `<button type="button" class="tb" data-once data-lf="rvExport" data-v="${v}">${text}</button>`;
   return lfPanel("rvData", {
-    title: "Your data",
+    title: "Goal data",
     body: some
-      ? `<div class="rvEx"><span>Export CSV</span>${btn("goals", "Goals")}${btn("entries", "Entries")}<span>All as JSON</span>${btn("all", "Export all Life data")}<button type="button" class="lfTx rvRm" data-lf="rvDelete">Delete all Life data</button></div>${money}`
+      ? `<div class="rvEx"><span>Export CSV</span>${btn("goals", "Goals")}${btn("entries", "Entries")}<span>All as JSON</span>${btn("all", "Export everything")}</div>${money}<p class="rvRm"><button type="button" class="lfTx" data-lf="rvDelete">Delete all goal data …</button></p>`
       : `<p class="lfQuiet">Nothing stored yet.</p>`,
   });
 }

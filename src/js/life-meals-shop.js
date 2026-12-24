@@ -1,5 +1,4 @@
-/* ---- Meals view: cooking this week, the shopping list and the optional pantry ---- */
-const LMV_STOCK_KEY = "todo-meals-pantry";
+/* ---- Meals view: cooking this week, and what is missing for it ---- */
 
 /* ---------- cooking this week ---------- */
 function lmvBatchRow(b, days) {
@@ -29,7 +28,7 @@ function lmvCookPanel(ctx) {
     .join("");
   const body =
     (rows ||
-      `<div class="lfNone"><p>Nothing to cook yet. Click an empty meal, press “Cook” beside a recipe, or drag one onto a day.</p></div>`) +
+      `<div class="lfNone"><p>Nothing to cook yet. Click an empty meal, or drag a recipe onto a day.</p></div>`) +
     (earlier
       ? `<div class="lmvEarlier"><span class="lmvSec">Left from last week, drag onto a meal</span>${earlier}</div>`
       : "");
@@ -39,7 +38,7 @@ function lmvCookPanel(ctx) {
     sub: own.length ? "Drag a dish onto a meal to use a portion" : "",
     actions: open ? `<span class="lmvCount">${lfCount(open, "open meals")}</span>` : "",
     body,
-    cls: "lfGrow",
+    cls: rows ? "lfGrow" : "",
     flush: true,
   });
 }
@@ -91,126 +90,120 @@ LF_ACT.lmvDrop = (b) => {
   );
 };
 
-/* ---------- shopping list ---------- */
+/* ---------- what the week still needs ---------- */
+/* The shopping list itself is in Morrow Table: what is missing here goes there with one click, and what is bought there
+   comes back as stock. */
 const lmvAmounts = (list) => list.map((a) => lmQty(a)).join(" + ");
-function lmvItemHtml(item) {
+const lmvMissing = (item) => item.buy.length > 0 && !item.bought;
+/* names on the shopping list of Morrow Table, as keys */
+const lmvListed = () => new Set((wsDoc("_wn")?.shop || []).map((x) => lmKey(x.name)));
+function lmvItemHtml(item, listed) {
   const k = esc(item.key),
-    amount = item.ticked ? "" : item.buy.length ? lmvAmounts(item.buy) : "in stock";
-  const tip = item.from.length ? "For " + item.from.join(", ") : "Added by hand";
-  const check = item.uncertain
-    ? `<span class="lmvCheck"><i>please check: ${esc(item.stock.map((s) => lmQty(s) + (s.at ? " from " + lfDM(s.at) : "")).join(", "))}</i><button type="button" class="tb lmvMini" data-lf="lmvStill" data-key="${k}">Still have it</button><button type="button" class="tb lmvMini" data-lf="lmvGone" data-key="${k}">Gone</button></span>`
-    : "";
+    missing = lmvMissing(item),
+    why = item.ticked ? "you have it" : item.bought ? "bought" : "in stock",
+    tip = item.from.length ? "For " + item.from.join(", ") : "Added by hand";
+  const ask =
+    item.uncertain && missing
+      ? `<small class="lmvCheck">Check: ${esc(item.stock.map((s) => lmQty(s) + (s.at && s.at !== lfToday() ? " from " + lfDM(s.at) : " at home")).join(", "))}</small>`
+      : "";
   const drop =
     item.extra && !item.from.length
       ? `<button type="button" class="lfX" data-lf="lmvUnextra" data-key="${k}" aria-label="Remove ${esc(item.n)}" title="Remove">×</button>`
       : "";
-  return `<li class="lmvItem${item.bought ? " got" : ""}${item.ticked ? " own" : ""}"><label data-tip="${esc(tip)}"><input type="checkbox" data-lfc="lmvBought" data-key="${k}" aria-label="Bought: ${esc(item.n)}"${item.bought ? " checked" : ""}><span>${esc(item.n)}</span><em>${esc(amount)}</em></label><button type="button" class="tb lmvMini${item.ticked ? " on" : ""}" data-lf="lmvHave" data-key="${k}" aria-pressed="${item.ticked}">have it</button>${drop}${check}</li>`;
+  const have =
+    missing || item.ticked
+      ? `<button type="button" class="tb lmvMini" data-lf="lmvHave" data-key="${k}" aria-label="${esc(item.n)}: ${item.ticked ? "needed after all" : "I have it"}">${item.ticked ? "Needed" : "Have it"}</button>`
+      : "";
+  return `<li class="lmvItem${missing ? "" : " own"}"><span data-tip="${esc(tip)}"><b>${esc(item.n)}</b>${ask}</span><em>${esc(missing ? lmvAmounts(item.buy) : why)}</em>${
+    missing && listed.has(item.key) ? '<i class="lmvOn">on Shopping</i>' : ""
+  }${have}${drop}</li>`;
 }
 function lmvPantryHtml() {
-  const rows = Object.entries(lmvPantry().items)
+  const rows = Object.entries(lmvOwnStock())
     .filter(([, x]) => x)
     .map(
       ([key, x]) =>
-        `<li><span>${esc(x.n || key)}</span><em>${esc(x.q == null ? "some" : lmQty(x))}${x.at ? " · " + lfDM(x.at) : ""}</em><button type="button" class="lfX" data-lf="lmvGone" data-key="${esc(key)}" aria-label="Remove ${esc(x.n || key)} from the pantry">×</button></li>`,
+        `<li><span>${esc(x.n || key)}</span><em>${esc(x.q == null ? "some" : lmQty(x))}${x.at ? " · " + lfDM(x.at) : ""}</em><button type="button" class="lfX" data-lf="lmvGone" data-key="${esc(key)}" aria-label="Remove ${esc(x.n || key)}">×</button></li>`,
     )
     .join("");
-  return `<details class="lmvPantry" data-keep="lmvPantry"><summary>Pantry (optional)</summary><label class="lmvRemember"><input type="checkbox" data-lfc="lmvRemember"${lmvRemember() ? " checked" : ""}>Remember what I mark “have it”. After ${LM_STOCK_DAYS} days I am asked again.</label><ul>${rows}</ul></details>`;
+  return rows
+    ? `<details class="lmvPantry" data-keep="lmvPantry"><summary>Noted here before Morrow Table had a pantry</summary><ul>${rows}</ul></details>`
+    : "";
 }
 function lmvShopData(week) {
   return lmShopping(week, lmvRecipes(), lmvPantry());
 }
+/* missing and not yet on the list of Morrow Table */
+function lmvToSend(week) {
+  const listed = lmvListed();
+  return lmvShopData(week).flatMap((g) => g.items.filter((x) => lmvMissing(x) && !listed.has(x.key)).map((x) => ({ ...x, aisle: g.aisle })));
+}
 function lmvShopPanel(ctx) {
   const groups = lmvShopData(ctx.week),
+    listed = lmvListed(),
     all = groups.flatMap((g) => g.items),
-    buy = all.filter((i) => i.buy.length && !i.bought).length;
-  const list = groups.map((g) => `<h5>${esc(g.aisle)}</h5><ul>${g.items.map(lmvItemHtml).join("")}</ul>`).join("");
+    missing = all.filter(lmvMissing),
+    rest = all.filter((x) => !lmvMissing(x)),
+    send = missing.filter((x) => !listed.has(x.key)).length;
+  const list = groups
+    .map((g) => [g.aisle, g.items.filter(lmvMissing)])
+    .filter(([, items]) => items.length)
+    .map(([aisle, items]) => `<h5>${esc(aisle)}</h5><ul>${items.map((x) => lmvItemHtml(x, listed)).join("")}</ul>`)
+    .join("");
+  const none = all.length ? "Everything for this week is at home." : "Pick a dish for a day, and what is missing for it stands here.";
   const body =
-    (list || `<div class="lfNone"><p>Empty. It fills from what you cook; you can also add items below.</p></div>`) +
+    (list || `<div class="lfNone"><p>${none}</p></div>`) +
+    (rest.length
+      ? `<details class="lmvPantry" data-keep="lmvRest"><summary>At home or bought (${rest.length})</summary><ul>${rest.map((x) => lmvItemHtml(x, listed)).join("")}</ul></details>`
+      : "") +
     lmvPantryHtml();
   return lfPanel("lmvShopP", {
-    title: "Shopping list",
-    sub: all.length ? (buy ? `${buy} to buy` : "all done") : "",
-    actions: `<button type="button" class="tb" data-lf="lmvCopy"${all.length ? "" : " disabled"}>Copy as text</button>`,
+    title: "Missing for this week",
+    sub: missing.length ? lfCount(missing.length, "items") : "",
+    actions: missing.length ? `<button type="button" class="tb" data-lf="lmvCopy">Copy as text</button>` : "",
     body,
-    foot: `<input id="lmvAdd" class="lmvIn" autocomplete="off" maxlength="80" placeholder="Add an item, e.g. 2 l milk" aria-label="Add an item to the shopping list"><button type="button" class="tb" data-lf="lmvAddItem">Add</button>`,
-    cls: "lfGrow lmvShop",
+    foot: missing.length
+      ? `<button type="button" class="tb" data-lf="wtTab" data-page="shopping">Open Shopping</button><span class="lfSp"></span>${
+          send ? `<button type="button" class="tb pri" data-lf="lmvSend">Add ${lfCount(send, "items")} to Shopping</button>` : ""
+        }`
+      : "",
+    cls: `${all.length ? "lfGrow " : ""}lmvShop`,
     flush: true,
   });
 }
+LF_ACT.lmvSend = () => {
+  const items = lmvToSend(lmvWeek(lmvShown())).flatMap((x) =>
+    /* two amounts that cannot be added up are two lines on the list */
+    x.buy.map((a) => ({ name: x.n, foodId: null, q: a.q, u: a.q === null ? null : a.u === "pcs" ? "pc" : a.u, aisle: "", need: x.from, src: "recipe" })),
+  );
+  if (items.length) wtTell({ say: "add", items });
+};
 const lmvShown = () => lmvWeekId(lmvMonday());
 const lmvItem = (key) =>
   lmvShopData(lmvWeek(lmvShown()))
     .flatMap((g) => g.items)
     .find((i) => i.key === key);
-/* sets or removes week.have / week.bought */
-function lmvTick(field, key, on, text) {
-  return lmvDo(
-    () =>
-      lmvChange(lmvShown(), (w) => {
-        if (on) w[field][key] = on;
-        else delete w[field][key];
-        return [field];
-      }),
-    text,
-  );
-}
-/* keeps how much was bought, so that a dish added later asks for the rest */
-LF_ACT.lmvBought = (f) => {
-  const item = lmvItem(f.dataset.key),
-    got = (item?.got || []).map((a) => ({ ...a }));
-  for (const a of item?.buy || []) lmAddAmount(got, a);
-  const text = `${item?.n || "Item"}: ${f.checked ? "bought" : "open again"}`;
-  return lmvTick("bought", f.dataset.key, f.checked && (got.length ? got : true), text);
-};
-function lmvRemember() {
-  try {
-    return localStorage.getItem(LMV_STOCK_KEY) === "1";
-  } catch (e) {
-    console.error(e);
-    return false;
-  }
-}
-LF_ACT.lmvRemember = (f) => {
-  try {
-    localStorage.setItem(LMV_STOCK_KEY, f.checked ? "1" : "0");
-  } catch (e) {
-    console.error(e);
-  }
-};
 /* changes the pantry items; edit(items) returns false when there is nothing to do */
 function lmvStockChange(edit) {
-  const items = { ...lmvPantry().items };
+  const items = { ...lmvOwnStock() };
   return edit(items) === false ? null : { _mp: { items } };
 }
 LF_ACT.lmvHave = (b) => {
   const key = b.dataset.key,
     item = lmvItem(key);
   if (!item) return;
-  const on = !item.ticked,
-    need = item.need.find((a) => a.q !== null) || { q: null, u: "" };
   return lmvDo(
-    () => {
-      const week = lmvChange(lmvShown(), (w) => {
-        if (on) w.have[key] = true;
-        else delete w.have[key];
+    () =>
+      lmvChange(lmvShown(), (w) => {
+        if (item.ticked) delete w.have[key];
+        else w.have[key] = true;
         return ["have"];
-      });
-      if (!on || !lmvRemember()) return week;
-      return { ...week, ...lmvStockChange((items) => void (items[key] = { n: item.n, ...need, at: lfToday() })) };
-    },
-    `${item.n}: ${on ? "have it" : "needed again"}`,
+      }),
+    `${item.n}: ${item.ticked ? "needed after all" : "you have it"}`,
   );
 };
 /* pantry entries are matched by name, whatever key they were stored under */
 const lmvStockKeys = (items, key) => Object.keys(items).filter((k) => items[k] && lmKey(items[k].n || k) === key);
-LF_ACT.lmvStill = (b) =>
-  lmvDo(
-    () =>
-      lmvStockChange((items) => {
-        for (const k of lmvStockKeys(items, b.dataset.key)) items[k] = { ...items[k], at: lfToday(), exp: undefined };
-      }),
-    "Pantry updated",
-  );
 LF_ACT.lmvGone = (b) =>
   lmvDo(
     () =>
@@ -219,25 +212,6 @@ LF_ACT.lmvGone = (b) =>
       }),
     "Removed from the pantry",
   );
-LF_ACT.lmvAddItem = async () => {
-  const field = $("lmvAdd"),
-    text = field.value,
-    item = lmParseIng(text);
-  if (!item || !lmKey(item.n)) return field.focus();
-  field.value = "";
-  const ok = await lmvDo(
-    () =>
-      lmvChange(lmvShown(), (w) => {
-        const key = lmKey(item.n);
-        w.extra.push(item);
-        delete w.bought[key];
-        delete w.have[key];
-        return ["extra", "bought", "have"];
-      }),
-    `${item.n} added to the list`,
-  );
-  if (!ok && $("lmvAdd")) $("lmvAdd").value = text;
-};
 LF_ACT.lmvUnextra = (b) =>
   lmvDo(
     () =>
@@ -247,9 +221,6 @@ LF_ACT.lmvUnextra = (b) =>
       }),
     "Removed from the list",
   );
-document.addEventListener("keydown", (e) => {
-  if (e.key === "Enter" && !e.repeat && e.target.id === "lmvAdd") LF_ACT.lmvAddItem();
-});
 /* what is still to buy, by aisle */
 function lmvShopText() {
   const groups = lmvShopData(lmvWeek(lmvShown()));

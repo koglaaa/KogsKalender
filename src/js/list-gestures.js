@@ -21,22 +21,25 @@ const unselect = () => {
 const KEYS = {
   n: () => openForm(),
   "/": () => $("aiq").focus(),
-  f: () => $("q").focus(),
+  f: () => {
+    if (!isPhone() && tab !== "aufgaben") wsOpen("#tasks");
+    $("q").focus();
+  },
   1: () => setTab("plan"),
-  2: () => setTab("aufgaben"),
+  2: () => wsOpen("#tasks"),
   3: () => {
     calMode = "month";
     setTab("kalender");
   },
-  4: () => wsGo("life"),
+  4: () => wsGo("goals"),
   0: () => wsOn() && setTab("today"),
   a: () => wsOn() && setTab("assistant"),
   "?": () =>
     toast(
-      "Shortcuts: / AI field · w start work · n new task · f search · 1 2 3 tabs · 4 Life · 0 Today · a Guide · t today · ← → week · Esc clear",
+      "Shortcuts: / AI field · w start work · n new task · f search · 1 2 3 tabs · 4 Goals · 0 Today · a Guide · t today · ← → week · Esc clear",
     ),
 };
-/* the keys that move the calendar; the Tasks and Life tabs have none */
+/* the keys that move the calendar; Tasks and the views of Goals have none */
 const CAL_KEYS = {
   t: () => {
     anchor = today();
@@ -310,7 +313,9 @@ const TABMAP = {
   ledger: "ledger",
   utility: "utility",
 };
-let tab = TABMAP[location.hash.slice(1)] || "plan";
+let tab = wsReadHash(location.hash)?.tab || "plan";
+/* Projects: the task table with only the tasks that have parts */
+let dkProjects = !!wsReadHash(location.hash)?.projects;
 const isPhone = () => matchMedia("(max-width:700px)").matches;
 const gridView = () => tab === "plan" || (tab === "kalender" && calMode === "week");
 const gridDays = (s) => Array.from({ length: isPhone() && gridView() ? 3 : 7 }, (_, i) => addDays(s, i));
@@ -365,15 +370,16 @@ function renderTabs() {
           ["kalender", "Calendar"],
         ]
       : [
-          ["plan", "Overview"],
+          ["plan", "Calendar"],
           ["aufgaben", "Tasks"],
           ["time", "Time"],
-          ...(wsOn() ? [] : [["life", "Life"]]),
+          ["projects", "Projects"],
+          ...(wsOn() ? [] : [["life", "Goals"]]),
         ]
   )
     .map(
       ([k, l]) =>
-        `<button class="chip tab" type="button" data-tab="${k}" aria-pressed="${tab === k || (!isPhone() && k === "plan" && tab === "kalender")}">${l}${k === "life" ? lfBadgeHtml(lfBadge()) : ""}</button>`,
+        `<button class="chip tab" type="button" data-tab="${k}" aria-pressed="${k === "projects" ? tab === "aufgaben" && dkProjects : k === "aufgaben" ? tab === k && !dkProjects : tab === k || (!isPhone() && k === "plan" && tab === "kalender")}">${l}${k === "life" ? lfBadgeHtml(lfBadge()) : ""}</button>`,
     )
     .join("");
   slideInd($("tabs"));
@@ -411,15 +417,6 @@ function setTab(t) {
   if ((tab === "aufgaben" && isPhone()) || (wsIsPage() && !wsOn())) tab = "plan";
   if (tab === "kalender" && !isPhone() && calMode !== "month") tab = "plan";
   t = tab;
-  try {
-    history.replaceState(
-      null,
-      "",
-      "#" + ({ plan: "overview", aufgaben: "tasks", kalender: "calendar", time: "time" }[t] || t),
-    );
-  } catch {
-    /* the address bar keeps its old hash */
-  }
   save();
   /* first the frame: the marker of the chosen tab is measured in the visible header */
   wsShell();
@@ -427,11 +424,14 @@ function setTab(t) {
   if (t !== "aufgaben") startCal();
   render();
   if (typeof tlPaintChip === "function") tlPaintChip();
+  wsAddress();
   wsEnter();
 }
 $("tabs").addEventListener("click", (e) => {
   const b = e.target.closest("[data-tab]");
-  if (b) setTab(b.dataset.tab);
+  if (!b) return;
+  dkProjects = b.dataset.tab === "projects";
+  setTab(dkProjects ? "aufgaben" : b.dataset.tab);
 });
 $("sum").addEventListener("click", (e) => {
   if (e.target.closest("[data-sumgo]") && !isPhone()) {
@@ -462,8 +462,4 @@ $("calMode").addEventListener("click", (e) => {
   renderTabs();
   if (calIds) watchRange();
   render();
-});
-addEventListener("hashchange", () => {
-  const t = location.hash.slice(1);
-  if (TABMAP[t] && TABMAP[t] !== tab) setTab(TABMAP[t]);
 });

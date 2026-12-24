@@ -1,10 +1,10 @@
-/* ---- Meals view: recipe list, starter recipes, the recipe dialog and the meal preferences ---- */
+/* ---- Meals view: recipe list, the dialog for recipes from before 3.5, and the meal preferences ----
+   Recipes are written and changed in Morrow Table. One that only exists here (_mr_) can still be changed here. */
 const LMV_TIMES = [20, 30, 45];
 let lmvQ = "",
   lmvFav = false,
   lmvMax = 0,
   lmvForm = null;
-const lmvStartPick = new Set();
 
 /* ---------- list ---------- */
 function lmvFiltered(recipes) {
@@ -33,13 +33,7 @@ function lmvListHtml(recipes) {
     ? `<ul>${list.map(lmvRecipeRow).join("")}</ul>`
     : `<div class="lfNone"><p>No recipe matches.</p></div>`;
 }
-function lmvStarterHtml() {
-  const rows = LM_STARTERS.map(
-    (r, i) =>
-      `<label class="lmvStarter"><input type="checkbox" data-lfc="lmvPickStart" data-i="${i}" id="lmvSt${i}"${lmvStartPick.has(i) ? " checked" : ""}><span>${esc(r.name)}</span><small>${r.total} min · serves ${r.serves}</small></label>`,
-  ).join("");
-  return `<div class="lmvStart"><p>No recipes yet. Tick the ones you cook, or add your own.</p>${rows}</div>`;
-}
+const LMV_NO_RECIPES = `<div class="lfNone"><p>No recipes yet. Morrow Table has ten to start with, or you write your own there.</p><button type="button" class="tb" data-lf="wtTab" data-page="cook">Open Recipes</button></div>`;
 function lmvRecipePanel(ctx) {
   const n = ctx.recipes.length;
   const chip = (lf, label, on, data = "") =>
@@ -50,12 +44,9 @@ function lmvRecipePanel(ctx) {
   return lfPanel("lmvRecP", {
     title: "Recipes",
     sub: n ? String(n) : "",
-    actions: `<button type="button" class="tb" data-lf="lmvNew">+ Recipe</button>`,
-    body: filters + `<div id="lmvList">${n ? lmvListHtml(ctx.recipes) : lmvStarterHtml()}</div>`,
-    foot: n
-      ? ""
-      : `<span class="lfSp"></span><button type="button" class="tb pri" data-once data-lf="lmvStarters">Add ticked recipes</button>`,
-    cls: "lfGrow lmvRecipes",
+    actions: `<button type="button" class="tb" data-lf="wtTab" data-page="cook/new">New recipe</button>`,
+    body: filters + `<div id="lmvList">${n ? lmvListHtml(ctx.recipes) : LMV_NO_RECIPES}</div>`,
+    cls: `${n ? "lfGrow " : ""}lmvRecipes`,
     flush: true,
   });
 }
@@ -75,25 +66,11 @@ LF_ACT.lmvTime = (b) => {
 LF_ACT.lmvStar = (b) => {
   const id = b.dataset.id;
   return lmvDo(() => {
-    const r = lfDoc("_mr_" + id);
-    return r ? { ["_mr_" + id]: { fav: !r.fav } } : null;
+    const r = lmvRecipes().find((x) => x.id === id);
+    return r ? { ["_mr_" + id]: { ...lmvKeepRecipe(id)["_mr_" + id], fav: !r.fav } } : null;
   }, "Favourite changed");
 };
 LF_ACT.lmvAddCook = (b) => lmvCook(b.dataset.id, lmvRecipes().find((r) => r.id === b.dataset.id)?.serves || 2);
-LF_ACT.lmvPickStart = (f) => {
-  if (f.checked) lmvStartPick.add(+f.dataset.i);
-  else lmvStartPick.delete(+f.dataset.i);
-};
-LF_ACT.lmvStarters = () => {
-  const picked = [...lmvStartPick].sort((a, b) => a - b).map((i) => LM_STARTERS[i]);
-  if (!picked.length) return toast("Tick at least one recipe.");
-  const ids = picked.map(() => lfNewId());
-  return lmvDo(
-    () => Object.fromEntries(picked.map((r, i) => ["_mr_" + ids[i], structuredClone(r)])),
-    `${lfCount(picked.length, "recipes")} added`,
-  );
-};
-
 /* ---------- recipe dialog ---------- */
 /* an ingredient as the line it was typed from */
 const lmvLine = (i) =>
@@ -126,19 +103,21 @@ function lmvRecipeBody(r) {
   return `<div class="lmvForm"><div class="lmvCol">${lfIn("lmvName", "Name", r.name, 'maxlength="80"')}<div class="lmvThree">${num("lmvServes", "Serves", r.serves, 1)}${num("lmvActive", "Active", r.active, 5, "min")}${num("lmvTotal", "Total", r.total, 5, "min")}</div>${lfIn("lmvTags", "Tags, separated by commas", tags, 'placeholder="vegetarian, quick"')}<label>Ingredients, one per line<textarea id="lmvIng" rows="8" placeholder="200 g rice">${esc((r.ing || []).map(lmvLine).join("\n"))}</textarea></label><div id="lmvPre">${lmvPreviewHtml((r.ing || []).map(lmvLine).join("\n"))}</div></div><div class="lmvCol"><label>Steps<textarea id="lmvSteps" rows="10">${esc(r.steps || "")}</textarea></label>${lfIn("lmvNote", "Note", r.note)}${num("lmvKeeps", "Keeps n days in the fridge (your own experience)", r.keeps, 1, "days")}<label class="lfChk"><input type="checkbox" id="lmvFavF"${r.fav ? " checked" : ""}>Favourite</label></div></div>`;
 }
 function lmvRecipeDialog(id) {
-  const old = id ? lfDoc("_mr_" + id) : null;
-  if (id && !old) return;
-  const r = old || { serves: 2, ing: [] };
-  lmvForm = { id, old, aisles: new Map((r.ing || []).filter((i) => i.aisle).map((i) => [lmKey(i.n), i.aisle])) };
+  const r = lfDoc("_mr_" + id);
+  if (!r) return;
+  lmvForm = { id, old: r, aisles: new Map((r.ing || []).filter((i) => i.aisle).map((i) => [lmKey(i.n), i.aisle])) };
   const d = lfDlg("lmvRecDlg", {
-    title: old ? "Edit recipe" : "New recipe",
+    title: "Edit recipe",
     body: lmvRecipeBody(r),
-    foot: `${old ? '<button type="button" class="tb dng" data-lf="lmvDelete">Delete</button>' : ""}<p class="lfErr" id="lmvErr" role="alert"></p><button type="button" class="tb" data-lf="close">Cancel</button><button type="button" class="tb pri" data-once data-lf="lmvSave">${old ? "Save changes" : "Add recipe"}</button>`,
+    foot: `<button type="button" class="tb dng" data-lf="lmvDelete">Delete recipe</button><p class="lfErr" id="lmvErr" role="alert"></p><button type="button" class="tb" data-lf="close">Cancel</button><button type="button" class="tb pri" data-once data-lf="lmvSave">Save changes</button>`,
   });
   d.querySelector("#lmvName").focus();
 }
-LF_ACT.lmvNew = () => lmvRecipeDialog(null);
-LF_ACT.lmvEdit = (el) => lmvRecipeDialog(el.dataset.id);
+/* a recipe of Morrow Table opens there */
+LF_ACT.lmvEdit = (el) => {
+  const { id } = el.dataset;
+  return wfIsLive("_mr_" + id) ? wtGo("#cook/" + id.replace(/^kn-/, "")) : lmvRecipeDialog(id);
+};
 LF_ACT.lmvAisle = (s) => lmvForm.aisles.set(s.dataset.key, s.value);
 document.addEventListener("input", (e) => {
   if (e.target.id === "lmvIng") $("lmvPre").innerHTML = lmvPreviewHtml(e.target.value);
@@ -176,11 +155,11 @@ LF_ACT.lmvSave = async () => {
   const { recipe, bad } = lmvReadRecipe();
   $("lmvErr").textContent = bad ? bad[1] : "";
   if (bad) return $(bad[0]).focus();
-  const id = "_mr_" + (lmvForm.id || lfNewId());
+  const id = "_mr_" + lmvForm.id;
   const r = await lmvWrite(() => ({ [id]: recipe }));
   if (!r) return;
   $("lmvRecDlg").close();
-  lfDid(r, `${recipe.name} ${lmvForm.old ? "saved" : "added"}`);
+  lfDid(r, `${recipe.name} saved`);
 };
 LF_ACT.lmvDelete = async () => {
   const { id, old } = lmvForm;

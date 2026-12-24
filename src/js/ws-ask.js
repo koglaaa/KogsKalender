@@ -10,7 +10,7 @@
 const WA_AREAS = [
   ["calendar", "Calendar", "Appointments and free time"],
   ["tasks", "Tasks", "Open tasks with deadlines and planned times"],
-  ["goals", "Goals", "Goals, sessions and insights of Life"],
+  ["goals", "Goals", "Goals, sessions and insights"],
   ["hours", "Hours", "Logged work"],
   ["food", "Food", "Stock, shopping and recipes"],
   ["money", "Money", "Money goals with their amounts (needs Goals)"],
@@ -212,7 +212,7 @@ const waDraw = () => {
 const waGoBtn = (to, text) => `<button type="button" class="tb" data-lf="wsGo" data-to="${to}">${text}</button>`;
 /* what works without Claude */
 const waShortcuts = () =>
-  `<div class="waSh">${waGoBtn("today", "Today")}${waGoBtn("week", "Plan next week")}${waGoBtn("insights", "Insights")}${waGoBtn("calendar", "Calendar")}</div>`;
+  `<div class="waSh">${waGoBtn("today", "Today")}${waGoBtn("week", "Your next week")}${waGoBtn("insights", "Insights")}${waGoBtn("calendar", "Calendar")}</div>`;
 function waStarters() {
   const { goals, food } = waScopes(),
     sport = lfNiGoals().find((g) => g.area === "fitness" && lfBookable(g) && !g.archived);
@@ -229,7 +229,7 @@ function waStartHtml() {
   const list = waStarters().map(
     (q) => `<button type="button" class="waQs" data-lf="waStart" data-q="${esc(q)}">${esc(q)}</button>`,
   );
-  return `<div class="waSt"><h3>What do you want to know?</h3><p>It reads your calendar, tasks, goals and food, answers questions and proposes events, tasks and sessions. Nothing is added until you click.</p><div class="waQl">${list.join("")}</div><p class="waWk">For a complete plan, answer a few questions: ${waGoBtn("week", "Plan next week")}</p></div>`;
+  return `<div class="waSt"><h3>What do you want to know?</h3><p>It reads your calendar, tasks, goals and food, answers questions and proposes events, tasks and sessions. Nothing is added until you click.</p><div class="waQl">${list.join("")}</div><p class="waWk">For a complete plan, answer a few questions: ${waGoBtn("week", "Open Your next week")}</p></div>`;
 }
 function waMsgHtml(m) {
   if (m.role === "user") return `<div class="waU">${esc(m.text)}</div>`;

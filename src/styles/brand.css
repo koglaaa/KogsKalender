@@ -14,9 +14,10 @@
   --acc: light-dark(#187647, #6fcb9a);
   --tint: light-dark(#e8f3ec, #172e23);
 }
-:root[data-product="life"] {
-  --acc: light-dark(#9c2f74, #e79ac6);
-  --tint: light-dark(#f8eaf2, #371f2d);
+:root[data-product="goals"] {
+  --acc: light-dark(#923560, #f4a8cd);
+  --accHover: light-dark(#76264c, #f8c4dd);
+  --tint: light-dark(#faeff4, #3a1f2d);
 }
 :root[data-product="guide"] {
   --acc: light-dark(#5645a6, #b9adf5);
@@ -154,8 +155,8 @@ form h3,
 .brand[data-brand="ledger"] {
   --mark: light-dark(#9b6809, #e2b45c);
 }
-.brand[data-brand="life"] {
-  --mark: light-dark(#9c2f74, #e79ac6);
+.brand[data-brand="goals"] {
+  --mark: light-dark(#923560, #e79ac6);
 }
 .brand[data-brand="guide"] {
   --mark: light-dark(#5645a6, #b9adf5);
@@ -233,8 +234,8 @@ form h3,
 .wsTile[data-p="plan"] {
   --p: #2059a6;
 }
-.wsTile[data-p="life"] {
-  --p: #9c2f74;
+.wsTile[data-p="goals"] {
+  --p: #923560;
 }
 .wsTile[data-p="table"] {
   --p: #187647;
@@ -329,28 +330,22 @@ html {
   zoom: var(--z, 1);
 }
 @media (min-width: 1001px) {
-  html,
+  html {
+    --z: 0.9;
+  }
   :root[data-size="compact"] {
     --z: 0.8;
   }
   :root[data-size="large"] {
-    --z: 0.9;
+    --z: 1;
   }
 }
 @media (min-width: 1380px) {
   html {
-    --z: 0.9;
-  }
-  :root[data-size="large"] {
-    --z: 1;
-  }
-}
-@media (min-width: 1760px) {
-  html {
     --z: 1;
   }
   :root[data-size="compact"] {
-    --z: 0.8;
+    --z: 0.9;
   }
   :root[data-size="large"] {
     --z: 1.12;

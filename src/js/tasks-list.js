@@ -1,10 +1,11 @@
-/* fold a task's parts away (remembered per task on this device) */
-let FOLD = new Set();
+/* The parts of a task are folded to their count; the tasks opened by hand are remembered on this device */
+let OPENED = new Set();
 try {
-  FOLD = new Set(JSON.parse(localStorage.getItem("todo-fold") || "[]"));
+  OPENED = new Set(JSON.parse(localStorage.getItem("todo-parts-open") || "[]"));
 } catch {
-  /* no stored folding (storage blocked or not readable): the default stays */
+  /* nothing stored (storage blocked or not readable): all stay folded */
 }
+const isFolded = (it) => !OPENED.has(it.id);
 document.addEventListener(
   "click",
   (e) => {
@@ -13,10 +14,10 @@ document.addEventListener(
     e.preventDefault();
     e.stopImmediatePropagation();
     const id = b.dataset.fold,
-      on = !FOLD.has(id);
-    on ? FOLD.add(id) : FOLD.delete(id);
+      on = OPENED.has(id);
+    on ? OPENED.delete(id) : OPENED.add(id);
     try {
-      localStorage.setItem("todo-fold", JSON.stringify([...FOLD]));
+      localStorage.setItem("todo-parts-open", JSON.stringify([...OPENED]));
     } catch {
       /* not remembered on this device: nothing else is lost */
     }
@@ -95,7 +96,9 @@ function renderTop() {
     VIEWS.map(
       ([k, l]) => `<button class="chip" type="button" data-view="${k}" aria-pressed="${st.view === k}">${l}</button>`,
     ).join("") +
-    `<span class="segsep"></span><button class="chip" type="button" data-compact="1" aria-pressed="${listCompact()}" title="One line per task">Compact</button>`;
+    (isPhone()
+      ? `<span class="segsep"></span><button class="chip" type="button" data-compact="1" aria-pressed="${listCompact()}" title="One line per task">Compact</button>`
+      : "");
   slideInd($("views"));
   renderFilter();
 }

@@ -28,7 +28,7 @@ function wsBarHtml() {
 /* what stands at the top of the page; the four places are named as in the bar */
 const wsPhoneTitle = () => {
   if (tab === "plan") return "Tasks";
-  if (tab === "life") return { dash: "Goals", goals: "Goals", week: "Plan next week" }[lfCurrentView()?.id] || lfCurrentView()?.label || "Goals";
+  if (tab === "life") return { dash: "Goals", goals: "Goals", week: "Your next week" }[lfCurrentView()?.id] || lfCurrentView()?.label || "Goals";
   return WS_TITLES[tab] || "";
 };
 /* goals = the dashboard of Life; a second tap on the open place leads back to its top */
@@ -51,11 +51,11 @@ function wsMoreHtml() {
     `<li><button type="button" class="wsMi" data-lf="wsMoreGo" data-to="${to}">${mark(to, icon)}<span><b>${esc(text)}</b><small>${esc(note)}</small></span>${badge}</button></li>`;
   const own = [
     ["assistant", "ask", "Guide", "Ask about your week, goals or food", lfBadgeHtml(wsOpenProposals())],
-    ...(lfHasView("week") ? [["week", "week", "Plan next week", "In a few steps"]] : []),
+    ...(lfHasView("week") ? [["week", "week", "Your next week", "In a few steps"]] : []),
     ["insights", "bell", "Insights", "What needs a decision", lfBadgeHtml(lfBadge())],
     ["time", "clock", "Time", "Timer, today’s log and hours"],
     ["food", "food", PRODUCTS.table.name, "Stock, portions and shopping"],
-    ...(lfHasView("meals") ? [["meals", "food", "Meals", "What you cook this week"]] : []),
+    ...(lfHasView("meals") ? [["meals", "food", "Meal planning", "What you cook this week"]] : []),
     ["train", "gym", PRODUCTS.train.name, "Sessions and training goals"],
     ["ledger", "coin", PRODUCTS.ledger.name, "Savings goals and spending limits"],
   ];

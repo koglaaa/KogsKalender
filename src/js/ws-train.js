@@ -3,6 +3,28 @@
    calendar and the fitness goals. It keeps no data of its own; wsTraining() is in ws-today.js. */
 const wtRow = (x, goals) =>
   `<li><span class="tm">${lfDayText(lfYmd(x.s))}</span><span>${esc(goals.get(x.g).name)}</span><small>${hmMs(x.s)}–${hmMs(x.e)}</small></li>`;
+/* one line for each training goal of the running week: what is wanted, what stands in the calendar, what is done */
+function wtWeek(list) {
+  const week = lfWeekStart(lfToday()),
+    end = lfAdd(week, 6),
+    sessions = lfSessions();
+  const row = (goal) => {
+    const g = lfNowGoal(goal),
+      t = lfWeekTarget(goal, week, lfModes()),
+      done = lfTotalV(lfOwn(lfFill(goal, lfToday()), lfEntries(goal)).filter((e) => e.d >= week && e.d <= end)),
+      planned = sessions.filter((x) => x.g === goal.id && x.state === "planned" && x.e > Date.now() && lfYmd(x.s) <= end).length,
+      later = goal.from > end ? `starts ${lfDM(goal.from)}` : "";
+    const cells = later ? `<td colspan="3">${later}</td>` : `<td>${t.paused ? "paused" : esc(lfQty(g, t.target))}</td><td>${planned}</td><td><b>${lfNum(done)}</b></td>`;
+    return `<tr><th scope="row"><button type="button" class="nm" data-lf="openGoal" data-id="${esc(goal.id)}">${esc(goal.name)}</button></th>${cells}</tr>`;
+  };
+  return lfPanel("wtGoals", {
+    title: "Training this week",
+    sub: `${lfDM(week)} to ${lfDM(end)}`,
+    actions: `<button type="button" class="tb pri" data-lf="wsGo" data-to="week">Plan sessions</button>`,
+    body: `<table class="wtT"><thead><tr><th scope="col">Goal</th><th scope="col">Target</th><th scope="col">Scheduled</th><th scope="col">Done</th></tr></thead><tbody>${list.map(row).join("")}</tbody></table>`,
+    cls: "pTrain",
+  });
+}
 function wtBody() {
   const { goals, ask, ahead } = wsTraining(),
     list = [...goals.values()];
@@ -13,25 +35,21 @@ function wtBody() {
   if (!list.length) {
     const start = lfPanel("wtStart", {
       title: "No training goal yet",
-      body: `<p class="lfQuiet">With a goal such as “gym, 3 times a week” this page shows your sessions and your week.</p><button type="button" class="tb pri" data-lf="wizard">Start the questions</button>`,
+      body: `<p class="lfQuiet">With a goal such as “gym, 3 times a week” this page shows your sessions and your week.</p><button type="button" class="tb pri" data-lf="newGoal">Add a training goal</button>`,
       cls: "pTrain",
     });
     return [[start], [note]];
   }
-  const next = lfPanel("wtNext", {
-    title: "Planned sessions",
-    body: ahead.length ? `<ul class="wsEv">${ahead.slice(0, 6).map((x) => wtRow(x, goals)).join("")}</ul>` : `<p class="lfQuiet">No session planned in the calendar.</p>`,
-    actions: `<button type="button" class="tb" data-lf="wsGo" data-to="week">Plan sessions</button>`,
-    cls: "pTrain",
-  });
+  const next = ahead.length
+    ? lfPanel("wtNext", {
+        title: "Next sessions",
+        body: `<ul class="wsEv">${ahead.slice(0, 6).map((x) => wtRow(x, goals)).join("")}</ul>`,
+      })
+    : "";
   const open = ask.length
     ? lfPanel("wtAsk", { title: "Did you train?", body: `<ul class="wsEv">${ask.map((x) => wtRow(x, goals)).join("")}</ul><p class="lfQuiet">Choose the day marked “?” under This week to confirm it.</p>` })
     : "";
-  const mine = lfPanel("wtGoals", {
-    title: "Training goals",
-    body: `<ul class="wsMny">${list.map((g) => `<li><button type="button" class="nm" data-lf="openGoal" data-id="${esc(g.id)}">${esc(g.name)}</button><span>${esc(lfFigures(g, lfStatsOf(g.id))[0])}</span></li>`).join("")}</ul>`,
-  });
-  return [[next, open, lfWeekPanel(list)], [mine, note]];
+  return [[wtWeek(list), open, next], [lfWeekPanel(list), note]];
 }
 wsAddPage({
   id: "train",

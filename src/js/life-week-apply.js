@@ -340,9 +340,14 @@ function nwReviewHtml(ctx) {
   const facts = nwReviewFacts(ctx)
     .map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`)
     .join("");
-  const none = `<p>There are no new blocks. Answer a question above, or type what you want to change.</p>`;
+  if (!nw.ops.some((o) => o.kind !== "rest") && !nwChosen().length)
+    return nwCard(
+      "No new blocks yet",
+      "Your calendar stays as it is, unless you add something.",
+      `<div class="nwAs">${nwBtn("nwQs", "Choose what to add", "back to the questions", {}, "pri")}${nwBtn("nwStep", "Finish without changes", "nothing is written", { q: "done" })}</div><dl class="lfAb nwFa">${facts}</dl>`,
+    );
   const head = nw.msg ? `<p class="nwWarn" role="alert">${esc(nw.msg)}</p>` : "";
-  return `<section class="nwC" tabindex="-1" aria-labelledby="nwCt"><h3 id="nwCt">Review</h3>${head}${groups.join("") || none}<dl class="lfAb nwFa">${facts}</dl></section>`;
+  return `<section class="nwC" tabindex="-1" aria-labelledby="nwCt"><h3 id="nwCt">Review</h3>${head}${groups.join("")}<dl class="lfAb nwFa">${facts}</dl></section>`;
 }
 function nwDoneHtml(ctx) {
   const saved = nw.ops.filter((o) => o.status === "saved"),
@@ -353,6 +358,12 @@ function nwDoneHtml(ctx) {
         `<li><i class="nwTick" aria-hidden="true">✓</i><time>${nwWhen(o)}</time><span><b>${esc(o.name)}</b></span></li>`,
     )
     .join("");
+  if (!saved.length)
+    return nwCard(
+      "Your week stays as it is",
+      "Nothing was added to your calendar.",
+      `<div class="nwAs">${nwBtn("nwQs", "Plan something after all", "back to the questions", {}, "pri")}${nwBtn("nwCalendar", "Go to the calendar")}</div>`,
+    );
   const goals = nwCoverage(ctx);
   const text = `${lfCount(saved.length, "blocks")}, ${hTxt(saved.reduce((m, o) => m + (o.e - o.s) / 6e4, 0))}, in your Google calendar.${goals ? " Targets with them: " + goals + "." : ""}`;
   const open = nwQuestions(ctx).some((q) => !nwAnswered(q.id)) || nw.ops.some((o) => nwOpen(o) && o.kind !== "rest");
@@ -391,7 +402,8 @@ function nwBarHtml(ctx) {
   return `<span class="nwNav">${go(prev, "‹", "Week before", prev >= now && !off)}${go(now, "This week", "", !off)}${go(lfAdd(now, 7), "Next week", "", !off)}${go(next, "›", "Week after", next <= lfAdd(now, NW_AHEAD * 7) && !off)}</span>`;
 }
 function nwCalPanel(ctx, step) {
-  const keys =
+  const hours = nwLook() === "hours",
+    keys =
     '<span class="lfKey nwK"><i class="a"></i>in the calendar</span><span class="lfKey nwK"><i class="b"></i>draft</span><span class="lfKey nwK"><i class="c">!</i>conflict</span>';
   const state = ctx.cal.ok
     ? ""
@@ -400,9 +412,9 @@ function nwCalPanel(ctx, step) {
     scroll: true,
     title: nwSpanText(nw.week),
     sub: "week " + +nw.key.slice(-2),
-    actions: `${state}${nwBarHtml(ctx)}`,
-    body: nwGridHtml(ctx, nw.run ? [] : nwPreview(ctx, step)),
-    foot: `${keys}<span class="lfSp"></span><span>${tzNote() ? "This device is not on Vienna time" : "Drag a draft to move it, its lower edge changes the length"}</span>`,
+    actions: `${state}${nwLookHtml()}${nwBarHtml(ctx)}`,
+    body: (hours ? nwGridHtml : nwDaysHtml)(ctx, nw.run ? [] : nwPreview(ctx, step)),
+    foot: `${hours ? keys + '<span class="lfSp"></span>' : ""}<span>${tzNote() ? "This device is not on Vienna time" : hours ? "White is your working time. Drag a draft to move it" : esc(nwTotals(ctx))}</span>`,
     flush: true,
   });
 }
@@ -424,7 +436,7 @@ function nwCounts(ctx) {
   return parts.join(" · ");
 }
 LF_ACT.nwShow = (b) => {
-  const el = document.querySelector(`.nwOp[data-op="${CSS.escape(b.dataset.op)}"]`);
+  const el = document.querySelector(`#nwCalP [data-op="${CSS.escape(b.dataset.op)}"]`);
   el?.scrollIntoView({ block: "center" });
   el?.focus();
 };
@@ -440,15 +452,17 @@ function nwMainButton(ctx, step) {
       '<button type="button" class="tb pri" data-lf="nwStep" data-q="review">Review and apply</button>',
       "nothing is written yet",
     ];
+  const list = nwChosen(),
+    back = '<button type="button" class="tb" data-lf="nwQs">Back to questions</button>';
+  if (!nw.ops.some((o) => o.kind !== "rest") && !list.length) return ["", "nothing is written"];
   const why = nwBlockedBy(ctx),
-    list = nwChosen(),
     failed = list.filter((o) => o.status === "failed").length;
   const label =
     failed && failed === list.length
       ? `Retry failed (${failed})`
       : `Add ${list.length ? list.length + " " : ""}to Google Calendar`;
   return [
-    `<button type="button" class="tb pri" data-lf="nwApply" aria-describedby="nwWhy"${why ? " disabled" : ""}>${label}</button>`,
+    `${back}<button type="button" class="tb pri" data-lf="nwApply" aria-describedby="nwWhy"${why ? " disabled" : ""}>${label}</button>`,
     why || "nothing is written before you click",
   ];
 }
@@ -460,15 +474,16 @@ function nwAskPanel(ctx, step) {
     `<button type="button" class="tb" data-lf="${lf}"${on && !nw.run ? "" : " disabled"} title="${label}">${text}</button>`;
   const used = nw.ops.length || Object.keys(nw.answers.q).length;
   const actions = `${btn("nwUndo", "Undo", "Undo (Ctrl+Z)", nw.undo.length)}${btn("nwRedo", "Redo", "Redo (Ctrl+Shift+Z)", nw.redo.length)}${btn("nwOver", "Start over", "Remove all answers and drafts of this week", used)}`;
+  const steps = step === "done" ? "" : `<div class="nwPg" aria-hidden="true">${Array.from({ length: list.length + 1 }, (_, k) => `<i class="${k + 1 === at ? "on" : k < list.length && nwAnswered(list[k].id) ? "ok" : ""}"></i>`).join("")}</div>`;
   const say = `<div class="nwIn"><input id="nwSay" autocomplete="off" maxlength="500" aria-label="Anything unusual this week?" placeholder="Anything unusual? e.g. Keep Friday free"${nw.run ? " disabled" : ""}><button type="button" class="tb" data-lf="nwTell"${nw.run ? " disabled" : ""}>Change</button></div>`;
   const [button, why] = nwMainButton(ctx, step);
   const foot = `${say}<div class="nwFt"><span class="nwCn"><span>${nwCounts(ctx)}</span><small id="nwWhy" role="status">${esc(why)}</small></span>${button}</div>`;
   const rows = nwRows(ctx, step);
   return lfPanel("nwAskP", {
-    title: "Questions",
+    title: step === "review" ? "Review" : step === "done" ? "Done" : "Questions",
     sub: `${step === "done" ? "planned" : `step ${at} of ${list.length + 1}`}${nw.saving ? " · " + nw.saving : ""}`,
     actions,
-    body: `${rows ? `<div class="nwRs">${rows}</div>` : ""}${nwCardHtml(ctx, step)}${nwSayHtml()}`,
+    body: `${steps}${rows && step !== "review" ? `<div class="nwRs">${rows}</div>` : ""}${nwCardHtml(ctx, step)}${nwSayHtml()}`,
     foot,
   });
 }
@@ -486,14 +501,14 @@ function nwRender(el) {
   nwAdoptLost();
   const ctx = nwCtx(),
     step = (nw.step = nwStep(ctx));
-  lfHtml(el, `<div class="nwV">${nwCalPanel(ctx, step)}${nwAskPanel(ctx, step)}</div>`);
+  lfHtml(el, `<div class="nwV">${nwAskPanel(ctx, step)}${nwCalPanel(ctx, step)}</div>`);
   if (!nw.jump) return;
   nw.jump = false;
   /* after the frame has put the old scroll position back */
   queueMicrotask(() => nwJump(el));
 }
 lfAddView({
-  ...{ id: "week", label: "Plan next week", order: 20, render: nwRender },
+  ...{ id: "week", label: "Your next week", order: 20, render: nwRender },
   range: () => [lfParse(nwGet().week), lfParse(lfAdd(nw.week, 7))],
 });
 $("wPlan").addEventListener("click", () => wsGo("week"));

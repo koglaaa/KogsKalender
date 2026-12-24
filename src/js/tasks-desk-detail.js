@@ -110,6 +110,15 @@ const DESK_CLICKS = [
   ["[data-reopen]", (el) => toggle(el.dataset.reopen)],
   ["[data-dkpick]", dkTogglePick],
   ["[data-dkall]", dkPickAll],
+  ["[data-dkshut]", dkToggleShut],
+  ["[data-dkclear]", (el) => dkClear(el.dataset.dkclear)],
+  [
+    "[data-dktpls]",
+    () => {
+      dkTplShow = !dkTplShow;
+      renderDesk();
+    },
+  ],
   ["[data-dkb]", (el) => dkBulk(el.dataset.dkb)],
   ["[data-tpl]", dkToggleTemplate],
   ["[data-tpldel]", dkDeleteTemplate],
@@ -140,13 +149,13 @@ document.addEventListener(
   true,
 );
 
-function dkDetail(it) {
+function dkDetail(it, close = "") {
   const w = workOf(it),
     l = dkLeft(it),
     kids = kidDocs(it);
   const fact = (k, v) => (v ? `<div><dt>${k}</dt><dd>${v}</dd></div>` : "");
   const hist = [
-    it.created ? "Created " + dshort(new Date(it.created)) : "",
+    it.created > 1e12 ? "Created " + dshort(new Date(it.created)) : "",
     kids
       .filter((k) => k.done && k.doneAt)
       .sort((a, b) => a.doneAt - b.doneAt)
@@ -157,11 +166,11 @@ function dkDetail(it) {
       : "",
   ].filter(Boolean);
   const est = estOf(it);
-  return `<div class="dkdh"><span class="dot d-${esc(it.cat)}"></span><span>${esc(it.cat)}</span><button type="button" class="ghost sm" data-open="${esc(it.id)}">Edit task</button></div>
+  return `<div class="dkdh"><span class="dot d-${esc(it.cat)}"></span><span>${esc(it.cat)}</span><button type="button" class="ghost sm" data-open="${esc(it.id)}">Edit task</button>${close}</div>
  <h3>${esc(it.title)}</h3>
  <dl class="dkfacts">${fact("Deadline", it.due ? esc(dshort(parse(it.due)) + (it.time ? " " + it.time : "")) + (l != null ? ` <small class="${l < 0 ? "red" : l <= 3 ? "warn" : ""}">${esc(relDue(l))}</small>` : "") : "none")}${fact("Estimate", est ? esc(effTxt(est)) + (kids.length ? " left" : "") : `<span class="mute">not set</span>`)}${fact("Planned", w.pl ? esc(effTxt(w.pl)) + (est && w.pl !== est && !w.un ? ` <small class="mute">(blocks)</small>` : "") : `<span class="mute">nothing yet</span>`)}${w.un ? fact("To plan", `<span class="warn">${esc(effTxt(w.un))}</span>`) : ""}</dl>
  <h4>${kids.length || liveSubs(it).length ? "Parts and scheduled work" : "Scheduled work"}</h4>
- <ul class="dkcard">${rowHtml(it)}</ul>
+ <ul class="dkcard">${rowHtml(it, true)}</ul>
  ${it.note ? `<h4>Note</h4><p class="dknote">${esc(it.note)}</p>` : ""}
  ${hist.length ? `<h4>History</h4><ul class="dkhist">${hist.map((h) => `<li>${esc(h)}</li>`).join("")}</ul>` : ""}
  <button type="button" class="linkb dktpl" data-tplsave="${esc(it.id)}" title="Save as a template for recurring work">Save as template for recurring work</button>`;
@@ -191,22 +200,21 @@ document.addEventListener(
       renderDesk();
       return;
     }
-    if (e.target.closest("button,a,input,select,[data-ck],.dkdet")) return;
+    if (e.target.closest("button,a,input,select,[data-ck],.dkdet,summary")) return;
     const r = e.target.closest("[data-dsel]");
     if (r) {
       e.stopImmediatePropagation();
+      const row = r.matches("tr") && !dkShut;
       dkSel = r.dataset.dsel;
-      L2: {
-        const L = $("list");
-        L.querySelectorAll("tr.on").forEach((x) => x.classList.remove("on"));
-        const tr = L.querySelector(`tr[data-dsel="${CSS.escape(dkSel)}"]`);
-        tr && tr.classList.add("on");
-        const d = L.querySelector(".dkdet");
-        if (d) {
-          d.innerHTML = dkDetail(items.get(dkSel));
-          d.scrollTop = 0;
-        }
+      if (!row) return dkSelect(dkSel);
+      const L = $("list");
+      for (const x of L.querySelectorAll("tr[data-dsel]")) {
+        x.classList.toggle("on", x === r);
+        x.setAttribute("aria-selected", x === r);
       }
+      const d = L.querySelector(".dkdet");
+      d.innerHTML = dkInspectorHtml(dkSel);
+      d.scrollTop = 0;
     }
   },
   true,
@@ -227,3 +235,30 @@ document.addEventListener("keydown", (e) => {
     }
   }
 });
+document.addEventListener("keydown", (e) => {
+  if (tab !== "aufgaben" || isPhone()) return;
+  if (e.key === "Escape" && !dkShut && e.target.closest?.("#list.desk") && !document.querySelector("dialog[open]") && !$("fMenu").open)
+    dkToggleShut();
+  if (e.target.matches?.(".dkgrip") && ["ArrowLeft", "ArrowRight"].includes(e.key)) {
+    e.preventDefault();
+    dkSetWidth(dkWidth + (e.key === "ArrowLeft" ? 20 : -20));
+  }
+});
+$("list").addEventListener("pointerdown", (e) => {
+  const grip = e.target.closest(".dkgrip");
+  if (!grip) return;
+  e.preventDefault();
+  grip.setPointerCapture(e.pointerId);
+  const right = grip.parentElement.getBoundingClientRect().right,
+    move = (x) => dkSetWidth(right - x.clientX);
+  grip.addEventListener("pointermove", move);
+  grip.addEventListener("lostpointercapture", () => grip.removeEventListener("pointermove", move), { once: true });
+});
+$("list").addEventListener(
+  "toggle",
+  (e) => {
+    if (e.target.matches("[data-dkatt]")) dkAttOpen = e.target.open;
+    fitPanes($("list"));
+  },
+  true,
+);
