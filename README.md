@@ -2,7 +2,9 @@
 
 **New here? Follow the step-by-step [setup guide (SETUP.md)](SETUP.md).**
 
-A planning app for tasks with deadlines, estimates, parts and time blocks, next to your Google Calendar week.
+A planning app for tasks with deadlines, estimates, parts and time blocks, next to your Google Calendar week. It also tracks the time you work and compares it with your plan.
+
+**Current version: 2.0.0.** [All new features explained](FEATURES.md) · [Changelog](CHANGELOG.md) · [Update an existing copy](SETUP.md#updating-an-existing-copy)
 
 It is built for Claude: it runs as a **Claude artifact** on claude.ai and uses three things that only exist there:
 
@@ -11,6 +13,14 @@ It is built for Claude: it runs as a **Claude artifact** on claude.ai and uses t
 - the **Google Calendar connector** (reads your events, creates and moves task blocks).
 
 Opening `index.html` directly in a browser shows the interface only; nothing is saved and nothing connects.
+
+## What it does
+
+- **Plan:** tasks with deadlines, estimates and parts; finds free times and puts blocks into your Google Calendar.
+- **Track:** a timer on every tab, or add time afterwards.
+- **Compare:** the Time tab shows each day's plan next to what you worked.
+- **Report:** hours by week, month, quarter and year, as CSV or printed timesheet.
+- **Add with AI:** type or dictate tasks, events and worked time in plain words.
 
 ## What you need
 
@@ -42,6 +52,31 @@ Easiest: create calendars with these names in Google Calendar. If you want other
 
 ## Good to know
 
-- Time zone is Europe/Vienna, working hours default to weekdays 08–20 and weekends 10–18 (change under ⚙ → Working hours).
+- Time zone is Europe/Vienna, working hours default to Monday–Friday 08–20 and weekend planning to 10–18 (change under ⚙ → Working hours).
 - The interface is English; "Add with AI" understands German and English.
 - Your data lives only in your own artifact. This file contains no tasks, events or calendar IDs.
+
+## How the source is organised
+
+To use the app you only need `index.html` (and `icon-512.png`); you can skip this section.
+
+`index.html` is built from the files in `src/`, so do not edit it by hand: change `src/`, then run `node build.js` and commit both. No packages are needed for the build. If you only renamed your own copy by editing `index.html`, that is fine; the rule is for changes to this repository.
+
+| Path | Holds |
+|---|---|
+| `src/index.template.html` | page structure and dialogs, with a mark where the styles and the script go |
+| `src/styles/*.css` | styles |
+| `src/js/core-time.js` | pure time calculations, without page or database access |
+| `src/js/form-checks.js` | checks of what the forms hold, without page access |
+| `src/js/store.js`, `google*.js` | saving, undo and settings; Google Calendar |
+| `src/js/tasks-*.js`, `calendar*.js`, `planner*.js` | task lists and form; week and month view; slot finder and parts |
+| `src/js/timer*.js`, `time-*.js`, `archive*.js` | timer and log; Time tab and time fields; reports, CSV and files on the computer |
+| `src/js/ai*.js` | "Add with AI" |
+| `src/js/releases.js`, `tour.js` | "What's new": the texts of each release (add one entry per release) and the tour that shows them |
+| `src/js/private.js` | private settings, all empty here |
+
+The files are joined in the order listed in `build.js`, as if they were one script: a new file has to be added to that list.
+
+- `node build.js --check` fails when `index.html` does not match `src/`. GitHub runs it, the tests and a syntax check on every push and pull request.
+- `npm test` runs all tests (needs Node 22 and Playwright with Chromium).
+- A private copy keeps its own `private.js` outside this repository and builds with `node build.js --private <file.js> --out <file.html>`. The folder `private/` and files named `*.private.js` are ignored by git.

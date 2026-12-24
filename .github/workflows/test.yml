@@ -1,0 +1,26 @@
+name: Tests
+on: [push, pull_request]
+permissions:
+  contents: read
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: index.html matches src/
+        run: node build.js --check
+      - name: Time calculations
+        run: node tests/timelog.test.js
+        env:
+          TZ: Europe/Vienna
+      - name: Syntax and build
+        run: node tests/build.test.js
+      - name: Install the browser for the page tests
+        run: |
+          npm install
+          npx playwright install --with-deps chromium
+      - name: Page tests
+        run: node tests/run.js tests/ui/

@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>ToDo</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 512 512%22%3E%3Crect width=%22512%22 height=%22512%22 rx=%22112%22 fill=%22%232b4acb%22/%3E%3Crect x=%2280%22 y=%22112%22 width=%22352%22 height=%22328%22 rx=%2256%22 fill=%22%23fff%22/%3E%3Cpath d=%22M80 168a56 56 0 0 1 56-56h240a56 56 0 0 1 56 56v24H80z%22 fill=%22%23dfe5fb%22/%3E%3Crect x=%22152%22 y=%2268%22 width=%2240%22 height=%2288%22 rx=%2220%22 fill=%22%23111827%22/%3E%3Crect x=%22320%22 y=%2268%22 width=%2240%22 height=%2288%22 rx=%2220%22 fill=%22%23111827%22/%3E%3Cpath d=%22M164 318l64 64 124-136%22 fill=%22none%22 stroke=%22%232b4acb%22 stroke-width=%2254%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22/%3E%3C/svg%3E">
+<link rel="icon" type="image/png" sizes="192x192" href="data:image/png;base64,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">
+<link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAABgFBMVEUqScr+/v7e5foAAACUpOQRGCjP1vMqSMsqSco3VM0jQ9AqSctLZdJzh9yruOu4w+53fpChrugdMXlcdNfFzfAZKFweMoEmQrMoSM8pSctUW2x+kN+DiZ3CyN3p6/odLnMAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADqFNw1AAAAgHRSTlP+//8A////SrT/EIP///////////////8gcP///////wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAK+r0CEAAADhSURBVHjalZPZEoIwDEVjS8EuLAIquOD//6VNpYolhvG+NNOcCcktASmlsXsgtLfGJ0HKAn6qQIDJIwEGWBkYY3g+nmJ4Op5jOMK7v1apGCr1eHf6KfYFtOmnKiEapcQspRohqiS/AkS9APD2frlF4Ha545EAa/0D7EgxQJ/zQAaQcwA6UDJAmJ+pkONFTfRwdaGzXKOzxBS+sPbEhPmMGhMre8L540r7cEDCzQOQRh1ecffbyUA4zmpPuIkE+uhRuXyQxV/ZUY/ZvdI2YLrMEpU6JCwM/OIM26u3vbwb6/8EqKcIQ9v9cakAAAAASUVORK5CYII=">
+<link rel="apple-touch-icon" sizes="180x180" href="data:image/png;base64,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">
+<meta name="claude:search" content="A personal to-do list with a Today view and a calendar week and month view. Events and tasks can be added in your own words with AI, tasks scheduled into a free slot in Google Calendar with one button, with subtasks, repeats, deadlines and effort. Calm white page with an ultramarine accent, like a planner.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<meta name="theme-color" content="#2b4acb">
+<script type="application/json" id="claude-artifacts-manifest">{"permissions":["full-access"]}</script>
+<style>
+/* build:styles */
+</style>
+</head>
+<body>
+<header><div class="wrap"><div class="hero">
+<div class="htop"><h1>ToDo</h1><div class="sum" id="sum"></div><button id="addHdr" class="hbtn" type="button" aria-label="New task">New task</button><button id="instApp" class="instb" type="button" hidden>Install app</button><button id="hrsB" type="button" class="hrsb" title="Working hours">Hours</button><button id="theme" type="button">Theme: Auto</button><details class="setm" id="setM"><summary aria-label="Settings" title="Settings"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></summary><div class="setp" role="menu"><button type="button" role="menuitem" data-set="hours">Working hours …</button><button type="button" role="menuitem" data-set="tour">What's new</button><button type="button" role="menuitem" data-set="theme">Theme: Auto</button><button type="button" role="menuitem" data-set="inst" hidden>Install app</button></div></details></div>
+<form id="ai" novalidate>
+<input id="aiq" autocomplete="off" placeholder="Enter an event or task …" aria-label="Describe an event or task in your own words">
+<button id="mic" type="button" aria-label="Dictate" hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
+<button class="aib" id="aiBtn" type="submit">Add with AI</button>
+<button class="aib sec" id="addTop" type="button">+ New task</button>
+</form>
+<div id="aiOut" aria-live="polite"></div>
+<div class="filters">
+<div class="segc" id="cats"></div>
+<div class="segc" id="views"></div>
+<details class="fmenu" id="fMenu"><summary class="chip" id="fBtn" aria-label="Filter tasks"><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3.5h12M4.5 8h7M7 12.5h2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none"/></svg><span>Filter</span><b id="fCnt" hidden></b></summary><div class="fpanel" id="fPanel"></div></details>
+<input id="q" type="search" placeholder="Search tasks …" aria-label="Search tasks">
+</div>
+<div id="status">Loading tasks …</div>
+</div></div></header>
+<div class="bar"><div class="wrap">
+<div class="row" id="barRow"><div class="row segc segt" id="tabs"></div>
+<div class="row" id="calCtl" hidden>
+<div class="row segc segt" id="calMode"></div>
+<span class="zoomc" id="zoomC"><button class="chip" id="zOut" type="button" aria-label="Zoom out" title="Zoom out (Ctrl + scroll)">−</button><button class="chip" id="zIn" type="button" aria-label="Zoom in" title="Zoom in (Ctrl + scroll)">+</button></span>
+<button class="chip" id="wPrev" type="button" aria-label="Previous">‹</button>
+<button class="chip" id="wNow" type="button">Today</button>
+<button class="chip" id="wNext" type="button" aria-label="Next">›</button>
+<span id="wLbl"></span>
+</div></div>
+</div></div>
+<main><div class="wrap" id="list"></div><div class="wrap" id="cal" hidden></div><div class="wrap" id="plan" hidden></div><div class="wrap" id="time" hidden></div></main>
+<button class="add fab" id="addFab" type="button">+ New task</button>
+
+<dialog id="cmdk" class="cmdk" aria-label="Command palette"><div class="ckw"><input id="ckq" placeholder="Search tasks or type a command …" autocomplete="off" aria-label="Command" role="combobox" aria-controls="ckl" aria-expanded="true"><kbd>Esc</kbd></div><ul id="ckl" role="listbox"></ul><div class="ckf"><span><kbd>↑</kbd><kbd>↓</kbd> move</span><span><kbd>Enter</kbd> open</span><span><kbd>Ctrl</kbd><kbd>K</kbd> toggle</span></div></dialog>
+<dialog id="dlg">
+<form id="f" novalidate>
+<h3 id="fh">New task</h3>
+<div class="tks" id="fKind" role="group" aria-label="What to create"><label class="tk"><input type="checkbox" data-tk="task" checked><span>Task</span></label><label class="tk"><input type="checkbox" data-tk="event"><span>Event</span></label><span class="tkh" id="fKindH"></span></div>
+<label><span id="fTitleL">Task</span><input id="fTitle" required autocomplete="off" placeholder="e.g. Grade ICA 2"></label>
+<div><div style="font-size:14px;color:var(--mute);margin-bottom:4px">Category</div><div class="seg" id="fCat"></div></div>
+<div class="two tonly">
+<label>Deadline<input id="fDue" type="date"></label>
+<label>Time (optional)<input id="fTime" type="time"></label>
+</div>
+<div class="qd tonly" id="fQuick"><button type="button" data-qd="0">Today</button><button type="button" data-qd="1">Tomorrow</button><button type="button" data-qd="mon">Next Mon</button><button type="button" data-qd="7">+1 week</button><button type="button" data-qd="">No deadline</button></div>
+<label class="chk" hidden><input id="fBlock" type="checkbox">Block time in the calendar</label>
+<div id="fBlockRow" hidden></div>
+<p class="calnote" id="fBlockNote" hidden style="margin-top:-6px"></p>
+<div class="two tonly">
+<label>Effort<select id="fEff">
+<option value="0">not set</option><option value="15">15 min</option><option value="30">30 min</option><option value="45">45 min</option>
+<option value="60">1 h</option><option value="90">1,5 h</option><option value="120">2 h</option><option value="180">3 h</option>
+<option value="240">4 h</option><option value="360">6 h</option><option value="480">8 h</option><option value="__c">Other …</option>
+</select></label>
+<label>Repeat<select id="fRep">
+<option value="">never</option><option value="daily">daily</option><option value="weekly">weekly</option><option value="biweekly">every 2 weeks</option><option value="monthly">monthly</option>
+</select></label>
+</div>
+<label class="chk tonly"><input id="fFlex" type="checkbox">Flexible deadline (makes way for new events)</label>
+<label class="tonly">Subtasks (one per line)<textarea id="fSubs" placeholder="Part 1&#10;Part 2&#10;Part 3"></textarea></label>
+<label>Note<textarea id="fNote" placeholder="Details, links, groups …"></textarea></label>
+<div class="acts">
+<button type="button" class="del" id="fDel">Delete</button>
+<button type="button" class="ghost" id="fLog">Log time</button>
+<button type="button" class="ghost" id="fStart">Start timer</button>
+<button type="button" class="ghost" id="fPlan">Find a slot</button><button type="button" class="ghost" id="fDup">Duplicate</button><button type="button" class="ghost" id="fSplit" title="Turn each open subtask into its own task with its own block; they still count toward this task">Split into parts</button>
+<button type="button" class="ghost" id="fCancel">Cancel</button>
+<button type="submit" class="add" id="fSave">Save</button>
+</div>
+</form>
+</dialog>
+
+<dialog id="ddlg" class="ddlg">
+<div class="dd">
+<div class="ddh"><span class="ddbar" id="dBar"></span><h3 id="dTitle"></h3><button type="button" class="x" id="dClose" aria-label="Close">×</button></div>
+<div class="ddb" id="dBody"></div>
+<div class="dda"><button type="button" class="ghost" id="dTask">+ Add as task</button><button type="button" class="ghost" id="dBlk"></button><button type="button" class="ghost" id="dEdit">Edit</button><button type="button" class="del" id="dDel">Delete</button></div>
+<a class="ddg" id="dOpen" target="_blank" rel="noopener">Open in Google Calendar ↗</a>
+</div>
+</dialog>
+
+<dialog id="cxdlg" class="ddlg cxd"><div class="dd">
+<div class="ddh"><h3 id="cxT">Overlaps</h3><button type="button" class="x" id="cxClose" aria-label="Close">×</button></div>
+<p class="cxsub" id="cxP"></p>
+<ul class="cxl" id="cxL"></ul>
+<div class="dlo"><button type="button" class="ghost" id="cxDone">Done</button></div>
+</div></dialog>
+<dialog id="rootdlg" class="ddlg"><form class="dd" id="rootForm">
+<div class="ddh"><h3>Hours archive folder</h3><button type="button" class="x" id="rootX" aria-label="Close">×</button></div>
+<p class="cxsub">The CSV files on this computer go here. Leave it empty for the standard folder.
+ Files written before stay where they are.</p>
+<label>Folder <input id="rootIn" autocomplete="off" spellcheck="false" placeholder="~/Documents/…"></label>
+<div class="dlo"><button type="submit" class="aib">Save</button></div></form></dialog>
+<dialog id="whdlg" class="ddlg"><form class="dd whd" method="dialog" id="whForm">
+<div class="ddh"><h3>Working hours</h3><button type="button" class="x" id="whX" aria-label="Close">×</button></div>
+<p class="cxsub">Work outside these hours counts as "Outside hours". A change applies from today; earlier days keep their
+ figures. The app also suggests times within them. Fixed events are never moved.</p>
+<div class="whdays" id="whDays"></div>
+<button type="button" class="ghost whcopy" id="whCopy">Copy Monday to all working days</button>
+<div class="whg"><span>Parts per day</span><label class="w2">at most <select name="daycap"><option value="120">2 h</option><option value="180">3 h</option><option value="240">4 h</option><option value="300">5 h</option><option value="360">6 h</option></select> of one task's parts</label></div>
+<h4 class="whh">Weekend planning</h4>
+<p class="cxsub">For days that are not working days. Used only when no working day fits.</p>
+<div class="whg"><span>Hours</span><label>from <input type="time" step="900" name="w0"></label><label>to <input type="time" step="900" name="w1"></label>
+<span>One block</span><label class="w2">at most <select name="wmax"><option value="60">1 h</option><option value="120">2 h</option><option value="180">3 h</option><option value="240">4 h</option><option value="360">6 h</option></select></label></div>
+<div class="dlo"><button type="button" class="ghost" id="whReset">Reset</button><button type="submit" class="aib" id="whSave">Save</button></div>
+</form></dialog>
+<dialog id="delDlg" class="ddlg" aria-labelledby="delH"><form class="dd deld" id="delForm">
+<div class="ddh"><h3 id="delH"></h3><button type="button" class="x" id="delX" aria-label="Close">×</button></div>
+<label class="delr"><input type="radio" name="mode" value="all" checked> Delete everything</label>
+<label class="delr"><input type="radio" name="mode" value="keep"> Keep some parts</label>
+<div id="delKeep" hidden><ul id="delList"></ul>
+<fieldset><legend>Keep the ticked parts as</legend>
+<div class="delas"><label class="delr"><input type="radio" name="as" value="tasks" checked> separate tasks</label>
+<label class="delr"><input type="radio" name="as" value="group"> one group</label></div>
+<label class="delr">Name: <input type="text" name="gname" maxlength="200"></label></fieldset></div>
+<div class="delacts"><button type="button" class="ghost" id="delNo">Cancel</button><button type="submit" class="aib" id="delYes">Delete</button></div>
+</form></dialog>
+
+<dialog id="dldlg" class="ddlg"><div class="dd">
+<div class="ddh"><h3 id="dlT">New deadline?</h3></div>
+<p class="dlp" id="dlP"></p>
+<div class="dlo"><button type="button" class="add" id="dlNew"></button><button type="button" class="ghost" id="dlOld"></button></div>
+</div></dialog>
+<dialog id="edlg">
+<form id="ef" novalidate>
+<div><h3>Edit event</h3><div id="eSub" class="psub"></div></div>
+<label>Title<input id="eTitle" required autocomplete="off"></label>
+<div id="eTimes"></div>
+<label>Location<input id="eLoc" autocomplete="off"></label>
+<label>Notes<textarea id="eNote"></textarea></label>
+<p id="eErr" class="err" hidden></p>
+<div class="acts">
+<a class="linkb" id="eOpen" target="_blank" rel="noopener" style="margin-right:auto">Open in Google</a>
+<button type="button" class="ghost" id="eCancel">Cancel</button>
+<button type="submit" class="add" id="eSave">Save</button>
+</div>
+</form>
+</dialog>
+
+<dialog id="pdlg">
+<form id="pf" novalidate>
+<div><h3 id="pTitle">Schedule</h3><div id="pSub" class="psub"></div></div>
+<div id="pBody"></div>
+<div class="acts">
+<p id="plSum" class="plSum" role="status"></p>
+<button type="button" class="ghost" id="pCancel">Cancel</button>
+<button type="submit" class="add" id="pOk">Add to calendar</button>
+</div>
+</form>
+</dialog>
+<dialog id="spdlg">
+<form id="spf" novalidate>
+<div><h3 id="spTitle">Schedule parts</h3><div id="spSub" class="psub"></div></div>
+<div id="spBody"></div>
+<div class="acts">
+<button type="button" class="ghost" id="spCancel">Cancel</button>
+<button type="button" class="ghost" id="spSug">Suggest new times</button>
+<button type="submit" class="add" id="spOk">Book</button>
+</div>
+</form>
+</dialog>
+<dialog id="aidlg" aria-labelledby="aiH">
+<div class="aiwin">
+<div class="aihd"><h3 id="aiH">Add with AI</h3><button type="button" class="aix" id="aiX" aria-label="Close">×</button></div>
+<p id="aiYou" class="psub"></p>
+<div id="aiSlot"></div>
+<form id="ai2" class="ai2" novalidate><input id="aiq2" autocomplete="off" placeholder="Add something else …" aria-label="Add another entry"><button class="aib sec" type="submit">Add more</button></form>
+</div>
+</dialog>
+<dialog id="savedlg" aria-labelledby="svH"><form method="dialog" class="svF"><h3 id="svH">Logs saved</h3><div id="svBody"></div><div class="acts"><button type="button" class="ghost" id="svUndo">Undo clean-up</button><button type="submit" class="add">Done</button></div></form></dialog>
+<button id="tlGo" type="button" hidden title="Start the timer now and pick the task later (shortcut w)">▶ Start work</button><div id="tlChip" hidden role="region" aria-label="Running timer"><span class="tcDot" aria-hidden="true"></span><button id="tlChipT" type="button" title="Open the Time tab"></button><button id="tlChipR" type="button" title="Wrong task? Pick another one; the time is kept" aria-label="Change what the timer is for">✎</button><select id="tlChipA" hidden aria-label="What are you working on?" title="Pick the task or event now or later; until then it is logged as general work"></select><span id="tlChipE" aria-live="off"></span><button id="tlChipSince" type="button" aria-haspopup="dialog" aria-expanded="false" title="Forgot to press Start? Change when you started"></button><button id="tlChipP" class="tcB" type="button"></button><button id="tlChipS" class="tcB" type="button"></button><button id="tlChipF" class="tcB" type="button" title="Log the time and mark the task done" aria-label="Finish: log the time and mark the task done">✓ Finish</button><button id="tlChipM" class="tcB" type="button" aria-haspopup="menu" aria-expanded="false" aria-label="More timer actions" title="More">▾</button><button id="tlChipD" type="button" title="Hold to discard the timer; nothing is logged" aria-label="Discard timer: hold to delete it, nothing is logged"><svg viewBox="0 0 34 34" aria-hidden="true"><circle class="tdBase" cx="17" cy="17" r="15"/><circle class="tdRing" cx="17" cy="17" r="15" pathLength="100"/><path d="M11 12.5h12M15 12.5v-2h4v2M12.5 12.5l.7 11h7.6l.7-11M15.6 15.5v5M18.4 15.5v5"/></svg></button>
+<div id="tlPop" hidden role="dialog" aria-label="Change start time"><label for="tpIn">Started at</label><div class="tpRow"><input id="tpIn" inputmode="numeric" autocomplete="off" placeholder="13:05" maxlength="5"><span id="tpQs" class="tpRow"></span></div><div id="tpInfo" class="tpInfo"></div><div class="tpAct"><button type="button" id="tpCancel">Cancel</button><button type="button" id="tpSave" class="pri">Save</button></div></div>
+<div id="tlMenu" hidden role="menu"><button type="button" role="menuitem" data-tm="next">✓ Finish and start next<small id="tmNext">Mark done, start the next planned block</small></button></div></div>
+<dialog id="logdlg" aria-labelledby="lh"><form id="lf" novalidate>
+<h3 id="lh">Log time</h3>
+<label>Task or part<select id="lTaskSel"></select></label>
+<div id="lTimes"></div>
+<p id="lPz" class="lPz" hidden></p>
+<div class="two"><label>Course or part<input id="lCourse" list="lCourseL" autocomplete="off" placeholder="e.g. Course 1"><datalist id="lCourseL"></datalist></label><label>Activity<select id="lAct"></select></label></div>
+<label>Note<input id="lNote" autocomplete="off" placeholder="optional"></label>
+<p id="lWarn" class="warn" hidden></p>
+<div id="lList" class="lList"></div>
+<div class="acts">
+<button type="button" class="del" id="lDel">Delete</button>
+<button type="button" class="ghost" id="lCancel">Cancel</button>
+<button type="button" class="ghost" id="lMore" title="Save and enter the next session right after it">Save + add next</button>
+<button type="submit" class="add" id="lSave">Save</button>
+</div>
+</form></dialog>
+<dialog id="mvdlg" aria-labelledby="mvTitle"><div class="mvBox"><h2 id="mvTitle">Move the rest</h2><p id="mvSub" class="muted"></p><div class="mvList"><button type="button" data-mv="tom">Tomorrow<small id="mvTomTxt"></small></button><button type="button" data-mv="pick">Pick a time …<small>Choose day, start and length</small></button><button type="button" data-mv="later">Decide later<small>No block, the task shows under “To plan”</small></button></div><p id="mvErr" class="err" role="alert" hidden></p><div class="mvAct"><button type="button" data-mv="cancel">Cancel</button></div></div></dialog>
+<div id="pgPop" hidden role="dialog" aria-label="Set progress by hand"><label for="pgIn">Done so far, in %</label><div class="tpRow"><input id="pgIn" inputmode="numeric" autocomplete="off" maxlength="3"><button type="button" id="pgSave" class="pri">Save</button></div><div id="pgInfo"></div></div>
+<dialog id="tourDlg" aria-labelledby="tourH" aria-describedby="tourT">
+<div id="tourProbe"></div><div id="tourEnd"></div><div id="tourSpot"></div>
+<div id="tourCard">
+<div id="tourN"></div>
+<h2 id="tourH"></h2>
+<p id="tourT"></p>
+<div id="tourArt" aria-hidden="true" inert></div>
+<div id="tourList" tabindex="0" role="region" aria-label="List of all changes"></div>
+<div id="tourActs"></div>
+<p id="tourLive" class="trSr" aria-live="polite"></p>
+</div>
+</dialog>
+<div id="toast" role="status"><span id="tMsg"></span><button id="tLog" type="button" style="display:none"></button><button id="tUndo" type="button">Undo</button></div>
+
+<script>
+{
+/* build:app */
+}
+
+/* build:after */
+</script>
+</body>
+</html>

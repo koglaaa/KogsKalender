@@ -1,0 +1,7 @@
+index.html
+tests/
+private/
+*.private.js
+*.md
+.github/
+src/index.template.html

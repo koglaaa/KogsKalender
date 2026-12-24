@@ -1,0 +1,233 @@
+# Changelog
+
+Versions follow the pattern major.minor.patch. The new features are explained in [FEATURES.md](FEATURES.md).
+
+## 2.0.0 (2026-12-24)
+
+The first release since the shareable version 1.0.0. It adds time tracking next to planning. Tasks, templates and settings from 1.0.0 are kept; see "Updating an existing copy" in [SETUP.md](SETUP.md).
+
+### Added
+- Timer bar on every tab with Pause, Continue later and Finish.
+- Time tab: the day's plan next to the time worked, with late starts, overruns and blocks without logged time.
+- Hours archive by year, quarter, month and week, with CSV, print and optional CSV folders on the computer.
+- Slot planner that looks up to 12 months ahead and moves flexible blocks out of the way.
+- Start, Duration and End fields in every form with times; the third is suggested.
+- Working hours for each day of the week, and "Outside hours".
+- "Add with AI" logs time and controls the timer.
+- A choice of what to keep when a task with parts is deleted, and one Undo for "Mark done" on several tasks.
+- A short tour after each update, and "What's new" under the gear.
+
+### Changed
+- The Tasks tab fills the window and has a details panel.
+- The source is split into files in `src/`; `index.html` is built from them and checked by tests on every push.
+- CSV export needs the **downloads** capability.
+
+### Fixed
+- More than 30 fixes for saving, Undo, calendar blocks, repeating tasks and clock changes, listed below.
+
+### Removed
+- `ToDo-app.zip`; use GitHub's **Code → Download ZIP**.
+
+---
+
+# Development history of 2.0.0
+
+The steps that led to 2.0.0, newest first. Some early entries describe features that were changed again later.
+
+## Experimental (final steps, Save logs, delay split)
+
+### Changed
+- **Change the task of a running timer**: the pencil next to the name in the timer bar opens the list. The time so far is kept, and "General work, no task" can be chosen too.
+- Messages appear above the timer bar instead of partly behind it.
+- **Discard timer** is now a red bin at the far right of the timer bar. Hold it until the red ring is full; Undo brings the timer back. The ▾ menu only appears when a next planned block can be started.
+
+### Fixed
+- The calendar's horizontal lines are exactly at the full hours at every zoom level, on weekends too, and the hour labels are centred on them.
+- Undo now says so when a removed calendar block could not be created again, also after deleting a single task or ticking the last part.
+- A `.gitignore` that cannot be read is no longer overwritten when the hours archive is set up; the app asks you to add the line yourself.
+- Stopping the timer no longer loses the session when a save fails: the timer keeps running until the time is stored, and stopping twice logs it only once.
+- Editing a logged entry with pauses keeps its start, end, pauses and source; the dialog shows the pause and net time under the times. Moving an entry to another time or day takes its pauses along.
+- Undo after editing an entry restores that entry even if another one was opened since; Undo for timer changes no longer touches a timer started later.
+- A logged entry moved to another week no longer shows as deleted in the old week, and Restore keeps the link to its calendar event.
+- "Save logs" saves merged sessions before deleting the originals, so a failed save loses no time, and pressing it again gives the correct total.
+- A failed update no longer overwrites a task with the copy this device has in memory, so changes made elsewhere survive.
+- A failed save is no longer reported as success: task and event forms stay open with your text, no calendar block is created for an unsaved task (or it is removed again), and bulk actions say how many failed.
+- Changing a category retries deleting the old event and says if it is still there; in the bulk action the category stays unchanged when the block cannot move.
+- A calendar block is never created without its task, and trying again in "Add with AI" never creates a second Google event.
+- The slot planner loads appointments as far as it searches, so it no longer suggests times that are already taken.
+- If the Uni or Tutoring calendar is missing in Google, the app says so and creates no block instead of using the main calendar; calendars with more than 250 events in a range are read completely.
+- An unclear or failed answer from Google no longer removes a task's block; it is checked again at the next refresh, for all blocks.
+- A failed entry in "Add with AI" keeps its fields and offers "Try again"; only the missing steps are repeated.
+- Overlapping pauses or sessions are counted once: no invented gaps and no "On plan" above 100 % from two sessions at the same time.
+- Logged and running work stays linked to the block it belongs to, also for "Log as planned" and calendar events; "Save logs" no longer warns "no task" for work on an event.
+- A block rescheduled today is counted once in the archive, not at both times.
+- The archive's work figures for past blocks follow your logged entries when you delete, edit or restore one; the planned times stay as saved.
+- "Save logs" no longer merges sessions with a different activity or calendar event, and keeps both notes when it merges.
+- Future work can no longer be logged: "Log as planned" appears once a block has ended, an end more than 5 minutes ahead is refused, and impossible dates or times are not accepted.
+- A new CSV format now reaches the files already on your PC, also when file access is ready before your data has loaded.
+- A CSV that cannot be written because it is open is now tried again at the next save, the other files are still written, and the app says so.
+- **Working hours per day**: Settings has one row for each day (working day, from, to) and "Copy Monday to all working days". Days off are only planned within "Weekend planning" when no working day fits. A change applies from today; earlier days keep their figures.
+- "After 20:00" is now **"Outside hours"**: all work outside your working hours counts, including early mornings, after midnight and days off, without pauses. "Weekend" counts only the time that falls on Saturday or Sunday.
+- Deleting a part also removes its line from the parent task (Undo restores both), renaming a part's line keeps its link, and a part that no longer exists is not counted any more.
+- Deleting a task that has parts now asks first: delete everything, or keep the ticked parts as separate tasks or as one group. One Undo brings everything back, and logged time is never deleted.
+- Text you are typing is no longer wiped when data or the calendar refresh in the background (template form, bulk deadline and category, "Add with AI").
+- A block that is moved back and forth in Google Calendar is followed every time, not only the first.
+- "Mark done" for several tasks now has one Undo, which also brings back their calendar blocks and removes the next copies of repeating tasks.
+- On the Time tab, the left and right arrow keys and "t" now move the visible day instead of the hidden calendar week.
+- After midnight, also when the computer was asleep, the app now moves to the new day: today's events, the Time tab and the Overview week.
+- Monthly tasks keep their day (31.1., 28.2., 31.3.) instead of drifting earlier, and finishing the same repeating task on two devices creates only one next copy.
+- A repeated or duplicated task no longer inherits the old block or "block removed in Google".
+- The slot finder now finds a free time on a weekend day you choose, and suggests quarter-hour times only.
+- A device that is not on Vienna time now gets a short notice above the calendar, and on the two days of the clock change the day timeline uses 23 or 25 hours for positions, hour labels and dragging.
+- CSV cells that start with spaces and then a formula sign are neutralised too, and "Add with AI" is told to treat calendar and task titles as data, not as instructions.
+
+### Changed
+
+- In the task details, the Reschedule button no longer covers the block's time.
+- The **Archive** view has a "Course or part" filter for the list, the totals, the CSV button and the print, and a printed report ends with a signature and date line; the files on your PC stay complete. The old, unreachable hours window is gone.
+- The monthly, quarterly and yearly archives are much smaller now, so a busy year no longer reaches the storage limit, and a period with planned blocks but no logged time gets its own file. The CSV files look as before.
+- The folder of the hours archive on your PC can be changed in the Archive view ("Change folder"); new installations use Documents/KogsKalender/Hours archive. The app no longer moves any file on your PC to the Recycle Bin, and a personal path and name are gone from the public code.
+- The setup guide now asks for the download permission that CSV export needs, and explains that full file access is only for the optional archive folders.
+- The blocks and bars of the day timeline can be reached with Tab and opened with Enter or Space, screen readers get a description of each, work log rows open on Enter, and two sessions at the same time are shown above each other instead of covering one another.
+
+### Removed
+- The outdated `ToDo-app.zip` is gone from the repository; use GitHub's **Code → Download ZIP** as described in `SETUP.md`.
+
+### Added
+- After an update, a short guided tour shows what changed, once per account; "What's new" under the gear opens it again.
+- The timer of a task has three buttons, Pause, Continue later and Finish; "Continue later" logs the time, keeps the task open and puts the rest into the next free time in the planner (never into Google Calendar, never past 22:00).
+- The message after it has "Change" (tomorrow, pick a time, decide later) and one "Undo" for everything; the same choices are on the new block's card, and a past block without logged time has "Move".
+- Work that runs longer than its block shows the block growing, and later task blocks it covers move back in the planner; "Finish" names the later blocks it removes.
+- A partly finished task shows its progress (for example `40% · session 1/2`) on its blocks in the Time tab and in the task row; click the percentage to set it by hand.
+- **Slot planner that reaches further**: "Schedule" and "Reschedule" now show the four next free times, a list of days with a date, start, length and end above it, and "More" to go on to 2, 5 and 12 months; a typed date is shown directly.
+- The planner shows fixed appointments in grey and flexible blocks dashed. A new block that lands on a flexible one moves it before its own deadline (only on screen until you save), you can drag flexible blocks yourself, and one Undo puts everything back.
+- "Schedule parts" has the same "More" steps, so parts can be placed further out, and marks fixed and flexible appointments.
+- **New time fields** in every form with Start, Duration and End: the estimate suggests the length (when logging time it is only a one-click button, so no duration is assumed), times can be typed fast (930, 1h30, 7.1.) and changed with the arrow keys, there are length buttons and "End at deadline", and a mismatch is solved with one click.
+- **Just start working**: when no timer runs, a "▶ Start work" button sits bottom-left on every tab (shortcut `w`). It starts the timer right away without a task. While it runs, the timer bar shows "General work · pick a task …": pick the task, part or calendar event whenever you like and the whole session counts for it. If you never pick one, it is logged as "General work".
+- **Time tracking for calendar events**: any event (not only task blocks) can be tracked. Click it in the Time tab for ▶ Start, "Log as planned" or "Log other time …"; the Log dialog has a "Calendar events" group (today and yesterday). Entries keep the event (eventKey, category) and show in the plan vs actual analysis like task blocks.
+- **Add with AI logs time**: "worked 9–11 on ICA 2", "gestern 1,5 h Tutorium", "start timer for Sprechstunde since 14:05", "stop", "pause", "weiter", "fertig mit dem Block". The AI gets your tasks, parts and the events from yesterday to tomorrow and matches the entry to one of them. Each time log shows as a card with task/event picker, activity, date and Start / Duration / End: only times you said are filled in, the third is suggested in italic, a mismatch blocks saving, overlaps with logged time ask once. Timer cards start, stop, pause, resume or end the block.
+- **Plan vs actual in the one CSV per period**: the archive stores each planned block of each day (calendar time, planned time after planner moves, actual first start / last end, worked minutes, linked sessions, start delay split into carried over + own delay and where it came from, early start, worked − planned, status; past days' plans frozen once saved). The week/month/quarter/year CSV keeps one file per period and gets these as extra columns on every session row; planned blocks without any session get a "no session" row. Task totals are unchanged.
+- **Hours archive on this PC** (installed desktop app): on first start the app creates (CSV files only, no README) `Hours archive\<Year>\<Year-Qn>\<Year-MM Month>\` with one CSV per ISO week (kept up to date automatically) and the month, quarter and year CSVs (copied by Save logs). All quarter and month folders of the running year are created at the start and checked again on every Save logs. Needs the app's file access once ("Create archive folders"); afterwards it runs silently. "Open folder" in the Archive view. The app folder is a Git repo, so `Hours archive/` is in `.gitignore` (the app adds it there too if missing); other systems fall back to `Documents\KogsKalender\Hours archive`. In the browser the archive stays in the app's storage.
+
+### Changed
+- **Day timeline: the two marker rows are labelled** "Start" (late / carried over / early start) and "End" (ran longer than planned), with a tooltip on each.
+- Activity guess recognises "korrigieren" as Correction.
+- **Archive start-up check (rule for all archives)**: on start and on the first load after an app update, every archive on the PC checks that its required folders and files exist and creates only what is missing. Existing files are only rewritten when their data changes or the archive's file format version changes. New archives register once with `diskArchive({id, fmt, dirs(), files()})`. The hours archive is the first one (format 3).
+- **Tasks: Workload as 2 × 2** cards instead of 1 × 4.
+- **No more "archive isn't on this PC" banner after updates**: the desktop app asks for file access again after every new version. If the archive was set up before, the banner stays hidden and the first click anywhere in the app renews access and syncs the folder; the Archive view shows a small "Allow and sync" line until then.
+- **Day timeline rows ~10 % taller** (axis 29 px, lanes 44 px, bars 38 px) and taller delay markers (25 px, marker row 62 px).
+- **Time and Tasks fill the window** (desktop): the Day view's work log grows to the bottom edge and scrolls inside (sticky header), the side column stretches its last panel and scrolls on its own; Archive, Tasks table and task details already fit and now all end 14 px above the window edge with no page scroll. While the timer runs, lists get extra room at the end so the last rows can scroll clear of the timer bar.
+- **Delay and early-start markers easier to see** (Time tab): taller, bolder markers with labels always shown: "+45′ late", "+75′ carried" (grey hatched), "+30′ own", small delays under 5 min in amber, and new green "−11′ early" markers when a block started before its planned time. The Late starts KPI also counts early starts.
+- **Start · Duration · End reworked** (all forms): all three start empty (new entries); nothing you typed or that comes from saved data is ever overwritten. As soon as two are filled, the third is suggested in italic; clear one and the suggestion disappears. If all three are yours and don't add up, the row turns red and saving is blocked until you clear the wrong one. Duration lists start with "–".
+
+### Added
+- **Save logs** button (Time tab, Day and Archive): 1) **check** – flags sessions over 12 h, overlaps between different tasks and entries without a task (click to fix); 2) **clean-up** – removes sessions under 1 minute, turns pauses under 60 s into work, merges stop + start of the same task and part within 60 s into one session; 3) saves the **weekly** files; 4) **copies** the sessions into the **monthly, quarterly and yearly** files (each complete on its own, with totals per task). Result window lists everything; one **Undo** restores what the clean-up changed. The running timer is never touched.
+- Weekly files still save automatically as a safety net. Month, quarter and year show the saved copy and say when it is behind the weekly files.
+- **Delay split:** every start delay = **carried over** (the previous block's work ended after this block's planned start; a planned buffer absorbs it) + **own** delay. Late starts count only own delay (from 5 min). Timeline marker: hatched grey part = carried, red part = own. Block details show "+75 min = 75 carried + 0 own" and where it came from.
+- Overrun marker now shows **"+n′ longer"** (worked longer than planned), not "ended after the planned end".
+
+## Earlier: experimental (work chunks and archive)
+
+### Added
+- **Archive** (Time tab → Archive): folders Year › Quarter › Month › Week with net hours. Every session is stored once, in one document per ISO week (`_ar_w_YYYY-Www`, readable on its own); months, quarters and years add up the weeks, so totals always match. Week and month show the task-first session list; quarter and year show tasks × months. CSV and Print for every folder.
+- **Nothing is lost:** an entry deleted from the log stays in its week's archive, marked deleted, with **Restore**.
+- **Task-first CSV:** task → its sessions (numbered, part/course, date, start, end, pause, net h:mm, net hours) → task total → total of all tasks. Semicolons, decimal comma, opens directly in Excel.
+- Default activity follows the task (Korrektur/correction → Correction, session/Einheit → Session, …).
+
+### Changed
+- **Timer bar keeps its width:** pausing, resuming or a long run no longer change its size (state shows by colour and tooltip; every part has a fixed width).
+- **Work chunks:** sessions under 1 minute of net work are not logged (timer and manual). Pauses count only from 60 seconds; shorter pauses are treated as work.
+- **Work log** on the Day view is grouped by task, with sessions numbered under each task and a task total.
+- **Plan row:** calendar events and task blocks share one Plan row in the timeline.
+- "Week report" opens the Archive at the current week.
+
+## Earlier: experimental (Time and Tasks revamp)
+
+### Changed
+- **One panel system for Time and Tasks:** same panel headers (sentence case, divider line), same buttons, same spacing. Both tabs fill the window; long lists scroll inside their panel.
+- **Time tab layout:** date bar with Week report and + Add time; a KPI strip (planned so far, worked vs plan, on plan, late starts, pauses, not logged, after 20:00); the timeline as the main panel; logged entries below; side column with Working on / Next up, selected block, To review (only when needed), deadlines, this week.
+- **Timeline:** separate rows for Calendar events, Plan and Worked; hour gridlines; bars show name and time; legend; red now line with the time; late and overrun markers; gaps hatched; 07–22 or whole day toggle.
+- **Numbers fixed:** "On plan" and the difference now compare with the plan up to now, not the whole day.
+- **Tasks tab:** wider task column, compact numeric columns, sticky table header, detail panel with a facts box.
+
+### Added
+- **Add past times** (e.g. corrections): + Add time on the Time tab, or click/drag in the Worked row. The dialog has a task picker with parts (open tasks and those finished in the last 3 weeks, or "No task"), Today/Yesterday, course suggestions from the task's parts and earlier entries, and **Save + add next** (next session starts where the last ended).
+- **Start · Duration · End everywhere** (Log time, task time block, event edit, Add with AI): type any two, the third is calculated and shown in italic.
+- **Finish · next** in the timer bar: logs the time, marks the task done and starts the next planned block of today. Undo in the toast.
+
+### Fixed
+- Finishing and starting in quick succession could log the same timer twice.
+
+## Earlier: experimental (timer bar)
+
+### Changed
+- **Timer bar on every tab** (Overview, Tasks, Time): task name, live time (h:mm:ss), start time, Pause/Resume, Stop. The ▾ next to Stop opens: End block · task done, Something came up, Discard timer. Click the task name to open the Time tab. Escape closes menus; arrow keys move in the menu.
+- The Time tab's "Working on" card no longer repeats the buttons; it points to the timer bar.
+
+### Added
+- **Change the start time** of a running timer (for when Start was pressed late): click "since 13:08 ✎" in the timer bar or the Working on card. Type a time (13:05, 13.05, 1305) or pick Planned start, −5′, −15′, −30′ or "After last entry". Shows the new running time, warns on overlap with a logged entry, refuses times in the future or before a pause. Undo in the toast.
+- Starting a block 5+ minutes after its planned start offers **"Started at <planned start>"** in the toast.
+
+## Earlier: experimental (Time tab)
+
+### Added
+- **Time tab** (web only, next to Overview and Tasks). Replaces the "Time log and hours" entry in the ⚙ menu; the week report (CSV, print) opens from the tab.
+- **Day timeline**, left to right: 07–22 visible, scroll for 0–24. Plan lane shows every task block and every calendar event; actual lane shows logged and timed work, with pauses as dotted gaps. Red line = now.
+- **Markers:** start delay (late from 5 minutes, in red), overrun past the planned end, "not logged" for past blocks without time, and gaps between entries.
+- **Now card:** Pause / Resume, **End block · done** (logs the time and finishes the task like the Done button), **Something came up** (logs what you did; the rest of the block moves to the next free time today and later blocks are pushed back), Stop.
+- **Planner-only shifts:** moved blocks are stored per day (`_dp_<date>` docs) and shown dashed. Google Calendar is never changed by them. Undo restores the day.
+- **Side panels:** today's numbers (planned, actual, on plan %, late starts, not logged, pauses, after 20:00), review list, deadlines in the next 7 days (planned vs estimate), this week per course, weekend/evening limits.
+- Click a plan block for details (planned, actual, start delay, duration difference, Start, Log as planned). Click an actual bar or an entry to edit it.
+- Timer entries store pauses; net time = gross minus pauses.
+
+### Tests
+- `node tests/timelog.test.js`: 34 checks (pauses, segments, ripple shift, gaps, on-plan overlap, block matching).
+- Rendered in headless Chrome with sample data: start, pause, resume, "something came up" and "end block" work; no script errors.
+
+
+## Earlier: experimental/work-hours
+
+### Added (step S1: time log, confirm and manual capture)
+- Time log entries, stored as `todos` docs with id `_tl_<id>` (never shown as tasks).
+- **Done toast** offers "Log 1:30 planned" when the task had a block. Logging is explicit; finishing a task never logs time by itself.
+- **Log time** button in the task form, showing the running total. The dialog lists the task's entries; click one to edit or delete.
+- Manual entry: date, start, duration (same free format as elsewhere: `1h40`, `90 min`, `1:40`), course or part, activity (Preparation, Session, Correction, Admin, Study), note.
+- Overlaps with any other entry are warned about; a second Save keeps both.
+- Validation: end after start, at most 24 h, no start in the future (use a plan for future work).
+- Undo for logging, editing and deleting.
+- Pure helpers (`tlMinutes`, `tlSum`, `tlConflicts`, `tlBuild`, `tlValidate`, `tlFmt`) with tests in `tests/timelog.test.js`.
+
+## Earlier: experimental (steps 2 to 4)
+
+### Added (step S2: hours report and CSV)
+- "Time log and hours" in the ⚙ menu: a report for this week, last week or this month, filterable by course text.
+- Summary: total, weekend hours (warns above 3:00), hours after 20:00, and totals per course.
+- Timesheet table with date, start, end, net, course, activity and task.
+- CSV export: Austrian Excel format (semicolons, decimal comma, UTF-8 BOM, dd.mm.yyyy, formula-safe cells).
+- Print uses the browser print dialog, with a signature line. Hides the rest of the page.
+
+### Added (step S3: running timer and review)
+- Start timer from the task form. One timer at a time: starting another stops the first and logs it.
+- Floating chip (bottom-left) shows the running task and elapsed time, with ■ Stop. Turns red after 3 hours.
+- Stop logs the interval (under one minute is discarded) and offers Undo.
+- Review list in the report: past planned blocks with no logged time, each with "Log planned" or "Not worked".
+
+### Added (step S4: limits and Stundenliste)
+- Weekend limit of 3:00 flagged in the report; after-20:00 hours shown as a separate total.
+- Stundenliste: print the report for the chosen period and course.
+
+### Known gaps
+- The report is a panel in the ⚙ menu, not a Reports tab yet.
+- The timer is a floating chip, not in the header.
+- Done archive not yet relabelled as "planned" (no archive view exists in this version).
+- Not yet tested in the running artifact. CSV download and print depend on the artifact sandbox allowing them.
+
+### Previously (step S1)
+- S2: Reports tab (Hours, Timesheet, CSV). The Done archive still shows planned hours and is not yet relabelled.
+- S3: live timer, daily review queue, plan comparison.
+- S4: limits, printable Stundenliste, QA against the acceptance list.
+
+### Testing
+- Pure time math: `node tests/timelog.test.js` (all pass).
+- Script syntax: checked with `node --check`.
+- Not yet tested in the running artifact (the browser cannot open claude.ai). Needs a manual check on PC and phone before merging.

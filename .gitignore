@@ -1,0 +1,6 @@
+# private work-hour files, never commit
+Hours archive/
+node_modules/
+# private settings and builds, never commit
+private/
+*.private.js

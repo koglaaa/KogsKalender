@@ -1,0 +1,151 @@
+/* v12 google-like calendar */
+.pev .eg {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 7px;
+  cursor: ns-resize;
+  z-index: 2;
+}
+.pev .eg.t {
+  top: -2px;
+}
+.pev .eg.b {
+  bottom: -2px;
+}
+.pnew {
+  position: absolute;
+  left: 3px;
+  right: 3px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--acc) 22%, var(--bg));
+  border: 2px solid var(--acc);
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 5px;
+  color: var(--ink);
+  z-index: 5;
+  pointer-events: none;
+}
+.pbody[data-pday] {
+  cursor: cell;
+}
+.zoomc {
+  display: inline-flex;
+  gap: 4px;
+}
+.zoomc .chip {
+  min-width: 34px;
+  justify-content: center;
+  font-size: 17px;
+  padding: 0;
+}
+.evb {
+  cursor: pointer;
+}
+.ddlg {
+  width: min(420px, calc(100vw - 24px));
+}
+.dd {
+  padding: 18px 20px 14px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.ddh {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+}
+.ddbar {
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+  margin-top: 6px;
+  flex: none;
+}
+.ddbar.d-Uni {
+  background: var(--uni);
+}
+.ddbar.d-Tutoring {
+  background: var(--tut);
+}
+.ddbar.d-Privat {
+  background: var(--pri);
+}
+.ddh h3 {
+  margin: 0;
+  flex: 1;
+  font-size: 20px;
+  line-height: 1.3;
+}
+.ddh .x {
+  border: 0;
+  background: none;
+  font-size: 22px;
+  color: var(--mute);
+  cursor: pointer;
+  min-width: 36px;
+  min-height: 36px;
+}
+.ddb {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  font-size: 14px;
+}
+.ddr {
+  display: grid;
+  grid-template-columns: 22px 1fr;
+  gap: 8px;
+  align-items: start;
+}
+.ddr > span:first-child {
+  text-align: center;
+}
+.ddr .dot {
+  margin: 5px auto 0;
+}
+.ddn {
+  white-space: pre-wrap;
+  color: var(--mute);
+  max-height: 180px;
+  overflow: auto;
+}
+.dda {
+  display: flex;
+  gap: 8px;
+  justify-content: flex-end;
+  align-items: center;
+}
+.dda .del {
+  margin-right: auto;
+  order: -1;
+}
+.ddg {
+  border-top: 1px solid var(--line);
+  padding-top: 10px;
+  font-size: 13px;
+  color: var(--acc);
+  text-decoration: none;
+  text-align: center;
+}
+.ddg:hover {
+  text-decoration: underline;
+}
+@media (min-width: 1001px) {
+  .pwrap.ov > .pgrid,
+  .pwrap.ov > .oside {
+    position: sticky;
+    top: var(--ovtop, 80px);
+    max-height: var(--ovh, calc(100vh - 100px));
+    overflow: auto;
+  }
+  .pwrap.ov > .oside {
+    padding-right: 6px;
+    scrollbar-width: thin;
+  }
+  .pwrap.ov > .pgrid {
+    scrollbar-width: thin;
+  }
+}
