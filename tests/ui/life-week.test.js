@@ -21,7 +21,7 @@ const open = (s, fn, extra = {}) => app(s.docs, async ctx => {
   const h = { ...ctx,
     text: sel => page.locator(sel).first().innerText(),
     count: sel => page.locator(sel).count(),
-    click: async sel => { await page.locator(sel).first().click(); await go(400); },
+    click: async sel => { await page.locator(sel).first().click(); if (/askYes/.test(sel)) await page.waitForTimeout(300); await go(400); },
     say: async t => { await page.fill('#nwSay', t); await page.press('#nwSay', 'Enter'); await go(600); },
     ops: () => T('nw.ops.map(o => ({ ...o }))'),
     apply: async () => { await page.click('[data-lf="nwApply"]'); await go(5000); },
@@ -376,19 +376,20 @@ const christmas = () => {
   });
 };
 
-const meals = () => open(seed(['gym'], { '_mw_2027-W14': { slots: {}, batches: { b1: { name: 'Lentil soup', portions: 3 } } } }), async h => {
+const meals = () => open(seed(['gym'], { '_mw_2027-W14': { slots: {}, extra: [{ n: 'milk', q: 1, u: 'l' }, { n: 'bread' }], batches: { b1: { name: 'Lentil soup', portions: 3, d: '2027-04-08' } } } }), async h => {
   const { text, click, ops, docs, go } = h;
   await click('[data-type="normal"]'); await click('[data-lf="nwTasks"]');
-  assert.match(await text('.nwC'), /1 meal to cook and one trip for 14 items/);
+  assert.match(await text('.nwC'), /1 meal to cook and one trip for 2 items/);
   await click('[data-lf="nwMeals"]');
   const [shop, cook] = ['shop', 'cook'].map(k => ops().then(l => l.find(o => o.kind === k)));
   assert.ok((await shop).e <= (await cook).s, 'shopping first');
+  assert.equal(new Date((await cook).s).toDateString(), 'Thu Apr 08 2027', 'on the day chosen in the meal plan');
   await click('[data-lf="nwStep"][data-q="review"]'); await h.apply();
   const id = (await docs())['_mw_2027-W14'].batches.b1.eventId;
   assert.ok((await h.all()).some(e => e.id === id));
   await click('[data-lf="nwTakeBack"]'); await go(3000);
   assert.equal((await docs())['_mw_2027-W14'].batches.b1.eventId, null);
-}, { edit: html => html.replace('/* ---- Life: life-meals ---- */', 'function lfWeekMeals(k){return {cook:[{batchId:"b1",name:"Lentil soup",minutes:45}],shop:{minutes:45,n:14},open:0}}') });
+});
 
 const lookalike = () => {
   const s = seed(['gym']);

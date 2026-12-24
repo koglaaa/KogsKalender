@@ -11,7 +11,7 @@ const open = (seed, fn, extra = {}) => app(seed.docs || {}, async ctx => {
     jump: async (ms, then = 65000) => { await page.clock.fastForward(ms - then); await go(then); },
     text: sel => page.locator(sel).innerText(),
     toast: () => page.locator('#tMsg').innerText(),
-    click: async sel => { await page.locator(sel).first().click(); await go(700); },
+    click: async sel => { await page.locator(sel).first().click(); if (/askYes/.test(sel)) await page.waitForTimeout(300); await go(700); },
     undo: async () => { await page.click('#tUndo'); await go(700); },
     view: async id => { await T(`lfGo("${id}")`); await go(700); },
     keys: () => T('lfNiNow(true).list.map(i => i.key)'),
@@ -112,10 +112,9 @@ const places = () => open(spring, async ({ T, view, click, toast }) => {
   await view('insights');
   await click(row('review:2027-03') + '[data-lf="insGo"]');
   assert.deepStrictEqual(await T('[lfCurrentView().id, lfArg("review").key]'), ['review', '2027-03']);
-  // "Plan next week" needs the view of the week
-  await T('window.__p = lfNiLabel({ action: { kind: "planweek", label: "Plan" } })');
-  assert.equal(await T('window.__p'), '');
-  await T('lfAddView({ id: "week", label: "Week", order: 30, render: el => lfHtml(el, "<p>week</p>") }); LF_NI_DO.planweek({ type: "capacity", key: "x" })');
+  // "Plan next week" opens the view of the week
+  assert.equal(await T('lfNiLabel({ action: { kind: "planweek", label: "Plan" } })'), 'Plan');
+  await T('LF_NI_DO.planweek({ type: "capacity", key: "x" })');
   assert.equal(await T('lfCurrentView().id'), 'week');
 });
 /* the engine decides when; here each kind of action is run with the shape it hands over */

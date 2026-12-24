@@ -7,7 +7,7 @@ const open = (seed, fn, extra = {}) => app(seed.docs || {}, async ctx => {
   await go(1000);
   const x = { ...ctx,
     text: sel => page.locator(sel).innerText(),
-    click: async sel => { await page.click(sel); await go(500); },
+    click: async sel => { await page.click(sel); if (/askYes/.test(sel)) await page.waitForTimeout(300); await go(500); },
     key: async (...ks) => { for (const k of ks) { await page.keyboard.press(k); await go(60); } },
     at: () => page.locator('#lfWzQ').getAttribute('data-q'),
     pick: async v => { await page.click(`.lfzO[data-v="${v}"]`); await go(60); },

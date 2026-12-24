@@ -8,7 +8,7 @@ const open = (seed, fn, extra = {}) => app(seed.docs || {}, async ctx => {
   await go(1000);
   await fn({ ...ctx,
     text: sel => page.locator(sel).innerText(),
-    click: async sel => { await page.click(sel); await go(600); },
+    click: async sel => { await page.click(sel); if (/askYes/.test(sel)) await page.waitForTimeout(300); await go(600); },
     undo: async () => { await page.click('#tUndo'); await go(600); },
     toast: () => page.locator('#tMsg').innerText(),
     goal: async id => (await docs())['_lg_' + id],

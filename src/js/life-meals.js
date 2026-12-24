@@ -4,7 +4,7 @@
    -recipes.js (recipe list, dialog, preferences).
 
    FOR THE WEEK PLANNER
-     lfWeekMeals(weekKey) → {cook:[{batchId,recipeId,name,minutes,day|null}] (not yet cooked), shop:{minutes,n}|null,
+     lfWeekMeals(weekKey) → {cook:[{batchId,recipeId,name,minutes,day|null}] (not cooked and without a calendar block), shop:{minutes,n}|null,
                              open:n (empty lunches and dinners from today on)}
      lfMealCooked(weekKey, batchId, on) → R | false     marks a batch of that week as cooked
      lfGo("meals", "yyyy-mm-dd" | weekKey) opens that week. */
@@ -108,7 +108,7 @@ function lfWeekMeals(weekKey) {
     week = lmvWeek(id),
     byId = new Map(lmvRecipes().map((r) => [r.id, r]));
   const cook = Object.entries(week.batches)
-    .filter(([, b]) => b && !b.done)
+    .filter(([, b]) => b && !b.done && !b.eventId)
     .map(([batchId, b]) => {
       const r = byId.get(b.recipe);
       return { batchId, recipeId: b.recipe, name: r?.name || b.name, minutes: lmvMinutes(r) ?? 30, day: b.d || null };

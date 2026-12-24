@@ -525,7 +525,7 @@ const LM_STARTERS = [
   lmStarter("Vegetable omelette", 1, 10, 15, "vegetarian quick",
     "3 eggs;1 tomato;1 pepper;30 g cheese;1 tsp butter;salt",
     "Fry the vegetables briefly, pour over the beaten eggs, add cheese."),
-  lmStarter("Overnight oats", 1, 5, 5, "vegetarian quick",
+  lmStarter("Overnight oats", 1, 5, 5, "vegetarian quick breakfast",
     "60 g oats;120 ml milk;100 g yogurt;1 banana;1 tsp honey",
     "Mix oats, milk and yogurt, leave in the fridge overnight, top with banana and honey."),
   lmStarter("Potato soup", 4, 20, 45, "vegetarian batch",

@@ -245,7 +245,8 @@ function nwItem(goal) {
 function nwGoals() {
   const years = [...new Set([+nw.week.slice(0, 4), +nwEnd().slice(0, 4)])],
     all = new Map(years.flatMap((year) => lfGoals({ year })).map((g) => [g.id, g]));
-  const fits = (g) => lfRhythm(g) && g.area !== "finance" && !["tasks", "meals"].includes(g.source?.type);
+  const fits = (g) =>
+    lfRhythm(g) && g.minutes !== 0 && g.area !== "finance" && !["tasks", "meals"].includes(g.source?.type);
   return [...all.values()].filter(fits).map(nwItem);
 }
 

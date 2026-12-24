@@ -377,12 +377,15 @@ function nwMealPlan(ctx) {
   const shops = nwDays()
     .filter((d) => lwShopNote(d) !== "closed")
     .map((d) => ({ d, ...NW_SHOP_HOURS }));
+  /* the day chosen in the meal plan stays, unless it is over */
+  const cookOn = (day) => day && lfParse(lfAdd(day, 1)) > ctx.now && ctx.windows.filter((w) => w.d === day);
   const shop = m.shop && {
     ...{ name: "Groceries", minutes: m.shop.minutes || 45, windows: shops, asap: true },
     op: { kind: "shop", q: "meals" },
   };
   const cook = m.cook.map((c) => ({
     ...{ name: c.name, minutes: c.minutes || 45, prefs: { from: 16, to: 20.5 }, spread: true, afterShop: true },
+    ...(cookOn(c.day)?.length && { windows: cookOn(c.day) }),
     op: { kind: "cook", q: "meals", batchId: c.batchId },
   }));
   return nwPlaceAll(ctx, base, [shop, ...cook].filter(Boolean));

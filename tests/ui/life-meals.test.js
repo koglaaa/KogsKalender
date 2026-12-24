@@ -41,7 +41,7 @@ const open = (docs, fn, extra = {}) => app(docs, async ctx => {
   const { page, go, T } = ctx;
   await go(1000); await T('lfGo("meals")'); await go(900);
   await fn({ ...ctx,
-    click: async sel => { await page.click(sel); await go(600); },
+    click: async sel => { await page.click(sel); if (/askYes/.test(sel)) await page.waitForTimeout(300); await go(600); },
     text: sel => page.locator(sel).first().innerText(),
     doc: async id => (await ctx.docs())[id],
     toast: () => page.locator('#tMsg').innerText(),
@@ -282,7 +282,9 @@ const dark = () => open(meals, async ({ click, page }) => {
 }, { colorScheme: 'dark', viewport: { width: 1280, height: 720 } });
 
 if (require.main === module) (async () => {
+  const only = process.argv[2];
   for (const t of [starters, portions, goals, pantryAndSuggest, recipeDialog, hostile, failing, hidden, dark]) {
+    if (only && t.name !== only) continue;
     await t();
     console.log('ok ' + t.name);
   }

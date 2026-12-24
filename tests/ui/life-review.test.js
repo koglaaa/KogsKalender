@@ -9,7 +9,7 @@ const open = (seed, fn, extra = {}) => app(seed.docs || {}, async ctx => {
   await fn({ ...ctx,
     text: sel => page.locator(sel).innerText(),
     toast: () => page.locator('#tMsg').innerText(),
-    click: async sel => { await page.locator(sel).first().click(); await go(700); },
+    click: async sel => { await page.locator(sel).first().click(); if (/askYes/.test(sel)) await page.waitForTimeout(300); await go(700); },
     undo: async () => { await page.click('#tUndo'); await go(700); },
     review: async key => { await T(`lfGo("review"${key ? `,{key:"${key}"}` : ''})`); await go(700); },
     doc: async id => (await docs())[id],
@@ -54,15 +54,13 @@ const weekly = () => open(monday, async ({ page, go, T, text, click, toast, undo
   assert.deepStrictEqual([await target('evening', '2027-04-05'), await target('evening', '2027-04-12')], [4, 6]);
   assert.equal((await doc('_lg_gym')).hist.at(-1).at, '2027-04-12');
 
-  // finished: figures, answers, changes; "Plan next week" only with a week view
-  assert.match(await text('#rvP'), /reviewed Mon 5\.4\./); assert.equal(await page.locator('[data-lf="rvPlan"]').count(), 0);
-  await T('lfAddView({ id: "week", label: "Week", order: 30, render: el => lfHtml(el, "<p>week</p>") }); lfDraw()'); await go();
+  // finished: figures, answers, changes; the way to the next week
+  assert.match(await text('#rvP'), /reviewed Mon 5\.4\./); assert.equal(await page.locator('[data-lf="rvPlan"]').count(), 1);
   // one Undo takes back the review and its changes
   await undo();
   assert.equal(await doc('_lv_2027-W13'), undefined); assert.equal((await doc('_lg_gym')).level, 'std');
 });
 const planNext = () => open(monday, async ({ T, go, click, review }) => {
-  await T('lfAddView({ id: "week", label: "Week", order: 30, render: el => lfHtml(el, "<p>week</p>") })');
   await review('2027-W12'); await click('[data-lf="rvPlan"]');
   assert.equal(await T('lfCurrentView().id'), 'week');
 });

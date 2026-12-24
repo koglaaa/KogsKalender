@@ -244,12 +244,14 @@ function lmvRecent(mon) {
       .map((b) => b.recipe),
   );
 }
-/* up to 3 recipes over the open slots: cooked for a dinner, the other portions for the meals after it */
+/* up to 3 recipes over the open lunches and dinners (never one tagged as breakfast): cooked for a dinner, the other portions for the meals after it */
 function lmvProposeWeek(mon) {
   const prefs = lmvPrefs(),
     free = lmvOpenSlots(mon),
     recent = lmvRecent(mon),
-    ranked = lmSuggest(lmvRecipes(), { ...prefs, recent, pantry: lmvPantry() }),
+    ranked = lmSuggest(lmvRecipes(), { ...prefs, recent, pantry: lmvPantry() }).filter(
+      (s) => !(s.recipe.tags || []).some((t) => /^(breakfast|frühstück)$/i.test(t)),
+    ),
     want = Math.min(3, Math.ceil(free.length / 3)),
     out = [];
   for (const s of ranked) {

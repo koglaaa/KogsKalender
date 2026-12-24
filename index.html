@@ -18069,7 +18069,7 @@ const LM_STARTERS = [
   lmStarter("Vegetable omelette", 1, 10, 15, "vegetarian quick",
     "3 eggs;1 tomato;1 pepper;30 g cheese;1 tsp butter;salt",
     "Fry the vegetables briefly, pour over the beaten eggs, add cheese."),
-  lmStarter("Overnight oats", 1, 5, 5, "vegetarian quick",
+  lmStarter("Overnight oats", 1, 5, 5, "vegetarian quick breakfast",
     "60 g oats;120 ml milk;100 g yogurt;1 banana;1 tsp honey",
     "Mix oats, milk and yogurt, leave in the fridge overnight, top with banana and honey."),
   lmStarter("Potato soup", 4, 20, 45, "vegetarian batch",
@@ -34987,7 +34987,8 @@ function nwItem(goal) {
 function nwGoals() {
   const years = [...new Set([+nw.week.slice(0, 4), +nwEnd().slice(0, 4)])],
     all = new Map(years.flatMap((year) => lfGoals({ year })).map((g) => [g.id, g]));
-  const fits = (g) => lfRhythm(g) && g.area !== "finance" && !["tasks", "meals"].includes(g.source?.type);
+  const fits = (g) =>
+    lfRhythm(g) && g.minutes !== 0 && g.area !== "finance" && !["tasks", "meals"].includes(g.source?.type);
   return [...all.values()].filter(fits).map(nwItem);
 }
 
@@ -35410,12 +35411,15 @@ function nwMealPlan(ctx) {
   const shops = nwDays()
     .filter((d) => lwShopNote(d) !== "closed")
     .map((d) => ({ d, ...NW_SHOP_HOURS }));
+  /* the day chosen in the meal plan stays, unless it is over */
+  const cookOn = (day) => day && lfParse(lfAdd(day, 1)) > ctx.now && ctx.windows.filter((w) => w.d === day);
   const shop = m.shop && {
     ...{ name: "Groceries", minutes: m.shop.minutes || 45, windows: shops, asap: true },
     op: { kind: "shop", q: "meals" },
   };
   const cook = m.cook.map((c) => ({
     ...{ name: c.name, minutes: c.minutes || 45, prefs: { from: 16, to: 20.5 }, spread: true, afterShop: true },
+    ...(cookOn(c.day)?.length && { windows: cookOn(c.day) }),
     op: { kind: "cook", q: "meals", batchId: c.batchId },
   }));
   return nwPlaceAll(ctx, base, [shop, ...cook].filter(Boolean));
@@ -38871,7 +38875,7 @@ LF_ACT.wiLvApply = async () => {
    -recipes.js (recipe list, dialog, preferences).
 
    FOR THE WEEK PLANNER
-     lfWeekMeals(weekKey) → {cook:[{batchId,recipeId,name,minutes,day|null}] (not yet cooked), shop:{minutes,n}|null,
+     lfWeekMeals(weekKey) → {cook:[{batchId,recipeId,name,minutes,day|null}] (not cooked and without a calendar block), shop:{minutes,n}|null,
                              open:n (empty lunches and dinners from today on)}
      lfMealCooked(weekKey, batchId, on) → R | false     marks a batch of that week as cooked
      lfGo("meals", "yyyy-mm-dd" | weekKey) opens that week. */
@@ -38975,7 +38979,7 @@ function lfWeekMeals(weekKey) {
     week = lmvWeek(id),
     byId = new Map(lmvRecipes().map((r) => [r.id, r]));
   const cook = Object.entries(week.batches)
-    .filter(([, b]) => b && !b.done)
+    .filter(([, b]) => b && !b.done && !b.eventId)
     .map(([batchId, b]) => {
       const r = byId.get(b.recipe);
       return { batchId, recipeId: b.recipe, name: r?.name || b.name, minutes: lmvMinutes(r) ?? 30, day: b.d || null };
@@ -39383,12 +39387,14 @@ function lmvRecent(mon) {
       .map((b) => b.recipe),
   );
 }
-/* up to 3 recipes over the open slots: cooked for a dinner, the other portions for the meals after it */
+/* up to 3 recipes over the open lunches and dinners (never one tagged as breakfast): cooked for a dinner, the other portions for the meals after it */
 function lmvProposeWeek(mon) {
   const prefs = lmvPrefs(),
     free = lmvOpenSlots(mon),
     recent = lmvRecent(mon),
-    ranked = lmSuggest(lmvRecipes(), { ...prefs, recent, pantry: lmvPantry() }),
+    ranked = lmSuggest(lmvRecipes(), { ...prefs, recent, pantry: lmvPantry() }).filter(
+      (s) => !(s.recipe.tags || []).some((t) => /^(breakfast|frühstück)$/i.test(t)),
+    ),
     want = Math.min(3, Math.ceil(free.length / 3)),
     out = [];
   for (const s of ranked) {
