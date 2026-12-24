@@ -15342,6 +15342,978 @@ html {
     display: none;
   }
 }
+/* ---- Phone: the frame of every page. The bar at the bottom is #wsNav, drawn by ws-phone.js ---- */
+.wsBar {
+  display: none;
+}
+@media (max-width: 700px) {
+  :root {
+    --wsW: 0px;
+    /* the bar with the edge of the screen below it */
+    --bar: calc(58px + env(safe-area-inset-bottom));
+  }
+  /* ---------- the bar ---------- */
+  #tabs {
+    display: none;
+  }
+  #wsNav {
+    top: auto;
+    right: 0;
+    width: auto;
+    display: block;
+    padding: 0;
+    overflow: visible;
+    border-right: 0;
+    border-top: 1px solid var(--line);
+    background: color-mix(in srgb, var(--bg) 94%, transparent);
+    -webkit-backdrop-filter: blur(14px);
+    backdrop-filter: blur(14px);
+  }
+  #wsNav .wsBar {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 0;
+    padding: 4px 6px env(safe-area-inset-bottom);
+  }
+  .wsBi {
+    position: relative;
+    width: 100%;
+    min-height: 53px;
+    display: grid;
+    align-content: center;
+    justify-items: center;
+    gap: 3px;
+    border: 0;
+    border-radius: 12px;
+    padding: 0;
+    background: none;
+    color: var(--mute);
+    font-size: 11.5px;
+    font-weight: 500;
+    line-height: 1.2;
+    cursor: pointer;
+  }
+  .wsBi svg {
+    width: 23px;
+    height: 23px;
+  }
+  .wsBi[aria-current] {
+    color: var(--acc);
+    font-weight: 650;
+  }
+  .wsBi .lfBdg {
+    position: absolute;
+    top: 3px;
+    left: calc(50% + 6px);
+  }
+  /* while something is typed the keyboard needs the room */
+  :root:has(#ws input:focus, #ws textarea:focus, #life input:focus, #life textarea:focus) #wsNav {
+    display: none;
+  }
+
+  /* ---------- More ---------- */
+  .wsMl {
+    list-style: none;
+    margin: 0 0 10px;
+    padding: 0 0 10px;
+    border-bottom: 1px solid var(--line);
+  }
+  .wsMi {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    min-height: 56px;
+    padding: 6px 4px;
+    border: 0;
+    border-radius: 10px;
+    background: none;
+    color: var(--ink);
+    text-align: left;
+    cursor: pointer;
+  }
+  .wsMi svg {
+    flex: none;
+    width: 23px;
+    height: 23px;
+    color: var(--mute);
+  }
+  .wsMi > span:not(.lfBdg) {
+    flex: 1;
+  }
+  .wsMi b {
+    display: block;
+    font-size: 16px;
+    font-weight: 600;
+  }
+  .wsMi small {
+    display: block;
+    font-size: 13.5px;
+    color: var(--mute);
+  }
+
+  /* ---------- the top of a page ---------- */
+  header .wrap {
+    padding-top: calc(12px + env(safe-area-inset-top));
+  }
+  .hero {
+    box-shadow: none;
+  }
+  .htop h1 {
+    --bh: 30px;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    min-width: 0;
+    font-family: var(--serif);
+    font-size: 27px;
+    font-weight: 700;
+    white-space: nowrap;
+  }
+  /* both are under More, Settings */
+  .htop > :is(#hrsB, #theme, .setm) {
+    display: none;
+  }
+  /* what is written there becomes a task or an event: only where these are shown */
+  body:not([data-tab="plan"], [data-tab="kalender"]) :is(#ai, .filters) {
+    display: none;
+  }
+  .filters {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .filters > #cats {
+    grid-column: 1 / -1;
+  }
+  body[data-tab="kalender"] .fmenu {
+    display: none;
+  }
+  .filters #q {
+    width: 100%;
+  }
+  .fmenu > summary {
+    min-height: 40px;
+  }
+  main .wrap {
+    padding-bottom: calc(var(--bar) + 28px);
+  }
+  #toast {
+    bottom: calc(var(--bar) + 12px);
+  }
+  /* a page of the workspace: title and buttons in one line, the rest below */
+  #ws {
+    padding-top: calc(12px + env(safe-area-inset-top));
+    padding-bottom: calc(var(--bar) + 20px);
+  }
+  .wsHead {
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .wsHead h2 {
+    flex: 1 1 0;
+    min-width: 0;
+    --bh: 30px;
+    display: block;
+    font-size: 26px;
+    text-transform: none;
+    letter-spacing: 0;
+  }
+  .wsHead h2 small {
+    display: block;
+    margin: 1px 0 0;
+    font: 400 14px/1.4 var(--sans);
+    white-space: normal;
+  }
+  .wsHead .lfHr {
+    flex: none;
+    align-self: start;
+  }
+  .wsAskQ {
+    order: 9;
+    flex: 1 0 100%;
+  }
+  .wsAskQ input {
+    min-width: 0;
+    min-height: 46px;
+    font-size: 16px;
+  }
+  .wsAskQ .tb {
+    min-height: 46px;
+  }
+
+  /* ---------- fingers: buttons 40 high, fields that iOS does not zoom into ---------- */
+  :is(#ws, #life, #time, .lfDlg, #lfPop) :is(.tb, .chip, select) {
+    min-height: 40px;
+  }
+  :is(#ws, #life, #time, .lfDlg, #lfPop) :is(input:not([type="checkbox"], [type="radio"]), textarea, select) {
+    font-size: 16px;
+  }
+  .lfX {
+    min-width: 36px;
+    min-height: 36px;
+  }
+  .pn > .pnh {
+    flex-wrap: wrap;
+    row-gap: 4px;
+    min-height: 52px;
+  }
+
+  /* ---------- Today: one column ---------- */
+  .wsCols,
+  .wsScroll {
+    height: auto;
+    margin: 0;
+    padding: 0;
+    overflow: visible;
+  }
+  .wsCols,
+  .wsCols.n2 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .wsLead,
+  .wsLead.two {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0;
+    margin: 0 0 16px;
+    padding: 0;
+    border-bottom: 0;
+  }
+  .wsLead > div {
+    padding: 14px 0;
+    border-top: 1px solid var(--line);
+  }
+  .wsLead > div + div {
+    padding-left: 0;
+    border-left: 0;
+  }
+  .wsLt .nm {
+    white-space: normal;
+  }
+  .wsEv li,
+  .wsMny li {
+    min-height: 44px;
+  }
+  .wsEv .nm,
+  .wsTk .nm {
+    min-height: 40px;
+  }
+
+  /* ---------- goals ---------- */
+  .lfHead {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+  .lfVs {
+    order: -1;
+    flex: 1 0 100%;
+    display: flex;
+    overflow-x: auto;
+    scrollbar-width: none;
+    margin: 0 -16px;
+    padding: 0 16px;
+    border: 0;
+    border-radius: 0;
+    background: none;
+    gap: 6px;
+  }
+  .lfVs::-webkit-scrollbar {
+    display: none;
+  }
+  .lfVs .chip {
+    flex: none;
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    min-height: 38px;
+  }
+  .lfH {
+    flex: none;
+  }
+  .lfH small {
+    display: none;
+  }
+  .lfYr {
+    min-width: 84px;
+  }
+  .lfHead .lfHr {
+    flex: 1;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+  }
+  #lfInsP .pnb {
+    padding: 12px 0;
+  }
+  .lfInsG {
+    height: auto;
+    grid-auto-columns: 82%;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    scroll-padding: 0 14px;
+    scrollbar-width: none;
+    padding: 0 14px;
+  }
+  .lfInsG:not(:has(> :nth-child(2))) {
+    grid-auto-columns: 100%;
+  }
+  .lfInsG > .lfIns {
+    scroll-snap-align: start;
+  }
+  .lfIns h4,
+  .lfIns p {
+    white-space: normal;
+    display: block;
+    overflow: visible;
+  }
+  .lfIns p {
+    font-size: 14px;
+    margin-bottom: 10px;
+  }
+  .lfIns h4 {
+    font-size: 15px;
+  }
+  .lfInsA {
+    flex-wrap: wrap;
+  }
+  .lfInsA .tb {
+    min-height: 40px;
+    padding: 0 14px;
+  }
+  .lfT,
+  .lfT tbody {
+    display: block;
+  }
+  .lfT tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px 12px;
+    align-items: center;
+    padding: 14px;
+  }
+  .lfT tr + tr {
+    border-top: 1px solid var(--line);
+  }
+  .lfT tr td,
+  .lfT tr td.lfTa,
+  .lfT tr .lfTq {
+    height: auto;
+    padding: 0;
+    border: 0 !important;
+  }
+  .lfT td.lfTa {
+    display: none;
+  }
+  .lfT td b,
+  .lfT td small {
+    white-space: normal;
+  }
+  .lfT td b {
+    font-size: 15.5px;
+  }
+  .lfT td small {
+    font-size: 13.5px;
+  }
+  .lfT td.lfTn {
+    order: 1;
+  }
+  .lfT td.lfTq {
+    order: 2;
+  }
+  .lfT td.lfTp {
+    order: 3;
+    grid-column: 1 / -1;
+  }
+  .lfT td.lfTf {
+    order: 4;
+  }
+  .lfT td.lfTs {
+    order: 5;
+    align-self: start;
+  }
+  .lfBr,
+  .wsCol .lfBr {
+    grid-template-columns: repeat(7, minmax(0, 1fr)) 48px;
+    height: auto;
+    padding-block: 6px;
+  }
+  .lfBr > .nm {
+    grid-column: 1 / -1;
+    justify-self: start;
+    padding: 4px 0;
+  }
+  .lfBr.hd > .nm {
+    display: none;
+  }
+  :is(#life, #time, .lfDlg) .kpis {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  :is(#life, #time, .lfDlg) .kpis > .kpi {
+    border-left: 0;
+    border-top: 1px solid var(--line);
+    padding: 10px 14px;
+  }
+  :is(#life, #time, .lfDlg) .kpis > .kpi:nth-child(even) {
+    border-left: 1px solid var(--line);
+  }
+  :is(#life, #time, .lfDlg) .kpis > .kpi:nth-child(-n + 2) {
+    border-top: 0;
+  }
+  :is(#life, #time, .lfDlg) .kpis > .kpi:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+  .kpi :is(span, small) {
+    white-space: normal;
+  }
+
+  /* ---------- insights ---------- */
+  .ivR {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    gap: 6px 12px;
+    padding: 12px 14px;
+  }
+  .ivR > .ivT {
+    order: -1;
+    grid-column: 1 / -1;
+  }
+  .ivT :is(b, span) {
+    white-space: normal;
+  }
+  .ivT b {
+    font-size: 15px;
+  }
+  .ivT span {
+    font-size: 14px;
+  }
+  .ivR > .ivA {
+    grid-column: 1 / -1;
+    justify-content: flex-start;
+    flex-wrap: wrap;
+  }
+  .ivV .lfCol > #ivPat {
+    max-height: none;
+  }
+
+  /* ---------- time ---------- */
+  .tlTop {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .tlTop h2 {
+    flex: 1 0 100%;
+    order: -1;
+    text-transform: none;
+    letter-spacing: 0;
+  }
+  .tlTop .pnr {
+    margin-left: 0;
+    flex-wrap: wrap;
+  }
+  .tlGrid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .tlLeg {
+    margin: 0;
+    flex: 1 0 100%;
+    order: 9;
+  }
+
+  /* ---------- next week ---------- */
+  .nwV > #nwAskP {
+    order: -1;
+  }
+  #nwCalP .pnb {
+    overflow: auto;
+    max-height: 70dvh;
+  }
+  #nwCalP .nwG {
+    min-width: 860px;
+  }
+
+  /* ---------- one goal or one review at a time ---------- */
+  :root:not(.lfOpen) .lfGv > .det,
+  :root.lfOpen .lfGv > :not(.det) {
+    display: none;
+  }
+  .wsUp {
+    order: -1;
+  }
+  /* the list has no chosen line while nothing is open */
+  .lfLi.on {
+    background: none;
+    box-shadow: none;
+    border-left-color: transparent;
+  }
+  .lfCol.side,
+  .lfCol.det {
+    overflow: visible;
+  }
+  .lfCol > .pn,
+  .lfCol > .lfGrow,
+  .lfCol.side > .lfGrow {
+    flex: none;
+    min-height: 0;
+    max-height: none;
+  }
+  .lfLow > .pn,
+  .lfLow .pnb,
+  .lfCol .pn:not(.chart, #lfChartP) > .pnb {
+    height: auto;
+    max-height: none;
+  }
+  /* the week with its open days comes before the long list of goals */
+  .lfDash:not(.ivV) > .lfCol {
+    display: contents;
+  }
+  .lfDash:not(.ivV) .pn {
+    order: 3;
+  }
+  .lfDash:not(.ivV) #lfInsP {
+    order: 1;
+  }
+  .lfDash:not(.ivV) #lfWeekP {
+    order: 2;
+  }
+  .lfEt td.nt {
+    display: none;
+  }
+
+  /* ---------- heads of panels ---------- */
+  .pn > .pnh {
+    height: auto;
+    padding-block: 6px;
+  }
+  .lfP > .pnh small {
+    flex: 1 1 0;
+    min-width: 90px;
+    white-space: normal;
+    line-height: 1.3;
+  }
+  .lfP > .pnh .pnr {
+    padding-left: 0;
+    flex-wrap: wrap;
+  }
+  .wsAskQ {
+    padding: 0;
+  }
+  .lfBr {
+    max-height: none;
+    flex: none;
+    border-bottom: 1px solid color-mix(in srgb, var(--line) 60%, transparent);
+  }
+  .lfBr .c {
+    height: 40px;
+  }
+  .lfBr .c.td,
+  .lfBr:last-child .c.td {
+    border-radius: 8px;
+  }
+  .lfBr .c > button,
+  .lfBr .c > span:not(.cOff) {
+    width: 30px;
+    height: 30px;
+    font-size: 12.5px;
+  }
+  .ivPt li,
+  .ivNd {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  /* ---------- tasks and calendar ---------- */
+  .todaybox {
+    border: 0;
+    box-shadow: none;
+  }
+  /* what is on now and next stands under Today */
+  .todaybox .nextup {
+    display: none;
+  }
+  .pgrid.g3 {
+    grid-template-columns: 44px repeat(3, minmax(0, 1fr));
+    overflow-x: hidden;
+  }
+  .hl span {
+    right: 4px;
+  }
+
+  /* ---------- meals ---------- */
+  .lmvView {
+    grid-template-columns: minmax(0, 1fr);
+    height: auto;
+  }
+  #lmvGridP > .pnb {
+    overflow-x: auto;
+  }
+  .lmvGrid {
+    grid-template-columns: 84px repeat(7, 118px);
+    width: max-content;
+  }
+  .lmvRl {
+    position: sticky;
+    left: 0;
+    z-index: 1;
+    background: var(--bg);
+  }
+  .lmvView .lmvShop .pnb {
+    min-height: 0;
+  }
+
+  /* ---------- time: the timeline scrolls sideways, the log is a list ---------- */
+  .tlHint {
+    white-space: normal;
+  }
+  .tlEnt thead {
+    display: none;
+  }
+
+  /* ---------- next week ---------- */
+  #nwCalP .lfFt {
+    flex-wrap: wrap;
+    white-space: normal;
+    padding-block: 8px;
+  }
+  #nwCalP .nwTi {
+    position: sticky;
+    left: 0;
+    z-index: 4;
+    background: var(--bg);
+  }
+
+  /* ---------- food ---------- */
+  :root[data-product="table"] .wsHead {
+    flex-wrap: wrap;
+  }
+  :root[data-product="table"] .wsHead .lfHr {
+    flex: 1 0 100%;
+    flex-wrap: wrap;
+  }
+  :root[data-product="table"] .wsHead .lfHr > [data-lf="wsNew"] {
+    display: none;
+  }
+  .lfHead [data-view="week"].tb {
+    display: none;
+  }
+  .lfHead .lfHr {
+    flex-wrap: nowrap;
+  }
+  .wsUp ~ .lfH,
+  .wsUp ~ .lfHr > :not(.pri) {
+    display: none;
+  }
+  .lfP > .pnh .pnr {
+    max-width: 100%;
+    margin-left: 0;
+  }
+  .lfP > .pnh:not(:has(> small)) .pnr {
+    margin-left: auto;
+  }
+  .lfLg {
+    flex-wrap: wrap;
+  }
+  .lfLi {
+    min-height: 56px;
+  }
+
+  /* ---------- review and the year ---------- */
+  .lfGv .pn > .pnb {
+    overflow: visible;
+  }
+  .rvHd {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+  .rvFr select {
+    max-width: none;
+  }
+  .rvU {
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 8px 12px;
+    padding: 12px 0;
+  }
+  .rvU > .dkgrp {
+    grid-column: 1 / -1;
+    justify-self: start;
+  }
+  .rvU :is(b, small),
+  .rvT td :is(b, small) {
+    white-space: normal;
+  }
+  .rvPick,
+  .rvPick tbody {
+    display: block;
+  }
+  .rvPick thead {
+    display: none;
+  }
+  .rvPick tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 6px 12px;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .rvPick tr td {
+    width: auto;
+    height: auto;
+    padding: 0;
+    border: 0;
+    white-space: normal;
+  }
+  .rvPick tr td:last-child {
+    grid-column: 1 / -1;
+  }
+  .rvPick .rvAct {
+    text-align: left;
+  }
+  .rvPick .rvAct .dkgrp {
+    margin-left: 0;
+  }
+  .rvT:not(.rvPick) {
+    display: block;
+    overflow-x: auto;
+  }
+  .rvBs,
+  .ypTop,
+  .ypEnd {
+    grid-auto-flow: row;
+    grid-auto-columns: auto;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
+  }
+  .ypC {
+    gap: 4px;
+  }
+  .ypC small,
+  .ypC em {
+    font-size: 11px;
+  }
+  .ypTi {
+    gap: 12px;
+  }
+  .ypEnd .rvL {
+    columns: 1;
+  }
+
+  /* ---------- what if ---------- */
+  .lfwi > .pn:first-child > .pnb {
+    max-height: 250px;
+    overflow: auto;
+  }
+
+  /* ---------- meals: shopping and recipes show all they have ---------- */
+  .lmvView .lfCol > :is(.lmvShop, .lmvRecipes) {
+    flex: none;
+  }
+
+  /* ---------- panels that share the height on the computer show all they have ---------- */
+  .lfLow,
+  .lfCol #rvP {
+    display: block;
+    flex: none;
+    height: auto;
+    min-height: 0;
+  }
+  .lfLow > .pn + .pn {
+    margin-top: 14px;
+  }
+  #life .lfwi > .lfCol:first-child:first-child:first-child > .pn:first-child > .pnb {
+    max-height: 250px;
+    overflow: auto;
+  }
+
+  /* ---------- dialogs and popovers: a sheet from the lower edge ---------- */
+  .lfDlg[open],
+  .lfDlg.small[open],
+  #logdlg {
+    width: 100%;
+    max-width: 100%;
+    max-height: 92dvh;
+  }
+  .lfDf {
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    padding: 12px 16px calc(12px + env(safe-area-inset-bottom));
+  }
+  .lfDf .tb {
+    flex: none;
+    min-height: 44px;
+  }
+  .lfDf .lfErr:empty {
+    display: none;
+  }
+  .lfDf .lfAt {
+    flex: 1 0 100%;
+  }
+  .lfDb {
+    padding: 16px 16px calc(20px + env(safe-area-inset-bottom));
+  }
+  #lfPop {
+    position: fixed;
+    left: 0 !important;
+    right: 0;
+    top: auto !important;
+    bottom: 0;
+    z-index: 60;
+    width: 100%;
+    max-width: 100%;
+    max-height: 80dvh;
+    overflow: auto;
+    border-radius: 22px 22px 0 0;
+    padding: 20px 16px calc(20px + env(safe-area-inset-bottom));
+    box-shadow: 0 0 0 100vmax rgb(0 0 0 / 0.35);
+  }
+  #lfPop .tb {
+    min-height: 44px;
+  }
+  .lfFr {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 6px;
+  }
+  .lfFr.top .lfFl {
+    padding-top: 0;
+  }
+  .lfHint {
+    margin-left: 0;
+  }
+  .lfRd span {
+    min-height: 36px;
+    display: grid;
+    align-items: center;
+  }
+  .lfLvs {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .lfLv {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 2px 10px;
+  }
+  .lfLv .lfNi {
+    width: 164px;
+  }
+  .lfLv .r {
+    margin: 0;
+  }
+  .lfLv > :nth-child(2) {
+    grid-area: 1 / 2 / 3;
+  }
+  .lfLv > small {
+    grid-column: 1;
+    grid-row: 2;
+  }
+  .lfzNum button,
+  .lfNi button {
+    min-width: 40px;
+    min-height: 40px;
+  }
+  /* the day on a line of its own: at the size of these fields a time does not fit into a quarter */
+  .tfRow:has(> :nth-child(4)) {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .tfRow > :first-child:nth-last-child(4) {
+    grid-column: 1 / -1;
+  }
+  .tfBtns {
+    height: auto;
+    flex-wrap: wrap;
+  }
+  .tfBtns button {
+    flex: none;
+    min-height: 34px;
+  }
+  .tfMsg {
+    height: auto;
+    min-height: 40px;
+  }
+
+  /* ---------- the questions for the year ---------- */
+  .lfzTop {
+    grid-template-columns: minmax(0, 1fr) auto;
+    height: auto;
+    min-height: 52px;
+    gap: 6px 12px;
+    padding: 6px 16px;
+  }
+  .lfzTop .lfzPr {
+    grid-column: 1 / -1;
+    grid-row: 2;
+  }
+  #lfWzAt {
+    white-space: normal;
+  }
+  .lfzQ,
+  .lfzQ[data-q="summary"] {
+    padding: 18px 16px 24px;
+  }
+  .lfzQ h2 {
+    text-transform: none;
+    letter-spacing: 0;
+  }
+  .lfzSt,
+  .lfzSt tbody {
+    display: block;
+  }
+  .lfzSt thead {
+    display: none;
+  }
+  .lfzSt tr {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    padding: 12px 0;
+    border-top: 1px solid var(--line);
+  }
+  .lfzSt tr td,
+  .lfzSt tr td.nm {
+    width: auto;
+    min-width: 0;
+    height: auto;
+    padding: 0;
+    border: 0;
+  }
+  .lfzSt tr td:first-child {
+    display: none;
+  }
+  .lfzSt tr td.nm {
+    flex: 1 0 100%;
+  }
+
+  /* ---------- the running timer sits on the bar ---------- */
+  :root.wsOn #tlGo {
+    display: none;
+  }
+  :root.wsOn #tlChip:not([hidden]) {
+    left: 10px;
+    right: 10px;
+    bottom: calc(var(--bar) + 8px);
+    width: auto;
+    max-width: none;
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 8px;
+    border-radius: 16px;
+    padding: 8px 10px;
+  }
+  :root.wsOn #tlChip :is(#tlChipT, #tlChipA) {
+    flex: 1 1 calc(100% - 110px);
+    min-width: 0;
+    max-width: none;
+  }
+  :root.wsOn #tlChip .tcB {
+    min-height: 40px;
+  }
+  :root.wsOn #tlChip :is(#tlChipF:not([hidden]), .solo) {
+    flex: 1 1 60px;
+    width: auto;
+    min-width: 0;
+  }
+  body:has(#tlChip:not([hidden])) main .wrap {
+    padding-bottom: calc(var(--bar) + 130px);
+  }
+  body:has(#tlChip:not([hidden])) #toast {
+    bottom: calc(var(--bar) + 122px);
+  }
+}
 </style>
 </head>
 <body>
@@ -20256,14 +21228,15 @@ const gridDragging = () =>
   (typeof evDrag !== "undefined" && evDrag && evDrag.on) ||
   (typeof rzDrag !== "undefined" && rzDrag) ||
   (typeof crt !== "undefined" && crt && crt.on);
-/* which of the areas the current tab shows; a phone has no Tasks, Time or Life tab */
+/* which of the areas the current tab shows; on a phone the tasks are the Overview's feed, without the table */
 function showAreas() {
   if (wsIsPage()) {
     for (const id of ["list", "plan", "time", "life", "views"]) $(id).hidden = true;
     return;
   }
   if (isPhone()) {
-    $("time").hidden = $("life").hidden = true;
+    $("time").hidden = tab !== "time";
+    $("life").hidden = tab !== "life";
     const search = tab === "plan" && !!st.q.trim();
     $("list").hidden = !search;
     $("plan").hidden = tab !== "plan" || search;
@@ -20336,14 +21309,14 @@ function drawPage() {
   if (needRender) return;
   renderTop();
   lfPaintBadge();
-  if ((["aufgaben", "life"].includes(tab) && isPhone()) || (wsIsPage() && !wsOn())) {
+  if ((tab === "aufgaben" && isPhone()) || (wsIsPage() && !wsOn())) {
     tab = "plan";
     renderTabs();
   }
   showAreas();
   if (tab === "kalender") renderCal();
   if (tab === "plan") renderPlan();
-  if (tab === "time" && !isPhone()) return renderTime();
+  if (tab === "time") return renderTime();
   if (tab === "life") return renderLife();
   if (wsIsPage()) return renderWs();
   drawTasks();
@@ -23660,7 +24633,6 @@ function tlMenuClose() {
 setInterval(() => {
   if (
     tab === "time" &&
-    !isPhone() &&
     !document.hidden &&
     !tlDragSt &&
     !$("logdlg").open &&
@@ -24435,9 +25407,7 @@ $("svBody").addEventListener("click", (e) => {
   if (en) openLog(en.taskId, en.id);
 });
 $("tlChipP").addEventListener("click", () => (tlTimer?.pausedAt ? tlResume() : tlPause()));
-$("tlChipT").addEventListener("click", () => {
-  if (!isPhone()) setTab("time");
-});
+$("tlChipT").addEventListener("click", () => setTab("time"));
 /* just start: timer without a task, pick the task or event any time while it runs */
 async function tlGoNow() {
   if (tlTimer) return;
@@ -27197,7 +28167,7 @@ const CAL_KEYS = {
 const DAY_KEYS = { ArrowLeft: -1, ArrowRight: 1, t: 0 };
 /* what the key does here and now; null leaves it to the browser */
 function keyAction(k) {
-  if (tab === "time" && !isPhone() && Object.hasOwn(DAY_KEYS, k)) return () => tlGoDay(DAY_KEYS[k]);
+  if (tab === "time" && Object.hasOwn(DAY_KEYS, k)) return () => tlGoDay(DAY_KEYS[k]);
   if (k === "w") return !tlTimer && !isPhone() ? tlGoNow : null;
   if (k === "Escape") return selId ? unselect : null;
   if (Object.hasOwn(CAL_KEYS, k)) return !["aufgaben", "life"].includes(tab) && !wsIsPage() ? CAL_KEYS[k] : null;
@@ -27496,6 +28466,7 @@ try {
   const s = JSON.parse(localStorage.getItem("todo-ui") || "null");
   if (["month", "agenda"].includes(s?.calMode)) calMode = s.calMode;
   if (!location.hash && TABMAP[s?.tab]) tab = TABMAP[s.tab];
+  else if (!location.hash && isPhone()) tab = "today"; // the first place in the bar
 } catch {
   /* no stored tab (storage blocked or not readable): the default stays */
 }
@@ -27551,7 +28522,7 @@ function renderTabs() {
 }
 function setTab(t) {
   tab = TABMAP[t] || t;
-  if ((["aufgaben", "time", "life"].includes(tab) && isPhone()) || (wsIsPage() && !wsOn())) tab = "plan";
+  if ((tab === "aufgaben" && isPhone()) || (wsIsPage() && !wsOn())) tab = "plan";
   if (tab === "kalender" && !isPhone() && calMode !== "month") tab = "plan";
   t = tab;
   try {
@@ -27647,7 +28618,7 @@ const inView = (t) => {
   return t >= a && t < b;
 };
 function rangeNow() {
-  if (tab === "life" && !isPhone()) return lfRange();
+  if (tab === "life") return lfRange();
   if (wsIsPage()) return [mondayOf(today()), addDays(mondayOf(today()), 14)];
   if (tab === "time") {
     const d = new Date(tlDayD || today());
@@ -29154,7 +30125,7 @@ function ckBuild() {
     ],
     ["Go to Overview", "1", () => setTab("plan")],
     ["Go to Tasks", "2", () => setTab("aufgaben")],
-    ...(isPhone() ? [] : [["Go to Life", "4", () => setTab("life")]]),
+    ["Go to Life", "4", () => setTab("life")],
     ...(wsOn()
       ? [
           ["Go to Today", "0", () => setTab("today")],
@@ -34026,6 +34997,7 @@ const lfArg = (view) => lfArgs.get(view);
 function lfGo(view, arg) {
   lfViewId = view;
   if (arg !== undefined) lfArgs.set(view, arg);
+  wsPhoneOpen(arg !== undefined);
   try {
     localStorage.setItem(LF_VIEW_KEY, view);
   } catch (e) {
@@ -34037,7 +35009,7 @@ function lfGo(view, arg) {
   lfDraw();
 }
 function lfDraw() {
-  if (tab === "life" && !isPhone()) renderLife();
+  if (tab === "life") renderLife();
   wsDraw();
 }
 /* the calendar days to read for the Life tab */
@@ -34153,7 +35125,8 @@ function lfHeadHtml() {
   const check = lfGoals().some((g) => g.kind !== "steps" && !(g.from > lfToday()))
     ? `<button type="button" class="tb pri" data-lf="checkin">+ Check in</button>`
     : "";
-  return `<div class="dkgrp lfVs">${views}</div><h2 class="lfH">${lfYearPick(year)}<small>${esc(lfYearLine(year))}</small></h2><span class="lfHr">${pill}${LF_SLOTS.head?.() || ""}${week}${check}</span>`;
+  const chips = isPhone() ? wsPhoneChips(views) : `<div class="dkgrp lfVs">${views}</div>`;
+  return `${chips}<h2 class="lfH">${lfYearPick(year)}<small>${esc(lfYearLine(year))}</small></h2><span class="lfHr">${pill}${LF_SLOTS.head?.() || ""}${week}${check}</span>`;
 }
 LF_ACT.view = (b) => lfGo(b.dataset.view);
 LF_ACT.year = (field) => {
@@ -34198,7 +35171,9 @@ function renderLife() {
   lfDrawn = view.id;
   lfTipHide();
   lfHtml(el.querySelector(".lfHead"), lfHeadHtml());
+  setH1(!isPhone());
   view.render(body);
+  wsPhoneChipAt(el);
   lfRestoreState(el, kept);
   fitPanes(el);
 }
@@ -34398,7 +35373,7 @@ function lfAxis(ticks, y, fmt) {
 /* first days of the months in from..to, as the time axis */
 function lfMonthMarks(from, to, x) {
   const all = lfMonthEnds(from, to).map((d) => d.slice(0, 8) + "01"),
-    skip = all.length > 14 ? 3 : 1;
+    skip = all.length > 14 ? 3 : isPhone() && all.length > 7 ? 2 : 1;
   return all
     .filter((d, i) => i % skip === 0 && (d >= from || !i))
     .map((d) => (d < from ? from : d))
@@ -34408,7 +35383,7 @@ function lfMonthMarks(from, to, x) {
 /* names at the line ends, kept apart */
 function lfEndLabels(ends) {
   const list = ends.filter((e) => e.y != null).sort((a, b) => b.y - a.y);
-  for (let i = 1; i < list.length; i++) list[i].y = Math.min(list[i].y, list[i - 1].y - 14);
+  for (let i = 1; i < list.length; i++) list[i].y = Math.min(list[i].y, list[i - 1].y - (isPhone() ? 28 : 14));
   const low = list.length ? Math.min(0, list[list.length - 1].y) : 0;
   return list
     .map((e) => `<span class="en ${e.cls}" style="bottom:${e.y - low}%"><b>${esc(e.value)}</b>${esc(e.name)}</span>`)
@@ -35606,7 +36581,7 @@ function lfWeekChart(goal) {
       month = monthOf(w);
     const what = w > now ? `target ${lfQty(goal, t.target)}` : lfOutOf(goal, done, t.target);
     return {
-      label: !i || monthOf(all[i - 1]) !== month ? MON[month] : "",
+      label: !i || monthOf(all[i - 1]) !== month ? (isPhone() && month % 2 ? "" : MON[month]) : "",
       tip: `Week ${+lfWeekKey(w).slice(-2)}, from ${lfDM(w)}\n${t.paused ? "Paused" : what}${mode === "normal" ? "" : "\n" + LF_MODE_NAMES[mode]}`,
       ...{ v: done, cap: t.target, now: w === now, next: w >= now, hit: !!t.target && done >= t.target },
     };
@@ -41886,7 +42861,7 @@ function lfNiNow(again = false) {
 const lfCtx = () => lfNiNow().ctx;
 /* worked out in a pause, never inside the drawing of another tab or a key press */
 function lfNiSoon() {
-  if (lfNiTimer || !loaded || isPhone()) return;
+  if (lfNiTimer || !loaded) return;
   lfNiTimer = setTimeout(() => {
     lfNiTimer = 0;
     lfNiNow();
@@ -41894,7 +42869,7 @@ function lfNiSoon() {
   }, 150);
 }
 setInterval(() => {
-  if (!loaded || isPhone()) return;
+  if (!loaded) return;
   if (!lfNiValid()) lfNiSoon();
   if (tab === "life" && !typingIn() && !lfPopFor) lfDraw();
 }, LF_NI_FRESH);
@@ -41964,7 +42939,6 @@ LF_SLOTS.insights = () => {
 LF_SLOTS.insightCount = () => (lfYear() === lfNiYear() ? lfNiNow().list.length : 0);
 let lfNiCount = 0;
 lfSetBadge(() => {
-  if (isPhone()) return 0;
   if (lfNiValid()) lfNiCount = lfNiLoud().length;
   else lfNiSoon();
   return lfNiCount;
@@ -43883,8 +44857,8 @@ function wsLocal(key, value) {
 }
 let wsFolded = wsLocal(WS_FOLD_KEY),
   wsOff = wsLocal(WS_OFF_KEY);
-/* a phone keeps the app as it was; without the sidebar there is no way to the pages */
-const wsOn = () => !wsOff && !isPhone();
+/* a phone has the bar at the bottom in place of the sidebar, always; elsewhere the sidebar is the only way to the pages */
+const wsOn = () => !wsOff || isPhone();
 
 /* ---------- the products ---------- */
 /* id: of PRODUCTS in brand.js · to: where a click leads (wsGo) · url: opens outside · soon: why it cannot be opened yet.
@@ -43898,7 +44872,6 @@ const WS_PRODUCTS = [
 let wsLastTab = "plan";
 /* the product the page on screen belongs to; Today and Insights are shared and stay neutral */
 function wsProduct() {
-  if (isPhone()) return "plan";
   if (wsIsPage()) return { today: "morrow", assistant: "guide", food: "table" }[tab];
   return tab === "life" && lfCurrentView()?.id === "insights" ? "morrow" : "plan";
 }
@@ -43933,6 +44906,10 @@ const WS_ICONS = {
   bell: '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.500 2h-15zM10 20.500h4"/>',
   link: '<path d="M9.500 14.500l5-5M8 11l-2.500 2.500a3.900 3.900 0 0 0 5.500 5.500L13.500 16.500M10.500 7.500 13 5a3.900 3.900 0 0 1 5.500 5.500L16 13"/>',
   set: '<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.600 5.600l2.100 2.100M16.300 16.300l2.100 2.100M18.400 5.600l-2.100 2.100M7.700 16.300l-2.100 2.100"/>',
+  clock: '<circle cx="12" cy="12" r="8.500"/><path d="M12 7.500V12l3 2"/>',
+  goal: '<path d="M5 21V4M5 4.500h12.500l-3 4 3 4H5"/>',
+  coin: '<circle cx="12" cy="12" r="8.500"/><path d="M15.500 9a4.200 4.200 0 1 0 0 6M7.500 11h5M7.500 13.200h5"/>',
+  more: '<path d="M5 7h14M5 12h14M5 17h14"/>',
   fold: '<path d="M14 7l-5 5 5 5"/>',
 };
 const wsNarrow = () => matchMedia("(max-width:1100px)").matches;
@@ -43954,6 +44931,7 @@ function wsItem({ to, url, icon, text, on, badge = "", tag = "", soon = "", tip:
 const wsFoot = (act, icon, text, bad) =>
   `<li><button type="button" class="wsNi" data-lf="${act}" title="${text}${bad ? ": one has a problem" : ""}">${wsIcon(WS_ICONS[icon])}<span>${text}</span>${bad ? '<i class="wsBad" role="img" aria-label="one has a problem"></i>' : ""}</button></li>`;
 function wsNavHtml() {
+  if (isPhone()) return wsBarHtml();
   const folded = wsIsFolded(),
     view = tab === "life" ? lfCurrentView()?.id : "",
     open = wsOpenProposals();
@@ -43990,7 +44968,7 @@ function wsShell() {
   if (!wsIsPage()) wsLastTab = tab;
   root.dataset.product = wsProduct();
   root.classList.toggle("wsOn", on);
-  root.classList.toggle("wsSlim", on && wsIsFolded());
+  root.classList.toggle("wsSlim", on && wsIsFolded() && !isPhone());
   root.classList.toggle("wsPage", on && wsIsPage());
   $("wsNav").hidden = !on;
   wfWatch();
@@ -44076,12 +45054,15 @@ function wsSettingsHtml() {
     list
       .map(([v, l]) => `<button type="button" class="tb" id="${act}_${v}" data-lf="${act}" data-v="${v}" aria-pressed="${v === now}">${l}</button>`)
       .join("");
-  return `<h4>Text size</h4><div class="wsPick" role="group" aria-label="Text size">${pick("wsSize", UI_SIZES, uiSize)}</div><p class="lfQuiet">On this computer. Compact is the size used before Morrow.</p>
+  const size = `<h4>Text size</h4><div class="wsPick" role="group" aria-label="Text size">${pick("wsSize", UI_SIZES, uiSize)}</div><p class="lfQuiet">On this computer. Compact is the size used before Morrow.</p>`;
+  /* a phone has its own setting for the text size, no sidebar, and no room for the tour */
+  const phone = isPhone();
+  return `${phone ? "" : size}
 <h4>Appearance</h4><div class="wsPick" role="group" aria-label="Appearance">${pick("wsTheme", Object.entries(TH), theme)}</div>
 <h4>Cards on Today</h4><ul class="wsCs">${rows}</ul>
 <label class="chk"><input type="checkbox" id="wsMoney" data-lfc="wsMoney"${set.money ? " checked" : ""}>Show amounts of money on Today</label>
-<h4>More</h4><div class="wsPick"><button type="button" class="tb" data-lf="wsHours">Working hours …</button><button type="button" class="tb" data-lf="wsTour">What’s new</button></div>
-<label class="chk"><input type="checkbox" id="wsOffC" data-lfc="wsOffSet"${wsOff ? "" : " checked"}>Show the sidebar on this computer</label><p class="lfQuiet">Without it, the menu ⚙ at the top right brings it back.</p>`;
+<h4>More</h4><div class="wsPick"><button type="button" class="tb" data-lf="wsHours">Working hours …</button>${phone ? "" : `<button type="button" class="tb" data-lf="wsTour">What’s new</button>`}</div>
+${phone ? "" : `<label class="chk"><input type="checkbox" id="wsOffC" data-lfc="wsOffSet"${wsOff ? "" : " checked"}>Show the sidebar on this computer</label><p class="lfQuiet">Without it, the menu ⚙ at the top right brings it back.</p>`}`;
 }
 function wsSettingsDraw() {
   const box = $("wsSetDlg")?.querySelector(".lfDb");
@@ -44145,6 +45126,102 @@ $("wsShow").addEventListener("click", () => {
   $("setM").open = false;
   wsSwitch(wsOff);
 });
+/* ---- Workspace on a phone: the bar at the bottom and the sheet "More" ----
+   Same pages, same data as on the computer. The bar has the four places of every day; everything else is one tap further
+   under More. The bar is drawn into #wsNav by wsShell(). */
+const WS_BAR = [
+  ["today", "today", "Today"],
+  ["kalender", "week", "Calendar"],
+  ["plan", "cal", "Tasks"],
+  ["goals", "goal", "Goals"],
+];
+/* the entry of the bar the page belongs to; "" = it is under More */
+function wsBarAt() {
+  if (tab !== "life") return WS_BAR.some(([to]) => to === tab) ? tab : "";
+  return ["dash", "goals", "sim", "review"].includes(lfCurrentView()?.id) ? "goals" : "";
+}
+function wsBarHtml() {
+  const at = wsBarAt(),
+    waiting = wsOpenProposals() + lfBadge();
+  const item = (act, icon, text, on, more = "") =>
+    `<li><button type="button" class="wsBi" ${act}${on ? ' aria-current="page"' : ""}>${wsIcon(WS_ICONS[icon])}<span>${text}</span>${more}</button></li>`;
+  return `<ul class="wsBar">${WS_BAR.map(([to, icon, text]) => item(`data-lf="wsTabTo" data-to="${to}"`, icon, text, at === to)).join("")}${item(
+    'data-lf="wsMore" aria-haspopup="dialog"',
+    "more",
+    "More",
+    !at,
+    lfBadgeHtml(waiting),
+  )}</ul>`;
+}
+/* what stands at the top of the page; the four places are named as in the bar */
+const wsPhoneTitle = () => {
+  if (tab === "plan") return "Tasks";
+  if (tab === "life") return { dash: "Goals", goals: "Goals", week: "Next week" }[lfCurrentView()?.id] || lfCurrentView()?.label || "Goals";
+  return WS_TITLES[tab] || "";
+};
+/* goals = the dashboard of Life; a second tap on the open place leads back to its top */
+LF_ACT.wsTabTo = (b) => {
+  const to = b.dataset.to;
+  if (wsBarAt() === to && (to !== "goals" || lfCurrentView()?.id === "dash"))
+    return scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+  if (to === "goals") lfGo("dash");
+  else setTab(to);
+  return scrollTo(0, 0);
+};
+
+/* ---------- More ---------- */
+function wsMoreHtml() {
+  const row = ([to, icon, text, note, badge = ""]) =>
+    `<li><button type="button" class="wsMi" data-lf="wsMoreGo" data-to="${to}">${wsIcon(WS_ICONS[icon])}<span><b>${esc(text)}</b><small>${esc(note)}</small></span>${badge}</button></li>`;
+  const own = [
+    ["assistant", "ask", "Guide", "Ask about your week, goals or food", lfBadgeHtml(wsOpenProposals())],
+    ...(lfHasView("week") ? [["week", "week", "Your next week", "Plan it in a few steps"]] : []),
+    ["insights", "bell", "Insights", "What needs a decision", lfBadgeHtml(lfBadge())],
+    ["time", "clock", "Time", "Timer, today’s log and hours"],
+    ["food", "food", PRODUCTS.table.name, "Stock, portions and shopping"],
+    ...(lfHasView("meals") ? [["meals", "food", "Meals", "What you cook this week"]] : []),
+    ...(lfGoals().some((g) => g.area === "finance") ? [["ledger", "coin", PRODUCTS.ledger.name, "Your money goals"]] : []),
+    ...(lfGoals().some((g) => g.area === "fitness") ? [["train", "gym", PRODUCTS.train.name, "Your training goals; there is no app for workouts yet"]] : []),
+  ];
+  const end = [
+    ["links", "link", "Connections", "What is linked and how old it is"],
+    ["settings", "set", "Settings", "Appearance, cards on Today, working hours"],
+  ];
+  return `<ul class="wsMl">${own.map(row).join("")}</ul><ul class="wsMl">${end.map(row).join("")}</ul><p class="lfQuiet">${esc(PRODUCTS.utility.name)} runs only on a Windows computer.</p>`;
+}
+LF_ACT.wsMore = () => lfDlg("wsMoreDlg", { title: "More", body: wsMoreHtml(), cls: "wsMoreD" });
+LF_ACT.wsMoreGo = (b) => {
+  const to = b.dataset.to;
+  $("wsMoreDlg").close();
+  if (to === "links") return LF_ACT.wsLinks();
+  if (to === "settings") return LF_ACT.wsSettings();
+  if (to === "ledger" || to === "train") lfGo("goals");
+  else wsGo(to);
+  return scrollTo(0, 0);
+};
+
+/* ---------- one thing at a time: goals and reviews ---------- */
+/* On the computer the list and the chosen goal stand side by side. A phone shows the list, and after a tap only the goal
+   with a way back. lfGo(view, arg) opens the one, lfGo(view) the list. */
+function wsPhoneOpen(open) {
+  document.documentElement.classList.toggle("lfOpen", open);
+  if (isPhone()) scrollTo(0, 0);
+}
+const wsPhoneInside = () =>
+  document.documentElement.classList.contains("lfOpen") && ["goals", "review"].includes(lfCurrentView().id) && !!lfGoals({ archived: true }).length;
+function wsPhoneChips(chips) {
+  if (!wsPhoneInside()) return `<div class="dkgrp lfVs">${chips}</div>`;
+  const id = lfCurrentView().id;
+  /* nothing else in this row belongs to one goal */
+  return `<button type="button" class="tb wsUp" data-lf="view" data-view="${id}">‹ ${id === "goals" ? "All goals" : "All reviews"}</button>`;
+}
+/* the chosen view is never hidden at the end of the row */
+function wsPhoneChipAt(el) {
+  const row = isPhone() && el.querySelector(".lfVs"),
+    on = row && row.querySelector('[aria-pressed="true"]');
+  if (on && row.wsAt !== on.dataset.view) row.scrollLeft = on.offsetLeft - (row.clientWidth - on.offsetWidth) / 2;
+  if (on) row.wsAt = on.dataset.view;
+}
 /* ---- Workspace: Today, what is next and what needs a decision ----
    Small cards that lead to the app that owns the detail. Unknown is never shown as nothing: a calendar that was not read,
    goals without entries and food without a copy each say so. */
@@ -44177,7 +45254,7 @@ const wsShown = () => {
 function wsTodayHtml() {
   const now = new Date(),
     cards = wsShown(),
-    wide = innerWidth > 1250 ? 3 : 2;
+    wide = isPhone() ? 1 : innerWidth > 1250 ? 3 : 2;
   const date = now.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
   const ask = `<form class="wsAskQ" id="wsQuick"><input id="wsQuickQ" autocomplete="off" placeholder="Ask Guide about your week, goals or food …" aria-label="Ask Guide"><button type="submit" class="tb">Ask</button></form>`;
   return `<div class="wsHead"><h2>${esc(date)}<small>Week ${isoWeek(now)}</small></h2>${ask}<span class="lfHr">${WS_NEW}</span></div>
@@ -44851,7 +45928,7 @@ function wfStartHtml() {
 function wfPageHtml(food) {
   const s = wfStock(food, lfToday()),
     due = [...s.blocked, ...s.check, ...s.soon],
-    n = innerWidth > 1250 ? 3 : 2,
+    n = isPhone() ? 1 : innerWidth > 1250 ? 3 : 2,
     open = food.shop.filter((x) => !x.checked).length,
     log = food.logged,
     recipes = wfNewRecipes();
@@ -44876,10 +45953,10 @@ function wfPageHtml(food) {
       ? { title: "Sync", body: wfSheetHtml() }
       : {
           title: "A newer copy",
-          body: `<p class="lfQuiet">Save a backup on the iPhone, then drop the file on this page.</p>${wfPasteHtml()}${wfSheetHtml()}`,
+          body: `<p class="lfQuiet">Save a backup on the iPhone, then ${isPhone() ? "choose the file with Read a new copy" : "drop the file on this page"}.</p>${wfPasteHtml()}${wfSheetHtml()}`,
         },
   );
-  const cols = n === 3 ? [[soon, portions], [shop], [pantry, diary, more]] : [[soon, portions, diary], [shop, pantry, more]];
+  const cols = n === 3 ? [[soon, portions], [shop], [pantry, diary, more]] : n === 2 ? [[soon, portions, diary], [shop, pantry, more]] : [[shop, soon, portions, pantry, diary, more]];
   return `<div class="wsHead wfHead"><h2>${brandLogo("table")}<small>${wfFreshHtml(food)}</small></h2><span class="lfHr">${WS_NEW}${wfOpenLink()}<a class="tb" href="${esc(WS_FOOD_URL + "#scan")}" target="_blank" rel="noopener">Scan ↗</a>${recipes ? `<button type="button" class="tb" data-lf="wfRecipesOf">Recipes (${recipes})</button>` : ""}${wfLive() ? "" : `<button type="button" class="tb" data-lf="wfPick">Read a new copy</button>`}${wfLink.id ? "" : `<button type="button" class="tb" data-lf="wfRemove">Remove copy</button>`}</span></div>
 <div class="wsBody" data-fit><div class="wsCols n${n}" data-keep="wfCols">${cols.map((c) => `<div class="wsCol">${c.join("")}</div>`).join("")}</div></div>`;
 }
@@ -46829,6 +47906,11 @@ function parkCalCtl() {
     c = $("calCtl");
   if (c.parentElement !== home) home.appendChild(c);
 }
+/* the name of the product; a phone has room for its mark and the name of the page */
+function setH1(desk) {
+  const mark = brandLogo("plan", { mark: !desk });
+  lfHtml(document.querySelector(".htop h1"), desk ? mark : `${mark}<span>${esc(wsPhoneTitle())}</span>`);
+}
 function placeChrome() {
   const home = $("barRow"),
     fl = document.querySelector(".filters"),
@@ -46836,6 +47918,7 @@ function placeChrome() {
   document.body.classList.toggle("deskchrome", desk);
   const ht = document.querySelector(".htop"),
     h1 = ht.querySelector("h1");
+  setH1(desk);
   if (!desk) {
     if ($("tabs").parentElement !== home) home.prepend($("tabs"));
     if ($("ai").parentElement === ht) ht.after($("ai"));

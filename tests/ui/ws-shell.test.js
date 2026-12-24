@@ -53,11 +53,11 @@ app({}, async ({ page, T, go, docs }) => {
   assert.ok(await T('document.documentElement.classList.contains("wsSlim")'));
   assert.strictEqual(await T('localStorage.getItem("todo-ws-fold")'), '1');
 
-  // a phone keeps the app as it was
+  // a phone gets the same pages with the bar at the bottom (more in ws-phone.test.js)
   await T('setTab("today")'); await see();
   await page.setViewportSize({ width: 390, height: 800 });
   await T('render()'); await see();
-  assert.ok(!(await shown('#wsNav')));
-  assert.strictEqual(await T('tab'), 'plan');
+  assert.strictEqual(await page.locator('#wsNav .wsBi').count(), 5);
+  assert.strictEqual(await T('tab'), 'today');
   console.log('ok ws-shell');
 }).catch(app.die);

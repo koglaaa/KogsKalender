@@ -14,9 +14,7 @@ $("svBody").addEventListener("click", (e) => {
   if (en) openLog(en.taskId, en.id);
 });
 $("tlChipP").addEventListener("click", () => (tlTimer?.pausedAt ? tlResume() : tlPause()));
-$("tlChipT").addEventListener("click", () => {
-  if (!isPhone()) setTab("time");
-});
+$("tlChipT").addEventListener("click", () => setTab("time"));
 /* just start: timer without a task, pick the task or event any time while it runs */
 async function tlGoNow() {
   if (tlTimer) return;

@@ -225,9 +225,9 @@ const empty = () => open({ now: december.now }, async ({ page, T, go, text, clic
   assert.match(await text('#lfGoalsP'), /First goal/);
 });
 const phone = () => open(spring, async ({ page, T }) => {
-  assert.equal(await T('tab'), 'plan');
-  assert.ok(await page.locator('#life').isHidden());
-  assert.equal(await page.locator('#tabs [data-tab="life"]').count(), 0);
+  assert.equal(await T('tab'), 'life');
+  assert.ok(await page.locator('#lfGoalsP').isVisible());
+  assert.ok(await page.locator('#tabs').isHidden(), 'the bar at the bottom replaces the tabs');
 }, { viewport: { width: 390, height: 800 } });
 
 (async () => {

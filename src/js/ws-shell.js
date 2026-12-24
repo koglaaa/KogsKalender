@@ -12,6 +12,10 @@ const WS_ICONS = {
   bell: '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.500 2h-15zM10 20.500h4"/>',
   link: '<path d="M9.500 14.500l5-5M8 11l-2.500 2.500a3.900 3.900 0 0 0 5.500 5.500L13.500 16.500M10.500 7.500 13 5a3.900 3.900 0 0 1 5.500 5.500L16 13"/>',
   set: '<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.600 5.600l2.100 2.100M16.300 16.300l2.100 2.100M18.400 5.600l-2.100 2.100M7.700 16.300l-2.100 2.100"/>',
+  clock: '<circle cx="12" cy="12" r="8.500"/><path d="M12 7.500V12l3 2"/>',
+  goal: '<path d="M5 21V4M5 4.500h12.500l-3 4 3 4H5"/>',
+  coin: '<circle cx="12" cy="12" r="8.500"/><path d="M15.500 9a4.200 4.200 0 1 0 0 6M7.500 11h5M7.500 13.200h5"/>',
+  more: '<path d="M5 7h14M5 12h14M5 17h14"/>',
   fold: '<path d="M14 7l-5 5 5 5"/>',
 };
 const wsNarrow = () => matchMedia("(max-width:1100px)").matches;
@@ -33,6 +37,7 @@ function wsItem({ to, url, icon, text, on, badge = "", tag = "", soon = "", tip:
 const wsFoot = (act, icon, text, bad) =>
   `<li><button type="button" class="wsNi" data-lf="${act}" title="${text}${bad ? ": one has a problem" : ""}">${wsIcon(WS_ICONS[icon])}<span>${text}</span>${bad ? '<i class="wsBad" role="img" aria-label="one has a problem"></i>' : ""}</button></li>`;
 function wsNavHtml() {
+  if (isPhone()) return wsBarHtml();
   const folded = wsIsFolded(),
     view = tab === "life" ? lfCurrentView()?.id : "",
     open = wsOpenProposals();
@@ -69,7 +74,7 @@ function wsShell() {
   if (!wsIsPage()) wsLastTab = tab;
   root.dataset.product = wsProduct();
   root.classList.toggle("wsOn", on);
-  root.classList.toggle("wsSlim", on && wsIsFolded());
+  root.classList.toggle("wsSlim", on && wsIsFolded() && !isPhone());
   root.classList.toggle("wsPage", on && wsIsPage());
   $("wsNav").hidden = !on;
   wfWatch();
@@ -155,12 +160,15 @@ function wsSettingsHtml() {
     list
       .map(([v, l]) => `<button type="button" class="tb" id="${act}_${v}" data-lf="${act}" data-v="${v}" aria-pressed="${v === now}">${l}</button>`)
       .join("");
-  return `<h4>Text size</h4><div class="wsPick" role="group" aria-label="Text size">${pick("wsSize", UI_SIZES, uiSize)}</div><p class="lfQuiet">On this computer. Compact is the size used before Morrow.</p>
+  const size = `<h4>Text size</h4><div class="wsPick" role="group" aria-label="Text size">${pick("wsSize", UI_SIZES, uiSize)}</div><p class="lfQuiet">On this computer. Compact is the size used before Morrow.</p>`;
+  /* a phone has its own setting for the text size, no sidebar, and no room for the tour */
+  const phone = isPhone();
+  return `${phone ? "" : size}
 <h4>Appearance</h4><div class="wsPick" role="group" aria-label="Appearance">${pick("wsTheme", Object.entries(TH), theme)}</div>
 <h4>Cards on Today</h4><ul class="wsCs">${rows}</ul>
 <label class="chk"><input type="checkbox" id="wsMoney" data-lfc="wsMoney"${set.money ? " checked" : ""}>Show amounts of money on Today</label>
-<h4>More</h4><div class="wsPick"><button type="button" class="tb" data-lf="wsHours">Working hours …</button><button type="button" class="tb" data-lf="wsTour">What’s new</button></div>
-<label class="chk"><input type="checkbox" id="wsOffC" data-lfc="wsOffSet"${wsOff ? "" : " checked"}>Show the sidebar on this computer</label><p class="lfQuiet">Without it, the menu ⚙ at the top right brings it back.</p>`;
+<h4>More</h4><div class="wsPick"><button type="button" class="tb" data-lf="wsHours">Working hours …</button>${phone ? "" : `<button type="button" class="tb" data-lf="wsTour">What’s new</button>`}</div>
+${phone ? "" : `<label class="chk"><input type="checkbox" id="wsOffC" data-lfc="wsOffSet"${wsOff ? "" : " checked"}>Show the sidebar on this computer</label><p class="lfQuiet">Without it, the menu ⚙ at the top right brings it back.</p>`}`;
 }
 function wsSettingsDraw() {
   const box = $("wsSetDlg")?.querySelector(".lfDb");

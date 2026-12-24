@@ -200,7 +200,7 @@ function wfStartHtml() {
 function wfPageHtml(food) {
   const s = wfStock(food, lfToday()),
     due = [...s.blocked, ...s.check, ...s.soon],
-    n = innerWidth > 1250 ? 3 : 2,
+    n = isPhone() ? 1 : innerWidth > 1250 ? 3 : 2,
     open = food.shop.filter((x) => !x.checked).length,
     log = food.logged,
     recipes = wfNewRecipes();
@@ -225,10 +225,10 @@ function wfPageHtml(food) {
       ? { title: "Sync", body: wfSheetHtml() }
       : {
           title: "A newer copy",
-          body: `<p class="lfQuiet">Save a backup on the iPhone, then drop the file on this page.</p>${wfPasteHtml()}${wfSheetHtml()}`,
+          body: `<p class="lfQuiet">Save a backup on the iPhone, then ${isPhone() ? "choose the file with Read a new copy" : "drop the file on this page"}.</p>${wfPasteHtml()}${wfSheetHtml()}`,
         },
   );
-  const cols = n === 3 ? [[soon, portions], [shop], [pantry, diary, more]] : [[soon, portions, diary], [shop, pantry, more]];
+  const cols = n === 3 ? [[soon, portions], [shop], [pantry, diary, more]] : n === 2 ? [[soon, portions, diary], [shop, pantry, more]] : [[shop, soon, portions, pantry, diary, more]];
   return `<div class="wsHead wfHead"><h2>${brandLogo("table")}<small>${wfFreshHtml(food)}</small></h2><span class="lfHr">${WS_NEW}${wfOpenLink()}<a class="tb" href="${esc(WS_FOOD_URL + "#scan")}" target="_blank" rel="noopener">Scan ↗</a>${recipes ? `<button type="button" class="tb" data-lf="wfRecipesOf">Recipes (${recipes})</button>` : ""}${wfLive() ? "" : `<button type="button" class="tb" data-lf="wfPick">Read a new copy</button>`}${wfLink.id ? "" : `<button type="button" class="tb" data-lf="wfRemove">Remove copy</button>`}</span></div>
 <div class="wsBody" data-fit><div class="wsCols n${n}" data-keep="wfCols">${cols.map((c) => `<div class="wsCol">${c.join("")}</div>`).join("")}</div></div>`;
 }

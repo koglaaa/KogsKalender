@@ -2,6 +2,20 @@
 
 Versions follow the pattern major.minor.patch. The new features are explained in [FEATURES.md](FEATURES.md).
 
+## 3.3.0-beta.1 (2026-12-24, experimental)
+
+### Added
+- **Morrow on the phone**: every page that so far was only on the computer now works on a phone, with the same data. A bar at the bottom leads to Today, Calendar, Tasks and Goals; **More** has Guide, Your next week, Insights, Time, Meals, Morrow Table, Morrow Ledger, Morrow Train, Connections and Settings.
+- On the phone, goals and reviews show the list first and then one goal at a time. Dialogs come up from the lower edge, and a running timer stays above the bar.
+- A phone starts with Today until another page was opened.
+
+### Not on the phone
+- Morrow Utility (a Windows program), the feature tour and the text size setting (the phone has its own).
+
+The computer version looks and works as before.
+
+---
+
 ## 3.2.0-beta.3 (2026-12-24, experimental)
 
 ### Changed

@@ -12,7 +12,7 @@ function ckBuild() {
     ],
     ["Go to Overview", "1", () => setTab("plan")],
     ["Go to Tasks", "2", () => setTab("aufgaben")],
-    ...(isPhone() ? [] : [["Go to Life", "4", () => setTab("life")]]),
+    ["Go to Life", "4", () => setTab("life")],
     ...(wsOn()
       ? [
           ["Go to Today", "0", () => setTab("today")],

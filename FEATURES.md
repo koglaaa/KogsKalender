@@ -4,7 +4,7 @@ Sections 1 to 11 came with version 2.0. Sections 12 to 20 describe the **Life** 
 
 Version 1.0 planned your tasks. Version 2.0 also tracks what you really worked, compares it with the plan and moves the plan along when something changes. This page explains each new feature and how to use it. The short list is in the [changelog](CHANGELOG.md), and updating an existing copy is described in [SETUP.md](SETUP.md#updating-an-existing-copy).
 
-The new features are made for the computer. The phone view keeps working as before, without the Time tab.
+Everything works on the computer and, since 3.3, on the phone: see [Morrow on the phone](#24-morrow-on-the-phone).
 
 1. [Timer](#1-timer)
 2. [Time tab: plan against reality](#2-time-tab-plan-against-reality)
@@ -29,6 +29,7 @@ The new features are made for the computer. The phone view keeps working as befo
 21. [Workspace: sidebar and Today](#21-workspace-sidebar-and-today)
 22. [Guide](#22-guide)
 23. [Morrow Table page](#23-morrow-table-page)
+24. [Morrow on the phone](#24-morrow-on-the-phone)
 
 ## 1. Timer
 
@@ -132,7 +133,7 @@ You get a card to check before anything is logged. Only times you mentioned are 
 
 ## 12. Life: overview
 
-The **Life** tab connects what you want from a year with what you do each week. It uses what the app already knows: logged time, finished tasks, and sessions from your calendar. It is made for the computer and hidden on phones.
+The **Life** tab connects what you want from a year with what you do each week. It uses what the app already knows: logged time, finished tasks, and sessions from your calendar.
 
 A normal week looks like this: on Thursday or later, open **Next week** and accept or change the proposals. During the week, answer "Did it happen?" under Insights. On Sunday, spend two minutes on the review.
 
@@ -223,3 +224,13 @@ Morrow Table keeps its data on the phone. Save a backup there (**More > Backup >
 With a private Google Sheet the page **updates by itself**: Morrow Table saves its data there, and this page reads it about every minute while it is open. Enter the link of the sheet under **Update by itself**. The page only reads; stock and shopping are changed in Morrow Table. Without a sheet, the copy stays as it was until you read a new file.
 
 Recipes in the backup can be taken over into [Meals](#18-meals); one Undo removes them again. Of the diary only the number of logged days is kept, never what was eaten.
+
+## 24. Morrow on the phone
+
+Open the same page on a phone (up to 700 px wide). It shows the same data; nothing has to be moved or set up.
+
+- **Bar at the bottom:** Today, Calendar (three days at a time), Tasks, Goals. A second tap on the open place goes to its top.
+- **More:** Guide, Your next week, Insights, Time, Meals, Morrow Table, Morrow Ledger, Morrow Train, Connections and Settings. The number shows what waits for a decision.
+- **Goals and reviews:** first the list, then one of them. "All goals" leads back.
+- **Direct addresses:** `#today`, `#calendar`, `#plan`, `#life`, `#time`, `#guide` and `#table` open a page.
+- **Not on the phone:** Morrow Utility runs only on Windows; the feature tour is made for the computer.

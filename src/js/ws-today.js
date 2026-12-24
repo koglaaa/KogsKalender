@@ -30,7 +30,7 @@ const wsShown = () => {
 function wsTodayHtml() {
   const now = new Date(),
     cards = wsShown(),
-    wide = innerWidth > 1250 ? 3 : 2;
+    wide = isPhone() ? 1 : innerWidth > 1250 ? 3 : 2;
   const date = now.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
   const ask = `<form class="wsAskQ" id="wsQuick"><input id="wsQuickQ" autocomplete="off" placeholder="Ask Guide about your week, goals or food …" aria-label="Ask Guide"><button type="submit" class="tb">Ask</button></form>`;
   return `<div class="wsHead"><h2>${esc(date)}<small>Week ${isoWeek(now)}</small></h2>${ask}<span class="lfHr">${WS_NEW}</span></div>

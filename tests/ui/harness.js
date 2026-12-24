@@ -135,13 +135,15 @@ async function launch() {
    Fails when the page throws an uncaught error. */
 async function app(seed, fn, {
   events = {}, now = '2026-12-22T14:00:00+01:00', tz = 'Europe/Vienna',
-  viewport = { width: 1440, height: 900 }, colorScheme = 'light', hash = '', calendars, pageSize, dbHold, edit, tour = false, persist = false
+  viewport = { width: 1440, height: 900 }, colorScheme = 'light', hash = '', calendars, pageSize, dbHold, edit, tour = false, persist = false,
+  phone = false   // an iPhone: touch, no hover, no scrollbar
 } = {}) {
   const { dir, file } = appCopy(edit);
   let browser;
   try {
     browser = await launch();
-    const context = await browser.newContext({ viewport, colorScheme, timezoneId: tz });
+    const context = await browser.newContext({ viewport: phone ? { width: 390, height: 844 } : viewport, colorScheme, timezoneId: tz,
+      ...(phone ? { isMobile: true, hasTouch: true } : {}) });
     await context.route(/^https?:/, route => route.abort());
     /* storage of a file: page can get lost on reload, so a test that reloads gets a web address */
     const url = persist ? 'http://app.test/' : 'file://' + file;

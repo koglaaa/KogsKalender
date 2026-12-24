@@ -89,14 +89,15 @@ const gridDragging = () =>
   (typeof evDrag !== "undefined" && evDrag && evDrag.on) ||
   (typeof rzDrag !== "undefined" && rzDrag) ||
   (typeof crt !== "undefined" && crt && crt.on);
-/* which of the areas the current tab shows; a phone has no Tasks, Time or Life tab */
+/* which of the areas the current tab shows; on a phone the tasks are the Overview's feed, without the table */
 function showAreas() {
   if (wsIsPage()) {
     for (const id of ["list", "plan", "time", "life", "views"]) $(id).hidden = true;
     return;
   }
   if (isPhone()) {
-    $("time").hidden = $("life").hidden = true;
+    $("time").hidden = tab !== "time";
+    $("life").hidden = tab !== "life";
     const search = tab === "plan" && !!st.q.trim();
     $("list").hidden = !search;
     $("plan").hidden = tab !== "plan" || search;
@@ -169,14 +170,14 @@ function drawPage() {
   if (needRender) return;
   renderTop();
   lfPaintBadge();
-  if ((["aufgaben", "life"].includes(tab) && isPhone()) || (wsIsPage() && !wsOn())) {
+  if ((tab === "aufgaben" && isPhone()) || (wsIsPage() && !wsOn())) {
     tab = "plan";
     renderTabs();
   }
   showAreas();
   if (tab === "kalender") renderCal();
   if (tab === "plan") renderPlan();
-  if (tab === "time" && !isPhone()) return renderTime();
+  if (tab === "time") return renderTime();
   if (tab === "life") return renderLife();
   if (wsIsPage()) return renderWs();
   drawTasks();

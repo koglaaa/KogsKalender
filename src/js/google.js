@@ -36,7 +36,7 @@ const inView = (t) => {
   return t >= a && t < b;
 };
 function rangeNow() {
-  if (tab === "life" && !isPhone()) return lfRange();
+  if (tab === "life") return lfRange();
   if (wsIsPage()) return [mondayOf(today()), addDays(mondayOf(today()), 14)];
   if (tab === "time") {
     const d = new Date(tlDayD || today());

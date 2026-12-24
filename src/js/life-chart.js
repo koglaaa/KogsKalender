@@ -35,7 +35,7 @@ function lfAxis(ticks, y, fmt) {
 /* first days of the months in from..to, as the time axis */
 function lfMonthMarks(from, to, x) {
   const all = lfMonthEnds(from, to).map((d) => d.slice(0, 8) + "01"),
-    skip = all.length > 14 ? 3 : 1;
+    skip = all.length > 14 ? 3 : isPhone() && all.length > 7 ? 2 : 1;
   return all
     .filter((d, i) => i % skip === 0 && (d >= from || !i))
     .map((d) => (d < from ? from : d))
@@ -45,7 +45,7 @@ function lfMonthMarks(from, to, x) {
 /* names at the line ends, kept apart */
 function lfEndLabels(ends) {
   const list = ends.filter((e) => e.y != null).sort((a, b) => b.y - a.y);
-  for (let i = 1; i < list.length; i++) list[i].y = Math.min(list[i].y, list[i - 1].y - 14);
+  for (let i = 1; i < list.length; i++) list[i].y = Math.min(list[i].y, list[i - 1].y - (isPhone() ? 28 : 14));
   const low = list.length ? Math.min(0, list[list.length - 1].y) : 0;
   return list
     .map((e) => `<span class="en ${e.cls}" style="bottom:${e.y - low}%"><b>${esc(e.value)}</b>${esc(e.name)}</span>`)

@@ -418,7 +418,7 @@ function lfWeekChart(goal) {
       month = monthOf(w);
     const what = w > now ? `target ${lfQty(goal, t.target)}` : lfOutOf(goal, done, t.target);
     return {
-      label: !i || monthOf(all[i - 1]) !== month ? MON[month] : "",
+      label: !i || monthOf(all[i - 1]) !== month ? (isPhone() && month % 2 ? "" : MON[month]) : "",
       tip: `Week ${+lfWeekKey(w).slice(-2)}, from ${lfDM(w)}\n${t.paused ? "Paused" : what}${mode === "normal" ? "" : "\n" + LF_MODE_NAMES[mode]}`,
       ...{ v: done, cap: t.target, now: w === now, next: w >= now, hit: !!t.target && done >= t.target },
     };

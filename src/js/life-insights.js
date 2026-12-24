@@ -219,7 +219,7 @@ function lfNiNow(again = false) {
 const lfCtx = () => lfNiNow().ctx;
 /* worked out in a pause, never inside the drawing of another tab or a key press */
 function lfNiSoon() {
-  if (lfNiTimer || !loaded || isPhone()) return;
+  if (lfNiTimer || !loaded) return;
   lfNiTimer = setTimeout(() => {
     lfNiTimer = 0;
     lfNiNow();
@@ -227,7 +227,7 @@ function lfNiSoon() {
   }, 150);
 }
 setInterval(() => {
-  if (!loaded || isPhone()) return;
+  if (!loaded) return;
   if (!lfNiValid()) lfNiSoon();
   if (tab === "life" && !typingIn() && !lfPopFor) lfDraw();
 }, LF_NI_FRESH);
@@ -297,7 +297,6 @@ LF_SLOTS.insights = () => {
 LF_SLOTS.insightCount = () => (lfYear() === lfNiYear() ? lfNiNow().list.length : 0);
 let lfNiCount = 0;
 lfSetBadge(() => {
-  if (isPhone()) return 0;
   if (lfNiValid()) lfNiCount = lfNiLoud().length;
   else lfNiSoon();
   return lfNiCount;

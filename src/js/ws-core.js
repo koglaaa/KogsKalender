@@ -82,8 +82,8 @@ function wsLocal(key, value) {
 }
 let wsFolded = wsLocal(WS_FOLD_KEY),
   wsOff = wsLocal(WS_OFF_KEY);
-/* a phone keeps the app as it was; without the sidebar there is no way to the pages */
-const wsOn = () => !wsOff && !isPhone();
+/* a phone has the bar at the bottom in place of the sidebar, always; elsewhere the sidebar is the only way to the pages */
+const wsOn = () => !wsOff || isPhone();
 
 /* ---------- the products ---------- */
 /* id: of PRODUCTS in brand.js · to: where a click leads (wsGo) · url: opens outside · soon: why it cannot be opened yet.
@@ -97,7 +97,6 @@ const WS_PRODUCTS = [
 let wsLastTab = "plan";
 /* the product the page on screen belongs to; Today and Insights are shared and stay neutral */
 function wsProduct() {
-  if (isPhone()) return "plan";
   if (wsIsPage()) return { today: "morrow", assistant: "guide", food: "table" }[tab];
   return tab === "life" && lfCurrentView()?.id === "insights" ? "morrow" : "plan";
 }

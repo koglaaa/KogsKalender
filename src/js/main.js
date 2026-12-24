@@ -165,6 +165,11 @@ function parkCalCtl() {
     c = $("calCtl");
   if (c.parentElement !== home) home.appendChild(c);
 }
+/* the name of the product; a phone has room for its mark and the name of the page */
+function setH1(desk) {
+  const mark = brandLogo("plan", { mark: !desk });
+  lfHtml(document.querySelector(".htop h1"), desk ? mark : `${mark}<span>${esc(wsPhoneTitle())}</span>`);
+}
 function placeChrome() {
   const home = $("barRow"),
     fl = document.querySelector(".filters"),
@@ -172,6 +177,7 @@ function placeChrome() {
   document.body.classList.toggle("deskchrome", desk);
   const ht = document.querySelector(".htop"),
     h1 = ht.querySelector("h1");
+  setH1(desk);
   if (!desk) {
     if ($("tabs").parentElement !== home) home.prepend($("tabs"));
     if ($("ai").parentElement === ht) ht.after($("ai"));

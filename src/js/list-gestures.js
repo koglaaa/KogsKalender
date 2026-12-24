@@ -49,7 +49,7 @@ const CAL_KEYS = {
 const DAY_KEYS = { ArrowLeft: -1, ArrowRight: 1, t: 0 };
 /* what the key does here and now; null leaves it to the browser */
 function keyAction(k) {
-  if (tab === "time" && !isPhone() && Object.hasOwn(DAY_KEYS, k)) return () => tlGoDay(DAY_KEYS[k]);
+  if (tab === "time" && Object.hasOwn(DAY_KEYS, k)) return () => tlGoDay(DAY_KEYS[k]);
   if (k === "w") return !tlTimer && !isPhone() ? tlGoNow : null;
   if (k === "Escape") return selId ? unselect : null;
   if (Object.hasOwn(CAL_KEYS, k)) return !["aufgaben", "life"].includes(tab) && !wsIsPage() ? CAL_KEYS[k] : null;
@@ -348,6 +348,7 @@ try {
   const s = JSON.parse(localStorage.getItem("todo-ui") || "null");
   if (["month", "agenda"].includes(s?.calMode)) calMode = s.calMode;
   if (!location.hash && TABMAP[s?.tab]) tab = TABMAP[s.tab];
+  else if (!location.hash && isPhone()) tab = "today"; // the first place in the bar
 } catch {
   /* no stored tab (storage blocked or not readable): the default stays */
 }
@@ -403,7 +404,7 @@ function renderTabs() {
 }
 function setTab(t) {
   tab = TABMAP[t] || t;
-  if ((["aufgaben", "time", "life"].includes(tab) && isPhone()) || (wsIsPage() && !wsOn())) tab = "plan";
+  if ((tab === "aufgaben" && isPhone()) || (wsIsPage() && !wsOn())) tab = "plan";
   if (tab === "kalender" && !isPhone() && calMode !== "month") tab = "plan";
   t = tab;
   try {

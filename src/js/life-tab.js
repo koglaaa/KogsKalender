@@ -67,6 +67,7 @@ const lfArg = (view) => lfArgs.get(view);
 function lfGo(view, arg) {
   lfViewId = view;
   if (arg !== undefined) lfArgs.set(view, arg);
+  wsPhoneOpen(arg !== undefined);
   try {
     localStorage.setItem(LF_VIEW_KEY, view);
   } catch (e) {
@@ -78,7 +79,7 @@ function lfGo(view, arg) {
   lfDraw();
 }
 function lfDraw() {
-  if (tab === "life" && !isPhone()) renderLife();
+  if (tab === "life") renderLife();
   wsDraw();
 }
 /* the calendar days to read for the Life tab */
@@ -194,7 +195,8 @@ function lfHeadHtml() {
   const check = lfGoals().some((g) => g.kind !== "steps" && !(g.from > lfToday()))
     ? `<button type="button" class="tb pri" data-lf="checkin">+ Check in</button>`
     : "";
-  return `<div class="dkgrp lfVs">${views}</div><h2 class="lfH">${lfYearPick(year)}<small>${esc(lfYearLine(year))}</small></h2><span class="lfHr">${pill}${LF_SLOTS.head?.() || ""}${week}${check}</span>`;
+  const chips = isPhone() ? wsPhoneChips(views) : `<div class="dkgrp lfVs">${views}</div>`;
+  return `${chips}<h2 class="lfH">${lfYearPick(year)}<small>${esc(lfYearLine(year))}</small></h2><span class="lfHr">${pill}${LF_SLOTS.head?.() || ""}${week}${check}</span>`;
 }
 LF_ACT.view = (b) => lfGo(b.dataset.view);
 LF_ACT.year = (field) => {
@@ -239,7 +241,9 @@ function renderLife() {
   lfDrawn = view.id;
   lfTipHide();
   lfHtml(el.querySelector(".lfHead"), lfHeadHtml());
+  setH1(!isPhone());
   view.render(body);
+  wsPhoneChipAt(el);
   lfRestoreState(el, kept);
   fitPanes(el);
 }

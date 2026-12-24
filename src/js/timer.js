@@ -228,7 +228,6 @@ function tlMenuClose() {
 setInterval(() => {
   if (
     tab === "time" &&
-    !isPhone() &&
     !document.hidden &&
     !tlDragSt &&
     !$("logdlg").open &&

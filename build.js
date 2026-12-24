@@ -37,6 +37,7 @@ const PARTS = {
       "brand.css",
       "tour.css",
       "print.css",
+      "phone.css",
     ],
   },
   app: {
@@ -126,6 +127,7 @@ const PARTS = {
       "life-modes.js",
       "ws-core.js",
       "ws-shell.js",
+      "ws-phone.js",
       "ws-today.js",
       "ws-food-core.js",
       "ws-food.js",
