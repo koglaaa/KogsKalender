@@ -207,7 +207,11 @@ function gridColHtml(d, { px, sel, open, all }) {
     .join("");
   const winTop = gridY(col, ws),
     winH = gridY(col, we) - winTop;
-  return `<div class="${gridColClass(col)}"><div class="phead"><b>${WD[d.getDay()]} ${d.getDate()}</b>${allday}${due}</div><div class="pbody${blk.length ? " hasblk" : ""}" data-pday="${col.k}" style="height:${(PH1 - PH0) * px}px;${blk.length ? `--bo:${blk.length * 10 + 2}px` : ""}"><div class="pwin" style="top:${winTop}px;height:${winH}px"></div>${bkh}${evh}${gridNowLine(col)}</div></div>`;
+  const lines = Array.from(
+    { length: PH1 - PH0 - 1 },
+    (_, i) => `<div class="hln" style="top:${(i + 1) * px}px"></div>`,
+  ).join("");
+  return `<div class="${gridColClass(col)}"><div class="phead"><b>${WD[d.getDay()]} ${d.getDate()}</b>${allday}${due}</div><div class="pbody${blk.length ? " hasblk" : ""}" data-pday="${col.k}" style="height:${(PH1 - PH0) * px}px;${blk.length ? `--bo:${blk.length * 10 + 2}px` : ""}"><div class="pwin" style="top:${winTop}px;height:${winH}px"></div>${lines}${bkh}${evh}${gridNowLine(col)}</div></div>`;
 }
 function gridHtml(ds, sel, open, all) {
   const px = PXH();

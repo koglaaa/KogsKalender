@@ -1803,7 +1803,7 @@ input.durx.bad {
   z-index: 3;
 }
 .pcol.we .pbody {
-  background: var(--card);
+  background-color: var(--card);
 }
 .phead {
   position: sticky;
@@ -1824,13 +1824,15 @@ input.durx.bad {
 }
 .pbody {
   position: relative;
-  background-image: linear-gradient(var(--line) 1px, transparent 1px);
-  background-size: 100% 52px;
 }
-@media (max-width: 700px) {
-  .pbody {
-    background-size: 100% 40px;
-  }
+/* one line per full hour, placed by the same calculation as the events */
+.hln {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: var(--line);
+  pointer-events: none;
 }
 .pwin {
   position: absolute;
@@ -1847,9 +1849,12 @@ input.durx.bad {
   text-align: right;
   padding-right: 6px;
 }
+/* the middle of the label is exactly on its hour */
 .hl span {
-  position: relative;
-  top: -7px;
+  position: absolute;
+  top: 0;
+  right: 6px;
+  transform: translateY(-50%);
 }
 .pfree {
   position: absolute;

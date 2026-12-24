@@ -6,6 +6,7 @@
 - **Discard timer** is now a red bin at the far right of the timer bar. Hold it until the red ring is full; Undo brings the timer back. The ▾ menu only appears when a next planned block can be started.
 
 ### Fixed
+- The calendar's horizontal lines are exactly at the full hours at every zoom level, on weekends too, and the hour labels are centred on them.
 - Undo now says so when a removed calendar block could not be created again, also after deleting a single task or ticking the last part.
 - A `.gitignore` that cannot be read is no longer overwritten when the hours archive is set up; the app asks you to add the line yourself.
 - Stopping the timer no longer loses the session when a save fails: the timer keeps running until the time is stored, and stopping twice logs it only once.

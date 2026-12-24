@@ -1,5 +1,5 @@
 /* v11 calendar polish */
-.pcol.past .pbody > *:not(.pwin) {
+.pcol.past .pbody > *:not(.pwin, .hln) {
   opacity: 0.5;
 }
 .pcol.past .phead b {
@@ -7,6 +7,7 @@
 }
 .ptimes .hl:first-child span {
   top: 1px;
+  transform: none;
 }
 .mc.today {
   background: var(--bg);
