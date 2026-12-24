@@ -9,12 +9,12 @@ app({}, async ({ page, T, go, docs }) => {
   const current = () => page.locator('#wsNav [aria-current]').innerText();
 
   assert.strictEqual(await T('tab'), 'plan', 'a new user starts where the app always started');
-  assert.match(await current(), /KogsKalender/);
+  assert.match(await current(), /Morrow Plan/);
   assert.ok(await shown('header'));
   await click('#wsNav [data-to="today"]');
   assert.strictEqual(await T('tab'), 'today');
   assert.ok(!(await shown('header')) && await shown('#wsAgenda') && await shown('#wsTasksP'));
-  assert.match(await page.locator('#wsNav .soon').innerText(), /KogsGym/);
+  assert.match(await page.locator('#wsNav .soon').innerText(), /Morrow Train/);
 
   // back to the calendar: the last tab, with the marker measured in a visible header
   await page.evaluate(() => setTab('aufgaben')); await see();

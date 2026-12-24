@@ -14,9 +14,9 @@ const names = (list) => list.map((x) => x.name);
 /* errors, never a throw */
 const error = (text) => { const r = F.wfParse(text); assert.strictEqual(r.ok, false, String(text).slice(0, 80)); return r.error; };
 assert.match(error('{"app":"Kogs'), /not JSON/);
-assert.match(error('[1]'), /not a KogsNutrition backup/);
-assert.match(error('null'), /not a KogsNutrition backup/);
-assert.match(error('{"app":"Other","v":1}'), /not a KogsNutrition backup/);
+assert.match(error('[1]'), /not a Morrow Table backup/);
+assert.match(error('null'), /not a Morrow Table backup/);
+assert.match(error('{"app":"Other","v":1}'), /not a Morrow Table backup/);
 assert.match(error(JSON.stringify(file({ v: 2 }))), /newer/);
 for (const bad of [{ v: 0 }, { at: 'x' }, { at: 1e300 }, { state: null }, { state: { lots: [], moves: {} } },
   { state: { lots: {}, moves: {}, shop: 'x' } }]) assert.match(error(JSON.stringify(file(bad))), /damaged/);

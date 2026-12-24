@@ -92,7 +92,7 @@ span.lfMode {
   height: 100%;
 }
 .lfDash {
-  grid-template-columns: minmax(0, 1fr) 490px;
+  grid-template-columns: minmax(0, 1fr) clamp(390px, 33%, 490px);
 }
 .lfGv {
   grid-template-columns: 360px minmax(0, 1fr);
@@ -310,19 +310,19 @@ span.lfMode {
   border-collapse: collapse;
 }
 .lfT col.a {
-  width: 100px;
+  width: 86px;
 }
 .lfT col.p {
-  width: 21%;
+  width: 16%;
 }
 .lfT col.f {
   width: 20%;
 }
 .lfT col.s {
-  width: 150px;
+  width: 136px;
 }
 .lfT col.q {
-  width: 142px;
+  width: 128px;
 }
 .lfT tr {
   cursor: pointer;
@@ -518,7 +518,7 @@ span.lfMode {
 /* this week, day by day */
 .lfBr {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) repeat(7, 34px) 62px;
+  grid-template-columns: minmax(0, 1fr) repeat(7, minmax(26px, 34px)) 58px;
   align-items: center;
   flex: 1 0 30px;
   max-height: 46px;
@@ -1503,7 +1503,7 @@ span.lfMode {
   display: flex;
   flex-direction: column;
   width: min(760px, calc(100vw - 32px));
-  max-height: calc(100vh / 0.8 - 80px);
+  max-height: calc(100vh / var(--z, 1) - 80px);
 }
 .lfDlg.small {
   width: min(440px, calc(100vw - 32px));
@@ -1749,7 +1749,7 @@ span.lfMode {
 }
 @media (max-width: 1350px) {
   .lfDash {
-    grid-template-columns: minmax(0, 1fr) 460px;
+    grid-template-columns: minmax(0, 1fr) 390px;
   }
 }
 /* narrow windows: one column, the page scrolls */

@@ -95,7 +95,7 @@ function readTaskForm() {
 async function saveNewEvent({ title, cat, note }, bs, be) {
   try {
     const ids = await getCalIds();
-    const r = await mcp.callTool(GC, "create_event", {
+    const r = await createEvent({
       summary: title,
       calendarId: calFor(ids, cat),
       startTime: iso(bs),

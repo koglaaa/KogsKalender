@@ -202,7 +202,7 @@ function waFood(run) {
   const copy = wsDoc("_wn"),
     list = Array.isArray(copy?.stock) ? copy.stock : [],
     today = lfToday();
-  waUse(run, "food", copy ? `Food (copy of ${waDm(lfYmd(copy.at))})` : "Food (meal plan, no copy of KogsNutrition)");
+  waUse(run, "food", copy ? `Food (copy of ${waDm(lfYmd(copy.at))})` : "Food (meal plan, no copy of Morrow Table)");
   const nutrition = copy && {
     ...{ copyFrom: lfYmd(copy.at), daysOld: Math.max(0, lfDiff(lfYmd(copy.at), today)) },
     stock: list

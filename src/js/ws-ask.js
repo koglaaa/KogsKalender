@@ -84,7 +84,7 @@ const waSet = (ids, fields) =>
 
 /* ---------- asking ---------- */
 const WA_ERRORS = {
-  none: "The assistant only works while this page is open in Claude. The buttons below work without it.",
+  none: "The Guide only works while this page is open in Claude. The buttons below work without it.",
   not_granted: "Claude was not allowed to answer here. Allow it when you are asked, or open the page in Claude.",
   rate_limited: "Too many questions at the moment. Please try again in a few minutes.",
 };
@@ -265,8 +265,8 @@ function waChipsHtml() {
     `<button type="button" class="waCh" data-lf="waScope" data-id="${id}" aria-pressed="${on[id]}" title="${esc(tip)}"${waRun ? " disabled" : ""}>${label}</button>`;
   return `<span>May read</span>${WA_AREAS.map(chip).join("")}`;
 }
-const WA_FRAME = `<div class="wsHead"><h2>Assistant<small>Reads what you allow, adds nothing by itself</small></h2><span class="lfHr" id="waHr"></span></div>
-<div class="wsBody waB" data-fit><section class="pn waC" aria-label="Conversation"><div class="pnb waLog" id="waLog" data-keep="waLog" role="log"></div><form id="waF"><div class="waSc" id="waSc" role="group" aria-label="Areas the assistant may read"></div><div class="waIn"><textarea id="waQ" rows="2" maxlength="4000" aria-label="Your question" placeholder="Ask something, or say what should be planned …"></textarea><span id="waGo"></span></div><p class="waKy">Enter sends, Shift and Enter starts a new line</p></form></section><div class="waS" id="waSide"></div></div>`;
+const WA_FRAME = `<div class="wsHead"><h2>${brandLogo("guide")}<small>Reads what you allow, adds nothing by itself</small></h2><span class="lfHr" id="waHr"></span></div>
+<div class="wsBody waB" data-fit><section class="pn waC" aria-label="Conversation"><div class="pnb waLog" id="waLog" data-keep="waLog" role="log"></div><form id="waF"><div class="waSc" id="waSc" role="group" aria-label="Areas the Guide may read"></div><div class="waIn"><textarea id="waQ" rows="2" maxlength="4000" aria-label="Your question" placeholder="Ask something, or say what should be planned …"></textarea><span id="waGo"></span></div><p class="waKy">Enter sends, Shift and Enter starts a new line</p></form></section><div class="waS" id="waSide"></div></div>`;
 /* the field is never redrawn, so the cursor stays where it is */
 function waRender(el) {
   if (!$("waF")) {
@@ -278,7 +278,7 @@ function waRender(el) {
   const busy = !!waRun;
   lfHtml(
     $("waHr"),
-    waMsgs().length ? `<button type="button" class="tb" data-lf="waNew">New conversation</button>` : "<i></i>",
+    waMsgs().length ? `${WS_NEW}<button type="button" class="tb" data-lf="waNew">New conversation</button>` : WS_NEW,
   );
   lfHtml($("waSc"), waChipsHtml());
   lfHtml(
@@ -297,4 +297,4 @@ function waRender(el) {
     if ($("waLog")) $("waLog").scrollTop = $("waLog").scrollHeight;
   });
 }
-wsAddPage({ id: "assistant", label: "Assistant", render: waRender });
+wsAddPage({ id: "assistant", label: PRODUCTS.guide.name, render: waRender });

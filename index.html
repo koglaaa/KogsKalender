@@ -3,29 +3,27 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ToDo</title>
+<title>Morrow</title>
 <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 512 512%22%3E%3Crect width=%22512%22 height=%22512%22 rx=%22112%22 fill=%22%232b4acb%22/%3E%3Crect x=%2280%22 y=%22112%22 width=%22352%22 height=%22328%22 rx=%2256%22 fill=%22%23fff%22/%3E%3Cpath d=%22M80 168a56 56 0 0 1 56-56h240a56 56 0 0 1 56 56v24H80z%22 fill=%22%23dfe5fb%22/%3E%3Crect x=%22152%22 y=%2268%22 width=%2240%22 height=%2288%22 rx=%2220%22 fill=%22%23111827%22/%3E%3Crect x=%22320%22 y=%2268%22 width=%2240%22 height=%2288%22 rx=%2220%22 fill=%22%23111827%22/%3E%3Cpath d=%22M164 318l64 64 124-136%22 fill=%22none%22 stroke=%22%232b4acb%22 stroke-width=%2254%22 stroke-linecap=%22round%22 stroke-linejoin=%22round%22/%3E%3C/svg%3E">
 <link rel="icon" type="image/png" sizes="192x192" href="data:image/png;base64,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">
 <link rel="icon" type="image/png" sizes="32x32" href="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAMAAABEpIrGAAABgFBMVEUqScr+/v7e5foAAACUpOQRGCjP1vMqSMsqSco3VM0jQ9AqSctLZdJzh9yruOu4w+53fpChrugdMXlcdNfFzfAZKFweMoEmQrMoSM8pSctUW2x+kN+DiZ3CyN3p6/odLnMAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAADqFNw1AAAAgHRSTlP+//8A////SrT/EIP///////////////8gcP///////wAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAK+r0CEAAADhSURBVHjalZPZEoIwDEVjS8EuLAIquOD//6VNpYolhvG+NNOcCcktASmlsXsgtLfGJ0HKAn6qQIDJIwEGWBkYY3g+nmJ4Op5jOMK7v1apGCr1eHf6KfYFtOmnKiEapcQspRohqiS/AkS9APD2frlF4Ha545EAa/0D7EgxQJ/zQAaQcwA6UDJAmJ+pkONFTfRwdaGzXKOzxBS+sPbEhPmMGhMre8L540r7cEDCzQOQRh1ecffbyUA4zmpPuIkE+uhRuXyQxV/ZUY/ZvdI2YLrMEpU6JCwM/OIM26u3vbwb6/8EqKcIQ9v9cakAAAAASUVORK5CYII=">
 <link rel="apple-touch-icon" sizes="180x180" href="data:image/png;base64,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">
-<meta name="claude:search" content="A personal to-do list with a Today view and a calendar week and month view. Events and tasks can be added in your own words with AI, tasks scheduled into a free slot in Google Calendar with one button, with subtasks, repeats, deadlines and effort. Calm white page with an ultramarine accent, like a planner.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
-<meta name="theme-color" content="#2b4acb">
+<meta name="claude:search" content="Morrow, a personal workspace with a Today view and a calendar week and month view. Events and tasks can be added in your own words with AI, tasks scheduled into a free slot in Google Calendar with one button, with subtasks, repeats, deadlines and effort. Calm white pages, each product with its own quiet colour.">
+<meta name="theme-color" content="#172633">
 <script type="application/json" id="claude-artifacts-manifest">{"permissions":["full-access","notifications"]}</script>
 <style>
 :root {
   color-scheme: light dark;
-  --bg: light-dark(#ffffff, #0f1115);
-  --ink: light-dark(#0b1220, #eef0f3);
-  --mute: light-dark(#4b5563, #b3bac6);
-  --line: light-dark(#d4d8de, #353b47);
-  --card: light-dark(#f8fafc, #161a21);
-  --acc: light-dark(#2b4acb, #8ea2ff);
-  --accink: light-dark(#fff, #0f1115);
-  --band: #2b4acb;
-  --bandink: #ffffff;
+  --bg: light-dark(#ffffff, #0f151b);
+  --ink: light-dark(#172633, #e9eff4);
+  --mute: light-dark(#4a5967, #afbbc6);
+  --line: light-dark(#d3dae0, #34414d);
+  --card: light-dark(#f4f6f8, #17212a);
+  --acc: light-dark(#172633, #c3d3e1);
+  --tint: light-dark(#e6ebf0, #24313d);
+  --accink: light-dark(#fff, #0f151b);
+  --serif: Georgia, "Times New Roman", serif;
+  --sans: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
   --uni: light-dark(#4f46e5, #a5b4fc);
   --tut: light-dark(#c2600a, #f5a65b);
   --pri: light-dark(#0e7490, #5fc4d6);
@@ -51,11 +49,7 @@ body {
   background: var(--bg);
   color: var(--ink);
   font:
-    16px/1.5 Inter,
-    system-ui,
-    -apple-system,
-    "Segoe UI",
-    sans-serif;
+    16px/1.5 var(--sans);
   overflow-x: clip;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -124,9 +118,7 @@ header .wrap {
 }
 h1 {
   font:
-    700 clamp(24px, 3vw, 28px)/1.05 Inter,
-    system-ui,
-    sans-serif;
+    700 clamp(24px, 3vw, 28px)/1.05 var(--sans);
   letter-spacing: -0.02em;
   margin: 0;
   color: var(--acc);
@@ -232,7 +224,7 @@ h1 {
   cursor: pointer;
 }
 :focus-visible {
-  outline: 3px solid var(--acc);
+  outline: 3px solid var(--focus);
   outline-offset: 2px;
 }
 main .wrap {
@@ -240,8 +232,7 @@ main .wrap {
 }
 h2 {
   font:
-    600 15px/1.2 Inter,
-    sans-serif;
+    600 15px/1.2 var(--sans);
   margin: 26px 0 8px;
   display: flex;
   justify-content: space-between;
@@ -410,9 +401,7 @@ form {
 }
 form h3 {
   font:
-    650 22px/1.15 Inter,
-    system-ui,
-    sans-serif;
+    650 22px/1.15 var(--sans);
   letter-spacing: -0.01em;
   margin: 0;
 }
@@ -1475,7 +1464,7 @@ body.ppdrag * {
   cursor: grabbing !important;
 }
 .c0 {
-  background: #2b4acb;
+  background: #2059a6;
 }
 .c1 {
   background: #0e7490;
@@ -1574,8 +1563,7 @@ input.durx.bad {
 }
 #pTitle {
   font:
-    600 22px/1.2 Inter,
-    sans-serif;
+    600 22px/1.2 var(--sans);
 }
 .psub {
   font-size: 14px;
@@ -1653,7 +1641,7 @@ input.durx.bad {
   display: block;
 }
 .dbar .wn {
-  background: color-mix(in srgb, #2b4acb 16%, transparent);
+  background: color-mix(in srgb, #2059a6 16%, transparent);
 }
 .dbar .bz {
   background: color-mix(in srgb, var(--mute) 55%, transparent);
@@ -1685,7 +1673,7 @@ input.durx.bad {
   border-radius: 3px;
 }
 .legend .wn {
-  background: color-mix(in srgb, #2b4acb 30%, transparent);
+  background: color-mix(in srgb, #2059a6 30%, transparent);
 }
 .legend .bz {
   background: light-dark(#5b6472, #6d7787);
@@ -1729,9 +1717,7 @@ input.durx.bad {
 }
 .todaybox .tbh b {
   font:
-    650 18px/1.15 Inter,
-    system-ui,
-    sans-serif;
+    650 18px/1.15 var(--sans);
   letter-spacing: -0.01em;
   color: var(--acc);
 }
@@ -1885,9 +1871,9 @@ input.durx.bad {
   overflow: hidden;
 }
 .pfree.fit {
-  border: 1.5px dashed #2b4acb;
-  background: color-mix(in srgb, #2b4acb 12%, transparent);
-  color: light-dark(#2b4acb, #a9b6ff);
+  border: 1.5px dashed #2059a6;
+  background: color-mix(in srgb, #2059a6 12%, transparent);
+  color: light-dark(#2059a6, #a9c8f2);
   font-weight: 600;
 }
 .pev {
@@ -2034,9 +2020,6 @@ li.ev .prog {
   margin-top: 22px;
 }
 @media (min-width: 1100px) {
-  html {
-    zoom: 0.8;
-  }
   .wrap,
   #cal.wrap {
     max-width: none;
@@ -8502,7 +8485,7 @@ span.lfMode {
   height: 100%;
 }
 .lfDash {
-  grid-template-columns: minmax(0, 1fr) 490px;
+  grid-template-columns: minmax(0, 1fr) clamp(390px, 33%, 490px);
 }
 .lfGv {
   grid-template-columns: 360px minmax(0, 1fr);
@@ -8720,19 +8703,19 @@ span.lfMode {
   border-collapse: collapse;
 }
 .lfT col.a {
-  width: 100px;
+  width: 86px;
 }
 .lfT col.p {
-  width: 21%;
+  width: 16%;
 }
 .lfT col.f {
   width: 20%;
 }
 .lfT col.s {
-  width: 150px;
+  width: 136px;
 }
 .lfT col.q {
-  width: 142px;
+  width: 128px;
 }
 .lfT tr {
   cursor: pointer;
@@ -8928,7 +8911,7 @@ span.lfMode {
 /* this week, day by day */
 .lfBr {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) repeat(7, 34px) 62px;
+  grid-template-columns: minmax(0, 1fr) repeat(7, minmax(26px, 34px)) 58px;
   align-items: center;
   flex: 1 0 30px;
   max-height: 46px;
@@ -9913,7 +9896,7 @@ span.lfMode {
   display: flex;
   flex-direction: column;
   width: min(760px, calc(100vw - 32px));
-  max-height: calc(100vh / 0.8 - 80px);
+  max-height: calc(100vh / var(--z, 1) - 80px);
 }
 .lfDlg.small {
   width: min(440px, calc(100vw - 32px));
@@ -10159,7 +10142,7 @@ span.lfMode {
 }
 @media (max-width: 1350px) {
   .lfDash {
-    grid-template-columns: minmax(0, 1fr) 460px;
+    grid-template-columns: minmax(0, 1fr) 390px;
   }
 }
 /* narrow windows: one column, the page scrolls */
@@ -11135,7 +11118,7 @@ span.lfMode {
 .lfzQ {
   overflow: auto;
   /* one place for every short question, a little above the middle */
-  padding: max(28px, 50vh / 0.8 - 440px) 48px 28px;
+  padding: max(28px, 50vh / var(--z, 1) - 440px) 48px 28px;
   outline: 0;
 }
 .lfzQ > * {
@@ -11843,8 +11826,8 @@ button.lfzO {
 @media (min-width: 1100px) {
   /* the page is shown at 80 % */
   .lfDlg.lfz[open] {
-    width: min(1760px, calc(100vw / 0.8 - 56px));
-    height: min(1120px, calc(100vh / 0.8 - 56px));
+    width: min(1760px, calc(100vw / var(--z, 1) - 56px));
+    height: min(1120px, calc(100vh / var(--z, 1) - 56px));
   }
 }
 @media (max-width: 1000px) {
@@ -12718,7 +12701,7 @@ button.lfzO {
 }
 /* the popover stays inside a low window */
 #lfPop:has(.lmvKinds) {
-  max-height: calc(100vh / 0.8 - 24px);
+  max-height: calc(100vh / var(--z, 1) - 24px);
   overflow: auto;
 }
 /* steppers: the field takes what the buttons and the unit leave */
@@ -13604,7 +13587,7 @@ button.lfzO {
 }
 /* ---- Workspace: sidebar and its pages; panels and buttons come from time.css and life.css ---- */
 :root {
-  --wsW: 236px;
+  --wsW: 232px;
 }
 :root.wsSlim {
   --wsW: 64px;
@@ -13682,23 +13665,6 @@ button.lfzO {
   text-align: left;
   line-height: 1.2;
 }
-.wsLogo b {
-  font-size: 21px;
-  font-weight: 650;
-  letter-spacing: -0.01em;
-}
-.wsLogo small {
-  font-size: 13px;
-  color: var(--mute);
-}
-.wsLogo img {
-  display: block;
-  width: 100%;
-  border-radius: 8px;
-}
-.wsLogo img + small {
-  margin-top: 7px;
-}
 .wsFold {
   flex: none;
   display: grid;
@@ -13747,7 +13713,7 @@ button.lfzO {
   background: color-mix(in srgb, var(--ink) 6%, transparent);
 }
 .wsNi[aria-current] {
-  background: color-mix(in srgb, var(--acc) 12%, transparent);
+  background: var(--tint);
   font-weight: 600;
 }
 .wsNi[aria-current] svg {
@@ -13767,9 +13733,6 @@ button.lfzO {
 }
 .wsSlim #wsNav .wsTop {
   flex-direction: column;
-}
-.wsSlim .wsLogo img {
-  width: 40px;
 }
 .wsSlim .wsLogo {
   justify-items: center;
@@ -13820,16 +13783,11 @@ button.lfzO {
 }
 .wsHead h2 {
   margin: 0;
-  font-size: 24px;
-  font-weight: 650;
-  letter-spacing: -0.01em;
   white-space: nowrap;
   color: var(--ink);
 }
 .wsHead h2 small {
-  margin-left: 10px;
-  font-size: 14px;
-  font-weight: 500;
+  margin-left: 14px;
   color: var(--mute);
 }
 .wsAskQ {
@@ -13852,11 +13810,20 @@ button.lfzO {
   font-size: 14px;
 }
 /* the edge gives the shadows of the cards room inside the scrolling area */
-.wsCols {
+.wsCols,
+.wsScroll {
   height: 100%;
   margin: 0 -16px;
   padding: 4px 16px 18px;
   overflow: auto;
+}
+.wsScroll > .wsCols {
+  height: auto;
+  margin: 0;
+  padding: 0;
+  overflow: visible;
+}
+.wsCols {
   display: grid;
   gap: 12px;
   align-items: start;
@@ -13872,6 +13839,13 @@ button.lfzO {
 }
 .wsCol > .pn {
   flex: none;
+}
+.wsCol .lfBr {
+  grid-template-columns: minmax(0, 1fr) repeat(7, 31px) 54px;
+}
+.wsCol .lfBr.hd small {
+  margin-left: 2px;
+  font-size: 11.5px;
 }
 .wsCol h5 {
   margin: 14px 0 2px;
@@ -13940,17 +13914,94 @@ button.lfzO {
   color: var(--acc);
   font-weight: 600;
 }
+.wsTk li {
+  flex-wrap: wrap;
+  gap: 0 10px;
+  padding: 5px 0;
+}
 .wsTk .nm {
   flex: 1;
   font-weight: 500;
 }
 .wsTk small {
-  flex: none;
+  flex: 0 0 100%;
+  padding-left: 20px;
   font-size: 13px;
   color: var(--mute);
 }
 .wsTk small.red {
   color: var(--red);
+}
+/* the line on top of Today: no boxes, only columns */
+.wsLead {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0 28px;
+  margin: 4px 0 20px;
+  padding: 0 0 20px;
+  border-bottom: 1px solid var(--line);
+}
+.wsLead.two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.wsLead > div + div {
+  padding-left: 28px;
+  border-left: 1px solid var(--line);
+}
+.wsLead h3 {
+  margin: 0 0 4px;
+  font: 600 13.5px/1.4 var(--sans);
+  color: var(--mute);
+}
+.wsLt {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.wsLt .nm {
+  max-width: 100%;
+  font-weight: 600;
+}
+.wsLead .nm {
+  border: 0;
+  background: none;
+  padding: 0;
+  text-align: left;
+  cursor: pointer;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wsLead .nm:hover {
+  text-decoration: underline;
+}
+.wsLs {
+  margin: 2px 0 10px;
+  font-size: 15px;
+  color: var(--mute);
+}
+.wsLead > div > .tb {
+  margin-right: 8px;
+}
+.wsStale {
+  margin: 0 0 10px;
+  font-size: 14px;
+  color: var(--warn);
+}
+.wsEv .nm {
+  font-weight: 500;
+}
+.wsEv .on .nm {
+  font-weight: 650;
+}
+.wsMny li > span {
+  text-align: right;
+}
+.wsMny small {
+  display: block;
+  font-size: 13.5px;
+  color: var(--mute);
 }
 .wsNext {
   margin: 8px 0 0;
@@ -13976,9 +14027,6 @@ button.lfzO {
 }
 .wsMny > li > span:nth-child(2) {
   font-variant-numeric: tabular-nums;
-}
-.wsMny.mask .lfSt {
-  display: none;
 }
 .wsSetD h4 {
   margin: 18px 0 8px;
@@ -14021,6 +14069,28 @@ button.lfzO {
 .wsCon i.bad {
   background: var(--red);
   border-color: var(--red);
+}
+.wsPick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.wsPick .tb[aria-pressed="true"] {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--bg);
+}
+.wsNi .wsBad {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--red);
+}
+.wsSlim .wsNi .wsBad {
+  position: absolute;
+  top: 6px;
+  right: 8px;
 }
 .wsCs li {
   display: flex;
@@ -14582,6 +14652,164 @@ button.lfzO {
     box-shadow: none;
   }
 }
+/* ---- Morrow: the colour of each product, page titles, pictures of the products and the size of the page ----
+   --acc     the product of the page (data-product on <html>, set by wsShell); Today and Insights stay neutral
+   --tint    its pale ground
+   --focus   keyboard focus: the same everywhere, so that it never reads as a product
+   Danger, warning and success keep --red, --warn and --ok on every page. */
+:root {
+  --focus: light-dark(#1b66c9, #8fbdf5);
+}
+:root[data-product="plan"] {
+  --acc: light-dark(#2059a6, #8db8ee);
+  --tint: light-dark(#e9f0fa, #1c2a3d);
+}
+:root[data-product="table"] {
+  --acc: light-dark(#187647, #6fcb9a);
+  --tint: light-dark(#e8f3ec, #172e23);
+}
+:root[data-product="guide"] {
+  --acc: light-dark(#5645a6, #b9adf5);
+  --tint: light-dark(#efecf9, #272341);
+}
+/* money goals belong to Morrow Ledger, training to Morrow Train: only a small mark, wherever they appear */
+.pLedger {
+  --acc: light-dark(#9b6809, #e2b45c);
+  --tint: light-dark(#f8f1df, #33290f);
+}
+.pTrain {
+  --acc: light-dark(#b73d24, #f0917e);
+  --tint: light-dark(#f9ede8, #3a211b);
+}
+.pTable {
+  --acc: light-dark(#187647, #6fcb9a);
+  --tint: light-dark(#e8f3ec, #172e23);
+}
+.wsCol > .pn:is(.pLedger, .pTrain, .pTable) .lfPt {
+  color: var(--acc);
+}
+:focus-visible,
+#wsNav :focus-visible {
+  outline-color: var(--focus);
+}
+
+/* ---- titles ---- */
+.wsHead h2,
+.lfWel h3,
+.lfzQ h2,
+.nwC h3,
+.rvQ h3,
+.waSt h3,
+.lfDh h3,
+.ddh h3,
+form h3,
+.mvBox h2,
+#tourH {
+  font-family: var(--serif);
+  font-weight: 700;
+  letter-spacing: 0;
+}
+.wsHead h2 {
+  display: flex;
+  align-items: baseline;
+  font-size: 32px;
+  line-height: 1.15;
+}
+.wsHead h2 small {
+  font-family: var(--serif);
+  font-size: 18px;
+  font-weight: 400;
+}
+
+/* ---- pictures of the products: the space is fixed, the file fills it without being stretched ---- */
+.brand {
+  display: inline-flex;
+  align-items: center;
+  height: var(--bh, 32px);
+}
+.brand img {
+  width: auto;
+  height: 100%;
+  max-width: 100%;
+  object-fit: contain;
+  object-position: left center;
+}
+.brand.mark {
+  width: var(--bh, 32px);
+  justify-content: center;
+}
+.brand .bDark {
+  display: none;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .brand.both .bLight {
+    display: none;
+  }
+  :root:not([data-theme="light"]) .brand.both .bDark {
+    display: block;
+  }
+}
+:root[data-theme="dark"] .brand.both .bLight {
+  display: none;
+}
+:root[data-theme="dark"] .brand.both .bDark {
+  display: block;
+}
+/* until the file is there: plain text on a neutral ground, on purpose not a logo */
+.brand.ph {
+  padding: 0 10px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--mute) 13%, transparent);
+  color: var(--mute);
+  font: 600 15px/1 var(--sans);
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+.brand.ph.mark {
+  padding: 0;
+}
+.htop h1 {
+  --bh: 38px;
+  line-height: 1;
+}
+
+/* ---- size (--z, also for heights given in vh): chosen under Settings; a wide screen has room for the full size ---- */
+html {
+  zoom: var(--z, 1);
+}
+@media (min-width: 1001px) {
+  html,
+  :root[data-size="compact"] {
+    --z: 0.8;
+  }
+  :root[data-size="large"] {
+    --z: 0.9;
+  }
+}
+@media (min-width: 1380px) {
+  html {
+    --z: 0.9;
+  }
+  :root[data-size="large"] {
+    --z: 1;
+  }
+}
+@media (min-width: 1760px) {
+  html {
+    --z: 1;
+  }
+  :root[data-size="compact"] {
+    --z: 0.8;
+  }
+  :root[data-size="large"] {
+    --z: 1.12;
+  }
+}
+@media print {
+  :root {
+    --acc: #172633;
+  }
+}
 /* ---- F7: feature tour ---- */
 #tourDlg {
   position: fixed;
@@ -15084,7 +15312,7 @@ button.lfzO {
 <body>
 <nav id="wsNav" aria-label="Workspace" hidden></nav>
 <header><div class="wrap"><div class="hero">
-<div class="htop"><h1>ToDo</h1><div class="sum" id="sum"></div><button id="addHdr" class="hbtn" type="button" aria-label="New task">New task</button><button id="instApp" class="instb" type="button" hidden>Install app</button><button id="hrsB" type="button" class="hrsb" title="Working hours">Hours</button><button id="theme" type="button">Theme: Auto</button><details class="setm" id="setM"><summary aria-label="Settings" title="Settings"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></summary><div class="setp" role="menu"><button type="button" role="menuitem" data-set="hours">Working hours …</button><button type="button" role="menuitem" id="wsShow">Sidebar</button><button type="button" role="menuitem" data-set="tour">What's new</button><button type="button" role="menuitem" data-set="theme">Theme: Auto</button><button type="button" role="menuitem" data-set="inst" hidden>Install app</button></div></details></div>
+<div class="htop"><h1></h1><div class="sum" id="sum"></div><button id="addHdr" class="hbtn" type="button" aria-label="New task">New task</button><button id="instApp" class="instb" type="button" hidden>Install app</button><button id="hrsB" type="button" class="hrsb" title="Working hours">Hours</button><button id="theme" type="button">Theme: Auto</button><details class="setm" id="setM"><summary aria-label="Settings" title="Settings"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></summary><div class="setp" role="menu"><button type="button" role="menuitem" data-set="hours">Working hours …</button><button type="button" role="menuitem" id="wsShow">Sidebar</button><button type="button" role="menuitem" data-set="tour">What's new</button><button type="button" role="menuitem" data-set="theme">Theme: Auto</button><button type="button" role="menuitem" data-set="inst" hidden>Install app</button></div></details></div>
 <form id="ai" novalidate>
 <input id="aiq" autocomplete="off" placeholder="Enter an event or task …" aria-label="Describe an event or task in your own words">
 <button id="mic" type="button" aria-label="Dictate" hidden><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button>
@@ -15300,8 +15528,7 @@ button.lfzO {
    aiCity          city named in front of the time zone in the AI instructions
    aiWorkWords     more words for the category Tutoring in the AI instructions, e.g. "Sprechstunde"
    aiEventExample  one more example of a reference to an event, with its quotes, e.g. '"nach X"'
-   brand           sidebar: { name, suite, logo, mark }. logo and mark (folded sidebar) are "data:image/…" addresses;
-                   without them the name is shown as text */
+   logos           pictures of the products, see brand.js; empty = neutral placeholders with the name as text */
 const PRIVATE = {
   diskRoot: "",
   calendars: {},
@@ -15310,11 +15537,41 @@ const PRIVATE = {
   aiCity: "",
   aiWorkWords: "",
   aiEventExample: "",
-  brand: { name: "Workspace", suite: "", logo: "", mark: "" },
+  logos: {},
 };
-/* App name shown in the browser tab and header. Change it here (and in <title> above) to rename your copy. */
-const APP_NAME = "ToDo";
-document.querySelector(".htop h1").textContent = APP_NAME;
+/* ---- Morrow: the names and pictures of all products, the one place that knows them ----
+   Technical names stay as they are, because stored data, links and other apps depend on them: the collection `todos`,
+   the keys "todo-…", the note "Scheduled from ToDo" in events, the tab "nutrition" and app:"KogsNutrition" in backups.
+
+   PICTURES come from PRIVATE.logos: { "morrow-plan-lockup": { src: "data:image/…" or an address, w, h }, … }
+     names    morrow-<file>-<lockup | mark>, on dark ground morrow-<file>-reverse-<lockup | mark>; file: see below
+     w, h     size of the file in pixels, so that nothing moves while it loads
+   Without its file a picture is a neutral placeholder: the name as plain text in the space the picture will take.
+   The placeholder is never styled to look like the logo.
+     brandLogo(id, {mark}) → HTML; the name is said once, so give a link around it no second name */
+const PRODUCTS = {
+  morrow: { name: "Morrow", file: "master" },
+  plan: { name: "Morrow Plan", file: "plan" },
+  table: { name: "Morrow Table", file: "table" },
+  train: { name: "Morrow Train", file: "train" },
+  ledger: { name: "Morrow Ledger", file: "ledger" },
+  guide: { name: "Morrow Guide", file: "guide" },
+  utility: { name: "Morrow Utility", file: "utility" },
+};
+function brandFile(name, cls, alt) {
+  const x = PRIVATE.logos?.[name];
+  if (!x?.src) return "";
+  return `<img class="${cls}" src="${esc(x.src)}" width="${+x.w || 1}" height="${+x.h || 1}" alt="${esc(alt)}" decoding="async">`;
+}
+function brandLogo(id, { mark = false } = {}) {
+  const { name, file } = PRODUCTS[id] || PRODUCTS.morrow,
+    kind = mark ? "mark" : "lockup",
+    light = brandFile(`morrow-${file}-${kind}`, "bLight", name),
+    dark = brandFile(`morrow-${file}-reverse-${kind}`, "bDark", name);
+  if (light) return `<span class="brand ${kind}${dark ? " both" : ""}">${light}${dark}</span>`;
+  return `<span class="brand ${kind} ph"${mark ? ` role="img" aria-label="${esc(name)}"` : ""}>${mark ? "" : esc(name)}</span>`;
+}
+
 const CATS = ["Uni", "Tutoring", "Privat"];
 const VIEWS = [
   ["open", "Open"],
@@ -15331,6 +15588,8 @@ const esc = (s) =>
     /[&<>"']/g,
     (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c],
   );
+/* the header of the planner carries its product; the browser tab says which page is open (renderTop) */
+document.querySelector(".htop h1").innerHTML = brandLogo("plan");
 let st = { cat: "all", view: "open", q: "" };
 try {
   const s = JSON.parse(localStorage.getItem("todo-ui") || "null");
@@ -19484,7 +19743,7 @@ function renderTop() {
   const over = open.filter((i) => i.due && days(i.due) < 0).length;
   const wk = open.filter((i) => i.due && days(i.due) <= 7),
     E = estSum(wk);
-  document.title = (over ? "(" + over + ") " : "") + APP_NAME;
+  document.title = (over ? "(" + over + ") " : "") + wsTitle();
   const M = [
     [
       open.length,
@@ -21583,6 +21842,104 @@ function lfInboxOpen() {
     .map(([docId, x]) => ({ ...structuredClone(x), docId }));
 }
 const evIdOf = (r) => r?.payload?.id || r?.payload?.event?.id || "";
+/* ---------- one way to create an event, never twice ----
+   An answer can get lost after Google has made the event. So every try is noted before it is sent; when it fails without
+   a clear no, Google is asked whether the event is there, right away and again before the next try, also after a reload.
+   Two calls for the same event at the same time are one call. → the answer of create_event */
+const CREATE_NO = new Set([
+  ...["needs_reauth", "server_not_connected", "selection_required", "approval_required", "consent_required"],
+  ...["not_in_manifest", "blocked_by_policy", "not_granted", "capability_disabled", "held_export", "unknown_tool"],
+]);
+const CREATE_KEY = "todo-creating";
+const creating = new Map();
+/* {key: {at, known: ids of equal events that were there before}}; a day is enough */
+let createTries = {};
+try {
+  createTries = JSON.parse(localStorage.getItem(CREATE_KEY) || "{}") || {};
+} catch {
+  /* not readable: then only this window remembers its tries */
+}
+function createNote(key, value) {
+  if (value) createTries[key] = value;
+  else delete createTries[key];
+  for (const [k, x] of Object.entries(createTries)) if (!(x?.at > Date.now() - 864e5)) delete createTries[k];
+  try {
+    localStorage.setItem(CREATE_KEY, JSON.stringify(createTries));
+  } catch (e) {
+    console.warn("the try is only remembered in this window", e);
+  }
+}
+function createKeyOf(inp) {
+  let h = 0;
+  for (const c of [inp.calendarId, inp.summary, inp.startTime, inp.endTime].join("|"))
+    h = (Math.imul(h, 31) + c.codePointAt(0)) | 0;
+  return (h >>> 0).toString(36) + "-" + inp.startTime;
+}
+const sameEvent = (ev, inp) =>
+  !!ev?.id &&
+  ev.status !== "cancelled" &&
+  (ev.summary || "") === inp.summary &&
+  +evStart(ev) === +parseDT(inp.startTime) &&
+  +evEnd(ev) === +parseDT(inp.endTime);
+/* the id of the event an earlier try made, "" when there is none; throws when the calendar cannot be read */
+async function createdBefore(inp, tried) {
+  const list = await readEvents({
+    ...{ calendarId: inp.calendarId, startTime: inp.startTime, endTime: inp.endTime },
+    ...{ orderBy: "startTime", pageSize: 250 },
+  });
+  const linked = new Set([...items.values()].map((it) => it.plan?.eventId));
+  const hit = list.find(
+    (ev) =>
+      sameEvent(ev, inp) &&
+      !tried.known.includes(ev.id) &&
+      !linked.has(ev.id) &&
+      (!ev.created || Date.parse(ev.created) > tried.at - 6e4),
+  );
+  return hit?.id || "";
+}
+async function createOnce(key, inp) {
+  const done = (r) => {
+    createNote(key, null);
+    return r;
+  };
+  const before = createTries[key];
+  if (before) {
+    let id;
+    try {
+      id = await createdBefore(inp, before);
+    } catch (e) {
+      console.error(e);
+      throw {
+        message: "An earlier try may be in Google Calendar already, and it cannot be read right now. Nothing was added.",
+        said: true,
+      };
+    }
+    if (id) return done({ payload: { id } });
+  }
+  const loadedNow = Object.values(evs).flat();
+  const note = before || { at: Date.now(), known: loadedNow.filter((ev) => sameEvent(ev, inp)).map((ev) => ev.id) };
+  createNote(key, note);
+  try {
+    return done(await mcp.callTool(GC, "create_event", inp));
+  } catch (e) {
+    if (CREATE_NO.has(e?.code)) {
+      done();
+      throw e;
+    }
+    const id = await createdBefore(inp, note).catch((x) => console.error(x));
+    if (id) return done({ payload: { id } });
+    throw e;
+  }
+}
+function createEvent(inp) {
+  const key = createKeyOf(inp);
+  if (!creating.has(key))
+    creating.set(
+      key,
+      createOnce(key, inp).finally(() => creating.delete(key)),
+    );
+  return creating.get(key);
+}
 const goneErr = (e) => /not.?found|404|410|deleted|gone/i.test(String((e && (e.message || e.code)) || ""));
 /* read the calendar again after a change; when that fails, the next refresh shows the change */
 async function refreshCalendar() {
@@ -21621,7 +21978,7 @@ async function placeBlock(it, a, b, title, warn = []) {
       ...(title ? { summary: title } : {}),
     });
   } else {
-    const r = await mcp.callTool(GC, "create_event", {
+    const r = await createEvent({
       summary: title || it.title,
       calendarId: cal,
       startTime: iso(a),
@@ -21664,7 +22021,7 @@ async function releaseBlock(it, gone) {
       plan: p,
       summary: ev.summary || it.title,
       restore: async () => {
-        const r2 = await mcp.callTool(GC, "create_event", {
+        const r2 = await createEvent({
           summary: ev.summary || it.title,
           calendarId: p.calId,
           startTime: iso(parseDT(p.start)),
@@ -21809,7 +22166,7 @@ async function restoreBlock(id, it, data) {
   if (!it.lastPlan?.end || it.plan || !(parseDT(it.lastPlan.end) > new Date())) return "";
   try {
     const p = it.lastPlan,
-      r2 = await mcp.callTool(GC, "create_event", {
+      r2 = await createEvent({
         summary: it.title,
         calendarId: p.calId,
         startTime: iso(parseDT(p.start)),
@@ -26211,7 +26568,7 @@ function readTaskForm() {
 async function saveNewEvent({ title, cat, note }, bs, be) {
   try {
     const ids = await getCalIds();
-    const r = await mcp.callTool(GC, "create_event", {
+    const r = await createEvent({
       summary: title,
       calendarId: calFor(ids, cat),
       startTime: iso(bs),
@@ -26787,7 +27144,7 @@ const KEYS = {
   a: () => wsOn() && setTab("assistant"),
   "?": () =>
     toast(
-      "Shortcuts: / AI field · w start work · n new task · f search · 1 2 3 tabs · 4 Life · 0 Today · a assistant · t today · ← → week · Esc clear",
+      "Shortcuts: / AI field · w start work · n new task · f search · 1 2 3 tabs · 4 Life · 0 Today · a Guide · t today · ← → week · Esc clear",
     ),
 };
 /* the keys that move the calendar; the Tasks and Life tabs have none */
@@ -27056,6 +27413,8 @@ const TABMAP = {
   life: "life",
   today: "today",
   assistant: "assistant",
+  guide: "assistant",
+  table: "food",
   food: "food",
 };
 let tab = TABMAP[location.hash.slice(1)] || "plan";
@@ -27226,7 +27585,11 @@ let mcp = null,
   watches = [],
   anchor = today(),
   calStarted = false,
-  rangeKey = "";
+  rangeKey = "",
+  /* when all calendars were last read without an error, 0 = not yet */
+  calReadAt = 0;
+/* calendar → its error. One calendar that answers says nothing about the others */
+const calFails = new Map();
 if (location.protocol === "file:")
   window.__dbg = {
     setEvs: (v) => {
@@ -27397,8 +27760,12 @@ function watchRange() {
   watches.forEach((u) => u());
   watches = [];
   evs = {};
+  calFails.clear();
+  calErr = "";
   calBusy = true;
   const done = () => {
+    calErr = [...calFails.values()][0] || "";
+    if (!calErr && lfCalReady()) calReadAt = Date.now();
     calBusy = Object.keys(calIds).some((k) => !evs[k]) && !calErr;
     refresh();
   };
@@ -27408,7 +27775,7 @@ function watchRange() {
         rangeArgs(cat, s, e),
         (list) => {
           evs[cat] = list;
-          calErr = "";
+          calFails.delete(cat);
           setTimeout(reconcile, 0);
           done();
         },
@@ -27424,7 +27791,7 @@ function watchRange() {
             ].includes(error?.code)
           )
             evs[cat] = [];
-          calErr = errText(error);
+          calFails.set(cat, errText(error));
           done();
         },
       ),
@@ -27528,6 +27895,8 @@ function reconcile() {
     }
   })();
 }
+/* every calendar has been read for the shown days and none reports an error */
+const lfCalReady = () => !!calIds && !calErr && Object.keys(calIds).length > 0 && Object.keys(calIds).every((k) => evs[k]);
 const evStart = (ev) =>
   ev.start?.dateTime ? new Date(ev.start.dateTime) : ev.start?.date ? parse(ev.start.date) : null;
 const evEnd = (ev) => (ev.end?.dateTime ? new Date(ev.end.dateTime) : ev.end?.date ? parse(ev.end.date) : null);
@@ -28752,8 +29121,8 @@ function ckBuild() {
     ...(wsOn()
       ? [
           ["Go to Today", "0", () => setTab("today")],
-          ["Go to Assistant", "a", () => setTab("assistant")],
-          ["Go to KogsNutrition", null, () => setTab("food")],
+          ["Go to Guide", "a", () => setTab("assistant")],
+          ["Go to Morrow Table", null, () => setTab("food")],
           ["Go to Your next week", null, () => wsGo("week")],
         ]
       : []),
@@ -29012,7 +29381,7 @@ async function saveQA() {
     const ids = await getCalIds(),
       cal = calFor(ids, cat);
     toast("Adding …");
-    const r = await mcp.callTool(GC, "create_event", {
+    const r = await createEvent({
       summary: t,
       calendarId: cal,
       startTime: iso(bs),
@@ -29554,7 +29923,7 @@ $("dDel").addEventListener("click", async () => {
           }
           if (ev.location) inp.location = ev.location;
           if (ev.description) inp.description = ev.description;
-          const r = await mcp.callTool(GC, "create_event", inp),
+          const r = await createEvent(inp),
             nid = evIdOf(r);
           let lost = 0;
           for (const l of linked) {
@@ -33049,7 +33418,7 @@ async function aiCreateEvent(p) {
   }
   if (p.location) inp.location = p.location;
   if (p.note) inp.description = p.note;
-  await mcp.callTool(GC, "create_event", inp);
+  await createEvent(inp);
 }
 /* writes one task or event card: {ok}, else {ok: false, error} */
 async function saveAiCard(p) {
@@ -33179,7 +33548,7 @@ async function aiBlock(p) {
     warn = [];
   if (!p.blockPlan) {
     const cal = calFor(await getCalIds(), p.cat);
-    const r = await mcp.callTool(GC, "create_event", {
+    const r = await createEvent({
         summary: p.title,
         calendarId: cal,
         startTime: start + ":00",
@@ -33374,6 +33743,30 @@ try {
   /* no stored design (storage blocked or not readable): the default stays */
 }
 const TH = { auto: "Auto", light: "Light", dark: "Dark" };
+/* the size of everything on a computer: 0.8 was fixed before Morrow and left the text very small */
+const UI_SIZES = [
+  ["compact", "Compact"],
+  ["standard", "Standard"],
+  ["large", "Large"],
+];
+let uiSize = "standard";
+function setUiSize(v, quietly) {
+  uiSize = UI_SIZES.some(([id]) => id === v) ? v : "standard";
+  document.documentElement.dataset.size = uiSize;
+  if (quietly) return;
+  try {
+    localStorage.setItem("todo-size", uiSize);
+  } catch (e) {
+    console.warn("not remembered on this device", e);
+  }
+  render();
+  dispatchEvent(new Event("resize"));
+}
+try {
+  setUiSize(localStorage.getItem("todo-size"), true);
+} catch {
+  setUiSize("", true);
+}
 /* ---- Settings: working hours ---- */
 const WH_WEEK = [1, 2, 3, 4, 5, 6, 0],
   WH_DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
@@ -34617,7 +35010,6 @@ function lfUnion(spans, a, b) {
   }
   return sum / 6e4;
 }
-const lfCalReady = () => !!calIds && !calErr && Object.keys(evs).length > 0;
 /* planned and worked minutes of a calendar this week; the goals' own sessions have their own line */
 function lfCatTime(cat, a, b, own) {
   const spans = allEvents(false)
@@ -37359,7 +37751,7 @@ const nwErrText = (e) => (e?.said ? e.message : e?.code ? errText(e) : e?.messag
 async function nwCreate({ name, cat = "Privat", s, e, more = {} }) {
   const ids = await getCalIds(),
     cal = calFor(ids, cat);
-  const r = await mcp.callTool(GC, "create_event", {
+  const r = await createEvent({
     ...{ summary: name, calendarId: cal, startTime: iso(new Date(s)), endTime: iso(new Date(e)) },
     description: APPMARK,
     ...more,
@@ -43294,13 +43686,13 @@ LF_ACT.lfModeStore = async () => {
 };
 /* ---- Workspace: what all its pages share (web only) ----
    The workspace is a layer around the calendar app: a sidebar and three pages of their own, "today", "assistant" and
-   "food" (KogsNutrition). Everything it shows belongs to someone else: tasks and events to the calendar app, goals to
-   Life, food to KogsNutrition. It keeps only the documents below.
+   "food" (Morrow Table). Everything it shows belongs to someone else: tasks and events to the calendar app, goals to
+   Life, food to Morrow Table. It keeps only the documents below.
 
    DOCUMENTS (collection `todos`, never a field "title")
      _ws   settings {cards: {<card>: false = hidden}, order: [card ids], money: true = amounts shown, scopes: {…},
-           foodSheet: id of the Google Sheet of KogsNutrition}
-     _wn   last summary read from a KogsNutrition backup (ws-food-core.js); rev: its number when it came from the sheet
+           foodSheet: id of the Google Sheet of Morrow Table}
+     _wn   last summary read from a Morrow Table backup (ws-food-core.js); rev: its number when it came from the sheet
      _wa   the conversation with the assistant and its proposals (ws-ask.js)
      wsDoc(id) → copy | null       wsPut(id, data | null) → true when stored; the user has been told otherwise
 
@@ -43380,15 +43772,25 @@ let wsFolded = wsLocal(WS_FOLD_KEY),
 const wsOn = () => !wsOff && !isPhone();
 
 /* ---------- the products ---------- */
-/* to: where a click leads (wsGo) · url: opens outside · soon: does not exist yet */
+/* id: of PRODUCTS in brand.js · to: where a click leads (wsGo) · url: opens outside · soon: why it cannot be opened yet.
+   Morrow Ledger has no line: it is the money goals inside Morrow Plan. */
 const WS_PRODUCTS = [
-  { id: "calendar", name: "KogsKalender", icon: "cal", to: "calendar", tabs: ["plan", "aufgaben", "kalender", "time", "life"] },
-  { id: "food", name: "KogsNutrition", icon: "food", to: "food", tabs: ["food"] },
-  { id: "gym", name: "KogsGym", icon: "gym", soon: "Not built yet. Workouts are planned and ticked off under Life." },
-  { id: "converter", name: "KogsKonverter", icon: "file", url: "https://github.com/koglaaa/KogsKonverter" },
+  { id: "plan", icon: "cal", to: "calendar", tabs: ["plan", "aufgaben", "kalender", "time", "life"] },
+  { id: "table", icon: "food", to: "food", tabs: ["food"] },
+  { id: "train", icon: "gym", soon: "There is no app for it yet. Plan and tick off sessions under Life." },
+  { id: "utility", icon: "file", url: "https://github.com/koglaaa/KogsKonverter", tip: "a Windows tool that runs on its own; this opens its page" },
 ];
 let wsLastTab = "plan";
-/* calendar = the last used tab of KogsKalender; week = Your next week; insights, goals = those views of Life */
+/* the product the page on screen belongs to; Today and Insights are shared and stay neutral */
+function wsProduct() {
+  if (isPhone()) return "plan";
+  if (wsIsPage()) return { today: "morrow", assistant: "guide", food: "table" }[tab];
+  return tab === "life" && lfCurrentView()?.id === "insights" ? "morrow" : "plan";
+}
+const WS_TITLES = { today: "Today", plan: "Overview", aufgaben: "Tasks", kalender: "Calendar", time: "Time", life: "Life" };
+/* "Tasks · Morrow Plan" */
+const wsTitle = () => [wsOn() || !wsIsPage() ? WS_TITLES[tab] : "", PRODUCTS[wsProduct()].name].filter(Boolean).join(" · ");
+/* calendar = the last used tab of Morrow Plan; week = Your next week; insights, goals = those views of Life */
 function wsGo(to) {
   if (to === "calendar") return setTab(wsLastTab);
   if (to === "week" || to === "insights" || to === "goals" || to === "meals") return lfGo(lfHasView(to) ? to : "dash");
@@ -43396,6 +43798,8 @@ function wsGo(to) {
 }
 LF_ACT.wsGo = (b) => wsGo(b.dataset.to);
 LF_ACT.wsTask = (b) => openForm(b.dataset.id);
+/* capture is one click from every page; the planner has its own button in the header */
+const WS_NEW = `<button type="button" class="tb" data-lf="wsNew" title="New task (n)">+ New task</button>`;
 const wsAgo = (ms) => {
   const d = lfDiff(lfYmd(ms), lfToday());
   return d <= 0 ? "today " + lfTime(ms) : d === 1 ? "yesterday" : d + " days ago";
@@ -43412,6 +43816,7 @@ const WS_ICONS = {
   gym: '<path d="M3 12h18M6 7v10M18 7v10M3.500 9.500v5M20.500 9.500v5M9 9v6M15 9v6"/>',
   file: '<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 13h6M12.500 10.500 15 13l-2.500 2.500"/>',
   bell: '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.500 2h-15zM10 20.500h4"/>',
+  link: '<path d="M9.500 14.500l5-5M8 11l-2.500 2.500a3.900 3.900 0 0 0 5.500 5.500L13.500 16.500M10.500 7.500 13 5a3.900 3.900 0 0 1 5.500 5.500L16 13"/>',
   set: '<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.600 5.600l2.100 2.100M16.300 16.300l2.100 2.100M18.400 5.600l-2.100 2.100M7.700 16.300l-2.100 2.100"/>',
   fold: '<path d="M14 7l-5 5 5 5"/>',
 };
@@ -43419,39 +43824,34 @@ const wsNarrow = () => matchMedia("(max-width:1100px)").matches;
 const wsIsFolded = () => wsFolded || wsNarrow();
 
 /* ---------- the sidebar ---------- */
-/* the logo comes from private.js; without one the name is plain text, never a drawn stand-in */
 function wsBrandHtml(folded) {
-  const { name, suite, logo, mark } = { name: "Workspace", suite: "", logo: "", mark: "", ...PRIVATE.brand },
-    pic = folded ? mark || logo : logo;
-  const face = pic
-    ? `<img src="${esc(pic)}" alt="${esc(name)}">`
-    : `<b>${esc(folded ? name.slice(0, name.length > 4 ? 1 : 4) : name)}</b>`;
-  return `<button type="button" class="wsLogo" data-lf="wsGo" data-to="today" title="${esc(name)}: Today">${face}${
-    suite && !folded ? `<small>${esc(suite)}</small>` : ""
-  }</button>`;
+  return `<button type="button" class="wsLogo" data-lf="wsGo" data-to="today" title="Today">${brandLogo("morrow", { mark: folded })}</button>`;
 }
-function wsItem({ to, url, icon, text, on, badge = "", tag = "", soon = "" }) {
+function wsItem({ to, url, icon, text, on, badge = "", tag = "", soon = "", tip: more = "" }) {
   const body = `${wsIcon(WS_ICONS[icon])}<span>${esc(text)}</span>${badge}${tag ? `<small>${esc(tag)}</small>` : ""}`,
-    tip = `title="${esc(soon ? text + ": " + soon : text)}"`;
+    tip = `title="${esc(soon || more ? text + ": " + (soon || more) : text)}"`;
   if (soon) return `<li><span class="wsNi soon" ${tip} aria-disabled="true">${body}</span></li>`;
   if (url)
     return `<li><a class="wsNi" ${tip} href="${esc(url)}" target="_blank" rel="noopener">${body}</a></li>`;
   return `<li><button type="button" class="wsNi" ${tip} data-lf="wsGo" data-to="${esc(to)}"${on ? ' aria-current="page"' : ""}>${body}</button></li>`;
 }
+/* a button at the foot; bad = a dot that says something there does not work */
+const wsFoot = (act, icon, text, bad) =>
+  `<li><button type="button" class="wsNi" data-lf="${act}" title="${text}${bad ? ": one has a problem" : ""}">${wsIcon(WS_ICONS[icon])}<span>${text}</span>${bad ? '<i class="wsBad" role="img" aria-label="one has a problem"></i>' : ""}</button></li>`;
 function wsNavHtml() {
   const folded = wsIsFolded(),
     view = tab === "life" ? lfCurrentView()?.id : "",
     open = wsOpenProposals();
   const own = [
     wsItem({ to: "today", icon: "today", text: "Today", on: tab === "today" }),
-    wsItem({ to: "assistant", icon: "ask", text: "Assistant", on: tab === "assistant", badge: lfBadgeHtml(open) }),
     wsItem({ to: "week", icon: "week", text: "Your next week", on: view === "week" }),
+    wsItem({ to: "assistant", icon: "ask", text: "Guide", on: tab === "assistant", badge: lfBadgeHtml(open) }),
     wsItem({ to: "insights", icon: "bell", text: "Insights", on: view === "insights", badge: lfBadgeHtml(lfBadge()) }),
   ];
   const elsewhere = ["week", "insights"].includes(view);
   const products = WS_PRODUCTS.map((p) =>
     wsItem({
-      ...{ to: p.to, url: p.url, icon: p.icon, text: p.name, soon: p.soon },
+      ...{ to: p.to, url: p.url, icon: p.icon, text: PRODUCTS[p.id].name, soon: p.soon, tip: p.tip },
       tag: p.soon ? "later" : p.url ? "↗" : "",
       on: !elsewhere && p.tabs?.includes(tab),
     }),
@@ -43460,7 +43860,7 @@ function wsNavHtml() {
     wsNarrow()
       ? ""
       : `<button type="button" class="wsFold" data-lf="wsFold" aria-expanded="${!folded}" aria-label="${folded ? "Open the sidebar" : "Fold the sidebar"}" title="${folded ? "Open the sidebar" : "Fold the sidebar"}">${wsIcon(WS_ICONS.fold)}</button>`
-  }</div><ul>${own.join("")}</ul><h2><span>Products</span></h2><ul>${products.join("")}</ul><ul class="wsEnd">${`<li><button type="button" class="wsNi" data-lf="wsSettings" title="Connections and settings">${wsIcon(WS_ICONS.set)}<span>Connections</span></button></li>`}</ul>`;
+  }</div><ul>${own.join("")}</ul><h2><span>Products</span></h2><ul>${products.join("")}</ul><ul class="wsEnd">${wsFoot("wsLinks", "link", "Connections", wsConnections().some(([, cls]) => cls === "bad"))}${wsFoot("wsSettings", "set", "Settings")}</ul>`;
 }
 LF_ACT.wsFold = () => {
   wsFolded = wsLocal(WS_FOLD_KEY, !wsFolded);
@@ -43473,6 +43873,7 @@ function wsShell() {
   const on = wsOn(),
     root = document.documentElement;
   if (!wsIsPage()) wsLastTab = tab;
+  root.dataset.product = wsProduct();
   root.classList.toggle("wsOn", on);
   root.classList.toggle("wsSlim", on && wsIsFolded());
   root.classList.toggle("wsPage", on && wsIsPage());
@@ -43522,7 +43923,7 @@ function wsConnections() {
       calErr || (lfCalReady() ? "Connected. It is read here; nothing is written without a click." : "Not read yet."),
     ],
     [
-      "KogsNutrition",
+      PRODUCTS.table.name,
       wfLink.state === "error" ? "bad" : wfLive() || (food && !wfLink.id) ? "ok" : "",
       wfLink.id
         ? wfSyncText() + (food ? ` Last change ${wsAgo(food.at)}.` : "")
@@ -43531,25 +43932,39 @@ function wsConnections() {
         : "No copy yet. The two apps run in different places, so a backup file carries the data over.",
       `<button type="button" class="tb" data-lf="wsFromSet" data-to="food">${food ? "Open" : "Set up"}</button>`,
     ],
-    ["KogsGym", "", "This app does not exist yet."],
-    ["KogsKonverter", "", "A separate Windows tool. It gets no data from here."],
+    [
+      PRODUCTS.train.name,
+      "",
+      "No app yet, so no workouts arrive. Tick sessions off under Life; the way in for a later app is ready.",
+    ],
+    [PRODUCTS.utility.name, "", "Your converter for Windows (KogsKonverter). It runs on its own and gets nothing from here."],
   ];
+}
+function wsLinksHtml() {
+  const conns = wsConnections()
+    .map(([name, cls, text, more = ""]) => `<li><i class="${cls}"></i><span><b>${esc(name)}</b><small>${esc(text)}</small></span>${more}</li>`)
+    .join("");
+  return `<ul class="wsCon">${conns}</ul>`;
 }
 function wsSettingsHtml() {
   const set = wsSet(),
     cards = wsCardList();
-  const conns = wsConnections()
-    .map(([name, cls, text, more = ""]) => `<li><i class="${cls}"></i><span><b>${esc(name)}</b><small>${esc(text)}</small></span>${more}</li>`)
-    .join("");
   const rows = cards
     .map(
       (c, i) =>
         `<li><label class="chk"><input type="checkbox" id="wsC_${c.id}" data-lfc="wsCard" data-id="${c.id}"${set.cards[c.id] === false ? "" : " checked"}>${esc(c.label)}</label><button type="button" class="tb" data-lf="wsUp" data-id="${c.id}" aria-label="Move ${esc(c.label)} up"${i ? "" : " disabled"}>↑</button></li>`,
     )
     .join("");
-  return `<h4>Connections</h4><ul class="wsCon">${conns}</ul><h4>Cards on Today</h4><ul class="wsCs">${rows}</ul>
+  const pick = (act, list, now) =>
+    list
+      .map(([v, l]) => `<button type="button" class="tb" id="${act}_${v}" data-lf="${act}" data-v="${v}" aria-pressed="${v === now}">${l}</button>`)
+      .join("");
+  return `<h4>Text size</h4><div class="wsPick" role="group" aria-label="Text size">${pick("wsSize", UI_SIZES, uiSize)}</div><p class="lfQuiet">On this computer. Compact is the size used before Morrow.</p>
+<h4>Appearance</h4><div class="wsPick" role="group" aria-label="Appearance">${pick("wsTheme", Object.entries(TH), theme)}</div>
+<h4>Cards on Today</h4><ul class="wsCs">${rows}</ul>
 <label class="chk"><input type="checkbox" id="wsMoney" data-lfc="wsMoney"${set.money ? " checked" : ""}>Show amounts of money on Today</label>
-<h4>Sidebar</h4><label class="chk"><input type="checkbox" id="wsOffC" data-lfc="wsOffSet"${wsOff ? "" : " checked"}>Show the sidebar on this computer</label><p class="lfQuiet">Without it the app looks as before. The settings menu ⚙ at the top right brings it back.</p>`;
+<h4>More</h4><div class="wsPick"><button type="button" class="tb" data-lf="wsHours">Working hours …</button><button type="button" class="tb" data-lf="wsTour">What’s new</button></div>
+<label class="chk"><input type="checkbox" id="wsOffC" data-lfc="wsOffSet"${wsOff ? "" : " checked"}>Show the sidebar on this computer</label><p class="lfQuiet">Without it, the menu ⚙ at the top right brings it back.</p>`;
 }
 function wsSettingsDraw() {
   const box = $("wsSetDlg")?.querySelector(".lfDb");
@@ -43560,9 +43975,28 @@ function wsSettingsDraw() {
   box.scrollTop = top;
   if (key) box.querySelector(key)?.focus();
 }
-LF_ACT.wsSettings = () => lfDlg("wsSetDlg", { title: "Connections and settings", body: wsSettingsHtml(), cls: "wsSetD" });
-LF_ACT.wsFromSet = (b) => {
+LF_ACT.wsSettings = () => lfDlg("wsSetDlg", { title: "Settings", body: wsSettingsHtml(), cls: "wsSetD" });
+LF_ACT.wsLinks = () => lfDlg("wsLinkDlg", { title: "Connections", body: wsLinksHtml(), cls: "wsSetD" });
+LF_ACT.wsSize = (b) => {
+  setUiSize(b.dataset.v);
+  wsSettingsDraw();
+};
+LF_ACT.wsTheme = (b) => {
+  theme = b.dataset.v;
+  applyTheme();
+  save();
+  wsSettingsDraw();
+};
+LF_ACT.wsHours = () => {
   $("wsSetDlg").close();
+  $("hrsB").click();
+};
+LF_ACT.wsTour = () => {
+  $("wsSetDlg").close();
+  document.querySelector('[data-set="tour"]').click();
+};
+LF_ACT.wsFromSet = (b) => {
+  $("wsLinkDlg").close();
   wsGo(b.dataset.to);
 };
 const wsChange = async (fields) => {
@@ -43628,13 +44062,13 @@ function wsTodayHtml() {
     cards = wsShown(),
     wide = innerWidth > 1250 ? 3 : 2;
   const date = now.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
-  const ask = `<form class="wsAskQ" id="wsQuick"><input id="wsQuickQ" autocomplete="off" placeholder="Ask the assistant about your week, goals or food …" aria-label="Ask the assistant"><button type="submit" class="tb pri">Ask</button></form>`;
-  return `<div class="wsHead"><h2>${esc(date)}<small>Week ${isoWeek(now)}</small></h2>${ask}<span class="lfHr"><button type="button" class="tb" data-lf="wsNew">+ New task</button><button type="button" class="tb" data-lf="wsSettings">Cards</button></span></div>
-<div class="wsBody" data-fit><div class="wsCols n${wide}" data-keep="wsToday">${
+  const ask = `<form class="wsAskQ" id="wsQuick"><input id="wsQuickQ" autocomplete="off" placeholder="Ask Guide about your week, goals or food …" aria-label="Ask Guide"><button type="submit" class="tb">Ask</button></form>`;
+  return `<div class="wsHead"><h2>${esc(date)}<small>Week ${isoWeek(now)}</small></h2>${ask}<span class="lfHr">${WS_NEW}</span></div>
+<div class="wsBody" data-fit><div class="wsScroll" data-keep="wsToday">${wsLeadHtml(now)}<div class="wsCols n${wide}">${
     cards.length
       ? wsColumns(cards, wide)
-      : `<p class="lfQuiet">All cards are hidden. “Cards” brings them back.</p>`
-  }</div></div>`;
+      : `<p class="lfQuiet">All cards are hidden. Settings at the bottom left brings them back.</p>`
+  }</div></div></div>`;
 }
 LF_ACT.wsNew = () => openForm();
 wsAddPage({ id: "today", label: "Today", render: (el) => lfHtml(el, wsTodayHtml()) });
@@ -43652,17 +44086,79 @@ setInterval(() => {
   if (tab === "today" && !typingIn() && !document.hidden) wsDraw();
 }, 60000);
 
+/* ---------- the line on top: what is next, what to do, one suggestion ---------- */
+/* {on, next}: the running event and the next one of today; null while the calendar is not known */
+function wsNowNext(now) {
+  if (!lfCalReady()) return null;
+  const list = wsDayEvents(today()).filter((x) => !x.allDay && x.ev.transparency !== "transparent");
+  return { on: list.find((x) => x.s <= now && x.end > now), next: list.find((x) => x.s > now) };
+}
+const wsIn = (d, now) => {
+  const m = Math.round((d - now) / 6e4);
+  return m < 1 ? "now" : "in " + effTxt(m);
+};
+const wsEvButton = (x) =>
+  x.ev.id
+    ? `<button type="button" class="nm" data-lf="wsEvent" data-cat="${esc(x.cat)}" data-id="${esc(x.ev.id)}" title="Show details">${esc(x.ev.summary || "Event")}</button>`
+    : `<b>${esc(x.ev.summary || "Event")}</b>`;
+LF_ACT.wsEvent = (b) => openEvDetails(b.dataset.cat, b.dataset.id);
+LF_ACT.wsRetry = () => planRetry();
+function wsLeadNow(now) {
+  if (tlTimer) {
+    const title = items.get(tlTimer.taskId)?.title || tlTimer.title || "Work";
+    return `<h3>${tlTimer.pausedAt ? "Timer paused" : "Timer running"}</h3><p class="wsLt">${esc(title)}</p><p class="wsLs">since ${hmMs(tlTimer.startMs)}</p><button type="button" class="tb" data-lf="wsGo" data-to="time">Open the timer</button>`;
+  }
+  const at = wsNowNext(now);
+  if (!at) {
+    if (!calErr) return `<h3>Next</h3><p class="wsLs">Reading your calendar …</p>`;
+    return `<h3>Next</h3><p class="wsLs">${esc(calErr)}</p><button type="button" class="tb" data-lf="wsRetry">Try again</button>`;
+  }
+  const { on, next } = at,
+    then = next ? `${on ? "Then " : ""}${hm(next.s)} ${esc(next.ev.summary || "Event")}, ${wsIn(next.s, now)}` : "";
+  if (on)
+    return `<h3>Now</h3><p class="wsLt">${wsEvButton(on)}</p><p class="wsLs">until ${ymd(on.end) === ymd(now) ? hm(on.end) : "tomorrow"}${then ? ". " + then : ", nothing after it today"}</p>`;
+  if (next) return `<h3>Next</h3><p class="wsLt">${wsEvButton(next)}</p><p class="wsLs">${hm(next.s)}–${hm(next.end)}, ${wsIn(next.s, now)}</p>`;
+  return `<h3>Next</h3><p class="wsLt">No more appointments today</p>`;
+}
+function wsLeadTask() {
+  const list = wsTasks(),
+    it = list[0],
+    open = [...items.values()].filter((x) => !x.done && !isPart(x)).length,
+    wait = open - list.length;
+  const can = wait > 0 ? `${lfCount(wait, "more tasks")} can wait` : "";
+  if (!it) return `<h3>Do first</h3><p class="wsLt">Nothing is due in the next three days</p><p class="wsLs">${can}</p>`;
+  const id = esc(it.id),
+    mine = tlTimer?.taskId === it.id,
+    plan = it.plan || liveSubs(it).length ? "" : `<button type="button" class="tb" data-lf="wsPlan" data-id="${id}">Schedule</button>`;
+  return `<h3>Do first</h3><p class="wsLt"><button type="button" class="nm" data-lf="wsTask" data-id="${id}" title="Open the task">${esc(it.title)}</button></p><p class="wsLs">${esc(wsTaskWhen(it).join(" · "))}${can ? ". " + can : ""}</p>${mine ? "" : `<button type="button" class="tb pri" data-once data-lf="wsStart" data-id="${id}">▶ Start</button>`}${plan}`;
+}
+LF_ACT.wsStart = (b) => tlStart(b.dataset.id);
+LF_ACT.wsPlan = (b) => openPlan(b.dataset.id);
+/* the most pressing decision, in the same words as under Insights; the card below shows the ones after it */
+const wsFirstDecision = () => (wsSet().cards.decide === false || !lfNiGoals().length ? null : wsDecisions()[0] || null);
+function wsLeadHtml(now) {
+  const first = wsFirstDecision();
+  return `<section class="wsLead${first ? "" : " two"}" aria-label="Now">${[wsLeadNow(now), wsLeadTask(), first && `<h3>To decide</h3>${lfNiCard(first)}`]
+    .filter(Boolean)
+    .map((html) => `<div>${html}</div>`)
+    .join("")}</section>`;
+}
+
 /* ---------- agenda ---------- */
 const WS_AGENDA_DAYS = 3;
 function wsEventRow(x, now) {
   const on = !x.allDay && x.s <= now && x.end > now,
     past = !x.allDay && x.end <= now;
-  return `<li class="${on ? "on" : past ? "past" : ""}"><span class="tm">${x.allDay ? "all day" : `${hm(x.s)}–${hm(x.end)}`}</span><span class="dot d-${esc(x.cat)}"></span><b>${esc(x.ev.summary || "Event")}</b>${on ? "<small>now</small>" : ""}</li>`;
+  return `<li class="${on ? "on" : past ? "past" : ""}"><span class="tm">${x.allDay ? "all day" : `${hm(x.s)}–${hm(x.end)}`}</span><span class="dot d-${esc(x.cat)}"></span>${wsEvButton(x)}${on ? "<small>now</small>" : ""}</li>`;
 }
 const wsDayEvents = (d) => dayEvents(allEvents(false), d).filter((x) => !x.dld);
 function wsAgendaBody(now) {
-  if (calErr) return `<p class="lfQuiet">${esc(calErr)}</p>`;
-  if (!lfCalReady()) return `<p class="lfQuiet">Reading your calendar …</p>`;
+  const known = !!calIds && Object.keys(calIds).every((k) => evs[k]) && calReadAt > 0;
+  const note = calErr
+    ? `<p class="wsStale" role="status">${esc(calErr)}${known ? ` Shown as read at ${hmMs(calReadAt)}.` : ""} <button type="button" class="tb" data-lf="wsRetry">Try again</button></p>`
+    : "";
+  if (note && !known) return note;
+  if (!note && !lfCalReady()) return `<p class="lfQuiet">Reading your calendar …</p>`;
   const part = (i) => {
     const d = addDays(today(), i),
       list = wsDayEvents(d);
@@ -43672,7 +44168,7 @@ function wsAgendaBody(now) {
         : `<p class="lfQuiet">Nothing in the calendar.</p>`
     }`;
   };
-  return Array.from({ length: WS_AGENDA_DAYS }, (_, i) => part(i)).join("");
+  return note + Array.from({ length: WS_AGENDA_DAYS }, (_, i) => part(i)).join("");
 }
 wsAddCard({
   ...{ id: "agenda", label: "Agenda", order: 10 },
@@ -43699,11 +44195,15 @@ function wsTasks() {
     .filter((it) => (it.due && days(it.due) <= 3) || it.plan?.start?.slice(0, 10) === t0)
     .sort((a, b) => (a.due || "9").localeCompare(b.due || "9"));
 }
-function wsTaskRow(it) {
+/* ["Due …", "today 14:00", "no time planned"], as far as they apply */
+function wsTaskWhen(it) {
   const block = it.plan?.start?.slice(0, 10) === ymd(today()) ? `today ${it.plan.start.slice(11, 16)}` : "",
-    late = it.due && days(it.due) < 0,
     open = it.due && !it.plan && !liveSubs(it).length;
-  const line = [it.due ? "Due " + dueTxt(it) : "", block, open ? "no time planned" : ""].filter(Boolean).join(" · ");
+  return [it.due ? "Due " + dueTxt(it) : "", block, open ? "no time planned" : ""].filter(Boolean);
+}
+function wsTaskRow(it) {
+  const late = it.due && days(it.due) < 0,
+    line = wsTaskWhen(it).join(" · ");
   return `<li><span class="dot d-${esc(it.cat)}"></span><button type="button" class="nm" data-lf="wsTask" data-id="${esc(it.id)}" title="${esc(it.title)}">${esc(it.title)}</button><small class="${late ? "red" : ""}">${esc(line)}</small></li>`;
 }
 wsAddCard({
@@ -43730,13 +44230,13 @@ wsAddCard({
 const wsDecisions = () => lfNiNow().list.filter((i) => wsSet().money || i.area !== "finance");
 wsAddCard({
   ...{ id: "decide", label: "To decide", order: 30 },
-  need: () => lfNiGoals().length > 0 && wsDecisions().length > 0,
+  need: () => lfNiGoals().length > 0 && wsDecisions().length > 1,
   render() {
-    const list = wsDecisions().slice(0, 3);
+    const list = wsDecisions().slice(1, 4);
     return {
       rows: list.length * 4,
       html: lfPanel("wsDecide", {
-        title: "To decide",
+        title: "Then to decide",
         body: `<div class="wsIns">${list.map(lfNiCard).join("")}</div>`,
         actions: `<button type="button" class="tb" data-lf="wsGo" data-to="insights">All ${lfNiNow().list.length}</button>`,
       }),
@@ -43784,33 +44284,42 @@ wsAddCard({
     return {
       rows: 3,
       html: lfPanel("wsTrain", {
-        ...{ title: "Training", body: line + open },
+        ...{ title: "Training", body: line + open, cls: "pTrain" },
         actions: `<button type="button" class="tb" data-lf="wsGo" data-to="week">Plan sessions</button>`,
       }),
     };
   },
 });
 wsAddCard({
-  ...{ id: "money", label: "Money goals", order: 70 },
+  ...{ id: "money", label: PRODUCTS.ledger.name, order: 70 },
   need: () => lfGoals().some((g) => g.area === "finance"),
   render() {
     const shown = wsSet().money,
       goals = lfGoals().filter((g) => g.area === "finance");
     const row = (g) => {
       const s = lfStatsOf(g.id);
-      return `<li><button type="button" class="nm" data-lf="openGoal" data-id="${esc(g.id)}">${esc(g.name)}</button><span>${shown ? esc(lfFigures(g, s)[0]) : "••••"}</span>${lfStateHtml(g, shown ? s : { ...s, state: s.state })}</li>`;
+      return `<li><button type="button" class="nm" data-lf="openGoal" data-id="${esc(g.id)}">${esc(g.name)}</button>${shown ? wsMoneyLine(g, s) : `<span aria-label="hidden">••••</span>`}</li>`;
     };
     return {
       rows: goals.length * 1.4 + 1,
       html: lfPanel("wsMon", {
-        ...{ title: "Money goals", body: `<ul class="wsMny${shown ? "" : " mask"}">${goals.map(row).join("")}</ul>` },
+        ...{ title: PRODUCTS.ledger.name, sub: "money goals", cls: "pLedger", body: `<ul class="wsMny${shown ? "" : " mask"}">${goals.map(row).join("")}</ul>` },
         actions: `<button type="button" class="tb" data-lf="wsPeek" aria-pressed="${shown}">${shown ? "Hide" : "Show"}</button>`,
       }),
     };
   },
 });
+/* remaining and ahead are two figures: what is left to the target, and the distance to where it should be by now */
+function wsMoneyLine(g, s) {
+  const total = g.kind === "total" && !["waiting", "nodata"].includes(s.state),
+    gap = total ? lfRound(s.value - s.expected) : 0;
+  const more = total
+    ? `${lfQty(g, Math.max(0, s.target - s.value))} remaining, ${gap ? `${lfQty(g, Math.abs(gap))} ${gap > 0 ? "ahead" : "behind"}` : "on plan"}`
+    : lfStateOf(g, s)[1];
+  return `<span>${esc(lfFigures(g, s)[0])}<small>${esc(more)}</small></span>`;
+}
 LF_ACT.wsPeek = () => wsChange({ money: !wsSet().money });
-/* ---- Workspace: reading a KogsNutrition backup (no DOM, no storage) ----
+/* ---- Workspace: reading a Morrow Table backup (no DOM, no storage) ----
    The file is {app:"KogsNutrition", v:1, at, state}. It is untrusted: only the expected types are taken, strings are
    cut and lists capped. Needs life-core.js (dates) and LM_AISLES (life-meal-core.js).
      wfParse(text) → {ok:true, at, summary, recipes} | {ok:false, error}
@@ -43825,7 +44334,7 @@ const WF_MAX = { text: 8 * 1024 * 1024, stock: 400, shop: 200, recipes: 300, ing
 const WF_V = 2;
 const WF_LOCS = ["pantry", "fridge", "freezer"];
 const WF_DATES = ["best_before", "use_by"];
-/* departments of KogsNutrition, today's and those before 24.12.2026 → aisle here. "" = the name of the product decides */
+/* departments of Morrow Table, today's and those before 24.12.2026 → aisle here. "" = the name of the product decides */
 const WF_DEPTS = {
   "fruit & vegetables": "produce",
   "fruit & veg": "produce",
@@ -43859,17 +44368,17 @@ const wfIsDay = (s) => typeof s === "string" && /^\d{4}-\d\d-\d\d$/.test(s) && l
 function wfParse(text) {
   const no = (error) => ({ ok: false, error });
   if (typeof text !== "string") return no("This file could not be read.");
-  if (text.length > WF_MAX.text) return no("This file is too large to be a KogsNutrition backup.");
+  if (text.length > WF_MAX.text) return no("This file is too large to be a Morrow Table backup.");
   let file;
   try {
     file = JSON.parse(text.replace(/^\uFEFF/, ""));
   } catch (e) {
     return no("This file is not JSON. Choose the file saved by More > Backup > Save.");
   }
-  if (!wfObj(file) || file.app !== "KogsNutrition") return no("This is not a KogsNutrition backup.");
+  if (!wfObj(file) || file.app !== "KogsNutrition") return no("This is not a Morrow Table backup.");
   if (typeof file.v === "number" && file.v > 1)
-    return no("This backup comes from a newer KogsNutrition. This page cannot read it yet.");
-  const damaged = "This backup is damaged. Save a new one in KogsNutrition.";
+    return no("This backup comes from a newer Morrow Table. This page cannot read it yet.");
+  const damaged = "This backup is damaged. Save a new one in Morrow Table.";
   const { state, at } = file,
     /* 2000 to 2200 */
     goodAt = typeof at === "number" && at > 9.4e11 && at < 7.3e12;
@@ -43931,7 +44440,7 @@ function wfSummary(state, atMs, todayYmd) {
   return { v: WF_V, at: atMs, stock: stock.sort(wfByDate).slice(0, WF_MAX.stock), shop, logged, recipes };
 }
 
-/* the same rules as lotState in KogsNutrition */
+/* the same rules as lotState in Morrow Table */
 function wfState(item, todayYmd) {
   const d = item.date?.d;
   if (!d) return "nodate";
@@ -43992,7 +44501,7 @@ function wfRecipes(state) {
     }));
 }
 /* fav and note belong to this app once a recipe is here, so they do not count. A recipe that was taken over from here
-   into KogsNutrition and comes back keeps its own document. */
+   into Morrow Table and comes back keeps its own document. */
 function wfRecipeDiff(recipes, stored) {
   const out = { fresh: [], changed: [], same: [] };
   for (const recipe of recipes) {
@@ -44023,12 +44532,12 @@ function wfDecode(values) {
   return { ok: true, rev: meta.rev, text };
 }
 /*WF-CORE-END*/
-/* ---- Workspace: the KogsNutrition page and its card on Today ----
-   Read-only: KogsNutrition owns the food. A backup file is read (ws-food-core.js), the summary is kept in _wn and
+/* ---- Workspace: the Morrow Table page and its card on Today ----
+   Read-only: Morrow Table owns the food. A backup file is read (ws-food-core.js), the summary is kept in _wn and
    recipes can be taken over into the meals of this app. Stock is never changed here. */
 let wfError = "";
 const WF_STEPS = [
-  "On the iPhone, in KogsNutrition: More > Backup > Save.",
+  "On the iPhone, in Morrow Table (its icon may still say KogsNutrition): More > Backup > Save.",
   "Get the file to this computer, for example by AirDrop, mail or a cloud folder.",
   "Choose the file here, or drop it on this page.",
 ];
@@ -44064,7 +44573,7 @@ async function wfImport(text) {
 }
 async function wfReadFile(file) {
   if (!file) return;
-  if (file.size > WF_MAX.text) return wfFail("This file is too large to be a KogsNutrition backup.");
+  if (file.size > WF_MAX.text) return wfFail("This file is too large to be a Morrow Table backup.");
   let text;
   try {
     text = await file.text();
@@ -44101,7 +44610,7 @@ LF_ACT.wfRemove = async () => {
   if (wfLink.id) return toast("Disconnect the Google Sheet first, or the copy comes back.");
   const sure = await lfAsk({
     title: "Remove copy",
-    text: "The copy is removed from KogsKalender. KogsNutrition and recipes already taken over stay as they are.",
+    text: "The copy is removed from Morrow Plan. Morrow Table and recipes already taken over stay as they are.",
     yes: "Remove",
     danger: true,
   });
@@ -44129,7 +44638,7 @@ function wfOffer(recipes) {
     ? `<p class="lfQuiet">A recipe that differs replaces yours when ticked. Favourite and note stay.</p>`
     : "";
   lfDlg("wfDlg", {
-    title: `Take over ${lfCount(wfOffered.length, "recipes")} into KogsKalender’s meals`,
+    title: `Take over ${lfCount(wfOffered.length, "recipes")} into Morrow Plan’s meals`,
     body: `${note}<ul class="wfPick">${rows}</ul>`,
     foot: `<span class="lfSp"></span><button type="button" class="tb" data-lf="close">Not now</button><button type="button" class="tb pri" data-once data-lf="wfTake">Take over</button>`,
   });
@@ -44215,11 +44724,11 @@ function wfShopBody(shop) {
 const wfPasteHtml = () =>
   `<details class="wfAlt" data-keep="wfAlt"><summary>Paste the text instead</summary><textarea id="wfPaste" rows="5" aria-label="Text of the backup file"></textarea><button type="button" class="tb" data-once data-lf="wfPasted">Read the pasted text</button></details>`;
 const wfOpenLink = () =>
-  `<a class="tb pri" href="${esc(WS_FOOD_URL)}" target="_blank" rel="noopener">Open KogsNutrition ↗</a>`;
+  `<a class="tb pri" href="${esc(WS_FOOD_URL)}" target="_blank" rel="noopener">Open Morrow Table ↗</a>`;
 function wfStartHtml() {
   const steps = WF_STEPS.map((s) => `<li>${esc(s)}</li>`).join("");
-  const body = `<p>${wfLink.id ? esc(wfSyncText()) + " Until then a backup file brings a copy here." : "KogsNutrition keeps its data on the iPhone only. A backup file brings a read-only copy here."}</p><ol>${steps}</ol><div class="wfDrop"><button type="button" class="tb pri" data-lf="wfPick">Choose the file</button><span>or drop it here</span></div><p class="wfErr" role="alert">${esc(wfError)}</p>${wfPasteHtml()}${wfSheetHtml()}`;
-  return `<div class="wsHead"><h2>KogsNutrition</h2><span class="lfHr">${wfOpenLink()}</span></div>
+  const body = `<p>${wfLink.id ? esc(wfSyncText()) + " Until then a backup file brings a copy here." : "Morrow Table keeps its data on the iPhone only. A backup file brings a read-only copy here."}</p><ol>${steps}</ol><div class="wfDrop"><button type="button" class="tb pri" data-lf="wfPick">Choose the file</button><span>or drop it here</span></div><p class="wfErr" role="alert">${esc(wfError)}</p>${wfPasteHtml()}${wfSheetHtml()}`;
+  return `<div class="wsHead"><h2>${brandLogo("table")}</h2><span class="lfHr">${WS_NEW}${wfOpenLink()}</span></div>
 <div class="wsBody" data-fit><div class="wfStart" data-keep="wfStart">${lfPanel("wfStartP", { title: "No copy yet", body })}</div></div>`;
 }
 function wfPageHtml(food) {
@@ -44254,12 +44763,12 @@ function wfPageHtml(food) {
         },
   );
   const cols = n === 3 ? [[soon, portions], [shop], [pantry, diary, more]] : [[soon, portions, diary], [shop, pantry, more]];
-  return `<div class="wsHead wfHead"><h2>KogsNutrition<small>${wfFreshHtml(food)}</small></h2><span class="lfHr">${wfOpenLink()}<a class="tb" href="${esc(WS_FOOD_URL + "#scan")}" target="_blank" rel="noopener">Scan ↗</a>${recipes ? `<button type="button" class="tb" data-lf="wfRecipesOf">Recipes (${recipes})</button>` : ""}${wfLive() ? "" : `<button type="button" class="tb" data-lf="wfPick">Read a new copy</button>`}${wfLink.id ? "" : `<button type="button" class="tb" data-lf="wfRemove">Remove copy</button>`}</span></div>
+  return `<div class="wsHead wfHead"><h2>${brandLogo("table")}<small>${wfFreshHtml(food)}</small></h2><span class="lfHr">${WS_NEW}${wfOpenLink()}<a class="tb" href="${esc(WS_FOOD_URL + "#scan")}" target="_blank" rel="noopener">Scan ↗</a>${recipes ? `<button type="button" class="tb" data-lf="wfRecipesOf">Recipes (${recipes})</button>` : ""}${wfLive() ? "" : `<button type="button" class="tb" data-lf="wfPick">Read a new copy</button>`}${wfLink.id ? "" : `<button type="button" class="tb" data-lf="wfRemove">Remove copy</button>`}</span></div>
 <div class="wsBody" data-fit><div class="wsCols n${n}" data-keep="wfCols">${cols.map((c) => `<div class="wsCol">${c.join("")}</div>`).join("")}</div></div>`;
 }
 wsAddPage({
   id: "food",
-  label: "KogsNutrition",
+  label: PRODUCTS.table.name,
   render(el) {
     const food = wsDoc("_wn");
     lfHtml(el, food ? wfPageHtml(food) : wfStartHtml());
@@ -44267,7 +44776,7 @@ wsAddPage({
 });
 
 /* ---------- the card on Today ---------- */
-/* today's lunch and dinner as planned in KogsKalender's own meals */
+/* today's lunch and dinner as planned in Morrow Plan's own meals */
 function wfPlanned() {
   if (!lfHasView("meals")) return [];
   const day = lfToday(),
@@ -44296,7 +44805,7 @@ wsAddCard({
   order: 60,
   render() {
     const food = wsDoc("_wn"),
-      lines = [...wfPlanned(), ...(food ? wfCardLines(food) : ["No copy of KogsNutrition yet."])];
+      lines = [...wfPlanned(), ...(food ? wfCardLines(food) : ["No copy of Morrow Table yet."])];
     const fresh = food
       ? `<p class="wsNext">${wfLive() ? "Last change" : "Copy from"} ${esc(wsAgo(food.at))}${wfOld(food) ? ", may be out of date" : ""}</p>`
       : "";
@@ -44304,14 +44813,15 @@ wsAddCard({
       rows: lines.length + 1,
       html: lfPanel("wsFood", {
         title: "Food",
+        cls: "pTable",
         body: `<ul class="wfCard">${lines.map((l) => `<li>${esc(l)}</li>`).join("")}</ul>${fresh}`,
-        actions: `<button type="button" class="tb" data-lf="wsGo" data-to="food">${food ? "Open" : "KogsNutrition"}</button>`,
+        actions: `<button type="button" class="tb" data-lf="wsGo" data-to="food">Open</button>`,
       }),
     };
   },
 });
-/* ---- Workspace: KogsNutrition by itself, over a private Google Sheet ----
-   KogsNutrition saves to a sheet of the user (tab "nutrition"); this page only reads it, with the Google Sheets
+/* ---- Workspace: Morrow Table by itself, over a private Google Sheet ----
+   Morrow Table saves to a sheet of the user (tab "nutrition"); this page only reads it, with the Google Sheets
    connector, and writes the same summary _wn as a backup file does. Off until a sheet is entered: its id is in
    _ws.foodSheet, never in the code. The copy carries the rev of the sheet; a rev that is stored already is not
    written again, so several open windows do not disturb each other; only a summary of an older kind (WF_V) is renewed.
@@ -44343,7 +44853,7 @@ const WF_ERRORS = {
 const wfNoTab = (e) => /unable to parse range/i.test(e?.message || "");
 function wfSyncText() {
   if (wfLink.state === "busy") return "Reading your Google Sheet …";
-  if (wfLink.state === "empty") return "Your Google Sheet is connected. KogsNutrition has not sent anything yet.";
+  if (wfLink.state === "empty") return "Your Google Sheet is connected. Morrow Table has not sent anything yet.";
   return wfLink.state === "ok" ? "Updates by itself over your Google Sheet." : wfLink.text;
 }
 function wfLinkState(link, state, text = "") {
@@ -44405,12 +44915,12 @@ async function wfWatch() {
   }
 }
 
-/* ---------- on the KogsNutrition page ---------- */
+/* ---------- on the Morrow Table page ---------- */
 function wfSheetHtml() {
   const on = !!wfLink.id,
     text = on
       ? wfSyncText()
-      : "KogsNutrition can save to a Google Sheet of yours. This page then reads it every minute while it is open.";
+      : "Morrow Table can save to a Google Sheet of yours. This page then reads it every minute while it is open.";
   const field = on
     ? `<button type="button" class="tb" data-lf="wfUnlink">Disconnect</button>`
     : `<input id="wfSheet" autocomplete="off" placeholder="Link of the sheet" aria-label="Link of the Google Sheet"><button type="button" class="tb" data-lf="wfConnect">Connect</button>`;
@@ -44742,7 +45252,7 @@ const waSet = (ids, fields) =>
 
 /* ---------- asking ---------- */
 const WA_ERRORS = {
-  none: "The assistant only works while this page is open in Claude. The buttons below work without it.",
+  none: "The Guide only works while this page is open in Claude. The buttons below work without it.",
   not_granted: "Claude was not allowed to answer here. Allow it when you are asked, or open the page in Claude.",
   rate_limited: "Too many questions at the moment. Please try again in a few minutes.",
 };
@@ -44923,8 +45433,8 @@ function waChipsHtml() {
     `<button type="button" class="waCh" data-lf="waScope" data-id="${id}" aria-pressed="${on[id]}" title="${esc(tip)}"${waRun ? " disabled" : ""}>${label}</button>`;
   return `<span>May read</span>${WA_AREAS.map(chip).join("")}`;
 }
-const WA_FRAME = `<div class="wsHead"><h2>Assistant<small>Reads what you allow, adds nothing by itself</small></h2><span class="lfHr" id="waHr"></span></div>
-<div class="wsBody waB" data-fit><section class="pn waC" aria-label="Conversation"><div class="pnb waLog" id="waLog" data-keep="waLog" role="log"></div><form id="waF"><div class="waSc" id="waSc" role="group" aria-label="Areas the assistant may read"></div><div class="waIn"><textarea id="waQ" rows="2" maxlength="4000" aria-label="Your question" placeholder="Ask something, or say what should be planned …"></textarea><span id="waGo"></span></div><p class="waKy">Enter sends, Shift and Enter starts a new line</p></form></section><div class="waS" id="waSide"></div></div>`;
+const WA_FRAME = `<div class="wsHead"><h2>${brandLogo("guide")}<small>Reads what you allow, adds nothing by itself</small></h2><span class="lfHr" id="waHr"></span></div>
+<div class="wsBody waB" data-fit><section class="pn waC" aria-label="Conversation"><div class="pnb waLog" id="waLog" data-keep="waLog" role="log"></div><form id="waF"><div class="waSc" id="waSc" role="group" aria-label="Areas the Guide may read"></div><div class="waIn"><textarea id="waQ" rows="2" maxlength="4000" aria-label="Your question" placeholder="Ask something, or say what should be planned …"></textarea><span id="waGo"></span></div><p class="waKy">Enter sends, Shift and Enter starts a new line</p></form></section><div class="waS" id="waSide"></div></div>`;
 /* the field is never redrawn, so the cursor stays where it is */
 function waRender(el) {
   if (!$("waF")) {
@@ -44936,7 +45446,7 @@ function waRender(el) {
   const busy = !!waRun;
   lfHtml(
     $("waHr"),
-    waMsgs().length ? `<button type="button" class="tb" data-lf="waNew">New conversation</button>` : "<i></i>",
+    waMsgs().length ? `${WS_NEW}<button type="button" class="tb" data-lf="waNew">New conversation</button>` : WS_NEW,
   );
   lfHtml($("waSc"), waChipsHtml());
   lfHtml(
@@ -44955,7 +45465,7 @@ function waRender(el) {
     if ($("waLog")) $("waLog").scrollTop = $("waLog").scrollHeight;
   });
 }
-wsAddPage({ id: "assistant", label: "Assistant", render: waRender });
+wsAddPage({ id: "assistant", label: PRODUCTS.guide.name, render: waRender });
 /* ---- Workspace: what the assistant may read, and what it is told ----
    waTools(run) hands over only the tools of the areas that are switched on; that is what keeps the others closed.
    Every tool notes in run.used what it gave away. No tool writes: "propose" puts checked actions into run.actions. */
@@ -45160,7 +45670,7 @@ function waFood(run) {
   const copy = wsDoc("_wn"),
     list = Array.isArray(copy?.stock) ? copy.stock : [],
     today = lfToday();
-  waUse(run, "food", copy ? `Food (copy of ${waDm(lfYmd(copy.at))})` : "Food (meal plan, no copy of KogsNutrition)");
+  waUse(run, "food", copy ? `Food (copy of ${waDm(lfYmd(copy.at))})` : "Food (meal plan, no copy of Morrow Table)");
   const nutrition = copy && {
     ...{ copyFrom: lfYmd(copy.at), daysOld: Math.max(0, lfDiff(lfYmd(copy.at), today)) },
     stock: list
@@ -45844,7 +46354,7 @@ function waFreshHtml() {
     tasks: lfCount(tasks, "open tasks"),
     goals: goals ? lfCount(goals, "goals") : "No goals yet",
     hours: last ? "Last entry " + wsAgo(last) : "Nothing logged yet",
-    food: food ? (wfLive() ? "Last change " : "Copy from ") + wsAgo(food.at) : "No copy of KogsNutrition yet",
+    food: food ? (wfLive() ? "Last change " : "Copy from ") + wsAgo(food.at) : "No copy of Morrow Table yet",
     money: "Money goals with amounts",
   };
   const row = ([id, label]) =>
@@ -46239,7 +46749,7 @@ const RELEASES = [
       },
       {
         tab: "today",
-        targets: ['#ws .wsHead [data-lf="wsSettings"]'],
+        targets: ['#wsNav [data-lf="wsSettings"]'],
         title: "Your cards",
         text: "Choose which cards you see and in which order. Amounts of money are hidden until you show them.",
       },

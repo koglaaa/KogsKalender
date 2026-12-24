@@ -26,6 +26,30 @@ try {
   /* no stored design (storage blocked or not readable): the default stays */
 }
 const TH = { auto: "Auto", light: "Light", dark: "Dark" };
+/* the size of everything on a computer: 0.8 was fixed before Morrow and left the text very small */
+const UI_SIZES = [
+  ["compact", "Compact"],
+  ["standard", "Standard"],
+  ["large", "Large"],
+];
+let uiSize = "standard";
+function setUiSize(v, quietly) {
+  uiSize = UI_SIZES.some(([id]) => id === v) ? v : "standard";
+  document.documentElement.dataset.size = uiSize;
+  if (quietly) return;
+  try {
+    localStorage.setItem("todo-size", uiSize);
+  } catch (e) {
+    console.warn("not remembered on this device", e);
+  }
+  render();
+  dispatchEvent(new Event("resize"));
+}
+try {
+  setUiSize(localStorage.getItem("todo-size"), true);
+} catch {
+  setUiSize("", true);
+}
 /* ---- Settings: working hours ---- */
 const WH_WEEK = [1, 2, 3, 4, 5, 6, 0],
   WH_DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];

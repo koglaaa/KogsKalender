@@ -1,6 +1,6 @@
 /* ---- Workspace: sidebar and its pages; panels and buttons come from time.css and life.css ---- */
 :root {
-  --wsW: 236px;
+  --wsW: 232px;
 }
 :root.wsSlim {
   --wsW: 64px;
@@ -78,23 +78,6 @@
   text-align: left;
   line-height: 1.2;
 }
-.wsLogo b {
-  font-size: 21px;
-  font-weight: 650;
-  letter-spacing: -0.01em;
-}
-.wsLogo small {
-  font-size: 13px;
-  color: var(--mute);
-}
-.wsLogo img {
-  display: block;
-  width: 100%;
-  border-radius: 8px;
-}
-.wsLogo img + small {
-  margin-top: 7px;
-}
 .wsFold {
   flex: none;
   display: grid;
@@ -143,7 +126,7 @@
   background: color-mix(in srgb, var(--ink) 6%, transparent);
 }
 .wsNi[aria-current] {
-  background: color-mix(in srgb, var(--acc) 12%, transparent);
+  background: var(--tint);
   font-weight: 600;
 }
 .wsNi[aria-current] svg {
@@ -163,9 +146,6 @@
 }
 .wsSlim #wsNav .wsTop {
   flex-direction: column;
-}
-.wsSlim .wsLogo img {
-  width: 40px;
 }
 .wsSlim .wsLogo {
   justify-items: center;
@@ -216,16 +196,11 @@
 }
 .wsHead h2 {
   margin: 0;
-  font-size: 24px;
-  font-weight: 650;
-  letter-spacing: -0.01em;
   white-space: nowrap;
   color: var(--ink);
 }
 .wsHead h2 small {
-  margin-left: 10px;
-  font-size: 14px;
-  font-weight: 500;
+  margin-left: 14px;
   color: var(--mute);
 }
 .wsAskQ {
@@ -248,11 +223,20 @@
   font-size: 14px;
 }
 /* the edge gives the shadows of the cards room inside the scrolling area */
-.wsCols {
+.wsCols,
+.wsScroll {
   height: 100%;
   margin: 0 -16px;
   padding: 4px 16px 18px;
   overflow: auto;
+}
+.wsScroll > .wsCols {
+  height: auto;
+  margin: 0;
+  padding: 0;
+  overflow: visible;
+}
+.wsCols {
   display: grid;
   gap: 12px;
   align-items: start;
@@ -268,6 +252,13 @@
 }
 .wsCol > .pn {
   flex: none;
+}
+.wsCol .lfBr {
+  grid-template-columns: minmax(0, 1fr) repeat(7, 31px) 54px;
+}
+.wsCol .lfBr.hd small {
+  margin-left: 2px;
+  font-size: 11.5px;
 }
 .wsCol h5 {
   margin: 14px 0 2px;
@@ -336,17 +327,94 @@
   color: var(--acc);
   font-weight: 600;
 }
+.wsTk li {
+  flex-wrap: wrap;
+  gap: 0 10px;
+  padding: 5px 0;
+}
 .wsTk .nm {
   flex: 1;
   font-weight: 500;
 }
 .wsTk small {
-  flex: none;
+  flex: 0 0 100%;
+  padding-left: 20px;
   font-size: 13px;
   color: var(--mute);
 }
 .wsTk small.red {
   color: var(--red);
+}
+/* the line on top of Today: no boxes, only columns */
+.wsLead {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0 28px;
+  margin: 4px 0 20px;
+  padding: 0 0 20px;
+  border-bottom: 1px solid var(--line);
+}
+.wsLead.two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.wsLead > div + div {
+  padding-left: 28px;
+  border-left: 1px solid var(--line);
+}
+.wsLead h3 {
+  margin: 0 0 4px;
+  font: 600 13.5px/1.4 var(--sans);
+  color: var(--mute);
+}
+.wsLt {
+  margin: 0;
+  font-size: 19px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.wsLt .nm {
+  max-width: 100%;
+  font-weight: 600;
+}
+.wsLead .nm {
+  border: 0;
+  background: none;
+  padding: 0;
+  text-align: left;
+  cursor: pointer;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.wsLead .nm:hover {
+  text-decoration: underline;
+}
+.wsLs {
+  margin: 2px 0 10px;
+  font-size: 15px;
+  color: var(--mute);
+}
+.wsLead > div > .tb {
+  margin-right: 8px;
+}
+.wsStale {
+  margin: 0 0 10px;
+  font-size: 14px;
+  color: var(--warn);
+}
+.wsEv .nm {
+  font-weight: 500;
+}
+.wsEv .on .nm {
+  font-weight: 650;
+}
+.wsMny li > span {
+  text-align: right;
+}
+.wsMny small {
+  display: block;
+  font-size: 13.5px;
+  color: var(--mute);
 }
 .wsNext {
   margin: 8px 0 0;
@@ -372,9 +440,6 @@
 }
 .wsMny > li > span:nth-child(2) {
   font-variant-numeric: tabular-nums;
-}
-.wsMny.mask .lfSt {
-  display: none;
 }
 .wsSetD h4 {
   margin: 18px 0 8px;
@@ -417,6 +482,28 @@
 .wsCon i.bad {
   background: var(--red);
   border-color: var(--red);
+}
+.wsPick {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.wsPick .tb[aria-pressed="true"] {
+  background: var(--ink);
+  border-color: var(--ink);
+  color: var(--bg);
+}
+.wsNi .wsBad {
+  flex: none;
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--red);
+}
+.wsSlim .wsNi .wsBad {
+  position: absolute;
+  top: 6px;
+  right: 8px;
 }
 .wsCs li {
   display: flex;

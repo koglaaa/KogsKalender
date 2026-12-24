@@ -1,9 +1,9 @@
-/* ---- Workspace: the KogsNutrition page and its card on Today ----
-   Read-only: KogsNutrition owns the food. A backup file is read (ws-food-core.js), the summary is kept in _wn and
+/* ---- Workspace: the Morrow Table page and its card on Today ----
+   Read-only: Morrow Table owns the food. A backup file is read (ws-food-core.js), the summary is kept in _wn and
    recipes can be taken over into the meals of this app. Stock is never changed here. */
 let wfError = "";
 const WF_STEPS = [
-  "On the iPhone, in KogsNutrition: More > Backup > Save.",
+  "On the iPhone, in Morrow Table (its icon may still say KogsNutrition): More > Backup > Save.",
   "Get the file to this computer, for example by AirDrop, mail or a cloud folder.",
   "Choose the file here, or drop it on this page.",
 ];
@@ -39,7 +39,7 @@ async function wfImport(text) {
 }
 async function wfReadFile(file) {
   if (!file) return;
-  if (file.size > WF_MAX.text) return wfFail("This file is too large to be a KogsNutrition backup.");
+  if (file.size > WF_MAX.text) return wfFail("This file is too large to be a Morrow Table backup.");
   let text;
   try {
     text = await file.text();
@@ -76,7 +76,7 @@ LF_ACT.wfRemove = async () => {
   if (wfLink.id) return toast("Disconnect the Google Sheet first, or the copy comes back.");
   const sure = await lfAsk({
     title: "Remove copy",
-    text: "The copy is removed from KogsKalender. KogsNutrition and recipes already taken over stay as they are.",
+    text: "The copy is removed from Morrow Plan. Morrow Table and recipes already taken over stay as they are.",
     yes: "Remove",
     danger: true,
   });
@@ -104,7 +104,7 @@ function wfOffer(recipes) {
     ? `<p class="lfQuiet">A recipe that differs replaces yours when ticked. Favourite and note stay.</p>`
     : "";
   lfDlg("wfDlg", {
-    title: `Take over ${lfCount(wfOffered.length, "recipes")} into KogsKalender’s meals`,
+    title: `Take over ${lfCount(wfOffered.length, "recipes")} into Morrow Plan’s meals`,
     body: `${note}<ul class="wfPick">${rows}</ul>`,
     foot: `<span class="lfSp"></span><button type="button" class="tb" data-lf="close">Not now</button><button type="button" class="tb pri" data-once data-lf="wfTake">Take over</button>`,
   });
@@ -190,11 +190,11 @@ function wfShopBody(shop) {
 const wfPasteHtml = () =>
   `<details class="wfAlt" data-keep="wfAlt"><summary>Paste the text instead</summary><textarea id="wfPaste" rows="5" aria-label="Text of the backup file"></textarea><button type="button" class="tb" data-once data-lf="wfPasted">Read the pasted text</button></details>`;
 const wfOpenLink = () =>
-  `<a class="tb pri" href="${esc(WS_FOOD_URL)}" target="_blank" rel="noopener">Open KogsNutrition ↗</a>`;
+  `<a class="tb pri" href="${esc(WS_FOOD_URL)}" target="_blank" rel="noopener">Open Morrow Table ↗</a>`;
 function wfStartHtml() {
   const steps = WF_STEPS.map((s) => `<li>${esc(s)}</li>`).join("");
-  const body = `<p>${wfLink.id ? esc(wfSyncText()) + " Until then a backup file brings a copy here." : "KogsNutrition keeps its data on the iPhone only. A backup file brings a read-only copy here."}</p><ol>${steps}</ol><div class="wfDrop"><button type="button" class="tb pri" data-lf="wfPick">Choose the file</button><span>or drop it here</span></div><p class="wfErr" role="alert">${esc(wfError)}</p>${wfPasteHtml()}${wfSheetHtml()}`;
-  return `<div class="wsHead"><h2>KogsNutrition</h2><span class="lfHr">${wfOpenLink()}</span></div>
+  const body = `<p>${wfLink.id ? esc(wfSyncText()) + " Until then a backup file brings a copy here." : "Morrow Table keeps its data on the iPhone only. A backup file brings a read-only copy here."}</p><ol>${steps}</ol><div class="wfDrop"><button type="button" class="tb pri" data-lf="wfPick">Choose the file</button><span>or drop it here</span></div><p class="wfErr" role="alert">${esc(wfError)}</p>${wfPasteHtml()}${wfSheetHtml()}`;
+  return `<div class="wsHead"><h2>${brandLogo("table")}</h2><span class="lfHr">${WS_NEW}${wfOpenLink()}</span></div>
 <div class="wsBody" data-fit><div class="wfStart" data-keep="wfStart">${lfPanel("wfStartP", { title: "No copy yet", body })}</div></div>`;
 }
 function wfPageHtml(food) {
@@ -229,12 +229,12 @@ function wfPageHtml(food) {
         },
   );
   const cols = n === 3 ? [[soon, portions], [shop], [pantry, diary, more]] : [[soon, portions, diary], [shop, pantry, more]];
-  return `<div class="wsHead wfHead"><h2>KogsNutrition<small>${wfFreshHtml(food)}</small></h2><span class="lfHr">${wfOpenLink()}<a class="tb" href="${esc(WS_FOOD_URL + "#scan")}" target="_blank" rel="noopener">Scan ↗</a>${recipes ? `<button type="button" class="tb" data-lf="wfRecipesOf">Recipes (${recipes})</button>` : ""}${wfLive() ? "" : `<button type="button" class="tb" data-lf="wfPick">Read a new copy</button>`}${wfLink.id ? "" : `<button type="button" class="tb" data-lf="wfRemove">Remove copy</button>`}</span></div>
+  return `<div class="wsHead wfHead"><h2>${brandLogo("table")}<small>${wfFreshHtml(food)}</small></h2><span class="lfHr">${WS_NEW}${wfOpenLink()}<a class="tb" href="${esc(WS_FOOD_URL + "#scan")}" target="_blank" rel="noopener">Scan ↗</a>${recipes ? `<button type="button" class="tb" data-lf="wfRecipesOf">Recipes (${recipes})</button>` : ""}${wfLive() ? "" : `<button type="button" class="tb" data-lf="wfPick">Read a new copy</button>`}${wfLink.id ? "" : `<button type="button" class="tb" data-lf="wfRemove">Remove copy</button>`}</span></div>
 <div class="wsBody" data-fit><div class="wsCols n${n}" data-keep="wfCols">${cols.map((c) => `<div class="wsCol">${c.join("")}</div>`).join("")}</div></div>`;
 }
 wsAddPage({
   id: "food",
-  label: "KogsNutrition",
+  label: PRODUCTS.table.name,
   render(el) {
     const food = wsDoc("_wn");
     lfHtml(el, food ? wfPageHtml(food) : wfStartHtml());
@@ -242,7 +242,7 @@ wsAddPage({
 });
 
 /* ---------- the card on Today ---------- */
-/* today's lunch and dinner as planned in KogsKalender's own meals */
+/* today's lunch and dinner as planned in Morrow Plan's own meals */
 function wfPlanned() {
   if (!lfHasView("meals")) return [];
   const day = lfToday(),
@@ -271,7 +271,7 @@ wsAddCard({
   order: 60,
   render() {
     const food = wsDoc("_wn"),
-      lines = [...wfPlanned(), ...(food ? wfCardLines(food) : ["No copy of KogsNutrition yet."])];
+      lines = [...wfPlanned(), ...(food ? wfCardLines(food) : ["No copy of Morrow Table yet."])];
     const fresh = food
       ? `<p class="wsNext">${wfLive() ? "Last change" : "Copy from"} ${esc(wsAgo(food.at))}${wfOld(food) ? ", may be out of date" : ""}</p>`
       : "";
@@ -279,8 +279,9 @@ wsAddCard({
       rows: lines.length + 1,
       html: lfPanel("wsFood", {
         title: "Food",
+        cls: "pTable",
         body: `<ul class="wfCard">${lines.map((l) => `<li>${esc(l)}</li>`).join("")}</ul>${fresh}`,
-        actions: `<button type="button" class="tb" data-lf="wsGo" data-to="food">${food ? "Open" : "KogsNutrition"}</button>`,
+        actions: `<button type="button" class="tb" data-lf="wsGo" data-to="food">Open</button>`,
       }),
     };
   },

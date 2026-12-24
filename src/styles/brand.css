@@ -1,0 +1,158 @@
+/* ---- Morrow: the colour of each product, page titles, pictures of the products and the size of the page ----
+   --acc     the product of the page (data-product on <html>, set by wsShell); Today and Insights stay neutral
+   --tint    its pale ground
+   --focus   keyboard focus: the same everywhere, so that it never reads as a product
+   Danger, warning and success keep --red, --warn and --ok on every page. */
+:root {
+  --focus: light-dark(#1b66c9, #8fbdf5);
+}
+:root[data-product="plan"] {
+  --acc: light-dark(#2059a6, #8db8ee);
+  --tint: light-dark(#e9f0fa, #1c2a3d);
+}
+:root[data-product="table"] {
+  --acc: light-dark(#187647, #6fcb9a);
+  --tint: light-dark(#e8f3ec, #172e23);
+}
+:root[data-product="guide"] {
+  --acc: light-dark(#5645a6, #b9adf5);
+  --tint: light-dark(#efecf9, #272341);
+}
+/* money goals belong to Morrow Ledger, training to Morrow Train: only a small mark, wherever they appear */
+.pLedger {
+  --acc: light-dark(#9b6809, #e2b45c);
+  --tint: light-dark(#f8f1df, #33290f);
+}
+.pTrain {
+  --acc: light-dark(#b73d24, #f0917e);
+  --tint: light-dark(#f9ede8, #3a211b);
+}
+.pTable {
+  --acc: light-dark(#187647, #6fcb9a);
+  --tint: light-dark(#e8f3ec, #172e23);
+}
+.wsCol > .pn:is(.pLedger, .pTrain, .pTable) .lfPt {
+  color: var(--acc);
+}
+:focus-visible,
+#wsNav :focus-visible {
+  outline-color: var(--focus);
+}
+
+/* ---- titles ---- */
+.wsHead h2,
+.lfWel h3,
+.lfzQ h2,
+.nwC h3,
+.rvQ h3,
+.waSt h3,
+.lfDh h3,
+.ddh h3,
+form h3,
+.mvBox h2,
+#tourH {
+  font-family: var(--serif);
+  font-weight: 700;
+  letter-spacing: 0;
+}
+.wsHead h2 {
+  display: flex;
+  align-items: baseline;
+  font-size: 32px;
+  line-height: 1.15;
+}
+.wsHead h2 small {
+  font-family: var(--serif);
+  font-size: 18px;
+  font-weight: 400;
+}
+
+/* ---- pictures of the products: the space is fixed, the file fills it without being stretched ---- */
+.brand {
+  display: inline-flex;
+  align-items: center;
+  height: var(--bh, 32px);
+}
+.brand img {
+  width: auto;
+  height: 100%;
+  max-width: 100%;
+  object-fit: contain;
+  object-position: left center;
+}
+.brand.mark {
+  width: var(--bh, 32px);
+  justify-content: center;
+}
+.brand .bDark {
+  display: none;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .brand.both .bLight {
+    display: none;
+  }
+  :root:not([data-theme="light"]) .brand.both .bDark {
+    display: block;
+  }
+}
+:root[data-theme="dark"] .brand.both .bLight {
+  display: none;
+}
+:root[data-theme="dark"] .brand.both .bDark {
+  display: block;
+}
+/* until the file is there: plain text on a neutral ground, on purpose not a logo */
+.brand.ph {
+  padding: 0 10px;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--mute) 13%, transparent);
+  color: var(--mute);
+  font: 600 15px/1 var(--sans);
+  letter-spacing: 0;
+  white-space: nowrap;
+}
+.brand.ph.mark {
+  padding: 0;
+}
+.htop h1 {
+  --bh: 38px;
+  line-height: 1;
+}
+
+/* ---- size (--z, also for heights given in vh): chosen under Settings; a wide screen has room for the full size ---- */
+html {
+  zoom: var(--z, 1);
+}
+@media (min-width: 1001px) {
+  html,
+  :root[data-size="compact"] {
+    --z: 0.8;
+  }
+  :root[data-size="large"] {
+    --z: 0.9;
+  }
+}
+@media (min-width: 1380px) {
+  html {
+    --z: 0.9;
+  }
+  :root[data-size="large"] {
+    --z: 1;
+  }
+}
+@media (min-width: 1760px) {
+  html {
+    --z: 1;
+  }
+  :root[data-size="compact"] {
+    --z: 0.8;
+  }
+  :root[data-size="large"] {
+    --z: 1.12;
+  }
+}
+@media print {
+  :root {
+    --acc: #172633;
+  }
+}

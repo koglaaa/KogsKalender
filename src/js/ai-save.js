@@ -27,7 +27,7 @@ async function aiCreateEvent(p) {
   }
   if (p.location) inp.location = p.location;
   if (p.note) inp.description = p.note;
-  await mcp.callTool(GC, "create_event", inp);
+  await createEvent(inp);
 }
 /* writes one task or event card: {ok}, else {ok: false, error} */
 async function saveAiCard(p) {
@@ -157,7 +157,7 @@ async function aiBlock(p) {
     warn = [];
   if (!p.blockPlan) {
     const cal = calFor(await getCalIds(), p.cat);
-    const r = await mcp.callTool(GC, "create_event", {
+    const r = await createEvent({
         summary: p.title,
         calendarId: cal,
         startTime: start + ":00",

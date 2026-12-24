@@ -1,14 +1,15 @@
 :root {
   color-scheme: light dark;
-  --bg: light-dark(#ffffff, #0f1115);
-  --ink: light-dark(#0b1220, #eef0f3);
-  --mute: light-dark(#4b5563, #b3bac6);
-  --line: light-dark(#d4d8de, #353b47);
-  --card: light-dark(#f8fafc, #161a21);
-  --acc: light-dark(#2b4acb, #8ea2ff);
-  --accink: light-dark(#fff, #0f1115);
-  --band: #2b4acb;
-  --bandink: #ffffff;
+  --bg: light-dark(#ffffff, #0f151b);
+  --ink: light-dark(#172633, #e9eff4);
+  --mute: light-dark(#4a5967, #afbbc6);
+  --line: light-dark(#d3dae0, #34414d);
+  --card: light-dark(#f4f6f8, #17212a);
+  --acc: light-dark(#172633, #c3d3e1);
+  --tint: light-dark(#e6ebf0, #24313d);
+  --accink: light-dark(#fff, #0f151b);
+  --serif: Georgia, "Times New Roman", serif;
+  --sans: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
   --uni: light-dark(#4f46e5, #a5b4fc);
   --tut: light-dark(#c2600a, #f5a65b);
   --pri: light-dark(#0e7490, #5fc4d6);
@@ -34,11 +35,7 @@ body {
   background: var(--bg);
   color: var(--ink);
   font:
-    16px/1.5 Inter,
-    system-ui,
-    -apple-system,
-    "Segoe UI",
-    sans-serif;
+    16px/1.5 var(--sans);
   overflow-x: clip;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
@@ -107,9 +104,7 @@ header .wrap {
 }
 h1 {
   font:
-    700 clamp(24px, 3vw, 28px)/1.05 Inter,
-    system-ui,
-    sans-serif;
+    700 clamp(24px, 3vw, 28px)/1.05 var(--sans);
   letter-spacing: -0.02em;
   margin: 0;
   color: var(--acc);
@@ -215,7 +210,7 @@ h1 {
   cursor: pointer;
 }
 :focus-visible {
-  outline: 3px solid var(--acc);
+  outline: 3px solid var(--focus);
   outline-offset: 2px;
 }
 main .wrap {
@@ -223,8 +218,7 @@ main .wrap {
 }
 h2 {
   font:
-    600 15px/1.2 Inter,
-    sans-serif;
+    600 15px/1.2 var(--sans);
   margin: 26px 0 8px;
   display: flex;
   justify-content: space-between;
@@ -393,9 +387,7 @@ form {
 }
 form h3 {
   font:
-    650 22px/1.15 Inter,
-    system-ui,
-    sans-serif;
+    650 22px/1.15 var(--sans);
   letter-spacing: -0.01em;
   margin: 0;
 }
@@ -1458,7 +1450,7 @@ body.ppdrag * {
   cursor: grabbing !important;
 }
 .c0 {
-  background: #2b4acb;
+  background: #2059a6;
 }
 .c1 {
   background: #0e7490;
@@ -1557,8 +1549,7 @@ input.durx.bad {
 }
 #pTitle {
   font:
-    600 22px/1.2 Inter,
-    sans-serif;
+    600 22px/1.2 var(--sans);
 }
 .psub {
   font-size: 14px;
@@ -1636,7 +1627,7 @@ input.durx.bad {
   display: block;
 }
 .dbar .wn {
-  background: color-mix(in srgb, #2b4acb 16%, transparent);
+  background: color-mix(in srgb, #2059a6 16%, transparent);
 }
 .dbar .bz {
   background: color-mix(in srgb, var(--mute) 55%, transparent);
@@ -1668,7 +1659,7 @@ input.durx.bad {
   border-radius: 3px;
 }
 .legend .wn {
-  background: color-mix(in srgb, #2b4acb 30%, transparent);
+  background: color-mix(in srgb, #2059a6 30%, transparent);
 }
 .legend .bz {
   background: light-dark(#5b6472, #6d7787);
@@ -1712,9 +1703,7 @@ input.durx.bad {
 }
 .todaybox .tbh b {
   font:
-    650 18px/1.15 Inter,
-    system-ui,
-    sans-serif;
+    650 18px/1.15 var(--sans);
   letter-spacing: -0.01em;
   color: var(--acc);
 }
@@ -1868,9 +1857,9 @@ input.durx.bad {
   overflow: hidden;
 }
 .pfree.fit {
-  border: 1.5px dashed #2b4acb;
-  background: color-mix(in srgb, #2b4acb 12%, transparent);
-  color: light-dark(#2b4acb, #a9b6ff);
+  border: 1.5px dashed #2059a6;
+  background: color-mix(in srgb, #2059a6 12%, transparent);
+  color: light-dark(#2059a6, #a9c8f2);
   font-weight: 600;
 }
 .pev {
@@ -2017,9 +2006,6 @@ li.ev .prog {
   margin-top: 22px;
 }
 @media (min-width: 1100px) {
-  html {
-    zoom: 0.8;
-  }
   .wrap,
   #cal.wrap {
     max-width: none;

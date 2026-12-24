@@ -229,6 +229,8 @@ const failures = () => open(seed(['gym', 'run']), async h => {
   await page.evaluate(() => {
     let k = 0;
     window.__calFail = (tool, a) => {
+      // the look right after a lost answer fails as well, so the next try has to find it
+      if (tool === 'list_events') return k > 1;
       if (tool !== 'create_event') return false;
       k++;
       if (k === 3) window.__events[a.calendarId === 'primary' ? 'p' : a.calendarId].push({ id: 'lost', summary: a.summary, description: a.description, start: { dateTime: a.startTime }, end: { dateTime: a.endTime } });
@@ -289,7 +291,8 @@ const known = () => open(seed(['gym']), async h => {
   assert.equal(await count('[data-lf="nwUndo"]:disabled'), 1, 'no way back to blocks that are gone');
   await T('nwDo(() => { nw.answers.restCal = false; }) || 1'); await go();
   // the answer is lost, the event is there: it cannot be dragged away from its copy
-  await page.evaluate(() => { let k = 0; window.__calFail = (tool, a) => {
+  await page.evaluate(() => { let k = 0, blind = 1; window.__calFail = (tool, a) => {
+    if (tool === 'list_events') return k === 1 && blind-- > 0;
     if (tool !== 'create_event' || k++) return false;
     window.__events[a.calendarId === 'primary' ? 'p' : a.calendarId].push({ id: 'lost', summary: a.summary, description: a.description, start: { dateTime: a.startTime }, end: { dateTime: a.endTime } });
     return true; }; });

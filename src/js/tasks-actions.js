@@ -101,7 +101,7 @@ async function restoreBlock(id, it, data) {
   if (!it.lastPlan?.end || it.plan || !(parseDT(it.lastPlan.end) > new Date())) return "";
   try {
     const p = it.lastPlan,
-      r2 = await mcp.callTool(GC, "create_event", {
+      r2 = await createEvent({
         summary: it.title,
         calendarId: p.calId,
         startTime: iso(parseDT(p.start)),

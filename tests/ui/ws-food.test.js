@@ -14,7 +14,7 @@ app({}, async ({ page, T, go, docs }) => {
   const recipes = async () => Object.keys(await docs()).filter(k => k.startsWith('_mr_')).sort();
 
   await T('setTab("today")'); await go(600);
-  assert.match(await text('#wsFood'), /No copy of KogsNutrition yet/);
+  assert.match(await text('#wsFood'), /No copy of Morrow Table yet/);
   await click('#wsFood [data-lf="wsGo"]');
   assert.match(await text('#wfStartP'), /More > Backup > Save/);
 

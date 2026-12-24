@@ -63,7 +63,7 @@ function renderTop() {
   const over = open.filter((i) => i.due && days(i.due) < 0).length;
   const wk = open.filter((i) => i.due && days(i.due) <= 7),
     E = estSum(wk);
-  document.title = (over ? "(" + over + ") " : "") + APP_NAME;
+  document.title = (over ? "(" + over + ") " : "") + wsTitle();
   const M = [
     [
       open.length,

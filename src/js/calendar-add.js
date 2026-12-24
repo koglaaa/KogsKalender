@@ -20,7 +20,7 @@ async function saveQA() {
     const ids = await getCalIds(),
       cal = calFor(ids, cat);
     toast("Adding …");
-    const r = await mcp.callTool(GC, "create_event", {
+    const r = await createEvent({
       summary: t,
       calendarId: cal,
       startTime: iso(bs),

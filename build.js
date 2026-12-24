@@ -34,6 +34,7 @@ const PARTS = {
       "ws-food.css",
       "ws-ask.css",
       "cards.css",
+      "brand.css",
       "tour.css",
       "print.css",
     ],
@@ -42,6 +43,7 @@ const PARTS = {
     folder: "js",
     files: [
       "private.js",
+      "brand.js",
       "app-state.js",
       "core-time.js",
       "life-core.js",

@@ -1,12 +1,12 @@
 /* ---- Workspace: what all its pages share (web only) ----
    The workspace is a layer around the calendar app: a sidebar and three pages of their own, "today", "assistant" and
-   "food" (KogsNutrition). Everything it shows belongs to someone else: tasks and events to the calendar app, goals to
-   Life, food to KogsNutrition. It keeps only the documents below.
+   "food" (Morrow Table). Everything it shows belongs to someone else: tasks and events to the calendar app, goals to
+   Life, food to Morrow Table. It keeps only the documents below.
 
    DOCUMENTS (collection `todos`, never a field "title")
      _ws   settings {cards: {<card>: false = hidden}, order: [card ids], money: true = amounts shown, scopes: {…},
-           foodSheet: id of the Google Sheet of KogsNutrition}
-     _wn   last summary read from a KogsNutrition backup (ws-food-core.js); rev: its number when it came from the sheet
+           foodSheet: id of the Google Sheet of Morrow Table}
+     _wn   last summary read from a Morrow Table backup (ws-food-core.js); rev: its number when it came from the sheet
      _wa   the conversation with the assistant and its proposals (ws-ask.js)
      wsDoc(id) → copy | null       wsPut(id, data | null) → true when stored; the user has been told otherwise
 
@@ -86,15 +86,25 @@ let wsFolded = wsLocal(WS_FOLD_KEY),
 const wsOn = () => !wsOff && !isPhone();
 
 /* ---------- the products ---------- */
-/* to: where a click leads (wsGo) · url: opens outside · soon: does not exist yet */
+/* id: of PRODUCTS in brand.js · to: where a click leads (wsGo) · url: opens outside · soon: why it cannot be opened yet.
+   Morrow Ledger has no line: it is the money goals inside Morrow Plan. */
 const WS_PRODUCTS = [
-  { id: "calendar", name: "KogsKalender", icon: "cal", to: "calendar", tabs: ["plan", "aufgaben", "kalender", "time", "life"] },
-  { id: "food", name: "KogsNutrition", icon: "food", to: "food", tabs: ["food"] },
-  { id: "gym", name: "KogsGym", icon: "gym", soon: "Not built yet. Workouts are planned and ticked off under Life." },
-  { id: "converter", name: "KogsKonverter", icon: "file", url: "https://github.com/koglaaa/KogsKonverter" },
+  { id: "plan", icon: "cal", to: "calendar", tabs: ["plan", "aufgaben", "kalender", "time", "life"] },
+  { id: "table", icon: "food", to: "food", tabs: ["food"] },
+  { id: "train", icon: "gym", soon: "There is no app for it yet. Plan and tick off sessions under Life." },
+  { id: "utility", icon: "file", url: "https://github.com/koglaaa/KogsKonverter", tip: "a Windows tool that runs on its own; this opens its page" },
 ];
 let wsLastTab = "plan";
-/* calendar = the last used tab of KogsKalender; week = Your next week; insights, goals = those views of Life */
+/* the product the page on screen belongs to; Today and Insights are shared and stay neutral */
+function wsProduct() {
+  if (isPhone()) return "plan";
+  if (wsIsPage()) return { today: "morrow", assistant: "guide", food: "table" }[tab];
+  return tab === "life" && lfCurrentView()?.id === "insights" ? "morrow" : "plan";
+}
+const WS_TITLES = { today: "Today", plan: "Overview", aufgaben: "Tasks", kalender: "Calendar", time: "Time", life: "Life" };
+/* "Tasks · Morrow Plan" */
+const wsTitle = () => [wsOn() || !wsIsPage() ? WS_TITLES[tab] : "", PRODUCTS[wsProduct()].name].filter(Boolean).join(" · ");
+/* calendar = the last used tab of Morrow Plan; week = Your next week; insights, goals = those views of Life */
 function wsGo(to) {
   if (to === "calendar") return setTab(wsLastTab);
   if (to === "week" || to === "insights" || to === "goals" || to === "meals") return lfGo(lfHasView(to) ? to : "dash");
@@ -102,6 +112,8 @@ function wsGo(to) {
 }
 LF_ACT.wsGo = (b) => wsGo(b.dataset.to);
 LF_ACT.wsTask = (b) => openForm(b.dataset.id);
+/* capture is one click from every page; the planner has its own button in the header */
+const WS_NEW = `<button type="button" class="tb" data-lf="wsNew" title="New task (n)">+ New task</button>`;
 const wsAgo = (ms) => {
   const d = lfDiff(lfYmd(ms), lfToday());
   return d <= 0 ? "today " + lfTime(ms) : d === 1 ? "yesterday" : d + " days ago";

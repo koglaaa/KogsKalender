@@ -208,7 +208,7 @@ const places = (viewport, colorScheme) => run(async ({ page, T, go }) => {
   }
   checkPlaces(await measure(page), 'list');
   const bg = await page.$eval('#tourCard', e => getComputedStyle(e).backgroundColor);
-  assert.strictEqual(bg, colorScheme === 'dark' ? 'rgb(15, 17, 21)' : 'rgb(255, 255, 255)');
+  assert.strictEqual(bg, colorScheme === 'dark' ? 'rgb(15, 21, 27)' : 'rgb(255, 255, 255)');
 }, { viewport, colorScheme });
 
 const redrawAndDialog = () => run(async ({ page, T, go }) => {

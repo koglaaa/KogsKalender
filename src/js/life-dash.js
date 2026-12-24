@@ -537,7 +537,6 @@ function lfUnion(spans, a, b) {
   }
   return sum / 6e4;
 }
-const lfCalReady = () => !!calIds && !calErr && Object.keys(evs).length > 0;
 /* planned and worked minutes of a calendar this week; the goals' own sessions have their own line */
 function lfCatTime(cat, a, b, own) {
   const spans = allEvents(false)

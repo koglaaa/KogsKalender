@@ -16,8 +16,8 @@ function ckBuild() {
     ...(wsOn()
       ? [
           ["Go to Today", "0", () => setTab("today")],
-          ["Go to Assistant", "a", () => setTab("assistant")],
-          ["Go to KogsNutrition", null, () => setTab("food")],
+          ["Go to Guide", "a", () => setTab("assistant")],
+          ["Go to Morrow Table", null, () => setTab("food")],
           ["Go to Your next week", null, () => wsGo("week")],
         ]
       : []),

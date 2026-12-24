@@ -1,4 +1,4 @@
-/* ---- Workspace: reading a KogsNutrition backup (no DOM, no storage) ----
+/* ---- Workspace: reading a Morrow Table backup (no DOM, no storage) ----
    The file is {app:"KogsNutrition", v:1, at, state}. It is untrusted: only the expected types are taken, strings are
    cut and lists capped. Needs life-core.js (dates) and LM_AISLES (life-meal-core.js).
      wfParse(text) → {ok:true, at, summary, recipes} | {ok:false, error}
@@ -13,7 +13,7 @@ const WF_MAX = { text: 8 * 1024 * 1024, stock: 400, shop: 200, recipes: 300, ing
 const WF_V = 2;
 const WF_LOCS = ["pantry", "fridge", "freezer"];
 const WF_DATES = ["best_before", "use_by"];
-/* departments of KogsNutrition, today's and those before 24.12.2026 → aisle here. "" = the name of the product decides */
+/* departments of Morrow Table, today's and those before 24.12.2026 → aisle here. "" = the name of the product decides */
 const WF_DEPTS = {
   "fruit & vegetables": "produce",
   "fruit & veg": "produce",
@@ -47,17 +47,17 @@ const wfIsDay = (s) => typeof s === "string" && /^\d{4}-\d\d-\d\d$/.test(s) && l
 function wfParse(text) {
   const no = (error) => ({ ok: false, error });
   if (typeof text !== "string") return no("This file could not be read.");
-  if (text.length > WF_MAX.text) return no("This file is too large to be a KogsNutrition backup.");
+  if (text.length > WF_MAX.text) return no("This file is too large to be a Morrow Table backup.");
   let file;
   try {
     file = JSON.parse(text.replace(/^\uFEFF/, ""));
   } catch (e) {
     return no("This file is not JSON. Choose the file saved by More > Backup > Save.");
   }
-  if (!wfObj(file) || file.app !== "KogsNutrition") return no("This is not a KogsNutrition backup.");
+  if (!wfObj(file) || file.app !== "KogsNutrition") return no("This is not a Morrow Table backup.");
   if (typeof file.v === "number" && file.v > 1)
-    return no("This backup comes from a newer KogsNutrition. This page cannot read it yet.");
-  const damaged = "This backup is damaged. Save a new one in KogsNutrition.";
+    return no("This backup comes from a newer Morrow Table. This page cannot read it yet.");
+  const damaged = "This backup is damaged. Save a new one in Morrow Table.";
   const { state, at } = file,
     /* 2000 to 2200 */
     goodAt = typeof at === "number" && at > 9.4e11 && at < 7.3e12;
@@ -119,7 +119,7 @@ function wfSummary(state, atMs, todayYmd) {
   return { v: WF_V, at: atMs, stock: stock.sort(wfByDate).slice(0, WF_MAX.stock), shop, logged, recipes };
 }
 
-/* the same rules as lotState in KogsNutrition */
+/* the same rules as lotState in Morrow Table */
 function wfState(item, todayYmd) {
   const d = item.date?.d;
   if (!d) return "nodate";
@@ -180,7 +180,7 @@ function wfRecipes(state) {
     }));
 }
 /* fav and note belong to this app once a recipe is here, so they do not count. A recipe that was taken over from here
-   into KogsNutrition and comes back keeps its own document. */
+   into Morrow Table and comes back keeps its own document. */
 function wfRecipeDiff(recipes, stored) {
   const out = { fresh: [], changed: [], same: [] };
   for (const recipe of recipes) {

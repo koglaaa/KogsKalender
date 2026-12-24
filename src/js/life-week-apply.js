@@ -13,7 +13,7 @@ const nwErrText = (e) => (e?.said ? e.message : e?.code ? errText(e) : e?.messag
 async function nwCreate({ name, cat = "Privat", s, e, more = {} }) {
   const ids = await getCalIds(),
     cal = calFor(ids, cat);
-  const r = await mcp.callTool(GC, "create_event", {
+  const r = await createEvent({
     ...{ summary: name, calendarId: cal, startTime: iso(new Date(s)), endTime: iso(new Date(e)) },
     description: APPMARK,
     ...more,

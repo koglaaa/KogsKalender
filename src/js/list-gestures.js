@@ -33,7 +33,7 @@ const KEYS = {
   a: () => wsOn() && setTab("assistant"),
   "?": () =>
     toast(
-      "Shortcuts: / AI field · w start work · n new task · f search · 1 2 3 tabs · 4 Life · 0 Today · a assistant · t today · ← → week · Esc clear",
+      "Shortcuts: / AI field · w start work · n new task · f search · 1 2 3 tabs · 4 Life · 0 Today · a Guide · t today · ← → week · Esc clear",
     ),
 };
 /* the keys that move the calendar; the Tasks and Life tabs have none */
@@ -302,6 +302,8 @@ const TABMAP = {
   life: "life",
   today: "today",
   assistant: "assistant",
+  guide: "assistant",
+  table: "food",
   food: "food",
 };
 let tab = TABMAP[location.hash.slice(1)] || "plan";

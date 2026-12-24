@@ -95,7 +95,7 @@ const RELEASES = [
       },
       {
         tab: "today",
-        targets: ['#ws .wsHead [data-lf="wsSettings"]'],
+        targets: ['#wsNav [data-lf="wsSettings"]'],
         title: "Your cards",
         text: "Choose which cards you see and in which order. Amounts of money are hidden until you show them.",
       },

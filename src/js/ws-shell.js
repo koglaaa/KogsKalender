@@ -10,6 +10,7 @@ const WS_ICONS = {
   gym: '<path d="M3 12h18M6 7v10M18 7v10M3.500 9.500v5M20.500 9.500v5M9 9v6M15 9v6"/>',
   file: '<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 13h6M12.500 10.500 15 13l-2.500 2.500"/>',
   bell: '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.500 2h-15zM10 20.500h4"/>',
+  link: '<path d="M9.500 14.500l5-5M8 11l-2.500 2.500a3.900 3.900 0 0 0 5.500 5.500L13.500 16.500M10.500 7.500 13 5a3.900 3.900 0 0 1 5.500 5.500L16 13"/>',
   set: '<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.600 5.600l2.100 2.100M16.300 16.300l2.100 2.100M18.400 5.600l-2.100 2.100M7.700 16.300l-2.100 2.100"/>',
   fold: '<path d="M14 7l-5 5 5 5"/>',
 };
@@ -17,39 +18,34 @@ const wsNarrow = () => matchMedia("(max-width:1100px)").matches;
 const wsIsFolded = () => wsFolded || wsNarrow();
 
 /* ---------- the sidebar ---------- */
-/* the logo comes from private.js; without one the name is plain text, never a drawn stand-in */
 function wsBrandHtml(folded) {
-  const { name, suite, logo, mark } = { name: "Workspace", suite: "", logo: "", mark: "", ...PRIVATE.brand },
-    pic = folded ? mark || logo : logo;
-  const face = pic
-    ? `<img src="${esc(pic)}" alt="${esc(name)}">`
-    : `<b>${esc(folded ? name.slice(0, name.length > 4 ? 1 : 4) : name)}</b>`;
-  return `<button type="button" class="wsLogo" data-lf="wsGo" data-to="today" title="${esc(name)}: Today">${face}${
-    suite && !folded ? `<small>${esc(suite)}</small>` : ""
-  }</button>`;
+  return `<button type="button" class="wsLogo" data-lf="wsGo" data-to="today" title="Today">${brandLogo("morrow", { mark: folded })}</button>`;
 }
-function wsItem({ to, url, icon, text, on, badge = "", tag = "", soon = "" }) {
+function wsItem({ to, url, icon, text, on, badge = "", tag = "", soon = "", tip: more = "" }) {
   const body = `${wsIcon(WS_ICONS[icon])}<span>${esc(text)}</span>${badge}${tag ? `<small>${esc(tag)}</small>` : ""}`,
-    tip = `title="${esc(soon ? text + ": " + soon : text)}"`;
+    tip = `title="${esc(soon || more ? text + ": " + (soon || more) : text)}"`;
   if (soon) return `<li><span class="wsNi soon" ${tip} aria-disabled="true">${body}</span></li>`;
   if (url)
     return `<li><a class="wsNi" ${tip} href="${esc(url)}" target="_blank" rel="noopener">${body}</a></li>`;
   return `<li><button type="button" class="wsNi" ${tip} data-lf="wsGo" data-to="${esc(to)}"${on ? ' aria-current="page"' : ""}>${body}</button></li>`;
 }
+/* a button at the foot; bad = a dot that says something there does not work */
+const wsFoot = (act, icon, text, bad) =>
+  `<li><button type="button" class="wsNi" data-lf="${act}" title="${text}${bad ? ": one has a problem" : ""}">${wsIcon(WS_ICONS[icon])}<span>${text}</span>${bad ? '<i class="wsBad" role="img" aria-label="one has a problem"></i>' : ""}</button></li>`;
 function wsNavHtml() {
   const folded = wsIsFolded(),
     view = tab === "life" ? lfCurrentView()?.id : "",
     open = wsOpenProposals();
   const own = [
     wsItem({ to: "today", icon: "today", text: "Today", on: tab === "today" }),
-    wsItem({ to: "assistant", icon: "ask", text: "Assistant", on: tab === "assistant", badge: lfBadgeHtml(open) }),
     wsItem({ to: "week", icon: "week", text: "Your next week", on: view === "week" }),
+    wsItem({ to: "assistant", icon: "ask", text: "Guide", on: tab === "assistant", badge: lfBadgeHtml(open) }),
     wsItem({ to: "insights", icon: "bell", text: "Insights", on: view === "insights", badge: lfBadgeHtml(lfBadge()) }),
   ];
   const elsewhere = ["week", "insights"].includes(view);
   const products = WS_PRODUCTS.map((p) =>
     wsItem({
-      ...{ to: p.to, url: p.url, icon: p.icon, text: p.name, soon: p.soon },
+      ...{ to: p.to, url: p.url, icon: p.icon, text: PRODUCTS[p.id].name, soon: p.soon, tip: p.tip },
       tag: p.soon ? "later" : p.url ? "↗" : "",
       on: !elsewhere && p.tabs?.includes(tab),
     }),
@@ -58,7 +54,7 @@ function wsNavHtml() {
     wsNarrow()
       ? ""
       : `<button type="button" class="wsFold" data-lf="wsFold" aria-expanded="${!folded}" aria-label="${folded ? "Open the sidebar" : "Fold the sidebar"}" title="${folded ? "Open the sidebar" : "Fold the sidebar"}">${wsIcon(WS_ICONS.fold)}</button>`
-  }</div><ul>${own.join("")}</ul><h2><span>Products</span></h2><ul>${products.join("")}</ul><ul class="wsEnd">${`<li><button type="button" class="wsNi" data-lf="wsSettings" title="Connections and settings">${wsIcon(WS_ICONS.set)}<span>Connections</span></button></li>`}</ul>`;
+  }</div><ul>${own.join("")}</ul><h2><span>Products</span></h2><ul>${products.join("")}</ul><ul class="wsEnd">${wsFoot("wsLinks", "link", "Connections", wsConnections().some(([, cls]) => cls === "bad"))}${wsFoot("wsSettings", "set", "Settings")}</ul>`;
 }
 LF_ACT.wsFold = () => {
   wsFolded = wsLocal(WS_FOLD_KEY, !wsFolded);
@@ -71,6 +67,7 @@ function wsShell() {
   const on = wsOn(),
     root = document.documentElement;
   if (!wsIsPage()) wsLastTab = tab;
+  root.dataset.product = wsProduct();
   root.classList.toggle("wsOn", on);
   root.classList.toggle("wsSlim", on && wsIsFolded());
   root.classList.toggle("wsPage", on && wsIsPage());
@@ -120,7 +117,7 @@ function wsConnections() {
       calErr || (lfCalReady() ? "Connected. It is read here; nothing is written without a click." : "Not read yet."),
     ],
     [
-      "KogsNutrition",
+      PRODUCTS.table.name,
       wfLink.state === "error" ? "bad" : wfLive() || (food && !wfLink.id) ? "ok" : "",
       wfLink.id
         ? wfSyncText() + (food ? ` Last change ${wsAgo(food.at)}.` : "")
@@ -129,25 +126,39 @@ function wsConnections() {
         : "No copy yet. The two apps run in different places, so a backup file carries the data over.",
       `<button type="button" class="tb" data-lf="wsFromSet" data-to="food">${food ? "Open" : "Set up"}</button>`,
     ],
-    ["KogsGym", "", "This app does not exist yet."],
-    ["KogsKonverter", "", "A separate Windows tool. It gets no data from here."],
+    [
+      PRODUCTS.train.name,
+      "",
+      "No app yet, so no workouts arrive. Tick sessions off under Life; the way in for a later app is ready.",
+    ],
+    [PRODUCTS.utility.name, "", "Your converter for Windows (KogsKonverter). It runs on its own and gets nothing from here."],
   ];
+}
+function wsLinksHtml() {
+  const conns = wsConnections()
+    .map(([name, cls, text, more = ""]) => `<li><i class="${cls}"></i><span><b>${esc(name)}</b><small>${esc(text)}</small></span>${more}</li>`)
+    .join("");
+  return `<ul class="wsCon">${conns}</ul>`;
 }
 function wsSettingsHtml() {
   const set = wsSet(),
     cards = wsCardList();
-  const conns = wsConnections()
-    .map(([name, cls, text, more = ""]) => `<li><i class="${cls}"></i><span><b>${esc(name)}</b><small>${esc(text)}</small></span>${more}</li>`)
-    .join("");
   const rows = cards
     .map(
       (c, i) =>
         `<li><label class="chk"><input type="checkbox" id="wsC_${c.id}" data-lfc="wsCard" data-id="${c.id}"${set.cards[c.id] === false ? "" : " checked"}>${esc(c.label)}</label><button type="button" class="tb" data-lf="wsUp" data-id="${c.id}" aria-label="Move ${esc(c.label)} up"${i ? "" : " disabled"}>↑</button></li>`,
     )
     .join("");
-  return `<h4>Connections</h4><ul class="wsCon">${conns}</ul><h4>Cards on Today</h4><ul class="wsCs">${rows}</ul>
+  const pick = (act, list, now) =>
+    list
+      .map(([v, l]) => `<button type="button" class="tb" id="${act}_${v}" data-lf="${act}" data-v="${v}" aria-pressed="${v === now}">${l}</button>`)
+      .join("");
+  return `<h4>Text size</h4><div class="wsPick" role="group" aria-label="Text size">${pick("wsSize", UI_SIZES, uiSize)}</div><p class="lfQuiet">On this computer. Compact is the size used before Morrow.</p>
+<h4>Appearance</h4><div class="wsPick" role="group" aria-label="Appearance">${pick("wsTheme", Object.entries(TH), theme)}</div>
+<h4>Cards on Today</h4><ul class="wsCs">${rows}</ul>
 <label class="chk"><input type="checkbox" id="wsMoney" data-lfc="wsMoney"${set.money ? " checked" : ""}>Show amounts of money on Today</label>
-<h4>Sidebar</h4><label class="chk"><input type="checkbox" id="wsOffC" data-lfc="wsOffSet"${wsOff ? "" : " checked"}>Show the sidebar on this computer</label><p class="lfQuiet">Without it the app looks as before. The settings menu ⚙ at the top right brings it back.</p>`;
+<h4>More</h4><div class="wsPick"><button type="button" class="tb" data-lf="wsHours">Working hours …</button><button type="button" class="tb" data-lf="wsTour">What’s new</button></div>
+<label class="chk"><input type="checkbox" id="wsOffC" data-lfc="wsOffSet"${wsOff ? "" : " checked"}>Show the sidebar on this computer</label><p class="lfQuiet">Without it, the menu ⚙ at the top right brings it back.</p>`;
 }
 function wsSettingsDraw() {
   const box = $("wsSetDlg")?.querySelector(".lfDb");
@@ -158,9 +169,28 @@ function wsSettingsDraw() {
   box.scrollTop = top;
   if (key) box.querySelector(key)?.focus();
 }
-LF_ACT.wsSettings = () => lfDlg("wsSetDlg", { title: "Connections and settings", body: wsSettingsHtml(), cls: "wsSetD" });
-LF_ACT.wsFromSet = (b) => {
+LF_ACT.wsSettings = () => lfDlg("wsSetDlg", { title: "Settings", body: wsSettingsHtml(), cls: "wsSetD" });
+LF_ACT.wsLinks = () => lfDlg("wsLinkDlg", { title: "Connections", body: wsLinksHtml(), cls: "wsSetD" });
+LF_ACT.wsSize = (b) => {
+  setUiSize(b.dataset.v);
+  wsSettingsDraw();
+};
+LF_ACT.wsTheme = (b) => {
+  theme = b.dataset.v;
+  applyTheme();
+  save();
+  wsSettingsDraw();
+};
+LF_ACT.wsHours = () => {
   $("wsSetDlg").close();
+  $("hrsB").click();
+};
+LF_ACT.wsTour = () => {
+  $("wsSetDlg").close();
+  document.querySelector('[data-set="tour"]').click();
+};
+LF_ACT.wsFromSet = (b) => {
+  $("wsLinkDlg").close();
   wsGo(b.dataset.to);
 };
 const wsChange = async (fields) => {

@@ -269,7 +269,7 @@ $("dDel").addEventListener("click", async () => {
           }
           if (ev.location) inp.location = ev.location;
           if (ev.description) inp.description = ev.description;
-          const r = await mcp.callTool(GC, "create_event", inp),
+          const r = await createEvent(inp),
             nid = evIdOf(r);
           let lost = 0;
           for (const l of linked) {

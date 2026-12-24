@@ -11,7 +11,11 @@ let mcp = null,
   watches = [],
   anchor = today(),
   calStarted = false,
-  rangeKey = "";
+  rangeKey = "",
+  /* when all calendars were last read without an error, 0 = not yet */
+  calReadAt = 0;
+/* calendar → its error. One calendar that answers says nothing about the others */
+const calFails = new Map();
 if (location.protocol === "file:")
   window.__dbg = {
     setEvs: (v) => {
@@ -182,8 +186,12 @@ function watchRange() {
   watches.forEach((u) => u());
   watches = [];
   evs = {};
+  calFails.clear();
+  calErr = "";
   calBusy = true;
   const done = () => {
+    calErr = [...calFails.values()][0] || "";
+    if (!calErr && lfCalReady()) calReadAt = Date.now();
     calBusy = Object.keys(calIds).some((k) => !evs[k]) && !calErr;
     refresh();
   };
@@ -193,7 +201,7 @@ function watchRange() {
         rangeArgs(cat, s, e),
         (list) => {
           evs[cat] = list;
-          calErr = "";
+          calFails.delete(cat);
           setTimeout(reconcile, 0);
           done();
         },
@@ -209,7 +217,7 @@ function watchRange() {
             ].includes(error?.code)
           )
             evs[cat] = [];
-          calErr = errText(error);
+          calFails.set(cat, errText(error));
           done();
         },
       ),
@@ -313,6 +321,8 @@ function reconcile() {
     }
   })();
 }
+/* every calendar has been read for the shown days and none reports an error */
+const lfCalReady = () => !!calIds && !calErr && Object.keys(calIds).length > 0 && Object.keys(calIds).every((k) => evs[k]);
 const evStart = (ev) =>
   ev.start?.dateTime ? new Date(ev.start.dateTime) : ev.start?.date ? parse(ev.start.date) : null;
 const evEnd = (ev) => (ev.end?.dateTime ? new Date(ev.end.dateTime) : ev.end?.date ? parse(ev.end.date) : null);

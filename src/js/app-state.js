@@ -1,6 +1,4 @@
-/* App name shown in the browser tab and header. Change it here (and in <title> above) to rename your copy. */
-const APP_NAME = "ToDo";
-document.querySelector(".htop h1").textContent = APP_NAME;
+
 const CATS = ["Uni", "Tutoring", "Privat"];
 const VIEWS = [
   ["open", "Open"],
@@ -17,6 +15,8 @@ const esc = (s) =>
     /[&<>"']/g,
     (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c],
   );
+/* the header of the planner carries its product; the browser tab says which page is open (renderTop) */
+document.querySelector(".htop h1").innerHTML = brandLogo("plan");
 let st = { cat: "all", view: "open", q: "" };
 try {
   const s = JSON.parse(localStorage.getItem("todo-ui") || "null");

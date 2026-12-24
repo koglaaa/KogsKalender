@@ -555,7 +555,7 @@
 }
 /* the popover stays inside a low window */
 #lfPop:has(.lmvKinds) {
-  max-height: calc(100vh / 0.8 - 24px);
+  max-height: calc(100vh / var(--z, 1) - 24px);
   overflow: auto;
 }
 /* steppers: the field takes what the buttons and the unit leave */

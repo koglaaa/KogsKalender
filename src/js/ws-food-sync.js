@@ -1,5 +1,5 @@
-/* ---- Workspace: KogsNutrition by itself, over a private Google Sheet ----
-   KogsNutrition saves to a sheet of the user (tab "nutrition"); this page only reads it, with the Google Sheets
+/* ---- Workspace: Morrow Table by itself, over a private Google Sheet ----
+   Morrow Table saves to a sheet of the user (tab "nutrition"); this page only reads it, with the Google Sheets
    connector, and writes the same summary _wn as a backup file does. Off until a sheet is entered: its id is in
    _ws.foodSheet, never in the code. The copy carries the rev of the sheet; a rev that is stored already is not
    written again, so several open windows do not disturb each other; only a summary of an older kind (WF_V) is renewed.
@@ -31,7 +31,7 @@ const WF_ERRORS = {
 const wfNoTab = (e) => /unable to parse range/i.test(e?.message || "");
 function wfSyncText() {
   if (wfLink.state === "busy") return "Reading your Google Sheet …";
-  if (wfLink.state === "empty") return "Your Google Sheet is connected. KogsNutrition has not sent anything yet.";
+  if (wfLink.state === "empty") return "Your Google Sheet is connected. Morrow Table has not sent anything yet.";
   return wfLink.state === "ok" ? "Updates by itself over your Google Sheet." : wfLink.text;
 }
 function wfLinkState(link, state, text = "") {
@@ -93,12 +93,12 @@ async function wfWatch() {
   }
 }
 
-/* ---------- on the KogsNutrition page ---------- */
+/* ---------- on the Morrow Table page ---------- */
 function wfSheetHtml() {
   const on = !!wfLink.id,
     text = on
       ? wfSyncText()
-      : "KogsNutrition can save to a Google Sheet of yours. This page then reads it every minute while it is open.";
+      : "Morrow Table can save to a Google Sheet of yours. This page then reads it every minute while it is open.";
   const field = on
     ? `<button type="button" class="tb" data-lf="wfUnlink">Disconnect</button>`
     : `<input id="wfSheet" autocomplete="off" placeholder="Link of the sheet" aria-label="Link of the Google Sheet"><button type="button" class="tb" data-lf="wfConnect">Connect</button>`;
