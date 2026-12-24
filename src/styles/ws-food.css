@@ -139,3 +139,17 @@
   font-size: 13px;
   color: var(--mute);
 }
+.wfSheet {
+  display: flex;
+  gap: 8px;
+}
+.wfSheet input {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--ink);
+  font-size: 13px;
+}

@@ -4,6 +4,7 @@
      wfParse(text) → {ok:true, at, summary, recipes} | {ok:false, error}
      wfSummary(state, atMs, todayYmd) → what is stored. Of the diary only the number of days with an entry.
      wfStock(summary, todayYmd) → {soon, check, blocked, portions, rest}, judged on the day it is shown
+     wfDecode(values) → the file as it is kept in the Google Sheet, see ws-food-sync.js
      wfRecipes(state) → [{id, data}] as _mr_ documents
      wfRecipeDiff(recipes, stored: Map id → doc) → {fresh, changed, same} */
 /*WF-CORE-START*/
@@ -166,5 +167,21 @@ function wfRecipeDiff(recipes, stored) {
     else out.changed.push({ id, data: { ...recipe.data, fav: !!old.fav, note: old.note || "" } });
   }
   return out;
+}
+/* column A of the sheet: {rev, at, len, parts}, then the file in pieces with "~" in front.
+   → null (nothing sent yet) | {ok:true, rev, text} | {ok:false, error} */
+function wfDecode(values) {
+  const cells = (Array.isArray(values) ? values : []).map((r) => (typeof r?.[0] === "string" ? r[0] : ""));
+  if (!cells[0]) return null;
+  let meta;
+  try {
+    meta = JSON.parse(cells[0]);
+  } catch (e) {
+    meta = null;
+  }
+  const text = wfObj(meta) ? cells.slice(1, 1 + wfNum(meta.parts)).map((s) => s.slice(1)).join("") : "";
+  if (!text || text.length !== meta.len || wfNum(meta.rev) === null)
+    return { ok: false, error: "The Google Sheet is incomplete. It is read again in a minute." };
+  return { ok: true, rev: meta.rev, text };
 }
 /*WF-CORE-END*/

@@ -75,6 +75,7 @@ function wsShell() {
   root.classList.toggle("wsSlim", on && wsIsFolded());
   root.classList.toggle("wsPage", on && wsIsPage());
   $("wsNav").hidden = !on;
+  wfWatch();
   $("ws").hidden = !on || !wsIsPage();
   if (!on) return;
   const key = $("wsNav").contains(document.activeElement) ? focusKey(document.activeElement) : "",
@@ -120,8 +121,10 @@ function wsConnections() {
     ],
     [
       "KogsNutrition",
-      food ? "ok" : "",
-      food
+      wfLink.state === "error" ? "bad" : wfLive() || (food && !wfLink.id) ? "ok" : "",
+      wfLink.id
+        ? wfSyncText() + (food ? ` Last change ${wsAgo(food.at)}.` : "")
+        : food
         ? `Copy from ${wsAgo(food.at)}, read ${wsAgo(food.readAt)}. It does not update by itself.`
         : "No copy yet. The two apps run in different places, so a backup file carries the data over.",
       `<button type="button" class="tb" data-lf="wsFromSet" data-to="food">${food ? "Open" : "Set up"}</button>`,

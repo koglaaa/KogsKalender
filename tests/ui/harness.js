@@ -62,7 +62,8 @@ const mock = ({ seed, events, calendars, pageSize, dbHold, persist, tourDone }) 
       ...(to < all.length ? { nextPageToken: String(to) } : {}) } };
   };
   const fire = window.__fire = () => setTimeout(() =>
-    watches.forEach(w => w.on && w.f({ type: 'data', result: list(w.a) })), 5);
+    watches.forEach(w => w.on && w.f(w.tool === 'get_values' ? window.__sheet(w.a) : { type: 'data', result: list(w.a) })), 5);
+  window.__sheet = () => ({ type: 'error', error: { code: 'tool_error', message: 'Unable to parse range: nutrition!A1:A400' } });
   const find = id => Object.values(ev).flat().find(e => e.id === id);
   const tools = {
     list_calendars: () => ({ payload: { calendars: structuredClone(calendars ||
@@ -90,7 +91,7 @@ const mock = ({ seed, events, calendars, pageSize, dbHold, persist, tourDone }) 
     } };
   const mcp = {
     invalidate: async () => { fire(); },
-    watchTool: (server, tool, a, f) => { window.__watched.push(structuredClone(a)); const w = { a, f, on: true }; watches.push(w); fire(); return () => { w.on = false; }; },
+    watchTool: (server, tool, a, f) => { window.__watched.push(structuredClone(a)); const w = { tool, a, f, on: true }; watches.push(w); fire(); return () => { w.on = false; }; },
     callTool: async (server, tool, a) => {
       await wait(5);
       if (window.__calFail(tool, a)) throw { code: 'upstream_error' };

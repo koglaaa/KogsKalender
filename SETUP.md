@@ -84,7 +84,7 @@ Your tasks, templates and settings are stored separately from the page, so they 
 ```
 Please update my existing planner artifact with the attached index.html. Publish it as a new version of the same artifact, not as a new one, so that its database stays.
 - First read the current version. Keep my app name (APP_NAME and <title>) and my category names, if I renamed them, everywhere in the new file. Change nothing else.
-- Keep the capabilities db, mcp (Google Calendar), sample and desktop as they are, and add downloads (for the CSV export). If desktop is declared, the page may also ask for notifications.
+- Keep the capabilities db, mcp (Google Calendar), sample and desktop as they are. Only if I use KogsNutrition with a Google Sheet: add the connector Google Sheets with the tool `get_values` to mcp. Also add downloads (for the CSV export). If desktop is declared, the page may also ask for notifications.
 ```
 
 4. Reload the app and allow the new access if it asks. A short tour shows what changed.

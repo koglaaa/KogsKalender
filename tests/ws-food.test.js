@@ -7,7 +7,7 @@ const { file, at } = require('./ui/ws-food-data.js');
 const read = (f) => fs.readFileSync(path.join(__dirname, '..', 'src', 'js', f), 'utf8');
 const core = (f, mark) => read(f).split(`/*${mark}-CORE-START*/`)[1].split(`/*${mark}-CORE-END*/`)[0];
 const F = new Function(read('life-core.js') + core('life-meal-core.js', 'LM') + core('ws-food-core.js', 'WF') +
-  ';return {wfParse,wfSummary,wfStock,wfRecipes,wfRecipeDiff}')();
+  ';return {wfParse,wfSummary,wfStock,wfRecipes,wfRecipeDiff,wfDecode}')();
 const eq = assert.deepStrictEqual;
 const names = (list) => list.map((x) => x.name);
 
@@ -84,3 +84,13 @@ const edited = F.wfRecipeDiff(r.recipes, new Map([[soup.id, { ...soup.data, serv
 eq([edited.changed[0].data.serves, edited.changed[0].data.fav, edited.changed[0].data.note], [4, true, 'mine']);
 eq(diff([['_mr_r1', soup.data]]), [[toast.id], [], ['_mr_r1']]);
 console.log('ok ws-food');
+
+/* the file as it is kept in the Google Sheet */
+const { rows } = require('./ui/ws-food-data.js');
+eq([F.wfDecode(undefined), F.wfDecode([]), F.wfDecode([['']])], [null, null, null]);
+const sheet = F.wfDecode(rows(file(), 7, 100));
+eq([sheet.ok, sheet.rev, F.wfParse(sheet.text).at], [true, 7, at]);
+eq(F.wfDecode([...rows(file(), 7, 100), [], ['']]).ok, true, 'empty rows behind it');
+for (const cut of [rows(file(), 7, 100).slice(0, -1), [['x']], [['{}']], [['5']], [['{"rev":1,"len":0,"parts":0}']]])
+  assert.match(F.wfDecode(cut).error, /incomplete/);
+console.log('ok ws-food sheet');

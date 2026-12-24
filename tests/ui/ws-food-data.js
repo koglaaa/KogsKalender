@@ -32,4 +32,10 @@ function file(over = {}) {
     },
   }, ...over };
 }
-module.exports = { file, at };
+/* the file as KRG Sync keeps it in column A of the sheet */
+function rows(x, rev, size = 45000) {
+  const text = JSON.stringify(x), parts = [];
+  for (let i = 0; i < text.length; i += size) parts.push(['~' + text.slice(i, i + size)]);
+  return [[JSON.stringify({ rev, at: x.at, len: text.length, parts: parts.length })], ...parts];
+}
+module.exports = { file, at, rows };

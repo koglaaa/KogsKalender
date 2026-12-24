@@ -14166,6 +14166,20 @@ button.lfzO {
   font-size: 13px;
   color: var(--mute);
 }
+.wfSheet {
+  display: flex;
+  gap: 8px;
+}
+.wfSheet input {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 8px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--ink);
+  font-size: 13px;
+}
 /* ---- Workspace: the assistant ---- */
 .waB {
   display: grid;
@@ -41421,7 +41435,7 @@ async function lfNiSchedule(i, b, event) {
   if (!free) {
     /* the watched list may still be older than what Google just said */
     for (const [d, look] of lfNiDays) if (d === lfYmd(s)) look.list.push({ id: "taken" + s, s, e, cat: "", own: true });
-    mcp?.invalidate?.({ server: GC, tool: "list_events" })?.catch?.((x) => console.error(x));
+    mcp?.invalidate?.(GC, "list_events")?.catch?.((x) => console.error(x));
     lf.cache.delete("insights");
     lfDraw();
     return toast("That time is taken now. Nothing was planned.");
@@ -43215,8 +43229,9 @@ LF_ACT.lfModeStore = async () => {
    Life, food to KogsNutrition. It keeps only the documents below.
 
    DOCUMENTS (collection `todos`, never a field "title")
-     _ws   settings {cards: {<card>: false = hidden}, order: [card ids], money: true = amounts shown, scopes: {…}}
-     _wn   last summary read from a KogsNutrition backup (ws-food-core.js)
+     _ws   settings {cards: {<card>: false = hidden}, order: [card ids], money: true = amounts shown, scopes: {…},
+           foodSheet: id of the Google Sheet of KogsNutrition}
+     _wn   last summary read from a KogsNutrition backup (ws-food-core.js); rev: its number when it came from the sheet
      _wa   the conversation with the assistant and its proposals (ws-ask.js)
      wsDoc(id) → copy | null       wsPut(id, data | null) → true when stored; the user has been told otherwise
 
@@ -43393,6 +43408,7 @@ function wsShell() {
   root.classList.toggle("wsSlim", on && wsIsFolded());
   root.classList.toggle("wsPage", on && wsIsPage());
   $("wsNav").hidden = !on;
+  wfWatch();
   $("ws").hidden = !on || !wsIsPage();
   if (!on) return;
   const key = $("wsNav").contains(document.activeElement) ? focusKey(document.activeElement) : "",
@@ -43438,8 +43454,10 @@ function wsConnections() {
     ],
     [
       "KogsNutrition",
-      food ? "ok" : "",
-      food
+      wfLink.state === "error" ? "bad" : wfLive() || (food && !wfLink.id) ? "ok" : "",
+      wfLink.id
+        ? wfSyncText() + (food ? ` Last change ${wsAgo(food.at)}.` : "")
+        : food
         ? `Copy from ${wsAgo(food.at)}, read ${wsAgo(food.readAt)}. It does not update by itself.`
         : "No copy yet. The two apps run in different places, so a backup file carries the data over.",
       `<button type="button" class="tb" data-lf="wsFromSet" data-to="food">${food ? "Open" : "Set up"}</button>`,
@@ -43729,6 +43747,7 @@ LF_ACT.wsPeek = () => wsChange({ money: !wsSet().money });
      wfParse(text) → {ok:true, at, summary, recipes} | {ok:false, error}
      wfSummary(state, atMs, todayYmd) → what is stored. Of the diary only the number of days with an entry.
      wfStock(summary, todayYmd) → {soon, check, blocked, portions, rest}, judged on the day it is shown
+     wfDecode(values) → the file as it is kept in the Google Sheet, see ws-food-sync.js
      wfRecipes(state) → [{id, data}] as _mr_ documents
      wfRecipeDiff(recipes, stored: Map id → doc) → {fresh, changed, same} */
 /*WF-CORE-START*/
@@ -43892,6 +43911,22 @@ function wfRecipeDiff(recipes, stored) {
   }
   return out;
 }
+/* column A of the sheet: {rev, at, len, parts}, then the file in pieces with "~" in front.
+   → null (nothing sent yet) | {ok:true, rev, text} | {ok:false, error} */
+function wfDecode(values) {
+  const cells = (Array.isArray(values) ? values : []).map((r) => (typeof r?.[0] === "string" ? r[0] : ""));
+  if (!cells[0]) return null;
+  let meta;
+  try {
+    meta = JSON.parse(cells[0]);
+  } catch (e) {
+    meta = null;
+  }
+  const text = wfObj(meta) ? cells.slice(1, 1 + wfNum(meta.parts)).map((s) => s.slice(1)).join("") : "";
+  if (!text || text.length !== meta.len || wfNum(meta.rev) === null)
+    return { ok: false, error: "The Google Sheet is incomplete. It is read again in a minute." };
+  return { ok: true, rev: meta.rev, text };
+}
 /*WF-CORE-END*/
 /* ---- Workspace: the KogsNutrition page and its card on Today ----
    Read-only: KogsNutrition owns the food. A backup file is read (ws-food-core.js), the summary is kept in _wn and
@@ -43968,6 +44003,7 @@ LF_ACT.wfPasted = () => {
   return text ? wfImport(text) : wfFail("Paste the text of the backup file first.");
 };
 LF_ACT.wfRemove = async () => {
+  if (wfLink.id) return toast("Disconnect the Google Sheet first, or the copy comes back.");
   const sure = await lfAsk({
     title: "Remove copy",
     text: "The copy is removed from KogsKalender. KogsNutrition and recipes already taken over stay as they are.",
@@ -43976,6 +44012,7 @@ LF_ACT.wfRemove = async () => {
   });
   if (sure && (await wsPut("_wn", null))) toast("Copy removed.");
   wsDraw();
+  return undefined;
 };
 
 /* ---------- taking over recipes ---------- */
@@ -44042,7 +44079,14 @@ function wfDateWords(x) {
   return x.state === "soon" ? `${kind} ${day}` : `${kind} ${lfDM(x.date.d)}`;
 }
 /* more than three days old */
-const wfOld = (food) => lfDiff(lfYmd(food.at), lfToday()) > 3;
+const wfOld = (food) => !wfLive() && lfDiff(lfYmd(food.at), lfToday()) > 3;
+/* with the sheet it is the time of the last change, not of a copy */
+function wfFreshHtml(food) {
+  const at = esc(wsAgo(food.at));
+  if (wfLive()) return `Last change ${at} · updates by itself`;
+  const how = wfLink.state === "error" ? esc(wfLink.text) : "does not update by itself";
+  return `Copy from ${at} · ${how}${wfOld(food) ? ` · <span class="wfOld">may be out of date</span>` : ""}`;
+}
 const wfRow = (x) =>
   `<li class="${x.state}"><span><b>${esc(x.name)}</b><small>${esc([x.loc, wfDateWords(x)].filter(Boolean).join(" · "))}</small></span><em>${esc(wfAmount(x))}</em></li>`;
 const wfRows = (list, none) =>
@@ -44079,7 +44123,7 @@ const wfOpenLink = () =>
   `<a class="tb pri" href="${esc(WS_FOOD_URL)}" target="_blank" rel="noopener">Open KogsNutrition ↗</a>`;
 function wfStartHtml() {
   const steps = WF_STEPS.map((s) => `<li>${esc(s)}</li>`).join("");
-  const body = `<p>KogsNutrition keeps its data on the iPhone only. A backup file brings a read-only copy here.</p><ol>${steps}</ol><div class="wfDrop"><button type="button" class="tb pri" data-lf="wfPick">Choose the file</button><span>or drop it here</span></div><p class="wfErr" role="alert">${esc(wfError)}</p>${wfPasteHtml()}`;
+  const body = `<p>${wfLink.id ? esc(wfSyncText()) + " Until then a backup file brings a copy here." : "KogsNutrition keeps its data on the iPhone only. A backup file brings a read-only copy here."}</p><ol>${steps}</ol><div class="wfDrop"><button type="button" class="tb pri" data-lf="wfPick">Choose the file</button><span>or drop it here</span></div><p class="wfErr" role="alert">${esc(wfError)}</p>${wfPasteHtml()}${wfSheetHtml()}`;
   return `<div class="wsHead"><h2>KogsNutrition</h2><span class="lfHr">${wfOpenLink()}</span></div>
 <div class="wsBody" data-fit><div class="wfStart" data-keep="wfStart">${lfPanel("wfStartP", { title: "No copy yet", body })}</div></div>`;
 }
@@ -44088,7 +44132,8 @@ function wfPageHtml(food) {
     due = [...s.blocked, ...s.check, ...s.soon],
     n = innerWidth > 1250 ? 3 : 2,
     open = food.shop.filter((x) => !x.checked).length,
-    log = food.logged;
+    log = food.logged,
+    recipes = wfNewRecipes();
   const soon = lfPanel("wfSoon", { title: "Use soon", body: wfRows(due, "Nothing has a date in the next three days.") });
   const portions = lfPanel("wfPortions", { title: "Portions ready", body: wfRows(s.portions, "No cooked portions in stock.") });
   const shop = lfPanel("wfShop", {
@@ -44106,10 +44151,10 @@ function wfPageHtml(food) {
   });
   const more = lfPanel("wfMore", {
     title: "A newer copy",
-    body: `<p class="lfQuiet">Save a backup on the iPhone, then drop the file on this page.</p>${wfPasteHtml()}`,
+    body: `<p class="lfQuiet">Save a backup on the iPhone, then drop the file on this page.</p>${wfPasteHtml()}${wfSheetHtml()}`,
   });
   const cols = n === 3 ? [[soon, portions], [shop], [pantry, diary, more]] : [[soon, portions, diary], [shop, pantry, more]];
-  return `<div class="wsHead wfHead"><h2>KogsNutrition<small>Copy from ${esc(wsAgo(food.at))} · does not update by itself${wfOld(food) ? ` · <span class="wfOld">may be out of date</span>` : ""}</small></h2><span class="lfHr">${wfOpenLink()}<a class="tb" href="${esc(WS_FOOD_URL + "#scan")}" target="_blank" rel="noopener">Scan ↗</a><button type="button" class="tb" data-lf="wfPick">Read a new copy</button><button type="button" class="tb" data-lf="wfRemove">Remove copy</button></span></div>
+  return `<div class="wsHead wfHead"><h2>KogsNutrition<small>${wfFreshHtml(food)}</small></h2><span class="lfHr">${wfOpenLink()}<a class="tb" href="${esc(WS_FOOD_URL + "#scan")}" target="_blank" rel="noopener">Scan ↗</a>${recipes ? `<button type="button" class="tb" data-lf="wfRecipesOf">Recipes (${recipes})</button>` : ""}${wfLive() ? "" : `<button type="button" class="tb" data-lf="wfPick">Read a new copy</button>`}<button type="button" class="tb" data-lf="wfRemove">Remove copy</button></span></div>
 <div class="wsBody" data-fit><div class="wsCols n${n}" data-keep="wfCols">${cols.map((c) => `<div class="wsCol">${c.join("")}</div>`).join("")}</div></div>`;
 }
 wsAddPage({
@@ -44153,7 +44198,7 @@ wsAddCard({
     const food = wsDoc("_wn"),
       lines = [...wfPlanned(), ...(food ? wfCardLines(food) : ["No copy of KogsNutrition yet."])];
     const fresh = food
-      ? `<p class="wsNext">Copy from ${esc(wsAgo(food.at))}${wfOld(food) ? ", may be out of date" : ""}</p>`
+      ? `<p class="wsNext">${wfLive() ? "Last change" : "Copy from"} ${esc(wsAgo(food.at))}${wfOld(food) ? ", may be out of date" : ""}</p>`
       : "";
     return {
       rows: lines.length + 1,
@@ -44165,6 +44210,127 @@ wsAddCard({
     };
   },
 });
+/* ---- Workspace: KogsNutrition by itself, over a private Google Sheet ----
+   KogsNutrition saves to a sheet of the user (tab "nutrition"); this page only reads it, with the Google Sheets
+   connector, and writes the same summary _wn as a backup file does. Off until a sheet is entered: its id is in
+   _ws.foodSheet, never in the code. The copy carries the rev of the sheet; a rev that is stored already is not
+   written again, so several open windows do not disturb each other.
+     wfWatch()      called with every redraw; starts, changes or stops the reading
+     wfLive()       true while the sheet is read without an error
+     wfSyncText()   how it stands, in words */
+const WF_GS = "Google Sheets";
+const WF_RANGE = "nutrition!A1:A400";
+/* the runtime pauses this while the page is hidden and catches up on return */
+const WF_WATCH = { cache: { staleTime: 30000, gcTime: 600000 }, refetchInterval: 60000 };
+/* state: off | busy | ok | empty (nothing was sent yet) | error; recipes: of the last answer */
+let wfLink = { id: "", state: "off", text: "", recipes: null, stop: null };
+const wfLive = () => wfLink.state === "ok";
+const wfSheetId = (text) => {
+  const s = String(text || "").trim(),
+    id = /\/spreadsheets\/d\/([\w-]{20,100})/.exec(s)?.[1] || s;
+  return /^[\w-]{20,100}$/.test(id) ? id : "";
+};
+const WF_ERRORS = {
+  needs_reauth: "Google Sheets needs to be reconnected: claude.ai → Settings → Connectors.",
+  server_not_connected: "Google Sheets is not connected. Connect it in claude.ai → Settings → Connectors.",
+  selection_required: "Google Sheets is not connected. Connect it in claude.ai → Settings → Connectors.",
+  approval_required: "Reading Google Sheets has not been allowed yet.",
+  consent_required: "Reading Google Sheets has not been allowed yet.",
+  not_in_manifest: "This copy of the app may not read Google Sheets yet. See SETUP.md.",
+  not_granted: "Google Sheets is not available in this view. Open the page in Claude.",
+};
+/* the tab appears with the first sync, until then Google calls the range invalid */
+const wfNoTab = (e) => /unable to parse range/i.test(e?.message || "");
+function wfSyncText() {
+  if (wfLink.state === "busy") return "Reading your Google Sheet …";
+  if (wfLink.state === "empty") return "Your Google Sheet is connected. KogsNutrition has not sent anything yet.";
+  return wfLink.state === "ok" ? "Updates by itself over your Google Sheet." : wfLink.text;
+}
+function wfLinkState(link, state, text = "") {
+  if (wfLink !== link || (link.state === state && link.text === text)) return;
+  Object.assign(link, { state, text });
+  if (!typingIn()) wsDraw();
+}
+async function wfTake(link, values) {
+  const got = wfDecode(values);
+  if (!got) return wfLinkState(link, "empty");
+  if (!got.ok) return wfLinkState(link, "error", got.error);
+  if (link.rev !== got.rev) {
+    const read = wfParse(got.text);
+    if (!read.ok) return wfLinkState(link, "error", read.error);
+    if (wsDoc("_wn")?.rev !== got.rev && !(await wsPut("_wn", { ...read.summary, rev: got.rev, readAt: Date.now() })))
+      return wfLinkState(link, "error", "The new copy could not be stored.");
+    if (wfLink !== link) return undefined;
+    Object.assign(link, { rev: got.rev, recipes: read.recipes });
+    if (link.state === "ok" && !typingIn()) wsDraw();
+  }
+  return wfLinkState(link, "ok");
+}
+async function wfWatch() {
+  const id = loaded && wsOn() ? wfSheetId(wsDocs.get("_ws")?.foodSheet) : "";
+  if (id === wfLink.id) return;
+  wfLink.stop?.();
+  const link = { id, state: id ? "busy" : "off", text: "", recipes: null, stop: null };
+  wfLink = link;
+  if (!id) return;
+  const failed = (e) => {
+    if (wfNoTab(e)) return wfLinkState(link, "empty");
+    console.error(e);
+    return wfLinkState(link, "error", WF_ERRORS[e?.code] || "The Google Sheet could not be read. It is tried again.");
+  };
+  try {
+    const m = (await window.claude?.use?.("mcp")) ?? null;
+    if (wfLink !== link) return;
+    if (!m) throw { code: "not_granted" };
+    /* one answer after the other */
+    let last = Promise.resolve();
+    link.stop = m.watchTool(
+      WF_GS,
+      "get_values",
+      { spreadsheetId: id, range: WF_RANGE },
+      (ev) => {
+        last = last
+          .then(() => {
+            if (wfLink !== link) return undefined;
+            return ev.type === "data" ? wfTake(link, ev.result?.payload?.values) : failed(ev.error);
+          })
+          .catch(failed);
+      },
+      WF_WATCH,
+    );
+  } catch (e) {
+    failed(e);
+  }
+}
+
+/* ---------- on the KogsNutrition page ---------- */
+function wfSheetHtml() {
+  const on = !!wfLink.id,
+    text = on
+      ? wfSyncText()
+      : "KogsNutrition can save to a Google Sheet of yours. This page then reads it every minute while it is open.";
+  const field = on
+    ? `<button type="button" class="tb" data-lf="wfUnlink">Disconnect</button>`
+    : `<input id="wfSheet" autocomplete="off" placeholder="Link of the sheet" aria-label="Link of the Google Sheet"><button type="button" class="tb" data-lf="wfConnect">Connect</button>`;
+  return `<details class="wfAlt" data-keep="wfAuto"><summary>Update by itself${on ? "" : ": off"}</summary><p class="lfQuiet" role="status">${esc(text)}</p><div class="wfSheet">${field}</div></details>`;
+}
+LF_ACT.wfConnect = async () => {
+  const id = wfSheetId($("wfSheet").value);
+  if (!id) return toast("This is not the link of a Google Sheet.");
+  if (await wsSave({ foodSheet: id })) wsDraw();
+  return undefined;
+};
+LF_ACT.wfUnlink = async () => {
+  if (await wsSave({ foodSheet: "" })) toast("Disconnected. The last copy stays here.");
+  wsDraw();
+};
+/* recipes are offered on a click only: the sheet changes often */
+function wfNewRecipes() {
+  if (!wfLink.recipes?.length) return 0;
+  const diff = wfRecipeDiff(wfLink.recipes, new Map(lfDocs("_mr_").map((r) => [r.id, r])));
+  return diff.fresh.length + diff.changed.length;
+}
+LF_ACT.wfRecipesOf = () => wfOffer(wfLink.recipes || []);
 /* ---- Workspace: checks for the assistant (no DOM, no storage) ----
    What Claude proposes is untrusted: only the fields named here get through, each with its limits.
      waCheck(raw, ctx) → {ok:true, action} | {ok:false, error}; error is written for Claude, so that it can correct itself
@@ -44901,7 +45067,9 @@ function waFood(run) {
       .map(waStock),
     portions: list.filter((x) => x.kind === "batch").map(waStock),
     shopping: (copy.shop || []).slice(0, 100).map((x) => ({ name: waText(x.name), q: x.q ?? null, u: x.u || "" })),
-    note: "A copy, it does not update by itself. What was eaten or bought since is unknown.",
+    note: wfLive()
+      ? "Updates by itself. A change made on a device that is offline is missing."
+      : "A copy, it does not update by itself. What was eaten or bought since is unknown.",
   };
   return {
     kogsNutrition: nutrition || "No copy has been read yet, so the stock at home is unknown.",
@@ -45574,7 +45742,7 @@ function waFreshHtml() {
     tasks: lfCount(tasks, "open tasks"),
     goals: goals ? lfCount(goals, "goals") : "No goals yet",
     hours: last ? "Last entry " + wsAgo(last) : "Nothing logged yet",
-    food: food ? "Copy from " + wsAgo(food.at) : "No copy of KogsNutrition yet",
+    food: food ? (wfLive() ? "Last change " : "Copy from ") + wsAgo(food.at) : "No copy of KogsNutrition yet",
     money: "Money goals with amounts",
   };
   const row = ([id, label]) =>
@@ -46001,7 +46169,7 @@ const RELEASES = [
         title: "KogsNutrition",
         text:
           "Read a backup file of KogsNutrition to see stock, dates and shopping here. " +
-          "It is a copy and does not update by itself.",
+          "Connected to your Google Sheet, it updates by itself.",
       },
       {
         tab: "plan",
@@ -46018,6 +46186,7 @@ const RELEASES = [
         "Today shows agenda, tasks, decisions, goals, training, food and money goals.",
         "The assistant answers questions about your data and proposes events, tasks, sessions and shopping.",
         "KogsNutrition backups can be read, and their recipes taken over into Meals.",
+        "KogsNutrition can also update by itself, over a private Google Sheet.",
         "Connections shows what is linked and how old it is.",
         "New keys: 0 opens Today, a opens the assistant.",
       ],

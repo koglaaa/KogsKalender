@@ -211,7 +211,9 @@ function waFood(run) {
       .map(waStock),
     portions: list.filter((x) => x.kind === "batch").map(waStock),
     shopping: (copy.shop || []).slice(0, 100).map((x) => ({ name: waText(x.name), q: x.q ?? null, u: x.u || "" })),
-    note: "A copy, it does not update by itself. What was eaten or bought since is unknown.",
+    note: wfLive()
+      ? "Updates by itself. A change made on a device that is offline is missing."
+      : "A copy, it does not update by itself. What was eaten or bought since is unknown.",
   };
   return {
     kogsNutrition: nutrition || "No copy has been read yet, so the stock at home is unknown.",

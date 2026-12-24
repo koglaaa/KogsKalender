@@ -104,3 +104,7 @@ KogsNutrition stores its data only on the phone. The page "KogsNutrition" reads 
 (`{app:"KogsNutrition", v:1, at, state}`), shows it read-only and keeps a summary in `_wn`: open stock, open shopping
 items and on how many of the last 7 days something was logged, never diary contents or nutrients. Recipes can be taken
 over as `_mr_kn-<id>` documents. The functions are described at the top of `src/js/ws-food-core.js`.
+
+The same file can come from a private Google Sheet, tab `nutrition`, column A: the first cell is `{rev, at, len, parts}`, the next
+`parts` cells hold the file as text in pieces, each with `~` in front. `len` is the length of the text. The page stores a
+copy whenever `rev` changes. The id of the sheet is kept in `_ws.foodSheet`. See `src/js/ws-food-sync.js`.

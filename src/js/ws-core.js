@@ -4,8 +4,9 @@
    Life, food to KogsNutrition. It keeps only the documents below.
 
    DOCUMENTS (collection `todos`, never a field "title")
-     _ws   settings {cards: {<card>: false = hidden}, order: [card ids], money: true = amounts shown, scopes: {…}}
-     _wn   last summary read from a KogsNutrition backup (ws-food-core.js)
+     _ws   settings {cards: {<card>: false = hidden}, order: [card ids], money: true = amounts shown, scopes: {…},
+           foodSheet: id of the Google Sheet of KogsNutrition}
+     _wn   last summary read from a KogsNutrition backup (ws-food-core.js); rev: its number when it came from the sheet
      _wa   the conversation with the assistant and its proposals (ws-ask.js)
      wsDoc(id) → copy | null       wsPut(id, data | null) → true when stored; the user has been told otherwise
 

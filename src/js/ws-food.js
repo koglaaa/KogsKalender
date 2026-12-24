@@ -73,6 +73,7 @@ LF_ACT.wfPasted = () => {
   return text ? wfImport(text) : wfFail("Paste the text of the backup file first.");
 };
 LF_ACT.wfRemove = async () => {
+  if (wfLink.id) return toast("Disconnect the Google Sheet first, or the copy comes back.");
   const sure = await lfAsk({
     title: "Remove copy",
     text: "The copy is removed from KogsKalender. KogsNutrition and recipes already taken over stay as they are.",
@@ -81,6 +82,7 @@ LF_ACT.wfRemove = async () => {
   });
   if (sure && (await wsPut("_wn", null))) toast("Copy removed.");
   wsDraw();
+  return undefined;
 };
 
 /* ---------- taking over recipes ---------- */
@@ -147,7 +149,14 @@ function wfDateWords(x) {
   return x.state === "soon" ? `${kind} ${day}` : `${kind} ${lfDM(x.date.d)}`;
 }
 /* more than three days old */
-const wfOld = (food) => lfDiff(lfYmd(food.at), lfToday()) > 3;
+const wfOld = (food) => !wfLive() && lfDiff(lfYmd(food.at), lfToday()) > 3;
+/* with the sheet it is the time of the last change, not of a copy */
+function wfFreshHtml(food) {
+  const at = esc(wsAgo(food.at));
+  if (wfLive()) return `Last change ${at} · updates by itself`;
+  const how = wfLink.state === "error" ? esc(wfLink.text) : "does not update by itself";
+  return `Copy from ${at} · ${how}${wfOld(food) ? ` · <span class="wfOld">may be out of date</span>` : ""}`;
+}
 const wfRow = (x) =>
   `<li class="${x.state}"><span><b>${esc(x.name)}</b><small>${esc([x.loc, wfDateWords(x)].filter(Boolean).join(" · "))}</small></span><em>${esc(wfAmount(x))}</em></li>`;
 const wfRows = (list, none) =>
@@ -184,7 +193,7 @@ const wfOpenLink = () =>
   `<a class="tb pri" href="${esc(WS_FOOD_URL)}" target="_blank" rel="noopener">Open KogsNutrition ↗</a>`;
 function wfStartHtml() {
   const steps = WF_STEPS.map((s) => `<li>${esc(s)}</li>`).join("");
-  const body = `<p>KogsNutrition keeps its data on the iPhone only. A backup file brings a read-only copy here.</p><ol>${steps}</ol><div class="wfDrop"><button type="button" class="tb pri" data-lf="wfPick">Choose the file</button><span>or drop it here</span></div><p class="wfErr" role="alert">${esc(wfError)}</p>${wfPasteHtml()}`;
+  const body = `<p>${wfLink.id ? esc(wfSyncText()) + " Until then a backup file brings a copy here." : "KogsNutrition keeps its data on the iPhone only. A backup file brings a read-only copy here."}</p><ol>${steps}</ol><div class="wfDrop"><button type="button" class="tb pri" data-lf="wfPick">Choose the file</button><span>or drop it here</span></div><p class="wfErr" role="alert">${esc(wfError)}</p>${wfPasteHtml()}${wfSheetHtml()}`;
   return `<div class="wsHead"><h2>KogsNutrition</h2><span class="lfHr">${wfOpenLink()}</span></div>
 <div class="wsBody" data-fit><div class="wfStart" data-keep="wfStart">${lfPanel("wfStartP", { title: "No copy yet", body })}</div></div>`;
 }
@@ -193,7 +202,8 @@ function wfPageHtml(food) {
     due = [...s.blocked, ...s.check, ...s.soon],
     n = innerWidth > 1250 ? 3 : 2,
     open = food.shop.filter((x) => !x.checked).length,
-    log = food.logged;
+    log = food.logged,
+    recipes = wfNewRecipes();
   const soon = lfPanel("wfSoon", { title: "Use soon", body: wfRows(due, "Nothing has a date in the next three days.") });
   const portions = lfPanel("wfPortions", { title: "Portions ready", body: wfRows(s.portions, "No cooked portions in stock.") });
   const shop = lfPanel("wfShop", {
@@ -211,10 +221,10 @@ function wfPageHtml(food) {
   });
   const more = lfPanel("wfMore", {
     title: "A newer copy",
-    body: `<p class="lfQuiet">Save a backup on the iPhone, then drop the file on this page.</p>${wfPasteHtml()}`,
+    body: `<p class="lfQuiet">Save a backup on the iPhone, then drop the file on this page.</p>${wfPasteHtml()}${wfSheetHtml()}`,
   });
   const cols = n === 3 ? [[soon, portions], [shop], [pantry, diary, more]] : [[soon, portions, diary], [shop, pantry, more]];
-  return `<div class="wsHead wfHead"><h2>KogsNutrition<small>Copy from ${esc(wsAgo(food.at))} · does not update by itself${wfOld(food) ? ` · <span class="wfOld">may be out of date</span>` : ""}</small></h2><span class="lfHr">${wfOpenLink()}<a class="tb" href="${esc(WS_FOOD_URL + "#scan")}" target="_blank" rel="noopener">Scan ↗</a><button type="button" class="tb" data-lf="wfPick">Read a new copy</button><button type="button" class="tb" data-lf="wfRemove">Remove copy</button></span></div>
+  return `<div class="wsHead wfHead"><h2>KogsNutrition<small>${wfFreshHtml(food)}</small></h2><span class="lfHr">${wfOpenLink()}<a class="tb" href="${esc(WS_FOOD_URL + "#scan")}" target="_blank" rel="noopener">Scan ↗</a>${recipes ? `<button type="button" class="tb" data-lf="wfRecipesOf">Recipes (${recipes})</button>` : ""}${wfLive() ? "" : `<button type="button" class="tb" data-lf="wfPick">Read a new copy</button>`}<button type="button" class="tb" data-lf="wfRemove">Remove copy</button></span></div>
 <div class="wsBody" data-fit><div class="wsCols n${n}" data-keep="wfCols">${cols.map((c) => `<div class="wsCol">${c.join("")}</div>`).join("")}</div></div>`;
 }
 wsAddPage({
@@ -258,7 +268,7 @@ wsAddCard({
     const food = wsDoc("_wn"),
       lines = [...wfPlanned(), ...(food ? wfCardLines(food) : ["No copy of KogsNutrition yet."])];
     const fresh = food
-      ? `<p class="wsNext">Copy from ${esc(wsAgo(food.at))}${wfOld(food) ? ", may be out of date" : ""}</p>`
+      ? `<p class="wsNext">${wfLive() ? "Last change" : "Copy from"} ${esc(wsAgo(food.at))}${wfOld(food) ? ", may be out of date" : ""}</p>`
       : "";
     return {
       rows: lines.length + 1,

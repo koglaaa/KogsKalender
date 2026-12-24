@@ -2,6 +2,16 @@
 
 Versions follow the pattern major.minor.patch. The new features are explained in [FEATURES.md](FEATURES.md).
 
+## 3.1.0-beta.2 (2026-12-24, experimental)
+
+### Added
+- **KogsNutrition updates by itself** when it saves to a private Google Sheet: enter the link of the sheet on the KogsNutrition page under "Update by itself". The page only reads the tab `nutrition`. The backup file still works. Needs the Google Sheets connector with `get_values`.
+
+### Fixed
+- After a session was added from Insights, the calendar is read again at once.
+
+---
+
 ## 3.1.0-beta.1 (2026-12-24, experimental)
 
 One **workspace** around the calendar: a sidebar, a Today page, an assistant and a page for KogsNutrition. The tabs of 3.0.0 are unchanged. [FEATURES.md](FEATURES.md#21-workspace-sidebar-and-today) explains each part.

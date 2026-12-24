@@ -127,7 +127,7 @@ const RELEASES = [
         title: "KogsNutrition",
         text:
           "Read a backup file of KogsNutrition to see stock, dates and shopping here. " +
-          "It is a copy and does not update by itself.",
+          "Connected to your Google Sheet, it updates by itself.",
       },
       {
         tab: "plan",
@@ -144,6 +144,7 @@ const RELEASES = [
         "Today shows agenda, tasks, decisions, goals, training, food and money goals.",
         "The assistant answers questions about your data and proposes events, tasks, sessions and shopping.",
         "KogsNutrition backups can be read, and their recipes taken over into Meals.",
+        "KogsNutrition can also update by itself, over a private Google Sheet.",
         "Connections shows what is linked and how old it is.",
         "New keys: 0 opens Today, a opens the assistant.",
       ],

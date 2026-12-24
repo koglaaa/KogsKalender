@@ -214,6 +214,8 @@ The conversation is kept in your own database (the last 40 messages). **New conv
 
 ## 23. KogsNutrition page
 
-KogsNutrition keeps its data on the phone. Save a backup there (**More > Backup > Save**), bring the file to the computer and drop it on the page. You then see what to use soon, cooked portions, the shopping list by aisle and the pantry, with the date of the copy. It does not update by itself.
+KogsNutrition keeps its data on the phone. Save a backup there (**More > Backup > Save**), bring the file to the computer and drop it on the page. You then see what to use soon, cooked portions, the shopping list by aisle and the pantry, with the date of the copy.
+
+With a private Google Sheet the page **updates by itself**: KogsNutrition saves its data there, and this page reads it about every minute while it is open. Enter the link of the sheet under **Update by itself**. The page only reads; stock and shopping are changed in KogsNutrition. Without a sheet, the copy stays as it was until you read a new file.
 
 Recipes in the backup can be taken over into [Meals](#18-meals); one Undo removes them again. Of the diary only the number of logged days is kept, never what was eaten.

@@ -340,7 +340,7 @@ async function lfNiSchedule(i, b, event) {
   if (!free) {
     /* the watched list may still be older than what Google just said */
     for (const [d, look] of lfNiDays) if (d === lfYmd(s)) look.list.push({ id: "taken" + s, s, e, cat: "", own: true });
-    mcp?.invalidate?.({ server: GC, tool: "list_events" })?.catch?.((x) => console.error(x));
+    mcp?.invalidate?.(GC, "list_events")?.catch?.((x) => console.error(x));
     lf.cache.delete("insights");
     lfDraw();
     return toast("That time is taken now. Nothing was planned.");
