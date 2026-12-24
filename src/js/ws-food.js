@@ -219,12 +219,17 @@ function wfPageHtml(food) {
       ? `<p class="wfDays">${log.days} of the last 7 days logged</p><p class="lfQuiet">${esc(`${lfDayText(log.from)} to ${lfDayText(log.to)}`)}</p>`
       : `<p class="lfQuiet">This copy has no diary.</p>`,
   });
-  const more = lfPanel("wfMore", {
-    title: "A newer copy",
-    body: `<p class="lfQuiet">Save a backup on the iPhone, then drop the file on this page.</p>${wfPasteHtml()}${wfSheetHtml()}`,
-  });
+  const more = lfPanel(
+    "wfMore",
+    wfLive()
+      ? { title: "Sync", body: wfSheetHtml() }
+      : {
+          title: "A newer copy",
+          body: `<p class="lfQuiet">Save a backup on the iPhone, then drop the file on this page.</p>${wfPasteHtml()}${wfSheetHtml()}`,
+        },
+  );
   const cols = n === 3 ? [[soon, portions], [shop], [pantry, diary, more]] : [[soon, portions, diary], [shop, pantry, more]];
-  return `<div class="wsHead wfHead"><h2>KogsNutrition<small>${wfFreshHtml(food)}</small></h2><span class="lfHr">${wfOpenLink()}<a class="tb" href="${esc(WS_FOOD_URL + "#scan")}" target="_blank" rel="noopener">Scan ↗</a>${recipes ? `<button type="button" class="tb" data-lf="wfRecipesOf">Recipes (${recipes})</button>` : ""}${wfLive() ? "" : `<button type="button" class="tb" data-lf="wfPick">Read a new copy</button>`}<button type="button" class="tb" data-lf="wfRemove">Remove copy</button></span></div>
+  return `<div class="wsHead wfHead"><h2>KogsNutrition<small>${wfFreshHtml(food)}</small></h2><span class="lfHr">${wfOpenLink()}<a class="tb" href="${esc(WS_FOOD_URL + "#scan")}" target="_blank" rel="noopener">Scan ↗</a>${recipes ? `<button type="button" class="tb" data-lf="wfRecipesOf">Recipes (${recipes})</button>` : ""}${wfLive() ? "" : `<button type="button" class="tb" data-lf="wfPick">Read a new copy</button>`}${wfLink.id ? "" : `<button type="button" class="tb" data-lf="wfRemove">Remove copy</button>`}</span></div>
 <div class="wsBody" data-fit><div class="wsCols n${n}" data-keep="wfCols">${cols.map((c) => `<div class="wsCol">${c.join("")}</div>`).join("")}</div></div>`;
 }
 wsAddPage({

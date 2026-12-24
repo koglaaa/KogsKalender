@@ -187,7 +187,7 @@ function lmvCellHtml(key, ctx) {
   }
   const c = ctx.covered.get(key);
   if (c)
-    return `<div class="${cls} prop" ${attrs} aria-label="${esc(label + ": calendar " + c.name)}"><b>${esc(c.name)}</b><button type="button" class="tb lmvMini" data-lf="lmvOut" data-slot="${esc(key)}">Mark as out</button></div>`;
+    return `<div class="${cls} prop" data-lf="lmvSlot" data-slot="${esc(key)}" data-lmvdrop="${esc(key)}"><b tabindex="0" role="button" data-lf="lmvSlot" data-slot="${esc(key)}" aria-label="${esc(label + ": calendar " + c.name)}">${esc(c.name)}</b><button type="button" class="tb lmvMini" data-lf="lmvOut" data-slot="${esc(key)}">Mark as out</button></div>`;
   return `<div class="${cls} empty" ${attrs} aria-label="${esc(label + ": empty")}"><span aria-hidden="true">+</span></div>`;
 }
 function lmvDayHead(d, ctx) {

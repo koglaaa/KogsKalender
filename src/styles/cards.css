@@ -1,0 +1,39 @@
+/* ---- Cards: one shadow for every card. At rest 2/4/12 at 8 %, under the pointer 2/4/16 at 16 %, within 0.3 s.
+   Black hardly shows on a dark ground, so the dark theme uses a stronger one. ---- */
+:root {
+  --lift: 2px 4px 12px light-dark(rgb(0 0 0 / 0.08), rgb(0 0 0 / 0.45));
+  --liftOn: 2px 4px 16px light-dark(rgb(0 0 0 / 0.16), rgb(0 0 0 / 0.7));
+}
+.pn,
+.hero,
+.todaybox,
+.dktop section,
+.dkl,
+.dkdet {
+  box-shadow: var(--lift);
+  transition:
+    box-shadow 0.3s,
+    transform 0.3s;
+}
+@media (hover: hover) {
+  :is(.pn, .todaybox, .dktop section, .dkl, .dkdet):hover {
+    box-shadow: var(--liftOn);
+  }
+  /* only cards to look at grow; in panels where blocks are dragged the pointer would lose its place */
+  .wsCol > .pn:hover {
+    transform: scale(1.01);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(.pn, .hero, .todaybox, .dktop section, .dkl, .dkdet) {
+    transition: none;
+  }
+  .wsCol > .pn:hover {
+    transform: none;
+  }
+}
+@media print {
+  :is(.pn, .hero, .todaybox, .dktop section, .dkl, .dkdet) {
+    box-shadow: none;
+  }
+}

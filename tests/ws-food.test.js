@@ -26,7 +26,7 @@ assert.match(error(undefined), /could not be read/);
 /* the summary */
 const r = F.wfParse(JSON.stringify(file())), s = r.summary;
 assert.ok(r.ok);
-eq([r.at, s.v, s.at, s.recipes], [at, 1, at, 2]);
+eq([r.at, s.v, s.at, s.recipes], [at, 2, at, 2]);
 eq(s.stock.find((x) => x.name === 'Milk'),
   { name: 'Milk', q: 750, u: 'ml', loc: 'fridge', kind: 'food', date: { kind: 'use_by', d: '2026-12-23' } });
 assert.ok(!names(s.stock).includes('Empty jar'), 'used up stock is left out');
@@ -57,6 +57,17 @@ for (let i = 0; i < 450; i++) {
 const big = F.wfSummary(many, at, '2026-12-22');
 eq([big.stock.length, big.shop.length, big.recipes, F.wfRecipes(many).length], [400, 200, 300, 300]);
 
+/* departments of KogsNutrition become aisles; without a known one the name decides */
+const aisles = (list) => F.wfSummary({ lots: {}, moves: {}, shop: Object.fromEntries(list.map(([aisle, name], i) =>
+  ['s' + i, { name, aisle, bought: false }])) }, at, '2026-12-22').shop.map((x) => x.aisle);
+eq(aisles([['Fruit & vegetables', 'X'], ['Bread & bakery', 'X'], ['Dairy & eggs', 'X'], ['Meat & sausage', 'X'], ['Fish', 'X'],
+  ['Frozen', 'X'], ['Pasta, rice & grains', 'X'], ['Cans & jars', 'X'], ['Spices, oil & sauces', 'X'], ['Breakfast & baking', 'X'],
+  ['Sweets & snacks', 'X'], ['Drinks', 'X'], ['Household & care', 'X']]),
+['produce', 'bakery', 'dairy', 'meat & fish', 'meat & fish', 'frozen', 'dry goods', 'dry goods', 'dry goods', 'dry goods',
+  'dry goods', 'drinks', 'household']);
+eq(aisles([['', 'Milch'], ['Meat & fish', 'Lachs'], ['My shelf', 'Bananen'], [null, 'Xyz'], ['constructor', 'Xyz']]),
+  ['dairy', 'meat & fish', 'produce', 'other', 'other']);
+
 /* groups are judged on the day they are shown */
 const g = F.wfStock(s, '2026-12-22');
 eq(names(g.soon), ['Milk', 'Yoghurt', 'Chili']);
@@ -72,7 +83,7 @@ eq(names(later.portions), ['Chili']);
 /* recipes */
 const [soup, toast] = r.recipes;
 eq([soup.id, soup.data.steps, soup.data.ing[1], soup.data.ing[0].aisle],
-  ['_mr_kn-r1', 'Fry.\nSimmer.', { n: 'onion', q: 1, u: 'pcs', aisle: 'produce' }, 'other']);
+  ['_mr_kn-r1', 'Fry.\nSimmer.', { n: 'onion', q: 1, u: 'pcs', aisle: 'produce' }, 'produce']);
 assert.match(toast.id, /^_mr_kn-r-2-[a-z0-9]+$/);
 const diff = (stored) => {
   const d = F.wfRecipeDiff(r.recipes, new Map(stored));

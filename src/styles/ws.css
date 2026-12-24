@@ -25,8 +25,22 @@
 :root.wsOn body {
   padding-left: var(--wsW);
 }
-:root.wsOn :is(#tlGo, #tlChip) {
+:root.wsOn #tlChip {
   left: calc(var(--wsW) + 16px);
+}
+/* the start button has its place at the foot of the sidebar, so it never covers a page */
+:root.wsOn #tlGo {
+  left: 10px;
+  width: calc(var(--wsW) - 20px);
+  box-shadow: none;
+}
+:root.wsSlim #tlGo {
+  padding: 0;
+  font-size: 0;
+}
+:root.wsSlim #tlGo::before {
+  content: "▶";
+  font-size: 14px;
 }
 :root.wsPage body > header,
 :root.wsPage body > .bar {
@@ -233,8 +247,11 @@
   padding: 0 18px;
   font-size: 14px;
 }
+/* the edge gives the shadows of the cards room inside the scrolling area */
 .wsCols {
   height: 100%;
+  margin: 0 -16px;
+  padding: 4px 16px 18px;
   overflow: auto;
   display: grid;
   gap: 12px;

@@ -33,6 +33,7 @@ const PARTS = {
       "ws.css",
       "ws-food.css",
       "ws-ask.css",
+      "cards.css",
       "tour.css",
       "print.css",
     ],

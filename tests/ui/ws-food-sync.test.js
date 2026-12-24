@@ -37,6 +37,13 @@ app({}, async ({ page, T, go, docs }) => {
   await send({ values: rows(file(), 3, 500) });
   assert.strictEqual(await stores(), 1, 'the same state is not stored again');
 
+  // a summary made by an older version of this page is made again, once
+  await T('wsPut("_wn", { ...wsDoc("_wn"), v: 1, shop: [] })'); await see();
+  await T('wfLink.rev = null');
+  await send({ values: rows(file(), 3, 500) });
+  wn = (await docs())._wn;
+  assert.deepStrictEqual([wn.rev, wn.v, wn.shop.length], [3, 2, 2]);
+
   // an older clock on the other device: the number of the sheet counts, not the time
   await send({ values: rows(file({ at: at - 6e4 }), 4) });
   assert.strictEqual((await docs())._wn.rev, 4);
@@ -55,8 +62,7 @@ app({}, async ({ page, T, go, docs }) => {
   await click('#wfDlg [data-lf="close"] >> nth=1');
   if (process.argv[2]) await page.screenshot({ path: process.argv[2] });
 
-  await click('[data-lf="wfRemove"]');
-  assert.match(await text('#tMsg'), /Disconnect/);
+  assert.strictEqual(await page.locator('[data-lf="wfRemove"]').count(), 0, 'a synced copy would come back at once');
   if (!(await page.locator('[data-lf="wfUnlink"]').isVisible())) await click('[data-keep="wfAuto"] summary');
   await click('[data-lf="wfUnlink"]');
   assert.strictEqual((await docs())._ws.foodSheet, '');

@@ -403,6 +403,7 @@ span.lfMode {
 .lfQ .tb.mo {
   border-radius: 0 8px 8px 0;
   margin-left: -1px;
+  min-width: 30px;
   padding: 0 8px;
   color: var(--mute);
 }

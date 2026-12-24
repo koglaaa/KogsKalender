@@ -102,6 +102,8 @@
   font-size: 13.5px;
 }
 .wfAlt summary {
+  min-height: 30px;
+  align-content: center;
   cursor: pointer;
   color: var(--mute);
 }

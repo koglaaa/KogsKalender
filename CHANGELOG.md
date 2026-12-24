@@ -2,6 +2,20 @@
 
 Versions follow the pattern major.minor.patch. The new features are explained in [FEATURES.md](FEATURES.md).
 
+## 3.1.0-beta.3 (2026-12-24, experimental)
+
+### Changed
+- Cards have one soft shadow everywhere, a little stronger under the pointer. On Today and the KogsNutrition page a card also grows slightly. The dark theme has its own shadow; "reduce motion" switches the movement off.
+- **Start work** has its place at the foot of the sidebar, so it no longer covers a page. A running timer stays where it was.
+- While KogsNutrition is synced, its page no longer offers a backup file or removing the copy.
+
+### Fixed
+- **Shopping and recipes from KogsNutrition** are sorted into the right aisle instead of "other". A copy that is already stored is sorted again by itself.
+- Past events, small times in the day timeline and red words in the dark theme are easier to read. Small buttons in Life and Meals are larger.
+- In the week of meals, "Mark as out" is reachable with a screen reader.
+
+---
+
 ## 3.1.0-beta.2 (2026-12-24, experimental)
 
 ### Added

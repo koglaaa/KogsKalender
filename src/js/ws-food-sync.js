@@ -2,7 +2,7 @@
    KogsNutrition saves to a sheet of the user (tab "nutrition"); this page only reads it, with the Google Sheets
    connector, and writes the same summary _wn as a backup file does. Off until a sheet is entered: its id is in
    _ws.foodSheet, never in the code. The copy carries the rev of the sheet; a rev that is stored already is not
-   written again, so several open windows do not disturb each other.
+   written again, so several open windows do not disturb each other; only a summary of an older kind (WF_V) is renewed.
      wfWatch()      called with every redraw; starts, changes or stops the reading
      wfLive()       true while the sheet is read without an error
      wfSyncText()   how it stands, in words */
@@ -46,7 +46,9 @@ async function wfTake(link, values) {
   if (link.rev !== got.rev) {
     const read = wfParse(got.text);
     if (!read.ok) return wfLinkState(link, "error", read.error);
-    if (wsDoc("_wn")?.rev !== got.rev && !(await wsPut("_wn", { ...read.summary, rev: got.rev, readAt: Date.now() })))
+    const old = wsDoc("_wn"),
+      same = old?.rev === got.rev && old.v >= WF_V;
+    if (!same && !(await wsPut("_wn", { ...read.summary, rev: got.rev, readAt: Date.now() })))
       return wfLinkState(link, "error", "The new copy could not be stored.");
     if (wfLink !== link) return undefined;
     Object.assign(link, { rev: got.rev, recipes: read.recipes });

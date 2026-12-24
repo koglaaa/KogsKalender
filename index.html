@@ -3295,7 +3295,7 @@ ul.kids > li.item {
 }
 /* v11 calendar polish */
 .pcol.past .pbody > *:not(.pwin, .hln) {
-  opacity: 0.5;
+  opacity: 0.7;
 }
 .pcol.past .phead b {
   color: var(--mute);
@@ -6314,7 +6314,7 @@ h1,
   min-height: 34px;
 }
 .warn {
-  color: #b42318;
+  color: var(--red);
   font-size: 13px;
   margin: 4px 0;
 }
@@ -6887,7 +6887,7 @@ h1,
   text-decoration: underline;
 }
 .over {
-  color: #b42318;
+  color: var(--red);
 }
 #tlChip {
   position: fixed;
@@ -7207,7 +7207,7 @@ h1,
   min-height: 18px;
 }
 #tlPop .tpInfo.warn {
-  color: #b42318;
+  color: var(--red);
 }
 #tlPop .tpAct {
   display: flex;
@@ -7994,7 +7994,7 @@ body.tlOn {
 }
 .tlB small {
   font-size: 11px;
-  opacity: 0.75;
+  opacity: 0.92;
   font-variant-numeric: tabular-nums;
   flex: 0 1000 auto;
   min-width: 0;
@@ -8813,6 +8813,7 @@ span.lfMode {
 .lfQ .tb.mo {
   border-radius: 0 8px 8px 0;
   margin-left: -1px;
+  min-width: 30px;
   padding: 0 8px;
   color: var(--mute);
 }
@@ -12183,7 +12184,7 @@ button.lfzO {
   gap: 4px;
 }
 .lmvMini {
-  min-height: 24px;
+  min-height: 30px;
   padding: 0 8px;
   font-size: 12px;
   border-radius: 6px;
@@ -13628,8 +13629,22 @@ button.lfzO {
 :root.wsOn body {
   padding-left: var(--wsW);
 }
-:root.wsOn :is(#tlGo, #tlChip) {
+:root.wsOn #tlChip {
   left: calc(var(--wsW) + 16px);
+}
+/* the start button has its place at the foot of the sidebar, so it never covers a page */
+:root.wsOn #tlGo {
+  left: 10px;
+  width: calc(var(--wsW) - 20px);
+  box-shadow: none;
+}
+:root.wsSlim #tlGo {
+  padding: 0;
+  font-size: 0;
+}
+:root.wsSlim #tlGo::before {
+  content: "▶";
+  font-size: 14px;
 }
 :root.wsPage body > header,
 :root.wsPage body > .bar {
@@ -13836,8 +13851,11 @@ button.lfzO {
   padding: 0 18px;
   font-size: 14px;
 }
+/* the edge gives the shadows of the cards room inside the scrolling area */
 .wsCols {
   height: 100%;
+  margin: 0 -16px;
+  padding: 4px 16px 18px;
   overflow: auto;
   display: grid;
   gap: 12px;
@@ -14129,6 +14147,8 @@ button.lfzO {
   font-size: 13.5px;
 }
 .wfAlt summary {
+  min-height: 30px;
+  align-content: center;
   cursor: pointer;
   color: var(--mute);
 }
@@ -14521,6 +14541,45 @@ button.lfzO {
   }
   .waLog {
     max-height: 60vh;
+  }
+}
+/* ---- Cards: one shadow for every card. At rest 2/4/12 at 8 %, under the pointer 2/4/16 at 16 %, within 0.3 s.
+   Black hardly shows on a dark ground, so the dark theme uses a stronger one. ---- */
+:root {
+  --lift: 2px 4px 12px light-dark(rgb(0 0 0 / 0.08), rgb(0 0 0 / 0.45));
+  --liftOn: 2px 4px 16px light-dark(rgb(0 0 0 / 0.16), rgb(0 0 0 / 0.7));
+}
+.pn,
+.hero,
+.todaybox,
+.dktop section,
+.dkl,
+.dkdet {
+  box-shadow: var(--lift);
+  transition:
+    box-shadow 0.3s,
+    transform 0.3s;
+}
+@media (hover: hover) {
+  :is(.pn, .todaybox, .dktop section, .dkl, .dkdet):hover {
+    box-shadow: var(--liftOn);
+  }
+  /* only cards to look at grow; in panels where blocks are dragged the pointer would lose its place */
+  .wsCol > .pn:hover {
+    transform: scale(1.01);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :is(.pn, .hero, .todaybox, .dktop section, .dkl, .dkdet) {
+    transition: none;
+  }
+  .wsCol > .pn:hover {
+    transform: none;
+  }
+}
+@media print {
+  :is(.pn, .hero, .todaybox, .dktop section, .dkl, .dkdet) {
+    box-shadow: none;
   }
 }
 /* ---- F7: feature tour ---- */
@@ -40172,7 +40231,7 @@ function lmvCellHtml(key, ctx) {
   }
   const c = ctx.covered.get(key);
   if (c)
-    return `<div class="${cls} prop" ${attrs} aria-label="${esc(label + ": calendar " + c.name)}"><b>${esc(c.name)}</b><button type="button" class="tb lmvMini" data-lf="lmvOut" data-slot="${esc(key)}">Mark as out</button></div>`;
+    return `<div class="${cls} prop" data-lf="lmvSlot" data-slot="${esc(key)}" data-lmvdrop="${esc(key)}"><b tabindex="0" role="button" data-lf="lmvSlot" data-slot="${esc(key)}" aria-label="${esc(label + ": calendar " + c.name)}">${esc(c.name)}</b><button type="button" class="tb lmvMini" data-lf="lmvOut" data-slot="${esc(key)}">Mark as out</button></div>`;
   return `<div class="${cls} empty" ${attrs} aria-label="${esc(label + ": empty")}"><span aria-hidden="true">+</span></div>`;
 }
 function lmvDayHead(d, ctx) {
@@ -43752,8 +43811,34 @@ LF_ACT.wsPeek = () => wsChange({ money: !wsSet().money });
      wfRecipeDiff(recipes, stored: Map id → doc) → {fresh, changed, same} */
 /*WF-CORE-START*/
 const WF_MAX = { text: 8 * 1024 * 1024, stock: 400, shop: 200, recipes: 300, ing: 100 };
+/* raise it when wfSummary changes: a stored summary is then made again from the same file */
+const WF_V = 2;
 const WF_LOCS = ["pantry", "fridge", "freezer"];
 const WF_DATES = ["best_before", "use_by"];
+/* departments of KogsNutrition, today's and those before 24.12.2026 → aisle here. "" = the name of the product decides */
+const WF_DEPTS = {
+  "fruit & vegetables": "produce",
+  "fruit & veg": "produce",
+  "bread & bakery": "bakery",
+  bread: "bakery",
+  "dairy & eggs": "dairy",
+  chilled: "dairy",
+  "meat & sausage": "meat & fish",
+  fish: "meat & fish",
+  "pasta, rice & grains": "dry goods",
+  "cans & jars": "dry goods",
+  "spices, oil & sauces": "dry goods",
+  "sauces & spices": "dry goods",
+  "breakfast & baking": "dry goods",
+  "sweets & snacks": "dry goods",
+  "household & care": "household",
+  other: "",
+};
+function wfAisle(aisle, name) {
+  const key = wfStr(aisle, 60).toLowerCase(),
+    known = Object.hasOwn(WF_DEPTS, key) ? WF_DEPTS[key] : key;
+  return LM_AISLES.includes(known) ? known : lmAisle(name);
+}
 const wfObj = (x) => !!x && typeof x === "object" && !Array.isArray(x);
 const wfStr = (x, n = 120) => (typeof x === "string" ? x.slice(0, n).trim() : "");
 /* a number from 0 on, or unknown */
@@ -43818,7 +43903,7 @@ function wfSummary(state, atMs, todayYmd) {
       name: wfStr(x.name),
       q: wfNum(x.q) || null,
       u: wfStr(x.u, 20),
-      aisle: LM_AISLES.includes(x.aisle) ? x.aisle : "other",
+      aisle: wfAisle(x.aisle, wfStr(x.name)),
       checked: x.checked === true,
     }));
   let logged = null;
@@ -43833,7 +43918,7 @@ function wfSummary(state, atMs, todayYmd) {
   }
   const recipes = Math.min(wfList(state.recipes).filter((r) => wfStr(r.name)).length, WF_MAX.recipes);
   /* cut after sorting: what has to be used first is never the part that falls away */
-  return { v: 1, at: atMs, stock: stock.sort(wfByDate).slice(0, WF_MAX.stock), shop, logged, recipes };
+  return { v: WF_V, at: atMs, stock: stock.sort(wfByDate).slice(0, WF_MAX.stock), shop, logged, recipes };
 }
 
 /* the same rules as lotState in KogsNutrition */
@@ -43875,7 +43960,7 @@ function wfRecipe(r) {
         n: wfStr(i.n),
         q: wfNum(i.q),
         u: i.u === "pc" ? "pcs" : wfStr(i.u, 20),
-        aisle: LM_AISLES.includes(i.aisle) ? i.aisle : "other",
+        aisle: wfAisle(i.aisle, wfStr(i.n)),
       }))
       .filter((i) => i.n),
     steps: wfStr(steps, 10000),
@@ -44149,12 +44234,17 @@ function wfPageHtml(food) {
       ? `<p class="wfDays">${log.days} of the last 7 days logged</p><p class="lfQuiet">${esc(`${lfDayText(log.from)} to ${lfDayText(log.to)}`)}</p>`
       : `<p class="lfQuiet">This copy has no diary.</p>`,
   });
-  const more = lfPanel("wfMore", {
-    title: "A newer copy",
-    body: `<p class="lfQuiet">Save a backup on the iPhone, then drop the file on this page.</p>${wfPasteHtml()}${wfSheetHtml()}`,
-  });
+  const more = lfPanel(
+    "wfMore",
+    wfLive()
+      ? { title: "Sync", body: wfSheetHtml() }
+      : {
+          title: "A newer copy",
+          body: `<p class="lfQuiet">Save a backup on the iPhone, then drop the file on this page.</p>${wfPasteHtml()}${wfSheetHtml()}`,
+        },
+  );
   const cols = n === 3 ? [[soon, portions], [shop], [pantry, diary, more]] : [[soon, portions, diary], [shop, pantry, more]];
-  return `<div class="wsHead wfHead"><h2>KogsNutrition<small>${wfFreshHtml(food)}</small></h2><span class="lfHr">${wfOpenLink()}<a class="tb" href="${esc(WS_FOOD_URL + "#scan")}" target="_blank" rel="noopener">Scan ↗</a>${recipes ? `<button type="button" class="tb" data-lf="wfRecipesOf">Recipes (${recipes})</button>` : ""}${wfLive() ? "" : `<button type="button" class="tb" data-lf="wfPick">Read a new copy</button>`}<button type="button" class="tb" data-lf="wfRemove">Remove copy</button></span></div>
+  return `<div class="wsHead wfHead"><h2>KogsNutrition<small>${wfFreshHtml(food)}</small></h2><span class="lfHr">${wfOpenLink()}<a class="tb" href="${esc(WS_FOOD_URL + "#scan")}" target="_blank" rel="noopener">Scan ↗</a>${recipes ? `<button type="button" class="tb" data-lf="wfRecipesOf">Recipes (${recipes})</button>` : ""}${wfLive() ? "" : `<button type="button" class="tb" data-lf="wfPick">Read a new copy</button>`}${wfLink.id ? "" : `<button type="button" class="tb" data-lf="wfRemove">Remove copy</button>`}</span></div>
 <div class="wsBody" data-fit><div class="wsCols n${n}" data-keep="wfCols">${cols.map((c) => `<div class="wsCol">${c.join("")}</div>`).join("")}</div></div>`;
 }
 wsAddPage({
@@ -44214,7 +44304,7 @@ wsAddCard({
    KogsNutrition saves to a sheet of the user (tab "nutrition"); this page only reads it, with the Google Sheets
    connector, and writes the same summary _wn as a backup file does. Off until a sheet is entered: its id is in
    _ws.foodSheet, never in the code. The copy carries the rev of the sheet; a rev that is stored already is not
-   written again, so several open windows do not disturb each other.
+   written again, so several open windows do not disturb each other; only a summary of an older kind (WF_V) is renewed.
      wfWatch()      called with every redraw; starts, changes or stops the reading
      wfLive()       true while the sheet is read without an error
      wfSyncText()   how it stands, in words */
@@ -44258,7 +44348,9 @@ async function wfTake(link, values) {
   if (link.rev !== got.rev) {
     const read = wfParse(got.text);
     if (!read.ok) return wfLinkState(link, "error", read.error);
-    if (wsDoc("_wn")?.rev !== got.rev && !(await wsPut("_wn", { ...read.summary, rev: got.rev, readAt: Date.now() })))
+    const old = wsDoc("_wn"),
+      same = old?.rev === got.rev && old.v >= WF_V;
+    if (!same && !(await wsPut("_wn", { ...read.summary, rev: got.rev, readAt: Date.now() })))
       return wfLinkState(link, "error", "The new copy could not be stored.");
     if (wfLink !== link) return undefined;
     Object.assign(link, { rev: got.rev, recipes: read.recipes });

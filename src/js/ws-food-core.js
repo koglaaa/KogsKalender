@@ -9,8 +9,34 @@
      wfRecipeDiff(recipes, stored: Map id → doc) → {fresh, changed, same} */
 /*WF-CORE-START*/
 const WF_MAX = { text: 8 * 1024 * 1024, stock: 400, shop: 200, recipes: 300, ing: 100 };
+/* raise it when wfSummary changes: a stored summary is then made again from the same file */
+const WF_V = 2;
 const WF_LOCS = ["pantry", "fridge", "freezer"];
 const WF_DATES = ["best_before", "use_by"];
+/* departments of KogsNutrition, today's and those before 24.12.2026 → aisle here. "" = the name of the product decides */
+const WF_DEPTS = {
+  "fruit & vegetables": "produce",
+  "fruit & veg": "produce",
+  "bread & bakery": "bakery",
+  bread: "bakery",
+  "dairy & eggs": "dairy",
+  chilled: "dairy",
+  "meat & sausage": "meat & fish",
+  fish: "meat & fish",
+  "pasta, rice & grains": "dry goods",
+  "cans & jars": "dry goods",
+  "spices, oil & sauces": "dry goods",
+  "sauces & spices": "dry goods",
+  "breakfast & baking": "dry goods",
+  "sweets & snacks": "dry goods",
+  "household & care": "household",
+  other: "",
+};
+function wfAisle(aisle, name) {
+  const key = wfStr(aisle, 60).toLowerCase(),
+    known = Object.hasOwn(WF_DEPTS, key) ? WF_DEPTS[key] : key;
+  return LM_AISLES.includes(known) ? known : lmAisle(name);
+}
 const wfObj = (x) => !!x && typeof x === "object" && !Array.isArray(x);
 const wfStr = (x, n = 120) => (typeof x === "string" ? x.slice(0, n).trim() : "");
 /* a number from 0 on, or unknown */
@@ -75,7 +101,7 @@ function wfSummary(state, atMs, todayYmd) {
       name: wfStr(x.name),
       q: wfNum(x.q) || null,
       u: wfStr(x.u, 20),
-      aisle: LM_AISLES.includes(x.aisle) ? x.aisle : "other",
+      aisle: wfAisle(x.aisle, wfStr(x.name)),
       checked: x.checked === true,
     }));
   let logged = null;
@@ -90,7 +116,7 @@ function wfSummary(state, atMs, todayYmd) {
   }
   const recipes = Math.min(wfList(state.recipes).filter((r) => wfStr(r.name)).length, WF_MAX.recipes);
   /* cut after sorting: what has to be used first is never the part that falls away */
-  return { v: 1, at: atMs, stock: stock.sort(wfByDate).slice(0, WF_MAX.stock), shop, logged, recipes };
+  return { v: WF_V, at: atMs, stock: stock.sort(wfByDate).slice(0, WF_MAX.stock), shop, logged, recipes };
 }
 
 /* the same rules as lotState in KogsNutrition */
@@ -132,7 +158,7 @@ function wfRecipe(r) {
         n: wfStr(i.n),
         q: wfNum(i.q),
         u: i.u === "pc" ? "pcs" : wfStr(i.u, 20),
-        aisle: LM_AISLES.includes(i.aisle) ? i.aisle : "other",
+        aisle: wfAisle(i.aisle, wfStr(i.n)),
       }))
       .filter((i) => i.n),
     steps: wfStr(steps, 10000),
