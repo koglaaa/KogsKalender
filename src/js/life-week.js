@@ -1,12 +1,14 @@
 /* ---- Life: "Your next week", the draft: which week, what is known about it, autosave, undo ----
 
    Files: life-week.js (this one: state and figures) · life-week-ask.js (the assistant's questions) ·
+   life-week-away.js (days away) ·
    life-week-say.js (typed sentences) · life-week-grid.js (the week calendar) · life-week-apply.js (review, writing
    to Google, taking it back, LF_ACT.schedule, LF_ACT.planweek, the view itself). Prefix nw.
 
    nw       the open draft: {week (Monday), key ("2027-W14"), mode, step, answers, ops, status, at, …}
-     mode     null = as the life modes say, else "normal"|"exam"|"holiday"|"recovery"|"special", for this week only
-     step     id of the question shown: "week" "family" "gifts" "tasks" "meals" "goal:<id>" "rest", "review", "done"
+     mode     null = as the life modes say, else "normal"|"exam"|"holiday"|"recovery"|"travel"|"special", for this
+              week only
+     step     id of the question shown: "week" "away" "family" "gifts" "tasks" "meals" "goal:<id>" "rest", "review", "done"
      answers  {q:{<question>:{t:text}}, keepfree, avoid, count, before (as in lwRun), want:{goalId:sessions},
                tasks:{id:"next"|"leave"}, off:[opId] (not to be written), un:{<question>:[{name,why,n}]}, restCal, last}
      ops      as in life-week-core.js, plus q (its question), step (goal step), calId, was (the task's old plan)
@@ -17,6 +19,7 @@ const NW_SAVE_MS = 1200;
 const NW_TYPES = {
   normal: ["Normal week", "your usual weekly targets"],
   exam: ["Exam week", "study up to its stretch target, other routines at their minimum"],
+  travel: ["Travel week", "you choose the days away, the others run at the minimum"],
   holiday: ["Holiday week", "routines pause"],
   recovery: ["Recovery week", "every routine at its minimum"],
   special: ["Christmas week", "routines at their minimum, plus gifts, family and quiet time"],
@@ -213,6 +216,7 @@ const nwType = () => nw.mode || nwLifeMode();
 function nwModes() {
   if (!nw.mode) return lfModes();
   if (nw.mode === "normal") return [];
+  if (nw.mode === "travel") return nwAwayModes();
   return [{ kind: nw.mode === "special" ? "recovery" : nw.mode, from: nw.week, to: nwEnd() }];
 }
 /* the plan of the year the week ends in */

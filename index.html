@@ -36211,12 +36211,14 @@ LF_ACT.saveGoal = async () => {
 /* ---- Life: "Your next week", the draft: which week, what is known about it, autosave, undo ----
 
    Files: life-week.js (this one: state and figures) · life-week-ask.js (the assistant's questions) ·
+   life-week-away.js (days away) ·
    life-week-say.js (typed sentences) · life-week-grid.js (the week calendar) · life-week-apply.js (review, writing
    to Google, taking it back, LF_ACT.schedule, LF_ACT.planweek, the view itself). Prefix nw.
 
    nw       the open draft: {week (Monday), key ("2027-W14"), mode, step, answers, ops, status, at, …}
-     mode     null = as the life modes say, else "normal"|"exam"|"holiday"|"recovery"|"special", for this week only
-     step     id of the question shown: "week" "family" "gifts" "tasks" "meals" "goal:<id>" "rest", "review", "done"
+     mode     null = as the life modes say, else "normal"|"exam"|"holiday"|"recovery"|"travel"|"special", for this
+              week only
+     step     id of the question shown: "week" "away" "family" "gifts" "tasks" "meals" "goal:<id>" "rest", "review", "done"
      answers  {q:{<question>:{t:text}}, keepfree, avoid, count, before (as in lwRun), want:{goalId:sessions},
                tasks:{id:"next"|"leave"}, off:[opId] (not to be written), un:{<question>:[{name,why,n}]}, restCal, last}
      ops      as in life-week-core.js, plus q (its question), step (goal step), calId, was (the task's old plan)
@@ -36227,6 +36229,7 @@ const NW_SAVE_MS = 1200;
 const NW_TYPES = {
   normal: ["Normal week", "your usual weekly targets"],
   exam: ["Exam week", "study up to its stretch target, other routines at their minimum"],
+  travel: ["Travel week", "you choose the days away, the others run at the minimum"],
   holiday: ["Holiday week", "routines pause"],
   recovery: ["Recovery week", "every routine at its minimum"],
   special: ["Christmas week", "routines at their minimum, plus gifts, family and quiet time"],
@@ -36423,6 +36426,7 @@ const nwType = () => nw.mode || nwLifeMode();
 function nwModes() {
   if (!nw.mode) return lfModes();
   if (nw.mode === "normal") return [];
+  if (nw.mode === "travel") return nwAwayModes();
   return [{ kind: nw.mode === "special" ? "recovery" : nw.mode, from: nw.week, to: nwEnd() }];
 }
 /* the plan of the year the week ends in */
@@ -36533,6 +36537,7 @@ function nwQuestions(ctx) {
   const out = [{ id: "week", label: "Week" }];
   const add = (id, label, open) => (nwAnswered(id) || open) && out.push({ id, label });
   const special = nw.mode === "special";
+  if (nw.mode === "travel") add("away", "Away", true);
   if (special) {
     add("family", "Family", nwFamilyTimes(ctx).length > 0);
     add("gifts", "Gifts and errands", !ctx.busy.some((x) => NW_GIFTS.test(x.name)) && lfToday() < nwEve());
@@ -36650,7 +36655,7 @@ function nwTypeChoice(ctx) {
     special = nwSpecial(ctx);
   if (nw.mode) return { type: nw.mode, why: "chosen" };
   if (own !== "normal") return { type: own, why: "from your life modes" };
-  const type = { christmas: "special", travel: "holiday", exam: "exam" }[special.kind];
+  const type = { christmas: "special", travel: "travel", exam: "exam" }[special.kind];
   return type ? { type, why: "suggested", name: special.name } : { type: "normal", why: "" };
 }
 function nwWeekCard(ctx) {
@@ -36684,6 +36689,7 @@ LF_ACT.nwType = (b) =>
   nwDo(() => {
     const type = b.dataset.type;
     nw.mode = type === nwLifeMode() ? null : type;
+    if (type !== "travel" && nw.answers.away) nwAwaySet([], false);
     nwAnswer("week", NW_TYPES[type][0]);
   });
 LF_ACT.nwKeepMode = () => lfModeForm({ kind: nw.mode, from: nw.week, to: nwEnd() });
@@ -37169,6 +37175,7 @@ LF_ACT.nwRestCal = (f) =>
 /* ---------- the assistant's panel ---------- */
 const NW_CARDS = {
   week: nwWeekCard,
+  away: nwAwayCard,
   family: nwFamilyCard,
   gifts: nwItemCard,
   tasks: nwTasksCard,
@@ -37216,6 +37223,57 @@ function nwPreview(ctx, step) {
   const it = step === "gifts" || step.startsWith("goal:") ? nwItemOf(ctx, step) : null;
   return it ? nwItemPlan(ctx, it).ops : [];
 }
+/* ---- Life, next week: a travel week. Which days are you away? ----
+   Only the chosen days pause: routines are not asked for there and nothing is proposed. On the other days every
+   routine is at its minimum. The evening before can be kept free for packing.
+     answers.away      [d]; the days are also in answers.keepfree, marked with away: true, so that all proposals and
+                       conflicts treat them like any other time kept free */
+const NW_PACK = { from: "18:00" };
+const nwAwayDays = () => (nw.mode === "travel" && nw.answers.away) || [];
+/* the days of the week as short life modes; the other modes of the app cover the whole week */
+function nwAwayModes() {
+  const away = nwAwayDays();
+  return nwDays().map((d) => ({ kind: away.includes(d) ? "holiday" : "recovery", from: d, to: d }));
+}
+function nwAwaySet(days, pack) {
+  const kept = (nw.answers.keepfree || []).filter((k) => !k.away),
+    first = days[0] && lfAdd(days[0], -1);
+  const before = pack && first >= nw.week ? [{ d: first, ...NW_PACK, away: true }] : [];
+  nw.answers.away = days;
+  nw.answers.keepfree = [...kept, ...before, ...days.map((d) => ({ d, away: true }))];
+}
+/* days on which something longer than a day is in the calendar */
+function nwAwayGuess(ctx) {
+  const on = (d) => ctx.busy.some((x) => x.kind === "multi" && lwCut(lwAt(d, 0), lwAt(d, 1440), x.s, x.e));
+  return nwDays().filter(on);
+}
+function nwAwayCard(ctx) {
+  if (nw.pick?.id !== "away" || (ctx.cal.ok && !nw.pick.cal)) {
+    const on = nwAnswered("away") ? nwAwayDays() : nwAwayGuess(ctx);
+    nw.pick = {
+      ...{ id: "away", cal: ctx.cal.ok, pack: (nw.answers.keepfree || []).some((k) => k.away && k.from) },
+      list: nwDays().map((d) => ({ d, label: lfDayText(d), on: on.includes(d) })),
+    };
+  }
+  const n = nw.pick.list.filter((x) => x.on).length,
+    pack = `<label class="nwCk"><input type="checkbox" data-lfc="nwPack"${nw.pick.pack ? " checked" : ""}>Keep the evening before free for packing</label>`;
+  const go = n
+    ? nwBtn("nwAwayTake", `Away on ${lfCount(n, "days")}`, "routines pause on these days only", {}, "pri")
+    : nwBtn("nwAwayTake", "Not away for a whole day", "", {}, "pri");
+  const text = "Nothing is proposed on the days you choose. The calendar itself does not change.";
+  return nwCard("Which days are you away?", text, `${nwChips()}${n ? pack : ""}<div class="nwAs">${go}</div>`);
+}
+LF_ACT.nwPack = (f) => {
+  nw.pick.pack = f.checked;
+};
+LF_ACT.nwAwayTake = () => {
+  const { list, pack } = nw.pick,
+    days = list.filter((x) => x.on).map((x) => x.d);
+  nwDo(() => {
+    nwAwaySet(days, pack);
+    nwAnswer("away", days.length ? nwList(days.map(lfDayText)) : "none");
+  });
+};
 /* ---- Life, next week: a typed sentence becomes changes of the draft ----
    lwParse understands simple English and German sentences; only when it does not, Claude is asked (capability
    "sample", as in ai-dialog.js). It gets the names of the routines, the days of the week and the sentence, nothing

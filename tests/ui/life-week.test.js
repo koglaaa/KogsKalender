@@ -40,6 +40,28 @@ const open = (s, fn, extra = {}) => app(s.docs, async ctx => {
   await fn(h);
 }, { now: s.now, events: s.events, hash: '#life', ...extra });
 
+/* days away: only they pause, the rest of the week runs at its minimum, and choosing another type gives them back */
+const travel = () => open(seed(['gym'], {}), async h => {
+  const { T, click, text, count } = h;
+  const before = (await h.all()).length;
+  await click('[data-type="travel"]');
+  assert.match(await text('.nwC h3'), /Which days are you away/);
+  assert.equal(await count('.nwCh'), 7);
+  await click('.nwCh >> nth=3'); await click('.nwCh >> nth=4'); // Thursday and Friday
+  await click('[data-lfc="nwPack"]'); await click('[data-lf="nwAwayTake"]');
+  const thu = '2027-04-08';
+  assert.deepEqual(await T('nw.answers.away'), [thu, '2027-04-09']);
+  assert.deepEqual(await T('nwModes().filter(m => m.kind === "holiday").map(m => m.from)'), [thu, '2027-04-09'], 'only these days pause');
+  assert.ok((await T('nw.answers.keepfree')).some(k => k.d === '2027-04-07' && k.from === '18:00'), 'packing');
+  if (await count('[data-lf="nwTasks"]')) await click('[data-lf="nwTasks"]');
+  for (let i = 0; i < 8 && await count('.nwC [data-lf="nwTake"]'); i++) await click('.nwC [data-lf="nwTake"]');
+  const days = (await h.ops()).map(o => new Date(o.s + 2 * 36e5).toISOString().slice(0, 10));
+  assert.ok(!days.includes(thu) && !days.includes('2027-04-09'), 'nothing is proposed while away');
+  assert.equal((await h.all()).length, before, 'the calendar is untouched');
+  await click('.nwR[data-q="week"]'); await click('[data-type="normal"]');
+  assert.deepEqual(await T('nw.answers.keepfree'), [], 'a normal week has all its days again');
+});
+
 const flow = () => open(seed(['gym', 'run', 'paper'], { late: task('Return the books', 'Privat', '2027-03-30', { effort: 45 }) }), async h => {
   const { page, T, go, text, click, count } = h;
   assert.match(await text('#nwCalP .pnh'), /5\.–11\.4\./, 'from Thursday on the coming week');
@@ -524,6 +546,6 @@ const proposal = () => open(seed(['gym']), async h => {
 });
 
 (async () => {
-  const all = { flow, undoAndOver, resume, sentences, withAi, conflicts, failures, known, restLater, offline, grid, newYear, clockChange, christmas, meals, lookalike, modes, proposal };
+  const all = { flow, travel, undoAndOver, resume, sentences, withAi, conflicts, failures, known, restLater, offline, grid, newYear, clockChange, christmas, meals, lookalike, modes, proposal };
   for (const [name, test] of Object.entries(all)) if (!process.argv[2] || name === process.argv[2]) { await test(); console.log('ok ' + name); }
 })().catch(app.die);

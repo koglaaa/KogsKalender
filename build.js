@@ -105,6 +105,7 @@ const PARTS = {
       "life-goal-form.js",
       "life-week.js",
       "life-week-ask.js",
+      "life-week-away.js",
       "life-week-say.js",
       "life-week-grid.js",
       "life-week-apply.js",

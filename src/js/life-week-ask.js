@@ -16,6 +16,7 @@ function nwQuestions(ctx) {
   const out = [{ id: "week", label: "Week" }];
   const add = (id, label, open) => (nwAnswered(id) || open) && out.push({ id, label });
   const special = nw.mode === "special";
+  if (nw.mode === "travel") add("away", "Away", true);
   if (special) {
     add("family", "Family", nwFamilyTimes(ctx).length > 0);
     add("gifts", "Gifts and errands", !ctx.busy.some((x) => NW_GIFTS.test(x.name)) && lfToday() < nwEve());
@@ -133,7 +134,7 @@ function nwTypeChoice(ctx) {
     special = nwSpecial(ctx);
   if (nw.mode) return { type: nw.mode, why: "chosen" };
   if (own !== "normal") return { type: own, why: "from your life modes" };
-  const type = { christmas: "special", travel: "holiday", exam: "exam" }[special.kind];
+  const type = { christmas: "special", travel: "travel", exam: "exam" }[special.kind];
   return type ? { type, why: "suggested", name: special.name } : { type: "normal", why: "" };
 }
 function nwWeekCard(ctx) {
@@ -167,6 +168,7 @@ LF_ACT.nwType = (b) =>
   nwDo(() => {
     const type = b.dataset.type;
     nw.mode = type === nwLifeMode() ? null : type;
+    if (type !== "travel" && nw.answers.away) nwAwaySet([], false);
     nwAnswer("week", NW_TYPES[type][0]);
   });
 LF_ACT.nwKeepMode = () => lfModeForm({ kind: nw.mode, from: nw.week, to: nwEnd() });
@@ -652,6 +654,7 @@ LF_ACT.nwRestCal = (f) =>
 /* ---------- the assistant's panel ---------- */
 const NW_CARDS = {
   week: nwWeekCard,
+  away: nwAwayCard,
   family: nwFamilyCard,
   gifts: nwItemCard,
   tasks: nwTasksCard,
