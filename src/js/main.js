@@ -42,6 +42,8 @@ if (SR) {
 const hasStart = (x) => !!x && typeof x.startMs === "number";
 /* settings and templates take effect at once, a task is every other document with a title */
 function readOtherDoc(out, id, x) {
+  /* first of all: Life documents are never tasks */
+  if (lfRead(out.lf, id, x)) return;
   if (id === "_review") out.dismissed = Array.isArray(x?.dismissed) ? x.dismissed : [];
   else if (id === "_settings") {
     if (x?.hours) setWH(x.hours);
@@ -66,6 +68,7 @@ function readDocs(docs) {
     archive: new Map(),
     dismissed: [],
     dayPlans: {},
+    lf: lfEmpty(),
   };
   for (const d of docs) readDoc(out, d.id, d.data());
   return out;
@@ -100,11 +103,13 @@ const timer = setTimeout(() => {
       tlDismissed = new Set(read.dismissed);
       tlDayPlans = read.dayPlans;
       tlArch = read.archive;
+      lf = read.lf;
       tlPaintChip();
       loaded = true;
       if (!snap.metadata.fromCache) {
         archReady = true;
         tlArchSoon();
+        lfImport();
       }
       if (calIds) setTimeout(reconcile, 50);
       if (!snap.metadata.fromCache) {
