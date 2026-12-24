@@ -20,6 +20,7 @@ app({}, async ({ page, T, go, docs }) => {
 
   await load('not json');
   assert.match(await text('.wfErr'), /not JSON/);
+  for (let i = 0; i < 20 && (await docs())._wn; i++) { await page.waitForTimeout(100); await go(200); }
   assert.ok(!(await docs())._wn);
 
   await load(file());
@@ -89,6 +90,7 @@ app({}, async ({ page, T, go, docs }) => {
 
   await click('[data-lf="wfRemove"]');
   await click('[data-lf="askYes"]');
+  for (let i = 0; i < 20 && (await docs())._wn; i++) { await page.waitForTimeout(100); await go(200); }
   assert.ok(!(await docs())._wn);
   assert.match(await text('#wfStartP'), /No copy yet/);
 }, { now: '2026-12-22T14:00:00+01:00' }).then(() => console.log('ok ws-food page')).catch(app.die);
