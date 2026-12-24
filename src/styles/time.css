@@ -222,10 +222,12 @@
     flex: 1 0 auto;
   }
   body:has(#time:not([hidden]) [data-fit]) main .wrap,
+  body:has(#life:not([hidden]) [data-fit]) main .wrap,
   body:has(#list.desk:not([hidden]) [data-fit]) main .wrap {
     padding-bottom: 0;
   }
   body.tlOn:has(#time:not([hidden]) [data-fit]),
+  body.tlOn:has(#life:not([hidden]) [data-fit]),
   body.tlOn:has(#list.desk:not([hidden]) [data-fit]) {
     padding-bottom: 0;
   }

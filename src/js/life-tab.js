@@ -1,1 +1,387 @@
-/* ---- Life: life-tab ---- */
+/* ---- Life tab: frame, registry and the helpers every Life view uses (web only) ----
+
+   A VIEW
+     lfAddView({id, label, order, show, render, range})
+       show()      false hides the view (default: always there)
+       render(el)  draws into el; called on every refresh, so it must be repeatable. Use lfHtml(el, html): it does
+                   nothing when the HTML is the same. Scroll positions of [data-keep] elements, open
+                   <details data-keep>, the focus and unsaved values of fields with an id survive a redraw.
+                   el has the height of the window's rest and does not scroll: let a panel inside scroll.
+       range()     optional [from, to] (Dates): the calendar days the view needs. Default: this week and the next.
+     order: Dashboard 10, Next week 20, Goals 30, Meals 40, What if 50, Insights 60, Review 70
+     lfGo(view, arg)  opens a view, also from another tab. lfArg(view) → the last arg given to it.
+     lfDraw()         redraws after something changed (a stored write does it by itself through the snapshot)
+
+   A CLICK
+     <button data-lf="name" data-id="…"> calls LF_ACT.name(button, event); works in #life, in every Life dialog and in
+     the popover. A field with data-lfc="name" calls it on change. An async action on a [data-once] button keeps the
+     button disabled until it is done. Rows with tabindex="0" and data-lf also react to Enter.
+     A [data-tip="text"] shows the text while the pointer is on it (plain text, never HTML).
+
+   A PANEL      lfPanel(id, {title, mark, sub, actions, body, foot, cls, flush}) → HTML; title and sub are escaped, the
+                rest is HTML (mark: a tag right after the title). cls "lfGrow": takes the height that is left
+   A DIALOG     lfDlg(id, {title, sub, body, foot, cls}) → the open <dialog class="lfDlg">; data-lf="close" closes it
+                lfAsk({title, text, yes, danger}) → Promise of true or false
+   A POPOVER    lfPop(button, html, label) next to a button; lfPopClose()
+   AN INSIGHT   lfCard({title, text, area, bad, action:{lf, label, data}, hide}) → HTML of one card of the dashboard strip
+
+   THE SLOTS (set by the module that owns them)
+     LF_SLOTS.insights = () => HTML of up to 3 lfCard(…), or "" when there is nothing to decide
+     LF_SLOTS.insightCount = () => number shown beside the strip's title
+     LF_SLOTS.wizard   = () => opens the questionnaire          LF_SLOTS.head = () => HTML of more buttons in the head row
+     LF_ACT.mode       = (button) => opens the choice of the life mode (without it the mode is only shown)
+     lfSetBadge(fn)      fn() → the number on the tab, 0 = none */
+const LF_VIEWS = [];
+const LF_ACT = {};
+const LF_SLOTS = {};
+const LF_VIEW_KEY = "todo-life-view";
+const LF_AREA_NAMES = {
+  fitness: "Fitness",
+  reading: "Reading",
+  food: "Food",
+  study: "Study",
+  career: "Career",
+  finance: "Finance",
+  travel: "Travel",
+  private: "Private",
+};
+const LF_MODE_NAMES = { normal: "Normal week", exam: "Exam period", holiday: "Holiday", recovery: "Recovery" };
+let lfViewId = "dash",
+  lfDrawn = "",
+  lfBadgeFn = () => 0;
+const lfArgs = new Map();
+try {
+  lfViewId = localStorage.getItem(LF_VIEW_KEY) || "dash";
+} catch (e) {
+  console.error(e);
+}
+
+/* ---------- registry ---------- */
+function lfAddView(view) {
+  LF_VIEWS.push({ order: 99, show: () => true, ...view });
+  LF_VIEWS.sort((a, b) => a.order - b.order);
+}
+const lfHasView = (id) => LF_VIEWS.some((v) => v.id === id && v.show());
+const lfCurrentView = () => LF_VIEWS.find((v) => v.id === lfViewId && v.show()) || LF_VIEWS[0];
+const lfArg = (view) => lfArgs.get(view);
+function lfGo(view, arg) {
+  lfViewId = view;
+  if (arg !== undefined) lfArgs.set(view, arg);
+  try {
+    localStorage.setItem(LF_VIEW_KEY, view);
+  } catch (e) {
+    console.error(e);
+  }
+  lfPopClose();
+  if (tab !== "life") return setTab("life");
+  watchRange();
+  lfDraw();
+}
+function lfDraw() {
+  if (tab === "life" && !isPhone()) renderLife();
+}
+/* the calendar days to read for the Life tab */
+function lfRange() {
+  const own = lfCurrentView()?.range?.();
+  return own || [mondayOf(today()), addDays(mondayOf(today()), 14)];
+}
+const lfSetBadge = (fn) => {
+  lfBadgeFn = fn;
+};
+function lfBadge() {
+  try {
+    return loaded ? lfBadgeFn() || 0 : 0;
+  } catch (e) {
+    console.error(e);
+    return 0;
+  }
+}
+const lfBadgeHtml = (n) => (n ? `<span class="lfBdg" title="${n} to decide">${n > 9 ? "9+" : n}</span>` : "");
+/* the number on the tab; the tab row is only rebuilt when it changed */
+function lfPaintBadge() {
+  const b = document.querySelector('#tabs [data-tab="life"]');
+  if (b && (b.querySelector(".lfBdg")?.outerHTML || "") !== lfBadgeHtml(lfBadge())) renderTabs();
+}
+
+/* ---------- small text helpers ---------- */
+/* "9.1.", with the year when it is not the shown one */
+function lfDM(d) {
+  const x = lfParse(d);
+  return x.getDate() + "." + (x.getMonth() + 1) + "." + (x.getFullYear() === lfYear() ? "" : x.getFullYear());
+}
+/* the label of an area: words, no colour, because the coloured dots already stand for the calendars */
+const lfAreaTag = (area) => `<span class="lfAr">${esc(LF_AREA_NAMES[area] || "Other")}</span>`;
+function lfInDays(d) {
+  const n = lfDiff(lfToday(), d);
+  return n === 0 ? "today" : n === 1 ? "tomorrow" : n > 0 ? "in " + n + " days" : lfCount(-n, "days") + " ago";
+}
+
+/* ---------- building blocks ---------- */
+const lfHtml = (el, html) => {
+  if (el.lfLast === html && el.firstChild) return false;
+  el.lfLast = html;
+  el.innerHTML = html;
+  return true;
+};
+function lfPanel(id, { title, mark = "", sub = "", actions = "", body = "", foot = "", cls = "", flush = false }) {
+  return `<section class="pn lfP ${cls}" id="${id}"><div class="pnh"><span class="lfPt">${esc(title)}</span>${mark}${
+    sub ? `<small>${esc(sub)}</small>` : ""
+  }${actions ? `<span class="pnr">${actions}</span>` : ""}</div><div class="pnb${flush ? " flush" : ""}" data-keep="${id}">${body}</div>${
+    foot ? `<div class="lfFt">${foot}</div>` : ""
+  }</section>`;
+}
+const lfData = (data) =>
+  Object.entries(data || {})
+    .map(([k, v]) => ` data-${k}="${esc(v)}"`)
+    .join("");
+/* one card of the strip. hide: data of its "×" button → LF_ACT.hideInsight */
+function lfCard({ title, text, area, bad, action, more = "", hide }) {
+  const go = action
+    ? `<button type="button" class="tb" data-once data-lf="${esc(action.lf)}"${lfData(action.data)}>${esc(action.label)}</button>`
+    : "";
+  const x = hide
+    ? `<button type="button" class="lfX" data-lf="hideInsight"${lfData(hide)} aria-label="Hide: ${esc(title)}" title="Hide">×</button>`
+    : "";
+  return `<article class="lfIns${bad ? " bad" : ""}"><h4 title="${esc(title)}">${esc(title)}</h4>${x}<p>${esc(text)}</p><div class="lfInsA">${go}${more}${
+    area ? lfAreaTag(area) : ""
+  }</div></article>`;
+}
+
+/* ---------- head row ---------- */
+function lfYearLine(year) {
+  const now = lfToday(),
+    first = year + "-01-01",
+    all = lfDiff(first, year + 1 + "-01-01");
+  if (now < first) return "Starts " + lfInDays(first);
+  if (now > year + "-12-31") return "Finished";
+  const week = +lfWeekKey(now).slice(-2),
+    quarter = Math.floor((+now.slice(5, 7) - 1) / 3) + 1;
+  return `Week ${week} · Quarter ${quarter} · ${Math.round((lfDiff(first, now) / all) * 100)}% of the year`;
+}
+function lfYearPick(year) {
+  const own = new Date().getFullYear(),
+    years = [...new Set([...lf.plans.keys(), own, year])].sort((a, b) => a - b);
+  const opts = years.map((y) => `<option value="${y}"${y === year ? " selected" : ""}>${y}</option>`).join("");
+  return `<select class="lfYr" id="lfYr" data-lfc="year" aria-label="Year">${opts}</select>`;
+}
+function lfHeadHtml() {
+  const year = lfYear(),
+    at = lfCurrentView().id,
+    mode = lfModeOn(lfModes(), lfToday());
+  const views = LF_VIEWS.filter((v) => v.show())
+    .map(
+      (v) =>
+        `<button type="button" class="chip" data-lf="view" data-view="${esc(v.id)}" aria-pressed="${v.id === at}">${esc(v.label)}</button>`,
+    )
+    .join("");
+  const name = LF_MODE_NAMES[mode] || mode;
+  const pill = LF_ACT.mode
+    ? `<button type="button" class="tb lfMode" data-lf="mode" title="Change the life mode">${esc(name)} ▾</button>`
+    : mode === "normal"
+      ? ""
+      : `<span class="lfMode">${esc(name)}</span>`;
+  const week =
+    lfHasView("week") && at !== "week"
+      ? `<button type="button" class="tb" data-lf="view" data-view="week">Plan my week</button>`
+      : "";
+  const check = lfGoals().some((g) => g.kind !== "steps" && !(g.from > lfToday()))
+    ? `<button type="button" class="tb pri" data-lf="checkin">+ Check in</button>`
+    : "";
+  return `<div class="dkgrp lfVs">${views}</div><h2 class="lfH">${lfYearPick(year)}<small>${esc(lfYearLine(year))}</small></h2><span class="lfHr">${pill}${LF_SLOTS.head?.() || ""}${week}${check}</span>`;
+}
+LF_ACT.view = (b) => lfGo(b.dataset.view);
+LF_ACT.year = (field) => {
+  lfSetYear(+field.value);
+  lfDraw();
+};
+
+/* ---------- drawing ---------- */
+const lfInputs = (el) => [...el.querySelectorAll("input[id],textarea[id],select[id]")];
+function lfKeepState(el) {
+  return {
+    focus: el.contains(document.activeElement) ? focusKey(document.activeElement) : "",
+    scroll: [...el.querySelectorAll("[data-keep]")].map((x) => [x.dataset.keep, x.scrollTop]),
+    open: [...el.querySelectorAll("details[data-keep]")].map((x) => [x.dataset.keep, x.open]),
+    typed: lfInputs(el)
+      .filter((f) => /text|search|number|textarea/.test(f.type) && f.value !== f.defaultValue)
+      .map((f) => [f.id, f.value]),
+  };
+}
+function lfRestoreState(el, kept) {
+  const find = (key) => el.querySelector(`[data-keep="${CSS.escape(key)}"]`);
+  for (const [key, open] of kept.open) if (find(key)) find(key).open = open;
+  for (const [id, value] of kept.typed) if ($(id) && el.contains($(id))) $(id).value = value;
+  for (const [key, top] of kept.scroll) if (top && find(key)) find(key).scrollTop = top;
+  if (kept.focus && !el.contains(document.activeElement)) el.querySelector(kept.focus)?.focus({ preventScroll: true });
+}
+function renderLife() {
+  const el = $("life");
+  if (!loaded) {
+    el.innerHTML = '<p class="empty">Loading …</p>';
+    return;
+  }
+  if (!el.querySelector(".lfBody")) el.innerHTML = '<div class="lfHead"></div><div class="lfBody" data-fit></div>';
+  const body = el.querySelector(".lfBody"),
+    view = lfCurrentView(),
+    kept = lfKeepState(el);
+  if (lfDrawn !== view.id) {
+    kept.scroll = [];
+    body.lfLast = "";
+    body.dataset.view = view.id;
+  }
+  lfDrawn = view.id;
+  lfTipHide();
+  lfHtml(el.querySelector(".lfHead"), lfHeadHtml());
+  view.render(body);
+  lfRestoreState(el, kept);
+  fitPanes(el);
+}
+
+/* ---------- one listener for all clicks ---------- */
+const LF_ROOTS = "#life,dialog.lfDlg,#lfPop";
+async function lfRun(name, el, event) {
+  const fn = LF_ACT[name];
+  if (!fn) return;
+  const out = fn(el, event);
+  if (!(out instanceof Promise)) return;
+  const once = el.matches("[data-once]");
+  if (once) el.disabled = true;
+  try {
+    await out;
+  } catch (e) {
+    fail(e);
+  } finally {
+    if (once) el.disabled = false;
+  }
+}
+document.addEventListener("click", (e) => {
+  const b = e.target.closest?.("[data-lf]");
+  if (b && b.closest(LF_ROOTS) && !b.disabled) lfRun(b.dataset.lf, b, e);
+});
+document.addEventListener("change", (e) => {
+  const f = e.target.closest?.("[data-lfc]");
+  if (f && f.closest(LF_ROOTS)) lfRun(f.dataset.lfc, f, e);
+});
+document.addEventListener("keydown", (e) => {
+  if (e.key !== "Enter" || e.repeat || !e.target.matches?.("[data-lf][tabindex]") || !e.target.closest(LF_ROOTS))
+    return;
+  e.preventDefault();
+  e.target.click();
+});
+
+/* ---------- dialogs ---------- */
+function lfDlg(id, { title, sub = "", body = "", foot = "", cls = "" }) {
+  let d = $(id);
+  if (!d) {
+    d = document.createElement("dialog");
+    d.id = id;
+    d.addEventListener("close", () => lfPopClose());
+    document.body.append(d);
+  }
+  d.className = "lfDlg " + cls;
+  d.setAttribute("aria-labelledby", id + "H");
+  d.innerHTML = `<div class="lfDh"><div><h3 id="${id}H">${esc(title)}</h3>${sub ? `<p>${esc(sub)}</p>` : ""}</div><button type="button" class="lfX" data-lf="close" aria-label="Close">×</button></div><div class="lfDb">${body}</div>${
+    foot ? `<div class="lfDf">${foot}</div>` : ""
+  }`;
+  lfTipHide();
+  if (!d.open) d.showModal();
+  return d;
+}
+LF_ACT.close = (b) => (b.closest("#lfPop") ? lfPopClose() : b.closest("dialog").close());
+function lfAsk({ title, text, yes = "OK", danger = false }) {
+  const d = lfDlg("lfAskDlg", {
+    title,
+    cls: "small",
+    body: `<p class="lfAskT">${esc(text)}</p>`,
+    foot: `<span class="lfSp"></span><button type="button" class="tb" data-lf="close">Cancel</button><button type="button" class="tb ${danger ? "dng" : "pri"}" data-lf="askYes">${esc(yes)}</button>`,
+  });
+  d.lfYes = false;
+  return new Promise((done) => d.addEventListener("close", () => done(d.lfYes), { once: true }));
+}
+LF_ACT.askYes = (b) => {
+  const d = b.closest("dialog");
+  d.lfYes = true;
+  d.close();
+};
+
+/* ---------- popover ---------- */
+let lfPopFor = null;
+/* under the button, or above it near the lower edge; flush right where there is no room. k: the page is shown scaled */
+function lfPopPlace(pop, r) {
+  const own = pop.getBoundingClientRect(),
+    k = own.width ? pop.offsetWidth / own.width : 1;
+  const left = r.left + own.width > innerWidth - 40 ? r.right - own.width : r.left,
+    top = r.bottom + own.height + 12 < innerHeight ? r.bottom + 5 : r.top - own.height - 5;
+  pop.style.left = Math.max(8, left) * k + "px";
+  pop.style.top = Math.max(8, top) * k + "px";
+}
+function lfPop(anchor, html, label = "") {
+  const again = lfPopFor === anchor;
+  lfPopClose();
+  if (again) return null;
+  const pop = document.createElement("div");
+  pop.id = "lfPop";
+  pop.setAttribute("role", "dialog");
+  if (label) pop.setAttribute("aria-label", label);
+  pop.innerHTML = html;
+  (anchor.closest("dialog") || document.body).append(pop);
+  lfPopFor = anchor;
+  lfPopPlace(pop, anchor.getBoundingClientRect());
+  lfTipHide();
+  pop.querySelector("[autofocus],input,button")?.focus();
+  return pop;
+}
+function lfPopClose() {
+  const pop = $("lfPop"),
+    inside = pop?.contains(document.activeElement),
+    anchor = lfPopFor;
+  lfPopFor = null;
+  pop?.remove();
+  if (inside && anchor?.isConnected) anchor.focus({ preventScroll: true });
+}
+document.addEventListener("pointerdown", (e) => {
+  if (lfPopFor && !e.target.closest?.("#lfPop") && !lfPopFor.contains(e.target)) lfPopClose();
+});
+document.addEventListener(
+  "keydown",
+  (e) => {
+    if (!lfPopFor) return;
+    if (e.key === "Escape") {
+      e.stopPropagation();
+      e.preventDefault();
+      lfPopClose();
+    } else if (e.key === "Enter" && e.target.matches?.("#lfPop input")) {
+      e.preventDefault();
+      /* the date field takes its text on "change" */
+      e.target.dispatchEvent(new Event("change", { bubbles: true }));
+      $("lfPop")?.querySelector("[data-enter]")?.click();
+    }
+  },
+  true,
+);
+
+/* ---------- tooltip ---------- */
+function lfTipAt(text, x, y) {
+  let t = $("lfTip");
+  if (!t) {
+    t = document.createElement("div");
+    t.id = "lfTip";
+    t.setAttribute("aria-hidden", "true");
+    document.body.append(t);
+  }
+  if (t.textContent !== text) t.textContent = text;
+  t.hidden = false;
+  const own = t.getBoundingClientRect(),
+    k = own.width ? t.offsetWidth / own.width : 1;
+  t.style.left = Math.max(6, Math.min(x + 12, innerWidth - own.width - 6)) * k + "px";
+  t.style.top = (y + own.height + 20 < innerHeight ? y + 16 : y - own.height - 8) * k + "px";
+}
+function lfTipHide() {
+  if ($("lfTip")) $("lfTip").hidden = true;
+}
+document.addEventListener("pointermove", (e) => {
+  if (e.target.closest?.(".lfCh")) return;
+  const el = e.target.closest?.("[data-tip]");
+  if (el && el.closest(LF_ROOTS)) lfTipAt(el.dataset.tip, e.clientX, e.clientY);
+  else lfTipHide();
+});

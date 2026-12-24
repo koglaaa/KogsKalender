@@ -7645,10 +7645,12 @@ body.tlOn {
     flex: 1 0 auto;
   }
   body:has(#time:not([hidden]) [data-fit]) main .wrap,
+  body:has(#life:not([hidden]) [data-fit]) main .wrap,
   body:has(#list.desk:not([hidden]) [data-fit]) main .wrap {
     padding-bottom: 0;
   }
   body.tlOn:has(#time:not([hidden]) [data-fit]),
+  body.tlOn:has(#life:not([hidden]) [data-fit]),
   body.tlOn:has(#list.desk:not([hidden]) [data-fit]) {
     padding-bottom: 0;
   }
@@ -8406,7 +8408,1778 @@ body.tlOn {
 .arGoneT td:last-child {
   text-decoration: none;
 }
-/* life */
+/* ---- Life: base for all views; panels, buttons and figures come from time.css ---- */
+#life {
+  padding-top: 10px;
+}
+.lfHead {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 12px;
+  min-height: 40px;
+}
+.lfVs .chip {
+  min-height: 32px;
+  font-size: 14px;
+  padding: 0 14px;
+  white-space: nowrap;
+}
+.lfH {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 10px;
+  margin: 0;
+  min-width: 0;
+  font-size: 19px;
+  font-weight: 650;
+}
+.lfH small {
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--mute);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.lfYr,
+.lfSel {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--ink);
+  min-height: 32px;
+  cursor: pointer;
+}
+.lfYr {
+  font-size: 15px;
+  font-weight: 650;
+  padding: 0 6px;
+}
+.lfSel {
+  font-size: 13px;
+  padding: 0 6px;
+  max-width: 170px;
+  text-overflow: ellipsis;
+}
+.lfHr {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+}
+span.lfMode {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--warn);
+  margin-right: 6px;
+}
+.lfBdg {
+  display: inline-grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  margin-left: 2px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: var(--acc);
+  color: var(--accink);
+  font-size: 11.5px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.lfBody {
+  min-height: 0;
+}
+
+/* layout: columns that fill the window, the marked panel takes what is left and scrolls inside */
+.lfDash,
+.lfGv {
+  display: grid;
+  gap: 14px;
+  height: 100%;
+}
+.lfDash {
+  grid-template-columns: minmax(0, 1fr) 490px;
+}
+.lfGv {
+  grid-template-columns: 360px minmax(0, 1fr);
+}
+.lfCol {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-height: 0;
+}
+.lfCol > .pn {
+  flex: none;
+}
+.lfCol > .lfGrow {
+  flex: 1 1 0;
+  min-height: 190px;
+}
+.lfCol.side > .lfGrow {
+  flex: 1 0 auto;
+}
+.lfCol.side,
+.lfCol.det {
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.lfP .pnh {
+  white-space: nowrap;
+}
+.lfPt {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.lfP .pnh small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.lfP .pnr {
+  flex: none;
+  padding-left: 8px;
+}
+.lfFt {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 38px;
+  padding: 0 14px;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+  color: var(--mute);
+}
+.lfFt b {
+  font-weight: 600;
+  color: var(--ink);
+}
+.lfQuiet {
+  margin: 0;
+  font-size: 14px;
+  color: var(--mute);
+}
+.lfP .flush .lfQuiet {
+  padding: 12px 14px;
+}
+.lfX {
+  border: 0;
+  background: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  font-size: 18px;
+  line-height: 1;
+  color: var(--mute);
+  cursor: pointer;
+  flex: none;
+}
+.lfX:hover {
+  background: var(--card);
+  color: var(--ink);
+}
+.tb.dng {
+  color: var(--red);
+}
+.tb.dng:hover {
+  border-color: var(--red);
+}
+.tb:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+/* area marker: the word in a quiet frame, everywhere the same */
+.lfAr {
+  display: inline-block;
+  padding: 0 7px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--card);
+  color: var(--mute);
+  font-size: 12px;
+  font-weight: 550;
+  line-height: 20px;
+  white-space: nowrap;
+}
+/* state: a dot and words; only what is off gets a coloured text */
+.lfSt {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  font-weight: 550;
+  color: var(--ink);
+  white-space: nowrap;
+}
+.lfSt::before {
+  content: "";
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--c, var(--mute));
+}
+.lfSt.sOk {
+  --c: var(--ok);
+}
+.lfSt.sWarn {
+  --c: var(--warn);
+  color: var(--warn);
+}
+.lfSt.sBad {
+  --c: var(--red);
+  color: var(--red);
+}
+.lfSt.sBad::before {
+  border-radius: 2px;
+}
+.lfSt.sMute {
+  color: var(--mute);
+  font-weight: 500;
+}
+.lfSt.sMute::before {
+  background: none;
+  box-shadow: inset 0 0 0 1.5px var(--mute);
+}
+
+/* cards of the strip "To decide" */
+#lfInsP .pnb {
+  padding: 12px 14px;
+  overflow: hidden;
+}
+.lfInsG {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 12px;
+  height: 114px;
+}
+.lfInsG > .lfQuiet {
+  align-self: center;
+}
+.lfIns {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+}
+.lfIns.bad {
+  border-color: color-mix(in srgb, var(--red) 45%, var(--line));
+}
+.lfIns h4 {
+  margin: 0;
+  padding-right: 24px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.35;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.lfIns p {
+  margin: 1px 0 0;
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--mute);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.lfIns > .lfX {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+}
+.lfInsA {
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.lfInsA .tb {
+  min-height: 28px;
+  padding: 0 10px;
+}
+.lfInsA .lfAr {
+  margin-left: auto;
+}
+
+/* goals table */
+.lfT {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+}
+.lfT col.a {
+  width: 100px;
+}
+.lfT col.p {
+  width: 21%;
+}
+.lfT col.f {
+  width: 20%;
+}
+.lfT col.s {
+  width: 150px;
+}
+.lfT col.q {
+  width: 142px;
+}
+.lfT tr {
+  cursor: pointer;
+}
+.lfT tr:hover {
+  background: var(--card);
+}
+.lfT tr:focus-visible {
+  outline: 2px solid var(--acc);
+  outline-offset: -2px;
+}
+.lfT td {
+  height: 55px;
+  padding: 0 10px;
+  vertical-align: middle;
+}
+.lfT tr + tr td {
+  border-top: 1px solid color-mix(in srgb, var(--line) 55%, transparent);
+}
+.lfT tr + tr:not(.first) td.lfTa {
+  border-top-color: transparent;
+}
+.lfT tr:last-child td {
+  border-bottom: 1px solid var(--line);
+}
+.lfT td.lfTa {
+  padding: 0 0 0 14px;
+}
+.lfT td b,
+.lfT td small {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.lfT td b {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.lfT td small {
+  font-size: 12.5px;
+  color: var(--mute);
+  line-height: 1.35;
+}
+.lfT .lfTf b {
+  font-variant-numeric: tabular-nums;
+}
+.lfT .lfTq {
+  text-align: right;
+  padding-right: 14px;
+}
+.lfT small.lfAuto {
+  font-size: 12px;
+  white-space: normal;
+}
+.lfKey {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-right: 8px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--mute);
+}
+.lfKey i {
+  width: 2px;
+  height: 12px;
+  background: var(--ink);
+}
+.lfQ {
+  display: inline-flex;
+}
+.lfQ .tb:first-child {
+  border-radius: 8px 0 0 8px;
+  min-width: 52px;
+}
+.lfQ .tb.mo {
+  border-radius: 0 8px 8px 0;
+  margin-left: -1px;
+  padding: 0 8px;
+  color: var(--mute);
+}
+.lfQ .tb:hover {
+  position: relative;
+  z-index: 1;
+}
+.lfNone {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+  padding: 14px;
+}
+.lfNone p {
+  margin: 0;
+  color: var(--mute);
+  font-size: 14px;
+}
+
+/* progress: bar with the mark "should be here", weeks as columns, steps as pieces */
+.lfBar {
+  position: relative;
+  display: block;
+  height: 8px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--acc) 14%, var(--bg));
+}
+.lfBar i {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  border-radius: 4px;
+  background: var(--acc);
+}
+.lfBar i.pr {
+  background: color-mix(in srgb, var(--acc) 38%, var(--bg));
+}
+.lfBar b {
+  position: absolute;
+  top: -5px;
+  bottom: -5px;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--ink);
+  box-shadow: 0 0 0 1.5px var(--bg);
+}
+.lfBar.over i {
+  background: var(--red);
+}
+.lfBar.none {
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.lfWks {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  height: 26px;
+}
+.lfWks > span {
+  position: relative;
+  flex: 0 1 12px;
+  height: 26px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--acc) 12%, var(--bg));
+  overflow: hidden;
+}
+.lfWks > span i {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: color-mix(in srgb, var(--acc) 48%, var(--bg));
+}
+.lfWks > span.hit i {
+  background: var(--acc);
+}
+.lfWks > span.now {
+  margin-left: 4px;
+  box-shadow: inset 0 0 0 1.5px var(--acc);
+}
+.lfWks.wait > span {
+  height: 14px;
+  flex: 0 0 14px;
+  border-radius: 50%;
+  background: none;
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--mute) 55%, var(--bg));
+}
+.lfWks.wait {
+  align-items: center;
+}
+.lfStp {
+  display: flex;
+  gap: 3px;
+}
+.lfStp > span {
+  flex: 1;
+  height: 8px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--acc) 14%, var(--bg));
+}
+.lfStp > span.due {
+  box-shadow: inset 0 0 0 1.5px var(--warn);
+  background: none;
+}
+.lfStp > span.hit {
+  background: var(--acc);
+  box-shadow: none;
+}
+
+/* this week, day by day */
+.lfBr {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) repeat(7, 34px) 62px;
+  align-items: center;
+  flex: 1 0 30px;
+  max-height: 46px;
+  font-size: 13.5px;
+}
+.lfBd {
+  display: flex;
+  flex-direction: column;
+}
+.lfBr.hd {
+  flex: none;
+  height: 32px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--mute);
+}
+.lfBr.hd small {
+  margin-left: 3px;
+  font-size: 12px;
+  font-weight: 500;
+}
+.lfBr .c {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  white-space: nowrap;
+}
+.lfBr.hd .c {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+.lfBr .c.td {
+  background: color-mix(in srgb, var(--acc) 8%, var(--bg));
+}
+.lfBr.hd .c.td {
+  color: var(--acc);
+  border-radius: 7px 7px 0 0;
+}
+.lfBr:last-child .c.td {
+  border-radius: 0 0 7px 7px;
+}
+.lfBr > .nm {
+  border: 0;
+  background: none;
+  padding: 0 6px 0 0;
+  text-align: left;
+  font: inherit;
+  font-weight: 550;
+  color: var(--ink);
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.lfBr > button.nm:hover {
+  color: var(--acc);
+}
+.lfBr > b {
+  text-align: right;
+  font-weight: 500;
+  font-size: 13px;
+  color: var(--mute);
+  font-variant-numeric: tabular-nums;
+}
+.lfBr > b.hit {
+  color: var(--ink);
+  font-weight: 650;
+}
+.lfBr .c > button,
+.lfBr .c > span {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 650;
+  line-height: 22px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.lfBr .c > button {
+  cursor: pointer;
+}
+.lfBr .c > .cDone {
+  background: var(--acc);
+  color: var(--accink);
+}
+.lfBr .c > .cDone.num {
+  width: auto;
+  min-width: 22px;
+  padding: 0 4px;
+}
+.lfBr .c > .cPlan {
+  box-shadow: inset 0 0 0 2px var(--acc);
+}
+.lfBr .c > .cAsk {
+  box-shadow: inset 0 0 0 2px var(--warn);
+  color: var(--warn);
+}
+.lfBr .c > .cOpen {
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.lfBr .c > .cOpen:hover {
+  box-shadow: inset 0 0 0 1.5px var(--acc);
+}
+.lfBr .c > .cMiss::before {
+  content: "–";
+  color: var(--mute);
+}
+.lfBr .c > .cOff::before {
+  content: "";
+  display: block;
+  width: 4px;
+  height: 4px;
+  margin: 9px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--mute) 35%, var(--bg));
+}
+.lfNext {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#lfWeekP .pnb {
+  display: flex;
+  flex-direction: column;
+}
+#lfWeekP .lfBd {
+  flex: 1 0 auto;
+}
+#lfWeekP h5 {
+  margin: 10px 0 2px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--mute);
+}
+.lfNs {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.lfNs li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 32px;
+  font-size: 13.5px;
+}
+.lfNs .lfCk {
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+}
+.lfNs .nm {
+  flex: 1;
+  border: 0;
+  background: none;
+  padding: 0;
+  font: inherit;
+  font-weight: 550;
+  color: var(--ink);
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+.lfNs .nm:hover {
+  color: var(--acc);
+}
+.lfNs small {
+  font-size: 12.5px;
+  color: var(--mute);
+  white-space: nowrap;
+}
+.lfNs small.red {
+  color: var(--red);
+}
+
+/* time this week */
+.lfTm {
+  display: grid;
+  grid-template-columns: 78px minmax(0, 1fr) 48px 62px;
+  align-items: center;
+  height: 30px;
+  font-size: 13.5px;
+  font-variant-numeric: tabular-nums;
+}
+.lfTm b {
+  text-align: right;
+  font-weight: 600;
+}
+.lfTm small {
+  padding-left: 5px;
+  font-size: 12.5px;
+  color: var(--mute);
+}
+.lfTb {
+  position: relative;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--card);
+}
+.lfTb i {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  border-radius: 4px;
+  background: var(--c);
+}
+.lfTb i.pl {
+  background: color-mix(in srgb, var(--c) 28%, var(--bg));
+}
+
+/* consistency */
+.lfHeat {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.lfHeat text {
+  font-size: 11.5px;
+  fill: var(--mute);
+}
+.lfHeat text.d {
+  text-anchor: middle;
+  font-size: 10.5px;
+}
+.lfHeat .no {
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 1;
+  pointer-events: all;
+}
+.lfHeat .off {
+  fill: color-mix(in srgb, var(--mute) 32%, var(--bg));
+}
+.lfHeat .l1,
+.lfHk .l1 {
+  --s: color-mix(in srgb, var(--acc) 30%, var(--bg));
+}
+.lfHeat .l2,
+.lfHk .l2 {
+  --s: color-mix(in srgb, var(--acc) 52%, var(--bg));
+}
+.lfHeat .l3,
+.lfHk .l3 {
+  --s: color-mix(in srgb, var(--acc) 76%, var(--bg));
+}
+.lfHeat .l4,
+.lfHk .l4 {
+  --s: var(--acc);
+}
+.lfHeat :is(.l1, .l2, .l3, .l4) {
+  fill: var(--s);
+}
+.lfHeat .td {
+  stroke: var(--ink);
+  stroke-width: 1.5;
+}
+.lfHk {
+  display: flex;
+  gap: 16px;
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--mute);
+}
+.lfHk span {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+.lfHk i {
+  width: 11px;
+  height: 11px;
+  border-radius: 3px;
+  background: var(--s);
+}
+.lfHk i:last-of-type {
+  margin-right: 3px;
+}
+.lfHk i.no {
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.lfHk i.off {
+  width: 4px;
+  height: 4px;
+  margin: 0 4px;
+  background: color-mix(in srgb, var(--mute) 45%, var(--bg));
+}
+
+/* no plan yet */
+.lfWel {
+  height: 100%;
+  display: grid;
+  place-items: center;
+}
+.lfWel > div {
+  width: min(680px, 90%);
+  padding: 24px 0;
+}
+.lfWel h3 {
+  margin: 0 0 8px;
+  font-size: 26px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+.lfWel p {
+  margin: 0 0 20px;
+  font-size: 15.5px;
+  color: var(--mute);
+}
+.lfWel ul {
+  list-style: none;
+  margin: 0 0 24px;
+  padding: 0;
+  border-top: 1px solid var(--line);
+}
+.lfWel li {
+  display: grid;
+  grid-template-columns: 200px 1fr;
+  gap: 16px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 14.5px;
+}
+.lfWel li b {
+  font-weight: 600;
+}
+.lfWel li span {
+  color: var(--mute);
+}
+.lfWelA {
+  display: flex;
+  gap: 8px;
+}
+.lfWelA .tb {
+  min-height: 40px;
+  padding: 0 16px;
+  font-size: 14.5px;
+}
+
+/* goals: list */
+.lfList h5 {
+  margin: 0;
+  padding: 0 14px;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 28px;
+  background: var(--card);
+  border-bottom: 1px solid var(--line);
+}
+.lfList .lfLi ~ h5 {
+  border-top: 0;
+}
+.lfLi {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 10px;
+  width: 100%;
+  padding: 9px 14px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: none;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+}
+.lfLi b,
+.lfLi small {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.lfLi b {
+  font-size: 14px;
+  font-weight: 600;
+}
+.lfLi small {
+  grid-column: 1 / -1;
+  font-size: 12.5px;
+  color: var(--mute);
+}
+.lfLi:hover {
+  background: var(--card);
+}
+.lfLi.on {
+  background: color-mix(in srgb, var(--acc) 9%, var(--bg));
+  box-shadow: inset 3px 0 0 var(--acc);
+}
+.lfLi:focus-visible {
+  outline-offset: -2px;
+}
+.lfList details summary {
+  padding: 0 14px;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 34px;
+  color: var(--mute);
+  cursor: pointer;
+}
+
+/* goals: detail */
+.kpis.lfKp {
+  grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+}
+/* one row at every width, unlike the Time tab */
+.kpis.lfKp .kpi:nth-child(n + 2) {
+  border-top: 0;
+  border-left: 1px solid var(--line);
+}
+.lfKp .kpi.kBad b {
+  color: var(--red);
+}
+.lfKp .kpi.kWarn b {
+  color: var(--warn);
+}
+#lfGoalP .pnh {
+  min-height: 48px;
+  gap: 10px;
+}
+#lfGoalP .lfPt {
+  font-size: 17px;
+  font-weight: 650;
+}
+.lfAb {
+  display: grid;
+  grid-template-columns: minmax(84px, max-content) minmax(0, 1fr);
+  gap: 5px 16px;
+  margin: 0;
+  font-size: 13.5px;
+}
+.lfAb dt {
+  color: var(--mute);
+}
+.lfAb dt::first-letter {
+  text-transform: uppercase;
+}
+.lfAb dd {
+  margin: 0;
+}
+.lfHh {
+  margin: 12px 0 4px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+  font-size: 13.5px;
+  font-weight: 600;
+}
+.lfSep {
+  width: 1px;
+  height: 20px;
+  margin: 0 4px;
+  background: var(--line);
+}
+.lfWays {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+}
+.lfWay {
+  padding: 10px 14px 12px;
+  border-left: 1px solid var(--line);
+}
+.lfWay:first-child {
+  border-left: 0;
+}
+.lfWay > span {
+  font-size: 12.5px;
+  color: var(--mute);
+}
+.lfWay > b {
+  display: block;
+  font-size: 17px;
+  font-weight: 650;
+}
+.lfWay > small {
+  display: block;
+  font-size: 13px;
+  color: var(--mute);
+}
+.lfWay > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 32px;
+  margin-top: 8px;
+}
+.lfWay em {
+  font-style: normal;
+  font-size: 13px;
+  font-weight: 550;
+}
+.lfCol > .chart {
+  flex: 1 1 0;
+  min-height: 250px;
+}
+.lfLow.one {
+  grid-template-columns: minmax(0, 1fr);
+}
+.lfLow {
+  flex: 1 1 0;
+  min-height: 190px;
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  gap: 14px;
+}
+.lfEt {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.5px;
+}
+.lfEt td {
+  height: 36px;
+  padding: 0 8px;
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+}
+.lfEt td:first-child {
+  padding-left: 14px;
+}
+.lfEt td:last-child {
+  padding-right: 14px;
+}
+.lfEt .v {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.lfEt .nt {
+  width: 99%;
+  max-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.lfEt .mu {
+  color: var(--mute);
+}
+.lfEt .ac {
+  text-align: right;
+}
+.lfTx {
+  border: 0;
+  background: none;
+  padding: 0;
+  margin-left: 12px;
+  font: inherit;
+  color: var(--mute);
+  cursor: pointer;
+}
+.lfTx:hover {
+  color: var(--acc);
+  text-decoration: underline;
+}
+.lfHi,
+.lfSteps,
+.lfPl {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.lfHi li {
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr);
+  gap: 16px;
+  padding: 3px 0;
+  font-size: 13.5px;
+}
+.lfHi time {
+  color: var(--mute);
+  font-variant-numeric: tabular-nums;
+}
+.lfSteps li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 42px;
+  padding: 4px 14px;
+  border-bottom: 1px solid var(--line);
+  font-size: 14px;
+}
+.lfSteps li > small {
+  margin-left: auto;
+  font-size: 13px;
+  color: var(--mute);
+  white-space: nowrap;
+}
+.lfSteps li > small.red {
+  color: var(--red);
+}
+.lfSteps .done > span {
+  color: var(--mute);
+}
+.lfCk {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 1.5px solid var(--mute);
+  border-radius: 7px;
+  background: var(--bg);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--accink);
+  cursor: pointer;
+}
+.lfCk:hover {
+  border-color: var(--acc);
+}
+.lfCk[aria-pressed="true"] {
+  background: var(--acc);
+  border-color: var(--acc);
+}
+
+/* charts */
+#lfChartP .pnb {
+  padding: 14px 14px 10px;
+  overflow: hidden;
+}
+.lfLg {
+  display: inline-flex;
+  gap: 14px;
+  margin-right: 8px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--mute);
+}
+.lfLg span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.lfLg i {
+  width: 14px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--acc);
+}
+.lfLg i.w,
+.lfLg i.o,
+#lfChartP:has(.cl) .lfLg i.v {
+  width: 10px;
+  height: 10px;
+}
+.lfLg i.w {
+  background: color-mix(in srgb, var(--acc) 48%, var(--bg));
+}
+.lfLg i.o {
+  background: var(--red);
+}
+.lfLg i.c,
+.lfLg i.p {
+  height: 2px;
+  background: var(--mute);
+}
+.lfLg i.f {
+  height: 0;
+  border-top: 2px dashed var(--acc);
+  background: none;
+  border-radius: 0;
+}
+.lfCh {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 130px;
+  padding-left: 52px;
+  border-radius: 6px;
+}
+.lfCh.ln {
+  padding-right: 116px;
+}
+.lfCh .bx {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+.lfCh svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.lfCh path {
+  fill: none;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.lfCh .vl {
+  stroke: var(--acc);
+  stroke-width: 2.5;
+}
+.lfCh .fc {
+  stroke: var(--acc);
+  stroke-width: 2.5;
+  stroke-dasharray: 2 7;
+}
+.lfCh .pl {
+  stroke: var(--mute);
+  stroke-width: 1.5;
+}
+.lfCh .ar {
+  fill: color-mix(in srgb, var(--acc) 10%, transparent);
+}
+.lfCh .gl {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: color-mix(in srgb, var(--line) 60%, transparent);
+}
+.lfCh .gl:first-child {
+  background: var(--line);
+}
+.lfCh .gl em {
+  position: absolute;
+  right: 100%;
+  bottom: -8px;
+  padding-right: 8px;
+  font-style: normal;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--mute);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.lfCh .nw {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--mute);
+  opacity: 0.55;
+}
+.lfCh .nw em {
+  position: absolute;
+  top: -4px;
+  left: 6px;
+  font-style: normal;
+  font-size: 12px;
+  color: var(--ink);
+}
+.lfCh .dt {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  margin: 0 0 -5px -5px;
+  border-radius: 50%;
+  background: var(--acc);
+  box-shadow: 0 0 0 2px var(--bg);
+}
+.lfCh .dt.p {
+  background: var(--mute);
+}
+.lfCh .cx {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 0;
+  border-left: 1px solid var(--ink);
+  pointer-events: none;
+}
+.lfCh.cl .cx {
+  border-left: 0;
+}
+.lfCh .en {
+  position: absolute;
+  left: calc(100% + 10px);
+  transform: translateY(50%);
+  font-size: 12px;
+  line-height: 1.25;
+  color: var(--mute);
+  white-space: nowrap;
+}
+.lfCh .en b {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.lfCh .tx {
+  position: relative;
+  flex: none;
+  height: 20px;
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--mute);
+}
+.lfCh .tx span {
+  position: absolute;
+}
+.lfCh .tx.mid span {
+  transform: translateX(-50%);
+}
+.lfCh .co {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+}
+.lfCh .co:hover {
+  background: color-mix(in srgb, var(--ink) 5%, transparent);
+}
+.lfCh .co i {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: min(72%, 24px);
+  transform: translateX(-50%);
+  border-radius: 4px 4px 0 0;
+  background: color-mix(in srgb, var(--acc) 48%, var(--bg));
+}
+.lfCh .co.hit i {
+  background: var(--acc);
+}
+.lfCh .co s {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: min(72%, 24px);
+  transform: translateX(-50%);
+  border-radius: 4px 4px 0 0;
+  background: color-mix(in srgb, var(--acc) 9%, var(--bg));
+}
+.lfCh .co.over i {
+  background: var(--red);
+}
+.lfCh .co u {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 2px;
+  margin-bottom: -1px;
+  background: var(--mute);
+}
+.lfCh .co.now {
+  background: color-mix(in srgb, var(--acc) 7%, transparent);
+}
+
+/* tooltip */
+#lfTip {
+  position: fixed;
+  z-index: 90;
+  max-width: 300px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: var(--ink);
+  color: var(--bg);
+  font-size: 13px;
+  line-height: 1.45;
+  white-space: pre-line;
+  pointer-events: none;
+}
+#lfTip[hidden] {
+  display: none;
+}
+
+/* popover */
+#lfPop {
+  position: fixed;
+  z-index: 80;
+  width: 330px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg);
+  color: var(--ink);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.18);
+  display: grid;
+  gap: 10px;
+  text-align: left;
+}
+#lfPop #lfLogF {
+  display: grid;
+  gap: 10px;
+}
+#lfPop h4 {
+  margin: 0;
+  font-size: 14.5px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.lfPopA {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+}
+.lfPl li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 38px;
+  font-size: 14px;
+  border-bottom: 1px solid var(--line);
+}
+.lfPl small {
+  display: block;
+  color: var(--mute);
+  font-size: 12.5px;
+}
+.lfAskT {
+  margin: 0;
+  font-size: 14px;
+  color: var(--mute);
+}
+.lfErr {
+  margin: 0;
+  min-height: 18px;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--red);
+}
+/* fields in the popover and in Life dialogs */
+.lfTwo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 10px;
+  align-items: end;
+}
+:is(#lfPop, .lfDlg) label {
+  font-size: 13px;
+}
+:is(#lfPop, .lfDlg) :is(input:not([type="radio"], [type="checkbox"], .d[data-eu], [type="date"]), select) {
+  width: 100%;
+  min-height: 36px;
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--ink);
+  font-size: 14px;
+}
+:is(#lfPop, .lfDlg) .eupk {
+  min-width: 34px;
+  border-radius: 8px;
+  font-size: 13px;
+}
+
+#lfPop .lfTwo {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.45fr);
+}
+/* the same quiet calendar sign and arrow as the rest of the look */
+:is(#lfPop, .lfDlg) .eupk {
+  display: grid;
+  place-items: center;
+  font-size: 0;
+  line-height: 0;
+}
+:is(#lfPop, .lfDlg) .eupk::before {
+  content: "";
+  width: 15px;
+  height: 14px;
+  border: 1.5px solid var(--mute);
+  border-top-width: 4.5px;
+  border-radius: 3px;
+}
+.lfYr,
+.lfSel,
+:is(#lfPop, .lfDlg) select {
+  appearance: none;
+  padding-right: 26px !important;
+  background: var(--bg)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' fill='none' stroke='%237a8494' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1 1l4 4 4-4'/%3E%3C/svg%3E")
+    no-repeat right 9px center !important;
+}
+
+/* dialogs */
+.lfDlg[open] {
+  display: flex;
+  flex-direction: column;
+  width: min(760px, calc(100vw - 32px));
+  max-height: calc(100vh / 0.8 - 80px);
+}
+.lfDlg.small {
+  width: min(440px, calc(100vw - 32px));
+}
+.lfDh {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 14px 14px 20px;
+  border-bottom: 1px solid var(--line);
+  flex: none;
+}
+.lfDh h3 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+.lfDh p {
+  margin: 2px 0 0;
+  font-size: 13.5px;
+  color: var(--mute);
+}
+.lfDb {
+  padding: 18px 20px;
+  overflow: auto;
+  min-height: 0;
+  flex: 1;
+}
+.lfDf {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 20px;
+  border-top: 1px solid var(--line);
+}
+.lfDf .tb {
+  min-height: 38px;
+  padding: 0 16px;
+  font-size: 14px;
+}
+.lfDf .lfErr,
+.lfDf .lfSp {
+  flex: 1;
+}
+.lfFr {
+  display: grid;
+  grid-template-columns: 122px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.lfFr.top {
+  align-items: start;
+}
+.lfFl {
+  font-size: 13.5px;
+  font-weight: 550;
+  color: var(--ink);
+}
+.lfFr.top .lfFl {
+  padding-top: 8px;
+}
+.lfHint {
+  margin: -6px 0 16px 134px;
+  font-size: 13px;
+  color: var(--mute);
+}
+.lfRd {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.lfTwo > .lfRd {
+  justify-self: start;
+}
+.lfRd label {
+  display: block;
+  cursor: pointer;
+}
+.lfRd input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.lfRd span {
+  display: block;
+  padding: 0 11px;
+  border-radius: 8px;
+  font-size: 13.5px;
+  line-height: 30px;
+  color: var(--mute);
+}
+.lfRd label:hover span {
+  background: var(--card);
+}
+.lfRd input:checked + span {
+  background: var(--ink);
+  color: var(--bg);
+}
+.lfRd input:disabled + span {
+  cursor: default;
+}
+.lfRd input:disabled:not(:checked) + span {
+  opacity: 0.45;
+}
+.lfRd input:focus-visible + span {
+  outline: 2px solid var(--acc);
+  outline-offset: 1px;
+}
+.lfLvs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.lfLv {
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.lfLv:has(.r input:checked) {
+  border-color: var(--acc);
+  box-shadow: 0 0 0 1px var(--acc);
+}
+.lfLv .r {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--ink);
+  cursor: pointer;
+}
+.lfLv .r input {
+  width: 16px;
+  height: 16px;
+  min-height: 0;
+  margin: 0;
+  accent-color: var(--acc);
+}
+.lfLv small {
+  display: block;
+  margin-top: 6px;
+  font-size: 12.5px;
+  color: var(--mute);
+}
+.lfNi {
+  display: flex;
+  align-items: center;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg);
+  overflow: hidden;
+}
+.lfNi:focus-within {
+  border-color: var(--acc);
+}
+.lfDlg .lfNi input {
+  border: 0;
+  border-radius: 0;
+  min-height: 34px;
+  text-align: center;
+  font-weight: 600;
+  padding: 0;
+  outline: 0;
+}
+.lfNi button {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border: 0;
+  background: var(--card);
+  color: var(--ink);
+  font-size: 16px;
+  cursor: pointer;
+}
+.lfNi button:hover {
+  color: var(--acc);
+}
+.lfCnt {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.lfSe {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 190px 28px;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 8px;
+}
+.lfMore > summary {
+  width: max-content;
+  padding: 6px 0;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--acc);
+  cursor: pointer;
+}
+.lfMore[open] > summary {
+  margin-bottom: 10px;
+}
+.lfChk {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0 0 10px 134px;
+  color: var(--ink);
+  cursor: pointer;
+}
+.lfDlg .lfChk {
+  font-size: 13.5px;
+}
+.lfChk input {
+  width: 17px;
+  height: 17px;
+  min-height: 0;
+  margin: 0;
+  accent-color: var(--acc);
+}
+.lfAt {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--mute);
+}
+
+/* the floating timer bar covers the lower left corner: lists there can be scrolled past it */
+@media (min-width: 1001px) {
+  body.tlOn #lfGoalsP .pnb::after,
+  body.tlOn #lfListP .pnb::after {
+    content: "";
+    display: block;
+    height: 56px;
+  }
+}
+@media (max-width: 1350px) {
+  .lfDash {
+    grid-template-columns: minmax(0, 1fr) 460px;
+  }
+}
+/* narrow windows: one column, the page scrolls */
+@media (max-width: 1000px) {
+  .lfHead {
+    flex-wrap: wrap;
+  }
+  .lfDash,
+  .lfGv,
+  .lfLow {
+    grid-template-columns: minmax(0, 1fr);
+    height: auto;
+  }
+  .lfCol > .lfGrow,
+  .lfCol > .chart {
+    flex: none;
+  }
+  #lfChartP .pnb {
+    height: 260px;
+  }
+}
 /* life-week */
 /* life-wizard */
 /* life-meals */
@@ -8939,7 +10712,7 @@ body.tlOn {
 <span id="wLbl"></span>
 </div></div>
 </div></div>
-<main><div class="wrap" id="list"></div><div class="wrap" id="cal" hidden></div><div class="wrap" id="plan" hidden></div><div class="wrap" id="time" hidden></div></main>
+<main><div class="wrap" id="list"></div><div class="wrap" id="cal" hidden></div><div class="wrap" id="plan" hidden></div><div class="wrap" id="time" hidden></div><div class="wrap" id="life" hidden></div></main>
 <button class="add fab" id="addFab" type="button">+ New task</button>
 
 <dialog id="cmdk" class="cmdk" aria-label="Command palette"><div class="ckw"><input id="ckq" placeholder="Search tasks or type a command …" autocomplete="off" aria-label="Command" role="combobox" aria-controls="ckl" aria-expanded="true"><kbd>Esc</kbd></div><ul id="ckl" role="listbox"></ul><div class="ckf"><span><kbd>↑</kbd><kbd>↓</kbd> move</span><span><kbd>Enter</kbd> open</span><span><kbd>Ctrl</kbd><kbd>K</kbd> toggle</span></div></dialog>
@@ -13520,7 +15293,7 @@ ${rowActsHtml(it)}</li>`;
 const TYPING = "input:not([type=checkbox]):not([type=radio]):not([type=button]),textarea,select,.euw *";
 const typingIn = () => {
   const a = document.activeElement;
-  return !!a?.matches?.(TYPING) && !!a.closest("#list,#plan,#time");
+  return !!a?.matches?.(TYPING) && !!a.closest("#list,#plan,#time,#life");
 };
 let heldRender = false,
   pointerDown = false;
@@ -13604,10 +15377,10 @@ const gridDragging = () =>
   (typeof evDrag !== "undefined" && evDrag && evDrag.on) ||
   (typeof rzDrag !== "undefined" && rzDrag) ||
   (typeof crt !== "undefined" && crt && crt.on);
-/* which of the four areas the current tab shows; a phone has no Tasks or Time tab */
+/* which of the areas the current tab shows; a phone has no Tasks, Time or Life tab */
 function showAreas() {
   if (isPhone()) {
-    $("time").hidden = true;
+    $("time").hidden = $("life").hidden = true;
     const search = tab === "plan" && !!st.q.trim();
     $("list").hidden = !search;
     $("plan").hidden = tab !== "plan" || search;
@@ -13617,6 +15390,7 @@ function showAreas() {
     $("plan").hidden = tab !== "plan";
     $("views").hidden = tab !== "aufgaben";
     $("time").hidden = tab !== "time";
+    $("life").hidden = tab !== "life";
   }
 }
 /* why the list is empty: the search, category and filters that are on */
@@ -13678,7 +15452,8 @@ function drawPage() {
   needRender = !!gridDragging();
   if (needRender) return;
   renderTop();
-  if (tab === "aufgaben" && isPhone()) {
+  lfPaintBadge();
+  if (["aufgaben", "life"].includes(tab) && isPhone()) {
     tab = "plan";
     renderTabs();
   }
@@ -13686,6 +15461,7 @@ function drawPage() {
   if (tab === "kalender") renderCal();
   if (tab === "plan") renderPlan();
   if (tab === "time" && !isPhone()) return renderTime();
+  if (tab === "life") return renderLife();
   drawTasks();
 }
 /* ---------- Tasks tab: planning desk (PC) ---------- */
@@ -19439,8 +21215,8 @@ function fitPanes(root) {
   });
 }
 addEventListener("resize", () => {
-  const t = document.querySelector("#time:not([hidden]),#list.desk");
-  if (t) fitPanes(t.closest("#time") || t);
+  const t = document.querySelector("#time:not([hidden]),#life:not([hidden]),#list.desk");
+  if (t) fitPanes(t);
 });
 let tlFull = false;
 try {
@@ -20417,10 +22193,13 @@ const KEYS = {
     calMode = "month";
     setTab("kalender");
   },
+  4: () => setTab("life"),
   "?": () =>
-    toast("Shortcuts: / AI field · w start work · n new task · f search · 1 2 3 tabs · t today · ← → week · Esc clear"),
+    toast(
+      "Shortcuts: / AI field · w start work · n new task · f search · 1 2 3 tabs · 4 Life · t today · ← → week · Esc clear",
+    ),
 };
-/* the keys that move the calendar; the Tasks tab has none */
+/* the keys that move the calendar; the Tasks and Life tabs have none */
 const CAL_KEYS = {
   t: () => {
     anchor = today();
@@ -20436,7 +22215,7 @@ function keyAction(k) {
   if (tab === "time" && !isPhone() && Object.hasOwn(DAY_KEYS, k)) return () => tlGoDay(DAY_KEYS[k]);
   if (k === "w") return !tlTimer && !isPhone() ? tlGoNow : null;
   if (k === "Escape") return selId ? unselect : null;
-  if (Object.hasOwn(CAL_KEYS, k)) return tab !== "aufgaben" ? CAL_KEYS[k] : null;
+  if (Object.hasOwn(CAL_KEYS, k)) return !["aufgaben", "life"].includes(tab) ? CAL_KEYS[k] : null;
   return Object.hasOwn(KEYS, k) ? KEYS[k] : null;
 }
 document.addEventListener("keydown", (e) => {
@@ -20683,6 +22462,7 @@ const TABMAP = {
   calendar: "kalender",
   time: "time",
   zeit: "time",
+  life: "life",
 };
 let tab = TABMAP[location.hash.slice(1)] || "plan";
 const isPhone = () => matchMedia("(max-width:700px)").matches;
@@ -20741,11 +22521,12 @@ function renderTabs() {
           ["plan", "Overview"],
           ["aufgaben", "Tasks"],
           ["time", "Time"],
+          ["life", "Life"],
         ]
   )
     .map(
       ([k, l]) =>
-        `<button class="chip tab" type="button" data-tab="${k}" aria-pressed="${tab === k || (!isPhone() && k === "plan" && tab === "kalender")}">${l}</button>`,
+        `<button class="chip tab" type="button" data-tab="${k}" aria-pressed="${tab === k || (!isPhone() && k === "plan" && tab === "kalender")}">${l}${k === "life" ? lfBadgeHtml(lfBadge()) : ""}</button>`,
     )
     .join("");
   slideInd($("tabs"));
@@ -20780,7 +22561,7 @@ function renderTabs() {
 }
 function setTab(t) {
   tab = TABMAP[t] || t;
-  if ((tab === "aufgaben" || tab === "time") && isPhone()) tab = "plan";
+  if (["aufgaben", "time", "life"].includes(tab) && isPhone()) tab = "plan";
   if (tab === "kalender" && !isPhone() && calMode !== "month") tab = "plan";
   t = tab;
   try {
@@ -20870,6 +22651,7 @@ const inView = (t) => {
   return t >= a && t < b;
 };
 function rangeNow() {
+  if (tab === "life" && !isPhone()) return lfRange();
   if (tab === "time") {
     const d = new Date(tlDayD || today());
     d.setHours(0, 0, 0, 0);
@@ -22369,6 +24151,7 @@ function ckBuild() {
     ],
     ["Go to Overview", "1", () => setTab("plan")],
     ["Go to Tasks", "2", () => setTab("aufgaben")],
+    ...(isPhone() ? [] : [["Go to Life", "4", () => setTab("life")]]),
     [
       "Month view",
       "3",
@@ -27137,9 +28920,2275 @@ $("theme").addEventListener("click", () => {
   save();
 });
 applyTheme();
-/* ---- Life: life-tab ---- */
-/* ---- Life: life-dash ---- */
-/* ---- Life: life-goal ---- */
+/* ---- Life tab: frame, registry and the helpers every Life view uses (web only) ----
+
+   A VIEW
+     lfAddView({id, label, order, show, render, range})
+       show()      false hides the view (default: always there)
+       render(el)  draws into el; called on every refresh, so it must be repeatable. Use lfHtml(el, html): it does
+                   nothing when the HTML is the same. Scroll positions of [data-keep] elements, open
+                   <details data-keep>, the focus and unsaved values of fields with an id survive a redraw.
+                   el has the height of the window's rest and does not scroll: let a panel inside scroll.
+       range()     optional [from, to] (Dates): the calendar days the view needs. Default: this week and the next.
+     order: Dashboard 10, Next week 20, Goals 30, Meals 40, What if 50, Insights 60, Review 70
+     lfGo(view, arg)  opens a view, also from another tab. lfArg(view) → the last arg given to it.
+     lfDraw()         redraws after something changed (a stored write does it by itself through the snapshot)
+
+   A CLICK
+     <button data-lf="name" data-id="…"> calls LF_ACT.name(button, event); works in #life, in every Life dialog and in
+     the popover. A field with data-lfc="name" calls it on change. An async action on a [data-once] button keeps the
+     button disabled until it is done. Rows with tabindex="0" and data-lf also react to Enter.
+     A [data-tip="text"] shows the text while the pointer is on it (plain text, never HTML).
+
+   A PANEL      lfPanel(id, {title, mark, sub, actions, body, foot, cls, flush}) → HTML; title and sub are escaped, the
+                rest is HTML (mark: a tag right after the title). cls "lfGrow": takes the height that is left
+   A DIALOG     lfDlg(id, {title, sub, body, foot, cls}) → the open <dialog class="lfDlg">; data-lf="close" closes it
+                lfAsk({title, text, yes, danger}) → Promise of true or false
+   A POPOVER    lfPop(button, html, label) next to a button; lfPopClose()
+   AN INSIGHT   lfCard({title, text, area, bad, action:{lf, label, data}, hide}) → HTML of one card of the dashboard strip
+
+   THE SLOTS (set by the module that owns them)
+     LF_SLOTS.insights = () => HTML of up to 3 lfCard(…), or "" when there is nothing to decide
+     LF_SLOTS.insightCount = () => number shown beside the strip's title
+     LF_SLOTS.wizard   = () => opens the questionnaire          LF_SLOTS.head = () => HTML of more buttons in the head row
+     LF_ACT.mode       = (button) => opens the choice of the life mode (without it the mode is only shown)
+     lfSetBadge(fn)      fn() → the number on the tab, 0 = none */
+const LF_VIEWS = [];
+const LF_ACT = {};
+const LF_SLOTS = {};
+const LF_VIEW_KEY = "todo-life-view";
+const LF_AREA_NAMES = {
+  fitness: "Fitness",
+  reading: "Reading",
+  food: "Food",
+  study: "Study",
+  career: "Career",
+  finance: "Finance",
+  travel: "Travel",
+  private: "Private",
+};
+const LF_MODE_NAMES = { normal: "Normal week", exam: "Exam period", holiday: "Holiday", recovery: "Recovery" };
+let lfViewId = "dash",
+  lfDrawn = "",
+  lfBadgeFn = () => 0;
+const lfArgs = new Map();
+try {
+  lfViewId = localStorage.getItem(LF_VIEW_KEY) || "dash";
+} catch (e) {
+  console.error(e);
+}
+
+/* ---------- registry ---------- */
+function lfAddView(view) {
+  LF_VIEWS.push({ order: 99, show: () => true, ...view });
+  LF_VIEWS.sort((a, b) => a.order - b.order);
+}
+const lfHasView = (id) => LF_VIEWS.some((v) => v.id === id && v.show());
+const lfCurrentView = () => LF_VIEWS.find((v) => v.id === lfViewId && v.show()) || LF_VIEWS[0];
+const lfArg = (view) => lfArgs.get(view);
+function lfGo(view, arg) {
+  lfViewId = view;
+  if (arg !== undefined) lfArgs.set(view, arg);
+  try {
+    localStorage.setItem(LF_VIEW_KEY, view);
+  } catch (e) {
+    console.error(e);
+  }
+  lfPopClose();
+  if (tab !== "life") return setTab("life");
+  watchRange();
+  lfDraw();
+}
+function lfDraw() {
+  if (tab === "life" && !isPhone()) renderLife();
+}
+/* the calendar days to read for the Life tab */
+function lfRange() {
+  const own = lfCurrentView()?.range?.();
+  return own || [mondayOf(today()), addDays(mondayOf(today()), 14)];
+}
+const lfSetBadge = (fn) => {
+  lfBadgeFn = fn;
+};
+function lfBadge() {
+  try {
+    return loaded ? lfBadgeFn() || 0 : 0;
+  } catch (e) {
+    console.error(e);
+    return 0;
+  }
+}
+const lfBadgeHtml = (n) => (n ? `<span class="lfBdg" title="${n} to decide">${n > 9 ? "9+" : n}</span>` : "");
+/* the number on the tab; the tab row is only rebuilt when it changed */
+function lfPaintBadge() {
+  const b = document.querySelector('#tabs [data-tab="life"]');
+  if (b && (b.querySelector(".lfBdg")?.outerHTML || "") !== lfBadgeHtml(lfBadge())) renderTabs();
+}
+
+/* ---------- small text helpers ---------- */
+/* "9.1.", with the year when it is not the shown one */
+function lfDM(d) {
+  const x = lfParse(d);
+  return x.getDate() + "." + (x.getMonth() + 1) + "." + (x.getFullYear() === lfYear() ? "" : x.getFullYear());
+}
+/* the label of an area: words, no colour, because the coloured dots already stand for the calendars */
+const lfAreaTag = (area) => `<span class="lfAr">${esc(LF_AREA_NAMES[area] || "Other")}</span>`;
+function lfInDays(d) {
+  const n = lfDiff(lfToday(), d);
+  return n === 0 ? "today" : n === 1 ? "tomorrow" : n > 0 ? "in " + n + " days" : lfCount(-n, "days") + " ago";
+}
+
+/* ---------- building blocks ---------- */
+const lfHtml = (el, html) => {
+  if (el.lfLast === html && el.firstChild) return false;
+  el.lfLast = html;
+  el.innerHTML = html;
+  return true;
+};
+function lfPanel(id, { title, mark = "", sub = "", actions = "", body = "", foot = "", cls = "", flush = false }) {
+  return `<section class="pn lfP ${cls}" id="${id}"><div class="pnh"><span class="lfPt">${esc(title)}</span>${mark}${
+    sub ? `<small>${esc(sub)}</small>` : ""
+  }${actions ? `<span class="pnr">${actions}</span>` : ""}</div><div class="pnb${flush ? " flush" : ""}" data-keep="${id}">${body}</div>${
+    foot ? `<div class="lfFt">${foot}</div>` : ""
+  }</section>`;
+}
+const lfData = (data) =>
+  Object.entries(data || {})
+    .map(([k, v]) => ` data-${k}="${esc(v)}"`)
+    .join("");
+/* one card of the strip. hide: data of its "×" button → LF_ACT.hideInsight */
+function lfCard({ title, text, area, bad, action, more = "", hide }) {
+  const go = action
+    ? `<button type="button" class="tb" data-once data-lf="${esc(action.lf)}"${lfData(action.data)}>${esc(action.label)}</button>`
+    : "";
+  const x = hide
+    ? `<button type="button" class="lfX" data-lf="hideInsight"${lfData(hide)} aria-label="Hide: ${esc(title)}" title="Hide">×</button>`
+    : "";
+  return `<article class="lfIns${bad ? " bad" : ""}"><h4 title="${esc(title)}">${esc(title)}</h4>${x}<p>${esc(text)}</p><div class="lfInsA">${go}${more}${
+    area ? lfAreaTag(area) : ""
+  }</div></article>`;
+}
+
+/* ---------- head row ---------- */
+function lfYearLine(year) {
+  const now = lfToday(),
+    first = year + "-01-01",
+    all = lfDiff(first, year + 1 + "-01-01");
+  if (now < first) return "Starts " + lfInDays(first);
+  if (now > year + "-12-31") return "Finished";
+  const week = +lfWeekKey(now).slice(-2),
+    quarter = Math.floor((+now.slice(5, 7) - 1) / 3) + 1;
+  return `Week ${week} · Quarter ${quarter} · ${Math.round((lfDiff(first, now) / all) * 100)}% of the year`;
+}
+function lfYearPick(year) {
+  const own = new Date().getFullYear(),
+    years = [...new Set([...lf.plans.keys(), own, year])].sort((a, b) => a - b);
+  const opts = years.map((y) => `<option value="${y}"${y === year ? " selected" : ""}>${y}</option>`).join("");
+  return `<select class="lfYr" id="lfYr" data-lfc="year" aria-label="Year">${opts}</select>`;
+}
+function lfHeadHtml() {
+  const year = lfYear(),
+    at = lfCurrentView().id,
+    mode = lfModeOn(lfModes(), lfToday());
+  const views = LF_VIEWS.filter((v) => v.show())
+    .map(
+      (v) =>
+        `<button type="button" class="chip" data-lf="view" data-view="${esc(v.id)}" aria-pressed="${v.id === at}">${esc(v.label)}</button>`,
+    )
+    .join("");
+  const name = LF_MODE_NAMES[mode] || mode;
+  const pill = LF_ACT.mode
+    ? `<button type="button" class="tb lfMode" data-lf="mode" title="Change the life mode">${esc(name)} ▾</button>`
+    : mode === "normal"
+      ? ""
+      : `<span class="lfMode">${esc(name)}</span>`;
+  const week =
+    lfHasView("week") && at !== "week"
+      ? `<button type="button" class="tb" data-lf="view" data-view="week">Plan my week</button>`
+      : "";
+  const check = lfGoals().some((g) => g.kind !== "steps" && !(g.from > lfToday()))
+    ? `<button type="button" class="tb pri" data-lf="checkin">+ Check in</button>`
+    : "";
+  return `<div class="dkgrp lfVs">${views}</div><h2 class="lfH">${lfYearPick(year)}<small>${esc(lfYearLine(year))}</small></h2><span class="lfHr">${pill}${LF_SLOTS.head?.() || ""}${week}${check}</span>`;
+}
+LF_ACT.view = (b) => lfGo(b.dataset.view);
+LF_ACT.year = (field) => {
+  lfSetYear(+field.value);
+  lfDraw();
+};
+
+/* ---------- drawing ---------- */
+const lfInputs = (el) => [...el.querySelectorAll("input[id],textarea[id],select[id]")];
+function lfKeepState(el) {
+  return {
+    focus: el.contains(document.activeElement) ? focusKey(document.activeElement) : "",
+    scroll: [...el.querySelectorAll("[data-keep]")].map((x) => [x.dataset.keep, x.scrollTop]),
+    open: [...el.querySelectorAll("details[data-keep]")].map((x) => [x.dataset.keep, x.open]),
+    typed: lfInputs(el)
+      .filter((f) => /text|search|number|textarea/.test(f.type) && f.value !== f.defaultValue)
+      .map((f) => [f.id, f.value]),
+  };
+}
+function lfRestoreState(el, kept) {
+  const find = (key) => el.querySelector(`[data-keep="${CSS.escape(key)}"]`);
+  for (const [key, open] of kept.open) if (find(key)) find(key).open = open;
+  for (const [id, value] of kept.typed) if ($(id) && el.contains($(id))) $(id).value = value;
+  for (const [key, top] of kept.scroll) if (top && find(key)) find(key).scrollTop = top;
+  if (kept.focus && !el.contains(document.activeElement)) el.querySelector(kept.focus)?.focus({ preventScroll: true });
+}
+function renderLife() {
+  const el = $("life");
+  if (!loaded) {
+    el.innerHTML = '<p class="empty">Loading …</p>';
+    return;
+  }
+  if (!el.querySelector(".lfBody")) el.innerHTML = '<div class="lfHead"></div><div class="lfBody" data-fit></div>';
+  const body = el.querySelector(".lfBody"),
+    view = lfCurrentView(),
+    kept = lfKeepState(el);
+  if (lfDrawn !== view.id) {
+    kept.scroll = [];
+    body.lfLast = "";
+    body.dataset.view = view.id;
+  }
+  lfDrawn = view.id;
+  lfTipHide();
+  lfHtml(el.querySelector(".lfHead"), lfHeadHtml());
+  view.render(body);
+  lfRestoreState(el, kept);
+  fitPanes(el);
+}
+
+/* ---------- one listener for all clicks ---------- */
+const LF_ROOTS = "#life,dialog.lfDlg,#lfPop";
+async function lfRun(name, el, event) {
+  const fn = LF_ACT[name];
+  if (!fn) return;
+  const out = fn(el, event);
+  if (!(out instanceof Promise)) return;
+  const once = el.matches("[data-once]");
+  if (once) el.disabled = true;
+  try {
+    await out;
+  } catch (e) {
+    fail(e);
+  } finally {
+    if (once) el.disabled = false;
+  }
+}
+document.addEventListener("click", (e) => {
+  const b = e.target.closest?.("[data-lf]");
+  if (b && b.closest(LF_ROOTS) && !b.disabled) lfRun(b.dataset.lf, b, e);
+});
+document.addEventListener("change", (e) => {
+  const f = e.target.closest?.("[data-lfc]");
+  if (f && f.closest(LF_ROOTS)) lfRun(f.dataset.lfc, f, e);
+});
+document.addEventListener("keydown", (e) => {
+  if (e.key !== "Enter" || e.repeat || !e.target.matches?.("[data-lf][tabindex]") || !e.target.closest(LF_ROOTS))
+    return;
+  e.preventDefault();
+  e.target.click();
+});
+
+/* ---------- dialogs ---------- */
+function lfDlg(id, { title, sub = "", body = "", foot = "", cls = "" }) {
+  let d = $(id);
+  if (!d) {
+    d = document.createElement("dialog");
+    d.id = id;
+    d.addEventListener("close", () => lfPopClose());
+    document.body.append(d);
+  }
+  d.className = "lfDlg " + cls;
+  d.setAttribute("aria-labelledby", id + "H");
+  d.innerHTML = `<div class="lfDh"><div><h3 id="${id}H">${esc(title)}</h3>${sub ? `<p>${esc(sub)}</p>` : ""}</div><button type="button" class="lfX" data-lf="close" aria-label="Close">×</button></div><div class="lfDb">${body}</div>${
+    foot ? `<div class="lfDf">${foot}</div>` : ""
+  }`;
+  lfTipHide();
+  if (!d.open) d.showModal();
+  return d;
+}
+LF_ACT.close = (b) => (b.closest("#lfPop") ? lfPopClose() : b.closest("dialog").close());
+function lfAsk({ title, text, yes = "OK", danger = false }) {
+  const d = lfDlg("lfAskDlg", {
+    title,
+    cls: "small",
+    body: `<p class="lfAskT">${esc(text)}</p>`,
+    foot: `<span class="lfSp"></span><button type="button" class="tb" data-lf="close">Cancel</button><button type="button" class="tb ${danger ? "dng" : "pri"}" data-lf="askYes">${esc(yes)}</button>`,
+  });
+  d.lfYes = false;
+  return new Promise((done) => d.addEventListener("close", () => done(d.lfYes), { once: true }));
+}
+LF_ACT.askYes = (b) => {
+  const d = b.closest("dialog");
+  d.lfYes = true;
+  d.close();
+};
+
+/* ---------- popover ---------- */
+let lfPopFor = null;
+/* under the button, or above it near the lower edge; flush right where there is no room. k: the page is shown scaled */
+function lfPopPlace(pop, r) {
+  const own = pop.getBoundingClientRect(),
+    k = own.width ? pop.offsetWidth / own.width : 1;
+  const left = r.left + own.width > innerWidth - 40 ? r.right - own.width : r.left,
+    top = r.bottom + own.height + 12 < innerHeight ? r.bottom + 5 : r.top - own.height - 5;
+  pop.style.left = Math.max(8, left) * k + "px";
+  pop.style.top = Math.max(8, top) * k + "px";
+}
+function lfPop(anchor, html, label = "") {
+  const again = lfPopFor === anchor;
+  lfPopClose();
+  if (again) return null;
+  const pop = document.createElement("div");
+  pop.id = "lfPop";
+  pop.setAttribute("role", "dialog");
+  if (label) pop.setAttribute("aria-label", label);
+  pop.innerHTML = html;
+  (anchor.closest("dialog") || document.body).append(pop);
+  lfPopFor = anchor;
+  lfPopPlace(pop, anchor.getBoundingClientRect());
+  lfTipHide();
+  pop.querySelector("[autofocus],input,button")?.focus();
+  return pop;
+}
+function lfPopClose() {
+  const pop = $("lfPop"),
+    inside = pop?.contains(document.activeElement),
+    anchor = lfPopFor;
+  lfPopFor = null;
+  pop?.remove();
+  if (inside && anchor?.isConnected) anchor.focus({ preventScroll: true });
+}
+document.addEventListener("pointerdown", (e) => {
+  if (lfPopFor && !e.target.closest?.("#lfPop") && !lfPopFor.contains(e.target)) lfPopClose();
+});
+document.addEventListener(
+  "keydown",
+  (e) => {
+    if (!lfPopFor) return;
+    if (e.key === "Escape") {
+      e.stopPropagation();
+      e.preventDefault();
+      lfPopClose();
+    } else if (e.key === "Enter" && e.target.matches?.("#lfPop input")) {
+      e.preventDefault();
+      /* the date field takes its text on "change" */
+      e.target.dispatchEvent(new Event("change", { bubbles: true }));
+      $("lfPop")?.querySelector("[data-enter]")?.click();
+    }
+  },
+  true,
+);
+
+/* ---------- tooltip ---------- */
+function lfTipAt(text, x, y) {
+  let t = $("lfTip");
+  if (!t) {
+    t = document.createElement("div");
+    t.id = "lfTip";
+    t.setAttribute("aria-hidden", "true");
+    document.body.append(t);
+  }
+  if (t.textContent !== text) t.textContent = text;
+  t.hidden = false;
+  const own = t.getBoundingClientRect(),
+    k = own.width ? t.offsetWidth / own.width : 1;
+  t.style.left = Math.max(6, Math.min(x + 12, innerWidth - own.width - 6)) * k + "px";
+  t.style.top = (y + own.height + 20 < innerHeight ? y + 16 : y - own.height - 8) * k + "px";
+}
+function lfTipHide() {
+  if ($("lfTip")) $("lfTip").hidden = true;
+}
+document.addEventListener("pointermove", (e) => {
+  if (e.target.closest?.(".lfCh")) return;
+  const el = e.target.closest?.("[data-tip]");
+  if (el && el.closest(LF_ROOTS)) lfTipAt(el.dataset.tip, e.clientX, e.clientY);
+  else lfTipHide();
+});
+/* ---- Life charts: plain HTML and SVG that fill their box; one tooltip for pointer and arrow keys ----
+     lfLines(key, {from, to, today, plan, value, ahead, fmt, label, whole}) lines over time. plan, value, ahead: [{d, v}] sorted by day
+     lfColumns(key, {cols: [{label, tip, v, cap, now, next, hit, over}], fmt, label, whole})   one column per period with its target
+   key: unique per chart on the page. fmt(number) → text for the axis, whole: no half numbers on it. */
+const lfCharts = new Map();
+
+/* round steps for an axis from lo to at least hi */
+function lfTicks(lo, hi, whole) {
+  const raw = Math.max(hi - lo, 1e-9) / 4,
+    mag = 10 ** Math.floor(Math.log10(raw)),
+    step = [1, 2, 2.5, 5, 10].map((x) => x * mag).find((x) => x >= raw - 1e-9 && (!whole || Number.isInteger(x)));
+  const out = [],
+    by = step || 1;
+  for (let v = lo; ; v += by) {
+    out.push(lfRound(v, 4));
+    if (v >= hi - 1e-9) return out;
+  }
+}
+/* the value on day d of a line given by its corner points */
+function lfOnLine(points, d) {
+  const i = points.findIndex((p) => p.d >= d);
+  if (i < 0 || !points.length) return null;
+  if (points[i].d === d || !i) return points[i].d === d ? points[i].v : null;
+  const a = points[i - 1],
+    b = points[i];
+  return a.v + ((b.v - a.v) * lfDiff(a.d, d)) / lfDiff(a.d, b.d);
+}
+/* the last value on or before day d */
+const lfLastOn = (points, d) => points.filter((p) => p.d <= d).pop()?.v ?? null;
+
+function lfAxis(ticks, y, fmt) {
+  return ticks.map((t) => `<span class="gl" style="bottom:${y(t)}%"><em>${esc(fmt(t))}</em></span>`).join("");
+}
+/* first days of the months in from..to, as the time axis */
+function lfMonthMarks(from, to, x) {
+  const all = lfMonthEnds(from, to).map((d) => d.slice(0, 8) + "01"),
+    skip = all.length > 14 ? 3 : 1;
+  return all
+    .filter((d, i) => i % skip === 0 && (d >= from || !i))
+    .map((d) => (d < from ? from : d))
+    .map((d) => `<span style="left:${x(d)}%">${MON[lfParse(d).getMonth()]}</span>`)
+    .join("");
+}
+/* names at the line ends, kept apart */
+function lfEndLabels(ends) {
+  const list = ends.filter((e) => e.y != null).sort((a, b) => b.y - a.y);
+  for (let i = 1; i < list.length; i++) list[i].y = Math.min(list[i].y, list[i - 1].y - 14);
+  const low = list.length ? Math.min(0, list[list.length - 1].y) : 0;
+  return list
+    .map((e) => `<span class="en ${e.cls}" style="bottom:${e.y - low}%"><b>${esc(e.value)}</b>${esc(e.name)}</span>`)
+    .join("");
+}
+function lfLines(key, { from, to, today, plan, value, ahead = [], fmt, label, whole }) {
+  const all = [...plan, ...value, ...ahead].map((p) => p.v),
+    ticks = lfTicks(plan[0]?.v || 0, Math.max(...all, 1), whole),
+    lo = ticks[0],
+    hi = ticks[ticks.length - 1],
+    span = Math.max(1, lfDiff(from, to));
+  const x = (d) => lfRound((lfDiff(from, d) / span) * 100, 3),
+    y = (v) => lfRound(((v - lo) / (hi - lo)) * 100, 3);
+  const path = (list) => list.map((p, i) => `${i ? "L" : "M"}${x(p.d)} ${lfRound(100 - y(p.v), 3)}`).join("");
+  const line = (cls, list) =>
+    list.length > 1 ? `<path class="${cls}" d="${path(list)}" vector-effect="non-scaling-stroke"/>` : "";
+  const last = (list) => list[list.length - 1],
+    now = last(value),
+    end = last(ahead);
+  const area = value.length > 1 ? `<path class="ar" d="${path(value)}L${x(now.d)} 100L${x(value[0].d)} 100Z"/>` : "";
+  const labels = lfEndLabels([
+    { cls: "p", name: "plan", value: fmt(last(plan)?.v ?? 0), y: plan.length ? y(last(plan).v) : null },
+    { cls: "f", name: "forecast", value: end ? fmt(end.v) : "", y: end ? y(end.v) : null },
+  ]);
+  lfCharts.set(key, (share) => {
+    const d = lfAdd(from, Math.round(share * span)),
+      p = lfOnLine(plan, d),
+      v = d <= today ? lfLastOn(value, d) : lfOnLine(ahead, d);
+    const rows = [
+      lfDayText(d),
+      v == null ? "" : `${d <= today ? "Actual" : "Forecast"}: ${fmt(v)}`,
+      p == null ? "" : `Plan: ${fmt(p)}`,
+    ];
+    return {
+      x: x(d),
+      text: rows.filter(Boolean).join("\n"),
+      dots: [p == null ? null : ["p", y(p)], v == null ? null : ["v", y(v)]],
+    };
+  });
+  const inside = today >= from && today <= to;
+  return `<div class="lfCh ln" data-chart="${esc(key)}" tabindex="0" role="img" aria-label="${esc(label)}"><div class="bx">${lfAxis(ticks, y, fmt)}<svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">${area}${line("pl", plan)}${line("fc", ahead)}${line("vl", value)}</svg>${
+    inside ? `<span class="nw" style="left:${x(today)}%"><em>today</em></span>` : ""
+  }${now ? `<span class="dt v" style="left:${x(now.d)}%;bottom:${y(now.v)}%"></span>` : ""}${labels}<span class="cx" hidden></span></div><div class="tx">${lfMonthMarks(from, to, x)}</div></div>`;
+}
+
+function lfColumns(key, { cols, fmt, label, whole }) {
+  /* a little air above the highest column */
+  const ticks = lfTicks(0, Math.max(...cols.flatMap((c) => [c.v || 0, c.cap || 0]), 1) * 1.05, whole),
+    hi = ticks[ticks.length - 1],
+    y = (v) => lfRound((v / hi) * 100, 3),
+    w = 100 / cols.length;
+  lfCharts.set(key, (share) => {
+    const i = Math.min(cols.length - 1, Math.floor(share * cols.length));
+    return { x: (i + 0.5) * w, text: cols[i].tip, dots: [] };
+  });
+  const col = (c, i) =>
+    `<span class="co${c.now ? " now" : ""}${c.over ? " over" : c.hit ? " hit" : ""}" style="left:${lfRound(i * w, 3)}%;width:${lfRound(w, 3)}%">${
+      c.next ? `<s style="height:${y(c.cap)}%"></s>` : ""
+    }${c.v ? `<i style="height:${y(c.v)}%"></i>` : ""}${c.cap ? `<u style="bottom:${y(c.cap)}%"></u>` : ""}</span>`;
+  const marks = cols
+    .map((c, i) => (c.label ? `<span style="left:${lfRound((i + 0.5) * w, 3)}%">${esc(c.label)}</span>` : ""))
+    .join("");
+  return `<div class="lfCh cl" data-chart="${esc(key)}" tabindex="0" role="img" aria-label="${esc(label)}"><div class="bx">${lfAxis(ticks, y, fmt)}${cols.map(col).join("")}<span class="cx" hidden></span></div><div class="tx mid">${marks}</div></div>`;
+}
+
+/* ---------- pointer and arrow keys ---------- */
+function lfChartAt(el, share, at) {
+  const read = lfCharts.get(el.dataset.chart),
+    box = el.querySelector(".bx"),
+    cx = el.querySelector(".cx");
+  if (!read) return;
+  const { x, text, dots } = read(lfClamp(0, 1, share)),
+    r = box.getBoundingClientRect();
+  cx.hidden = false;
+  cx.style.left = x + "%";
+  cx.innerHTML = dots.map((d) => (d ? `<i class="dt ${d[0]}" style="bottom:${d[1]}%"></i>` : "")).join("");
+  lfTipAt(text, at ? at.x : r.left + (x / 100) * r.width, at ? at.y : r.top + r.height / 3);
+  el.lfShare = share;
+}
+function lfChartOff() {
+  for (const cx of document.querySelectorAll(".lfCh .cx:not([hidden])")) cx.hidden = true;
+}
+document.addEventListener("pointermove", (e) => {
+  const el = e.target.closest?.(".lfCh");
+  if (!el) return lfChartOff();
+  const r = el.querySelector(".bx").getBoundingClientRect();
+  lfChartAt(el, (e.clientX - r.left) / r.width, { x: e.clientX, y: e.clientY });
+});
+document.addEventListener("keydown", (e) => {
+  const el = e.target.closest?.(".lfCh");
+  if (!el || !["ArrowLeft", "ArrowRight"].includes(e.key)) return;
+  e.preventDefault();
+  lfChartAt(el, lfClamp(0, 1, (el.lfShare ?? 0.5) + (e.key === "ArrowRight" ? 0.02 : -0.02)));
+});
+document.addEventListener("focusout", (e) => {
+  if (!e.target.closest?.(".lfCh")) return;
+  lfChartOff();
+  lfTipHide();
+});
+/* ---- Life dashboard: what needs a decision, how every goal stands, this week, hours and the year ----
+   Reused by other views: lfRule, lfStateOf, lfStateHtml, lfFigures, lfBarHtml, lfOutOf, lfQuickHtml, lfLogPop, lfDid. */
+
+/* ---------- goals in words ---------- */
+const LF_LEVEL_NAMES = { min: "Minimum", std: "Standard", stretch: "Stretch" };
+const lfNowGoal = (goal) => lfAsOf(goal, lfToday());
+/* amounts are typed in by hand; the other sources count by themselves */
+const lfManual = (goal) => !goal.source || goal.source.type === "manual" || !goal.source.type;
+const LF_SOURCE_TEXT = { time: "from logged time", tasks: "from finished tasks", meals: "from the meal plan" };
+/* "7 of 24 books", "€1,050 of €4,000" */
+function lfOutOf(goal, a, b) {
+  const all = lfQty(goal, b);
+  return (goal.unit === "€" || (!goal.unit && goal.area === "finance") ? lfQty(goal, a) : lfNum(a)) + " of " + all;
+}
+/* sessions, books, days: no half ones in forecasts and on axes */
+const lfWhole = (goal) => goal.unit !== "h" && goal.unit !== "€" && goal.area !== "finance";
+const lfNextStep = (goal) =>
+  lfOpenSteps(goal).sort((a, b) => String(a.due || "9").localeCompare(String(b.due || "9")))[0] || null;
+/* the resolution in one line, or what was agreed to catch up */
+function lfRule(goal, s) {
+  const g = lfNowGoal(goal),
+    c = goal.catchUp;
+  if (c && s && (s.state === "behind" || s.state === "risk")) return `Catching up: ${lfQty(g, c.n)} a ${c.per}`;
+  if (g.kind === "steps") {
+    const next = lfNextStep(g);
+    return next ? `Next: ${next.t || "a step"}${next.due ? ", " + lfDayText(next.due) : ""}` : "All steps done";
+  }
+  if (g.kind === "total") return `${lfQty(g, lfN(g.target))} by ${lfDM(g.to || lfYear() + "-12-31")}`;
+  if (g.kind === "limit") return `At most ${lfQty(g, lfN(g.target))} a ${g.period === "week" ? "week" : "month"}`;
+  const level = lfRamping(g, lfToday()) ? "min" : g.level || "std";
+  return `${lfQty(g, lfAmount(g, level))} a week, ${LF_LEVEL_NAMES[level].toLowerCase()}`;
+}
+/* behind in the last weeks; the figure the state is based on */
+function lfRecentGap(goal, s) {
+  const gap = lfSum(s.recent.map((w) => w.target - w.done));
+  return lfQty({ ...goal, unit: goal.unit === "h" ? "h" : goal.unit }, Math.abs(lfRound(gap, 1)));
+}
+function lfLimitState(goal, s) {
+  if (s.state === "on") return ["sOk", "Within the limit"];
+  return s.value > s.target ? ["sBad", lfQty(goal, s.value - s.target) + " over"] : ["sWarn", "Heading over"];
+}
+function lfOffState(goal, s) {
+  const cls = s.state === "risk" ? "sBad" : "sWarn";
+  if (goal.kind === "steps") {
+    const late = lfOpenSteps(goal).filter((x) => x.due && x.due < lfToday()).length;
+    return [cls, lfCount(late, "steps") + " overdue"];
+  }
+  if (goal.kind === "total") {
+    const n = Math.abs(s.bufferDays);
+    return [cls, n ? lfCount(n, "days") + " behind" : "Behind"];
+  }
+  return [cls, lfRecentGap(goal, s) + " behind"];
+}
+/* [class, words] */
+function lfStateOf(goal, s) {
+  const g = lfNowGoal(goal);
+  const plain = {
+    waiting: ["sMute", "Starts " + lfDM(g.from || lfYear() + "-01-01")],
+    paused: ["sMute", "Paused this week"],
+    nodata: ["sMute", "No entries yet"],
+    done: ["sOk", "Reached"],
+  }[s.state];
+  if (plain) return plain;
+  if (g.kind === "limit") return lfLimitState(g, s);
+  if (s.state === "behind" || s.state === "risk") return lfOffState(g, s);
+  if (s.state === "ahead" && g.kind === "total" && s.bufferDays > 0)
+    return ["sOk", lfCount(s.bufferDays, "days") + " ahead"];
+  return ["sOk", s.state === "ahead" ? "Ahead" : "On track"];
+}
+function lfStateHtml(goal, s) {
+  const [cls, text] = lfStateOf(goal, s);
+  return `<span class="lfSt ${cls}">${esc(text)}</span>`;
+}
+function lfWaitingFigures(g) {
+  if (g.kind === "steps")
+    return [lfCount((g.steps || []).length, "steps"), "first due " + lfDM(lfNextStep(g)?.due || g.to)];
+  if (g.kind === "total")
+    return [lfQty(g, lfN(g.target)), g.balance || g.start ? "from " + lfQty(g, lfN(g.start)) : "to go"];
+  if (g.kind === "limit") return [lfQty(g, lfN(g.target)), "a " + (g.period === "week" ? "week" : "month")];
+  const w = lfWeekStart(lfAdd(g.from || lfToday(), 6));
+  return [lfQty(g, lfWeekTarget(g, w, lfModes()).target), "in the first full week"];
+}
+function lfTotalFigures(g, s) {
+  const by = s.early
+    ? "too early for a forecast"
+    : "forecast " + lfQty(g, lfWhole(g) ? Math.round(s.forecast) : s.forecast);
+  return [lfOutOf(g, s.value, s.target), s.state === "done" ? "reached " + lfDM(s.finish || lfToday()) : by];
+}
+function lfLimitFigures(g, s) {
+  const left = lfDiff(lfToday(), lfPeriod(g, lfToday()).end) + 1;
+  const sub = s.projected == null ? lfCount(left, "days") + " left" : "heading for " + lfQty(g, s.projected);
+  return [lfOutOf(g, s.value, s.target), sub];
+}
+/* [main figure, small line] */
+function lfFigures(goal, s) {
+  const g = lfNowGoal(goal);
+  if (s.state === "waiting") return lfWaitingFigures(g);
+  if (s.state === "nodata")
+    return [lfQty(g, g.kind === "total" ? s.target : s.week.target || s.target), "nothing logged"];
+  if (g.kind === "steps")
+    return [lfOutOf({ unit: "steps" }, s.value, s.target), s.expected ? s.expected + " due by now" : "none due yet"];
+  if (g.kind === "total") return lfTotalFigures(g, s);
+  if (g.kind === "limit") return lfLimitFigures(g, s);
+  const n = s.recent.length,
+    done = lfSum(s.recent.map((w) => w.done)),
+    all = lfSum(s.recent.map((w) => w.target));
+  const sub = n ? `${lfNum(done)} of ${lfNum(all)} in the last ${n === 1 ? "week" : n + " weeks"}` : "first week";
+  return [s.week.paused ? "No target" : lfOutOf(g, s.week.done, s.week.target) + " this week", sub];
+}
+
+/* ---------- progress ---------- */
+const lfPct = (x) => lfRound(lfClamp(0, 100, x * 100), 1);
+/* a bar with a mark where the goal should be by now; more = projected end of the period */
+function lfTrack({ share, mark, more = 0, cls = "", tip = "" }) {
+  return `<span class="lfBar ${cls}" data-tip="${esc(tip)}">${more > share ? `<i class="pr" style="width:${lfPct(more)}%"></i>` : ""}<i style="width:${lfPct(share)}%"></i>${
+    mark == null ? "" : `<b style="left:${lfPct(mark)}%"></b>`
+  }</span>`;
+}
+/* the last finished weeks and the running one as small columns */
+function lfWeekStrip(goal, s) {
+  const g = lfNowGoal(goal),
+    today = lfToday(),
+    full = lfFill(goal, today);
+  const past = lfPastWeeks(full, lfOwn(full, lfEntries(goal)), today, lfModes()).slice(-12);
+  const weeks = [...past, { start: lfWeekStart(today), done: s.week.done, target: s.week.target, now: true }];
+  const col = (w) => {
+    const share = w.target ? Math.min(1, w.done / w.target) : 0,
+      tip = `${w.now ? "This week" : "Week of " + lfDM(w.start)}: ${lfOutOf(g, w.done, w.target)}`;
+    return `<span class="${w.now ? "now" : ""}${w.target && share >= 1 ? " hit" : ""}" data-tip="${esc(tip)}"><i style="height:${lfPct(share)}%"></i></span>`;
+  };
+  return `<span class="lfWks">${weeks.map(col).join("")}</span>`;
+}
+function lfStepBar(goal, s) {
+  const steps = goal.steps || [];
+  if (steps.length > 16 || !steps.length)
+    return lfTrack({ share: s.pct / 100, mark: steps.length ? s.expected / steps.length : null });
+  const cell = (x, i) =>
+    `<span class="${x.done ? "hit" : ""}${i < s.expected ? " due" : ""}" data-tip="${esc(lfStepTip(x))}"></span>`;
+  const sorted = [...steps].sort(
+    (a, b) => !!b.done - !!a.done || String(a.due || "9").localeCompare(String(b.due || "9")),
+  );
+  return `<span class="lfStp">${sorted.map(cell).join("")}</span>`;
+}
+const lfStepTip = (x) => `${x.t || "Step"}: ${x.done ? "done" : x.due ? "due " + lfDayText(x.due) : "no date"}`;
+function lfBarHtml(goal, s) {
+  const g = lfNowGoal(goal);
+  if (s.state === "nodata")
+    return lfTrack({ share: 0, cls: "none", tip: "Nothing has been logged, so nothing is known" });
+  if (g.kind === "steps") return lfStepBar(g, s);
+  if (lfRhythm(g)) {
+    if (s.state !== "waiting") return lfWeekStrip(goal, s);
+    const n = lfAmount(g, lfRampLevel(g, g.from || lfToday()));
+    return `<span class="lfWks wait">${"<span></span>".repeat(Math.min(13, Math.max(1, Math.round(n))))}</span>`;
+  }
+  if (g.kind === "limit") {
+    const t = s.target || 1;
+    const tip = `${lfOutOf(g, s.value, s.target)}${s.projected == null ? "" : ", heading for " + lfQty(g, s.projected)}`;
+    return lfTrack({
+      share: s.value / t,
+      more: (s.projected || 0) / t,
+      mark: s.state === "waiting" ? null : s.expected / t,
+      cls: s.value > t ? "over" : "",
+      tip,
+    });
+  }
+  const start = lfN(g.start),
+    span = s.target - start || 1;
+  const tip = `Now ${lfQty(g, s.value)}, should be ${lfQty(g, s.expected)}`;
+  return lfTrack({
+    share: (s.value - start) / span,
+    mark: ["waiting", "done"].includes(s.state) ? null : (s.expected - start) / span,
+    tip,
+  });
+}
+
+/* ---------- logging ---------- */
+/* says what happened and offers to take it back; r = {undo} of the store, false = the user has been told */
+function lfDid(r, text) {
+  if (!r) return false;
+  lfDraw();
+  toast(text, async () => {
+    if (await r.undo()) lfDraw();
+    else toast("Undo failed: nothing was changed back.");
+  });
+  return true;
+}
+const lfStepOf = (goal) => lfN(goal.step, goal.unit === "€" || goal.area === "finance" ? 50 : 1);
+async function lfLog(goalId, { d = lfToday(), v, note }) {
+  const goal = lfNowGoal(lfGoal(goalId)),
+    id = await lfCheckIn(goalId, { d, v, note });
+  if (!id) return false;
+  const what = goal.balance ? "balance " + lfQty(goal, v) : (v < 0 ? "" : "+") + lfQty(goal, v);
+  return lfDid(
+    { undo: () => lfRemoveEntry(goalId, id) },
+    `${goal.name}: ${what}${d === lfToday() ? "" : ", " + lfDayText(d)}`,
+  );
+}
+function lfQuickHtml(goal, s) {
+  const g = lfNowGoal(goal),
+    id = esc(goal.id);
+  if (s.state === "waiting") return "";
+  if (g.kind === "steps") {
+    const next = lfNextStep(g);
+    if (!next) return "";
+    return `<button type="button" class="tb" data-once data-lf="step" data-id="${id}" data-step="${esc(next.id)}" title="Done: ${esc(next.t || "step")}">Tick off</button>`;
+  }
+  if (!lfManual(g)) return `<small class="lfAuto">${esc(LF_SOURCE_TEXT[g.source.type] || "automatic")}</small>`;
+  const more = (label, cls = "") =>
+    `<button type="button" class="tb ${cls}" data-lf="logPop" data-id="${id}" aria-label="${esc(g.name)}: log another amount or day" title="Another amount or day">${label}</button>`;
+  if (g.balance) return more("New balance");
+  if (g.kind === "limit" && !g.step) return more("Add amount");
+  const step = lfStepOf(g),
+    text = "+" + (g.unit === "€" || g.unit === "h" || g.area === "finance" ? lfQty(g, step) : lfNum(step));
+  return `<span class="lfQ"><button type="button" class="tb" data-lf="quick" data-id="${id}" aria-label="${esc(g.name)}: log ${esc(lfQty(g, step))} today">${esc(text)}</button>${more("▾", "mo")}</span>`;
+}
+LF_ACT.quick = (b) => lfLog(b.dataset.id, { v: lfStepOf(lfNowGoal(lfGoal(b.dataset.id))) });
+LF_ACT.step = async (b) => {
+  const goal = lfGoal(b.dataset.id),
+    step = goal?.steps?.find((x) => x.id === b.dataset.step);
+  if (!step) return;
+  lfDid(await lfStepToggle(goal.id, step.id), `${step.t || "Step"} ${step.done ? "is open again" : "done"}`);
+};
+
+/* the popover: another amount, another day, a note */
+function lfLogFields(goal) {
+  const g = lfNowGoal(goal),
+    unit = g.unit || (g.area === "finance" ? "€" : "sessions");
+  const v = g.balance || g.kind === "limit" ? "" : lfNum(lfStepOf(g));
+  return `<div class="lfTwo"><label>${g.balance ? "New balance" : "Amount"} (${esc(unit)})<input id="lfV" inputmode="decimal" autocomplete="off" value="${esc(v)}" autofocus></label>
+<label>Day<input type="date" id="lfD" value="${lfToday()}"></label></div><label>Note<input id="lfN" autocomplete="off" maxlength="200" placeholder="optional"></label><p class="lfErr" id="lfE" role="alert"></p>
+<div class="lfPopA"><button type="button" class="tb" data-lf="close">Cancel</button><button type="button" class="tb pri" data-enter data-once data-lf="log" data-id="${esc(goal.id)}">Save</button></div>`;
+}
+const lfLogGoals = () => lfGoals().filter((g) => g.kind !== "steps" && lfManual(g) && !(g.from > lfToday()));
+function lfLogPop(anchor, goal) {
+  const pop = lfPop(
+    anchor,
+    `<h4>${esc(goal.name)}</h4><div id="lfLogF">${lfLogFields(goal)}</div>`,
+    "Log " + goal.name,
+  );
+  $("lfV")?.select();
+  return pop;
+}
+LF_ACT.logPop = (b) => {
+  lfLogPop(b, lfGoal(b.dataset.id));
+};
+LF_ACT.checkin = (b) => {
+  const list = lfLogGoals();
+  if (!list.length) return toast("All your goals count by themselves.");
+  const opts = list.map((g) => `<option value="${esc(g.id)}">${esc(g.name)}</option>`).join("");
+  lfPop(
+    b,
+    `<h4>Check in</h4><label>Goal<select id="lfG" data-lfc="logGoal" autofocus>${opts}</select></label><div id="lfLogF">${lfLogFields(list[0])}</div>`,
+    "Check in",
+  );
+};
+LF_ACT.logGoal = (field) => {
+  $("lfLogF").innerHTML = lfLogFields(lfGoal(field.value));
+};
+/* "1.050,50", "1,5" and "€20" → number; NaN when it is none */
+function lfTyped(text) {
+  let t = String(text).replace(/[€\sh]/g, "");
+  if (/,\d{1,2}$/.test(t)) t = t.replace(/\./g, "").replace(",", ".");
+  else t = t.replace(/,/g, "");
+  return t && /^-?\d+(\.\d+)?$/.test(t) ? +t : NaN;
+}
+LF_ACT.log = async (b) => {
+  const goal = lfFill(lfGoal(b.dataset.id), lfToday()),
+    v = lfTyped($("lfV").value),
+    d = $("lfD").value;
+  const wrong = !Number.isFinite(v)
+    ? "Enter a number."
+    : !d
+      ? "Enter a day like 7.1."
+      : d > lfToday()
+        ? "This day is still to come."
+        : d < goal.from || d > goal.to
+          ? `The goal runs from ${lfDM(goal.from)} to ${lfDM(goal.to)}`
+          : "";
+  $("lfE").textContent = wrong;
+  if (!wrong && (await lfLog(goal.id, { d, v, note: $("lfN").value.trim() || undefined }))) lfPopClose();
+};
+
+/* ---------- panel: goals ---------- */
+function lfGoalRow(goal, i, list) {
+  const s = lfStatsOf(goal.id),
+    [main, sub] = lfFigures(goal, s),
+    first = !i || list[i - 1].area !== goal.area,
+    name = goal.name || "Goal";
+  return `<tr class="${first ? "first" : ""}" tabindex="0" data-lf="openGoal" data-id="${esc(goal.id)}"><td class="lfTa">${first ? lfAreaTag(goal.area) : ""}</td><td class="lfTn"><b title="${esc(name)}">${esc(name)}</b><small>${esc(lfRule(goal, s))}</small></td><td class="lfTp">${lfBarHtml(goal, s)}</td><td class="lfTf"><b>${esc(main)}</b><small>${esc(sub)}</small></td><td class="lfTs">${lfStateHtml(goal, s)}</td><td class="lfTq">${lfQuickHtml(goal, s)}</td></tr>`;
+}
+const lfNeedsYou = (s) => ["behind", "risk", "nodata"].includes(s.state);
+function lfGoalsPanel(goals) {
+  const off = goals.filter((g) => lfNeedsYou(lfStatsOf(g.id))).length,
+    waiting = goals.every((g) => lfStatsOf(g.id).state === "waiting");
+  const sub = `${goals.length} ${waiting ? "ready" : "active"}${waiting ? "" : off ? `, ${off} need attention` : ", all on track"}`;
+  const key = waiting ? "" : `<span class="lfKey"><i></i>should be here</span>`;
+  const body = goals.length
+    ? `<table class="lfT"><colgroup><col class="a"><col class="n"><col class="p"><col class="f"><col class="s"><col class="q"></colgroup><tbody>${goals.map(lfGoalRow).join("")}</tbody></table>`
+    : `<div class="lfNone"><p>No goals for ${lfYear()} yet.</p><button type="button" class="tb pri" data-lf="newGoal">Add a goal</button></div>`;
+  const add = goals.length ? `<button type="button" class="tb" data-lf="newGoal">+ Add goal</button>` : "";
+  return lfPanel("lfGoalsP", {
+    title: "Goals",
+    sub: goals.length ? sub : "",
+    actions: key + add,
+    body,
+    flush: true,
+    cls: "lfGrow",
+  });
+}
+LF_ACT.openGoal = (b) => lfGo("goals", b.dataset.id);
+
+/* ---------- panel: insights ---------- */
+/* before the start: how long until then, and whether the week has room for it */
+function lfStartCards(goals) {
+  const plan = lfPlan(),
+    from = goals.map((g) => g.from || lfYear() + "-01-01").sort()[0];
+  const cards = [
+    lfCard({
+      title: `${lfYear()} starts ${lfInDays(from)}`,
+      text: `${lfCount(goals.length, "goals")} ready. Until then you can change them freely.`,
+      action: { lf: "view", label: "Look through goals", data: { view: "goals" } },
+    }),
+  ];
+  if (!plan?.capacity) return cards.join("");
+  const c = lfCapacity(goals, plan.capacity);
+  cards.push(
+    lfCard({
+      title: c.over ? "More planned than the week holds" : "The week has room for it",
+      text: `Your goals take ${lfNum(c.goalsH)} h a week, ${lfNum(c.free)} h are free.`,
+      bad: c.over,
+      action: lfHasView("sim") ? { lf: "view", label: "Check the balance", data: { view: "sim" } } : null,
+    }),
+  );
+  return cards.join("");
+}
+/* used until life-insights.js fills the slot: the goals that are off, worst first */
+function lfPlainCards(goals) {
+  if (goals.length && goals.every((g) => lfStatsOf(g.id).state === "waiting")) return lfStartCards(goals);
+  const rank = { risk: 0, behind: 1, nodata: 2 };
+  return goals
+    .filter((g) => lfNeedsYou(lfStatsOf(g.id)))
+    .sort((a, b) => rank[lfStatsOf(a.id).state] - rank[lfStatsOf(b.id).state])
+    .slice(0, 3)
+    .map((g) => {
+      const s = lfStatsOf(g.id),
+        none = s.state === "nodata",
+        now = lfNowGoal(g);
+      const text = none
+        ? "Log the first one, or adjust the goal."
+        : now.kind === "limit"
+          ? lfFigures(g, s).join(", ") + "."
+          : lfWarningWhy(now, s, lfToday());
+      return lfCard({
+        title: none ? `${g.name}: no entries yet` : `${g.name}: ${lfStateOf(g, s)[1].toLowerCase()}`,
+        text,
+        area: g.area,
+        bad: s.state === "risk",
+        action: { lf: "openGoal", label: none ? "Open goal" : "Rebalance", data: { id: g.id } },
+      });
+    })
+    .join("");
+}
+function lfInsightsPanel(goals) {
+  const cards = LF_SLOTS.insights ? LF_SLOTS.insights() : lfPlainCards(goals),
+    n = LF_SLOTS.insightCount?.() || 0;
+  const all = lfHasView("insights")
+    ? `<button type="button" class="tb" data-lf="view" data-view="insights">All insights${n > 3 ? ` (${n})` : ""}</button>`
+    : "";
+  const quiet = goals.length
+    ? "Nothing to decide. Your goals are on track."
+    : "Suggestions appear here once you have goals.";
+  return lfPanel("lfInsP", {
+    title: "To decide",
+    actions: all,
+    body: `<div class="lfInsG">${cards || `<p class="lfQuiet">${quiet}</p>`}</div>`,
+  });
+}
+
+/* ---------- panel: this week ---------- */
+/* the running week, or the first full one while nothing has started */
+function lfBoardWeek(goals) {
+  const now = lfWeekStart(lfToday()),
+    end = lfAdd(now, 6);
+  if (goals.some((g) => !(g.from > end))) return now;
+  const from = goals.map((g) => g.from).sort()[0];
+  return from ? lfWeekStart(lfAdd(from, 6)) : now;
+}
+function lfBoardCell(goal, d, { entries, sessions }) {
+  const g = lfNowGoal(goal),
+    mine = entries.filter((e) => e.d === d && e.v > 0),
+    own = sessions.filter((x) => lfYmd(x.s) === d),
+    today = lfToday();
+  const data = `data-id="${esc(goal.id)}" data-d="${d}"`,
+    day = lfDayText(d),
+    attr = (text) => `data-tip="${esc(text)}" aria-label="${esc(goal.name + ", " + text)}"`;
+  if (mine.length) {
+    const sum = lfTotalV(mine);
+    const text = `${day}: ${lfQty(g, sum)}`,
+      word = g.unit === "h" ? lfNum(sum) : sum > 1 ? lfNum(sum) : "";
+    return `<button type="button" class="cDone${word ? " num" : ""}" data-lf="dayDone" ${data} ${attr(text)}>${word}</button>`;
+  }
+  const plan = own.find((x) => x.state === "planned");
+  if (plan && plan.e > Date.now())
+    return `<span class="cPlan" role="img" ${attr(`${day}: planned ${hmMs(plan.s)}–${hmMs(plan.e)}`)}></span>`;
+  if (plan)
+    return `<button type="button" class="cAsk" data-lf="dayAsk" data-ev="${esc(plan.id)}" ${attr(`${day}: planned ${hmMs(plan.s)}. Did it happen?`)}>?</button>`;
+  if (d > today || !lfManual(g) || !lfInGoal(g, d)) return `<span class="cOff"></span>`;
+  const missed = own.some((x) => x.state === "missed");
+  return `<button type="button" class="cOpen${missed ? " cMiss" : ""}" data-lf="day" ${data} ${attr(`${day}: ${missed ? "did not happen" : "no entry"}. Click to log`)}></button>`;
+}
+function lfBoardRow(goal, week, sessions) {
+  const g = lfNowGoal(goal),
+    end = lfAdd(week, 6);
+  const entries = lfOwn(lfFill(goal, lfToday()), lfEntries(goal)).filter((e) => e.d >= week && e.d <= end),
+    t = lfWeekTarget(goal, week, lfModes()),
+    done = lfTotalV(entries);
+  const mine = sessions.filter((x) => x.g === goal.id),
+    cells = [0, 1, 2, 3, 4, 5, 6].map((i) => lfAdd(week, i));
+  const sum = t.paused ? "paused" : `${lfNum(done)}/${lfNum(t.target)}${g.unit === "h" ? " h" : ""}`;
+  return `<div class="lfBr"><button type="button" class="nm" data-lf="openGoal" data-id="${esc(goal.id)}" title="${esc(goal.name)}">${esc(goal.name)}</button>${cells
+    .map(
+      (d) =>
+        `<span class="c${d === lfToday() ? " td" : ""}">${lfBoardCell(goal, d, { entries, sessions: mine })}</span>`,
+    )
+    .join("")}<b class="${!t.paused && done >= t.target ? "hit" : ""}">${sum}</b></div>`;
+}
+/* the next dated steps of all goals, the overdue ones first */
+function lfDueSteps(goals) {
+  const list = goals
+    .filter((g) => g.kind === "steps")
+    .flatMap((g) =>
+      lfOpenSteps(g)
+        .filter((x) => x.due)
+        .map((x) => ({ g, x })),
+    )
+    .sort((a, b) => a.x.due.localeCompare(b.x.due))
+    .slice(0, 3);
+  if (!list.length) return "";
+  const row = ({ g, x }) =>
+    `<li><button type="button" class="lfCk" data-once data-lf="step" data-id="${esc(g.id)}" data-step="${esc(x.id)}" aria-label="${esc(x.t || "Step")}: done"></button><button type="button" class="nm" data-lf="openGoal" data-id="${esc(g.id)}" title="${esc(g.name)}">${esc(x.t || "Step")}</button><small class="${x.due < lfToday() ? "red" : ""}">${lfDayText(x.due)}, ${lfInDays(x.due)}</small></li>`;
+  return `<h5>Next steps</h5><ul class="lfNs">${list.map(row).join("")}</ul>`;
+}
+function lfBoardFoot(sessions) {
+  const next = sessions.find((x) => x.state === "planned" && x.s > Date.now()),
+    goal = next && lfGoal(next.g);
+  const text = goal
+    ? `Next: <b>${esc(goal.name)}</b>, ${lfDayText(lfYmd(next.s))} ${hmMs(next.s)}–${hmMs(next.e)}`
+    : "No session planned in the calendar";
+  return `<span class="lfNext">${text}</span>`;
+}
+function lfWeekPanel(goals) {
+  const routines = goals.filter(lfRhythm),
+    week = lfBoardWeek(routines),
+    end = lfAdd(week, 6),
+    running = week === lfWeekStart(lfToday());
+  const rows = routines.filter((g) => !(g.from > end) && !(g.to && g.to < week)),
+    sessions = lfSessions();
+  const head = [0, 1, 2, 3, 4, 5, 6]
+    .map((i) => lfAdd(week, i))
+    .map(
+      (d) =>
+        `<span class="c${d === lfToday() ? " td" : ""}">${LF_WEEKDAYS[lfParse(d).getDay()][0]}<small>${lfParse(d).getDate()}</small></span>`,
+    )
+    .join("");
+  const body = rows.length
+    ? `<div class="lfBd"><div class="lfBr hd"><span class="nm"></span>${head}<b></b></div>${rows.map((g) => lfBoardRow(g, week, sessions)).join("")}</div>${lfDueSteps(goals)}`
+    : lfDueSteps(goals) || `<p class="lfQuiet">Goals you do every week show up here, day by day.</p>`;
+  return lfPanel("lfWeekP", {
+    title: running ? "This week" : "First full week",
+    sub: `${lfParse(week).getDate()}.${lfParse(week).getMonth() + 1}.–${lfParse(end).getDate()}.${lfParse(end).getMonth() + 1}.`,
+    body,
+    foot: rows.length ? lfBoardFoot(sessions) : "",
+    cls: "lfGrow",
+  });
+}
+LF_ACT.day = (b) => lfLog(b.dataset.id, { d: b.dataset.d, v: lfStepOf(lfNowGoal(lfGoal(b.dataset.id))) });
+LF_ACT.dayDone = (b) => {
+  const goal = lfGoal(b.dataset.id),
+    d = b.dataset.d,
+    list = lfEntries(goal).filter((e) => e.d === d);
+  const row = (e) =>
+    `<li><span>${esc(lfQty(goal, e.v))}${e.note ? `<small>${esc(e.note)}</small>` : ""}</span>${
+      ["manual", "block", "import"].includes(e.src)
+        ? `<button type="button" class="tb" data-lf="dropEntry" data-id="${esc(goal.id)}" data-entry="${esc(e.id)}">Remove</button>`
+        : `<small>${esc(LF_SOURCE_TEXT[{ time: "time", task: "tasks", meals: "meals" }[e.src]] || "")}</small>`
+    }</li>`;
+  const more = lfManual(goal)
+    ? `<div class="lfPopA"><button type="button" class="tb" data-lf="dayMore" data-id="${esc(goal.id)}" data-d="${d}">+ Add another</button></div>`
+    : "";
+  lfPop(
+    b,
+    `<h4>${esc(goal.name)}, ${lfDayText(d)}</h4><ul class="lfPl">${list.map(row).join("")}</ul>${more}`,
+    goal.name,
+  );
+};
+LF_ACT.dayMore = async (b) => {
+  if (await LF_ACT.day(b)) lfPopClose();
+};
+LF_ACT.dropEntry = async (b) => {
+  const goal = lfGoal(b.dataset.id),
+    e = lfEntries(goal).find((x) => x.id === b.dataset.entry);
+  if (!e) return;
+  if (lfDid(await lfRemoveEntry(goal.id, e.id), `${goal.name}: entry of ${lfDayText(e.d)} removed`)) lfPopClose();
+};
+LF_ACT.dayAsk = (b) => {
+  const x = lfSessions().find((y) => y.id === b.dataset.ev),
+    goal = x && lfGoal(x.g);
+  if (!goal) return;
+  const btn = (yes, text) =>
+    `<button type="button" class="tb${yes ? " pri" : ""}" data-once data-lf="happened" data-ev="${esc(x.id)}" data-yes="${yes ? 1 : 0}">${text}</button>`;
+  lfPop(
+    b,
+    `<h4>${esc(goal.name)}</h4><p class="lfAskT">Planned ${lfDayText(lfYmd(x.s))} ${hmMs(x.s)}–${hmMs(x.e)}. Did it happen?</p><div class="lfPopA">${btn(false, "No")}${btn(true, "Yes, it did")}</div>`,
+    goal.name,
+  );
+};
+LF_ACT.happened = async (b) => {
+  const yes = b.dataset.yes === "1",
+    x = lfSessions().find((y) => y.id === b.dataset.ev);
+  const r = await lfConfirmSession(b.dataset.ev, yes);
+  if (lfDid(r, `${lfGoal(x.g)?.name || "Session"}: ${yes ? "done" : "marked as not done"}`)) lfPopClose();
+};
+
+/* ---------- panel: time this week ---------- */
+/* minutes of the spans inside a..b, overlaps counted once */
+function lfUnion(spans, a, b) {
+  let sum = 0,
+    until = a;
+  for (const [s, e] of spans.sort((x, y) => x[0] - y[0])) {
+    const from = Math.max(s, until),
+      to = Math.min(e, b);
+    if (to > from) {
+      sum += to - from;
+      until = to;
+    }
+  }
+  return sum / 6e4;
+}
+const lfCalReady = () => !!calIds && !calErr && Object.keys(evs).length > 0;
+/* planned and worked minutes of a calendar this week; the goals' own sessions have their own line */
+function lfCatTime(cat, a, b, own) {
+  const spans = allEvents(false)
+    .filter((x) => x.cat === cat && !x.allDay && !own.has(x.ev.id) && x.ev.transparency !== "transparent")
+    .map((x) => [+x.s, +x.end]);
+  const worked = [...tlMap.values()].filter(
+    (e) => e.startMs >= a && e.startMs < b && (items.get(e.taskId)?.cat || e.cat) === cat,
+  );
+  return { plan: lfCalReady() ? lfUnion(spans, a, b) : null, done: tlSum(worked) };
+}
+function lfGoalTime(goals, sessions, a, b) {
+  const from = lfYmd(a),
+    to = lfYmd(b - 1);
+  const list = goals.filter((g) => lfRhythm(g) && g.source?.type !== "time"),
+    ids = new Set(list.map((g) => g.id));
+  const done = list.map((g) => {
+    const v = lfTotalV(lfOwn(lfFill(g, lfToday()), lfEntries(g)).filter((e) => e.d >= from && e.d <= to));
+    return g.unit === "h" ? v * 60 : v * lfN(lfNowGoal(g).minutes);
+  });
+  const plan = sessions.filter((x) => ids.has(x.g) && x.s >= a && x.s < b && x.state !== "missed");
+  return {
+    plan: lfUnion(
+      plan.map((x) => [x.s, x.e]),
+      a,
+      b,
+    ),
+    done: lfSum(done),
+  };
+}
+function lfTimePanel(goals) {
+  const week = lfWeekStart(lfToday()),
+    a = +lfParse(week),
+    b = +lfParse(lfAdd(week, 7)),
+    sessions = lfSessions();
+  const own = new Set(sessions.map((x) => x.id));
+  const rows = [
+    ["Uni", "var(--uni)", lfCatTime("Uni", a, b, own)],
+    ["Tutoring", "var(--tut)", lfCatTime("Tutoring", a, b, own)],
+    ["Goals", "var(--pri)", lfGoalTime(goals, sessions, a, b)],
+  ];
+  const max = Math.max(60, ...rows.flatMap(([, , t]) => [t.plan || 0, t.done]));
+  const row = ([name, color, t]) => {
+    const plan = t.plan == null ? "–" : tlFmt(t.plan);
+    const tip = `${name}: ${tlFmt(t.done)} done, ${t.plan == null ? "calendar not available" : plan + " planned for the whole week"}`;
+    return `<div class="lfTm" style="--c:${color}" data-tip="${esc(tip)}"><span>${name}</span><span class="lfTb"><i class="pl" style="width:${lfPct((t.plan || 0) / max)}%"></i><i style="width:${lfPct(t.done / max)}%"></i></span><b>${tlFmt(t.done)}</b><small>of ${plan}</small></div>`;
+  };
+  return lfPanel("lfTimeP", {
+    title: "Time this week",
+    sub: "done of planned, in hours",
+    body: rows.map(row).join(""),
+  });
+}
+
+/* ---------- panel: consistency ---------- */
+let lfHeatGoal = "";
+const LF_HEAT = { x: 34, y: 17, w: 13.7, h: 13.7, c: 11 };
+function lfHeatCell(d, hit, state) {
+  const [, m, day] = d.split("-").map(Number),
+    x = LF_HEAT.x + (day - 1) * LF_HEAT.w,
+    y = LF_HEAT.y + (m - 1) * LF_HEAT.h,
+    c = LF_HEAT.c;
+  if (state === "off")
+    return `<rect class="off" x="${lfRound(x + c / 2 - 1.2)}" y="${lfRound(y + c / 2 - 1.2)}" width="2.4" height="2.4" rx="1.2"/>`;
+  const text = `${lfDayText(d)}: ${hit ? hit.text : "no entry"}`,
+    in_ = hit ? 0 : 0.5;
+  return `<rect class="${hit ? "l" + hit.level : "no"}${d === lfToday() ? " td" : ""}" x="${lfRound(x + in_)}" y="${lfRound(y + in_)}" width="${c - 2 * in_}" height="${c - 2 * in_}" rx="2.5" data-tip="${esc(text)}"/>`;
+}
+/* one row per month, one column per day: cells large enough to point at */
+function lfHeatSvg(goals, year) {
+  const today = lfToday(),
+    byGoal = new Map(goals.map((g) => [g.id, lfOwn(lfFill(g, today), lfEntries(g))])),
+    heat = lfHeat(byGoal, goals, year);
+  const first = goals.map((g) => g.from || year + "-01-01").sort()[0] || year + "-01-01";
+  let cells = "",
+    known = 0;
+  for (let d = year + "-01-01"; d <= year + "-12-31"; d = lfAdd(d, 1)) {
+    const h = heat.get(d),
+      off = d > today || (d < first && !h);
+    if (!off) known++;
+    const names = h && goals.filter((g) => byGoal.get(g.id).some((e) => e.d === d && e.v > 0)).map((g) => g.name);
+    cells += lfHeatCell(d, h && { level: goals.length === 1 ? 3 : h.level, text: names.join(", ") }, off ? "off" : "");
+  }
+  const months = MON.map((m, i) => `<text x="0" y="${lfRound(LF_HEAT.y + i * LF_HEAT.h + 9)}">${m}</text>`).join(""),
+    marks = [1, 5, 10, 15, 20, 25, 30]
+      .map((n) => `<text class="d" x="${lfRound(LF_HEAT.x + (n - 1) * LF_HEAT.w + LF_HEAT.c / 2)}" y="9">${n}</text>`)
+      .join("");
+  const w = LF_HEAT.x + 31 * LF_HEAT.w - 2,
+    h = LF_HEAT.y + 12 * LF_HEAT.h - 2;
+  const active = [...heat.keys()].filter((d) => d <= today).length;
+  return {
+    active,
+    known,
+    svg: `<svg class="lfHeat" viewBox="0 0 ${lfRound(w)} ${lfRound(h)}" role="img" aria-label="Days with an entry in ${year}: ${active} of ${known}">${marks}${months}${cells}</svg>`,
+  };
+}
+function lfHeatPanel(goals) {
+  const all = goals.filter((g) => g.kind !== "limit" && g.kind !== "steps");
+  if (!all.some((g) => g.id === lfHeatGoal)) lfHeatGoal = "";
+  const shown = lfHeatGoal ? all.filter((g) => g.id === lfHeatGoal) : all,
+    { active, known, svg } = lfHeatSvg(shown, lfYear());
+  const opts = all
+    .map((g) => `<option value="${esc(g.id)}"${g.id === lfHeatGoal ? " selected" : ""}>${esc(g.name)}</option>`)
+    .join("");
+  const pick = `<select class="lfSel" id="lfHeatG" data-lfc="heat" aria-label="Goal shown"><option value="">All goals</option>${opts}</select>`;
+  const steps = lfHeatGoal
+    ? `<i class="l3"></i>entry`
+    : `<i class="l1"></i><i class="l2"></i><i class="l3"></i><i class="l4"></i>1 to 4 goals`;
+  return lfPanel("lfHeatP", {
+    title: "Consistency",
+    sub: known ? `${active} of ${known} days with an entry` : "",
+    actions: pick,
+    body:
+      svg +
+      `<div class="lfHk"><span><i class="no"></i>no entry</span><span>${steps}</span><span><i class="off"></i>${known ? "still to come" : "starts " + lfDM(shown.map((g) => g.from || "").sort()[0] || lfYear() + "-01-01")}</span></div>`,
+  });
+}
+LF_ACT.heat = (field) => {
+  lfHeatGoal = field.value;
+  lfDraw();
+};
+
+/* ---------- the view ---------- */
+LF_ACT.wizard = () => (LF_SLOTS.wizard ? LF_SLOTS.wizard() : lfGoalForm(null));
+function lfWelcomeHtml(year) {
+  return `<section class="pn lfWel"><div><h3>Plan ${year}</h3><p>Turn what you want from the year into a few goals, see each week what is due, and know early when something needs a change.</p>
+<ul><li><b>Answer a few questions</b><span>One per screen, mostly clicks. About three minutes.</span></li><li><b>See whether it fits</b><span>Your goals are weighed against sleep, work and study.</span></li><li><b>Start on ${lfDM(year + "-01-01")}</b><span>Until then everything can still be changed.</span></li></ul>
+<div class="lfWelA"><button type="button" class="tb pri" data-lf="wizard">Start the questions</button><button type="button" class="tb" data-lf="newGoal">Add a goal yourself</button></div></div></section>`;
+}
+function lfDashHtml() {
+  const goals = lfGoals();
+  if (!goals.length && !lfPlan()) return lfWelcomeHtml(lfYear());
+  return `<div class="lfDash"><div class="lfCol">${lfInsightsPanel(goals)}${lfGoalsPanel(goals)}</div><div class="lfCol side" data-keep="side">${lfWeekPanel(goals)}${lfTimePanel(goals)}${lfHeatPanel(goals)}</div></div>`;
+}
+lfAddView({ id: "dash", label: "Dashboard", order: 10, render: (el) => lfHtml(el, lfDashHtml()) });
+/* ---- Life view "Goals": the list by area, one goal in detail, and the ways back when it is behind ----
+   lfGo("goals", goalId) opens a goal. The dialog to create and edit is in life-goal-form.js. */
+let lfByWeek = true;
+
+/* ---------- list ---------- */
+function lfListRow(goal, on) {
+  const s = lfStatsOf(goal.id);
+  return `<button type="button" class="lfLi${on ? " on" : ""}" data-lf="pickGoal" data-id="${esc(goal.id)}" aria-current="${on}"><b>${esc(goal.name)}</b>${
+    goal.archived ? "" : lfStateHtml(goal, s)
+  }<small>${esc(lfRule(goal, s))}</small></button>`;
+}
+function lfListPanel(goals, archived, id) {
+  const areas = [...new Set(goals.map((g) => g.area))];
+  const group = (a) =>
+    `<h5>${esc(LF_AREA_NAMES[a] || "Other")}</h5>${goals
+      .filter((g) => g.area === a)
+      .map((g) => lfListRow(g, g.id === id))
+      .join("")}`;
+  const old = archived.length
+    ? `<details data-keep="arch"${archived.some((g) => g.id === id) ? " open" : ""}><summary>Archived (${archived.length})</summary>${archived.map((g) => lfListRow(g, g.id === id)).join("")}</details>`
+    : "";
+  return lfPanel("lfListP", {
+    title: "Goals",
+    sub: String(goals.length),
+    actions: `<button type="button" class="tb" data-lf="newGoal">+ Add goal</button>`,
+    body: `<div class="lfList">${areas.map(group).join("")}${old}</div>`,
+    flush: true,
+  });
+}
+LF_ACT.pickGoal = (b) => lfGo("goals", b.dataset.id);
+LF_ACT.newGoal = () => lfGoalForm(null);
+LF_ACT.editGoal = (b) => lfGoalForm(b.dataset.id);
+
+/* ---------- figures ---------- */
+const lfKpi = (name, value, small = "", cls = "") =>
+  `<div class="kpi ${cls}"><span>${esc(name)}</span><b>${esc(value)}</b><small>${esc(small)}</small></div>`;
+const lfOffCls = (s) => (s.state === "risk" ? "kBad" : s.state === "behind" ? "kWarn" : "");
+function lfTotalKpis(g, s) {
+  const over = s.state === "done",
+    month = s.needMonth != null;
+  const rate = month ? lfQty(g, s.needMonth) : s.need == null ? "–" : lfQty(g, lfRound(s.need, 1)),
+    pace = month ? s.pace * (365.25 / 84) : s.pace;
+  const days = s.bufferDays
+    ? lfCount(Math.abs(s.bufferDays), "days") + (s.bufferDays > 0 ? " ahead" : " behind")
+    : "exactly on it";
+  return [
+    lfKpi(g.balance ? "Balance" : "So far", lfQty(g, s.value), `${s.pct}% of ${lfQty(g, s.target)}`, lfOffCls(s)),
+    lfKpi("Should be by now", lfQty(g, s.expected), days),
+    lfKpi(
+      "Forecast",
+      s.forecast == null || over ? "–" : lfQty(g, lfWhole(g) ? Math.round(s.forecast) : s.forecast),
+      over ? "target reached" : s.forecast == null ? "from 3 entries and 2 weeks on" : "by " + lfDM(g.to),
+    ),
+    lfKpi(
+      month ? "Needed a month" : "Needed a week",
+      over ? "–" : rate,
+      over ? "nothing left" : s.early ? "to reach the target" : `now ${lfQty(g, lfRound(pace, 1))}`,
+    ),
+    lfKpi(
+      "Target reached",
+      s.finish ? lfDM(s.finish) : "–",
+      s.state === "done" ? "done" : s.finish ? "at this pace" : s.early ? "too early to say" : "not at this pace",
+    ),
+  ];
+}
+function lfRhythmKpis(g, s) {
+  const n = s.recent.length,
+    done = lfSum(s.recent.map((w) => w.done)),
+    all = lfSum(s.recent.map((w) => w.target)),
+    { hit, of } = s.hitWeeks;
+  return [
+    lfKpi(
+      "This week",
+      s.week.paused ? "–" : `${lfNum(s.week.done)} of ${lfNum(s.week.target)}`,
+      s.week.paused ? "no target" : s.week.left ? lfQty(g, s.week.left) + " left" : "done",
+    ),
+    lfKpi(
+      n > 1 ? `Last ${n} weeks` : "Last week",
+      n ? `${lfNum(done)} of ${lfNum(all)}` : "–",
+      n ? `${Math.round((done / all) * 100)}% of the target` : "no finished week yet",
+      lfOffCls(s),
+    ),
+    lfKpi("Weeks kept", of ? `${hit} of ${of}` : "–", "target reached"),
+    lfKpi("This year", lfNum(s.value), `${lfNum(s.expected)} planned until now`),
+    lfKpi(
+      "Forecast",
+      s.forecast == null ? "–" : lfNum(Math.round(s.forecast)),
+      s.forecast == null ? "from 3 entries and 2 weeks on" : `of ${lfQty(g, s.target)} in the year`,
+    ),
+  ];
+}
+function lfStepKpis(g, s) {
+  const next = lfNextStep(g),
+    left = lfDiff(lfToday(), g.to);
+  return [
+    lfKpi("Done", `${s.value} of ${s.target}`, `${s.pct}%`),
+    lfKpi(
+      "Due by now",
+      String(s.expected),
+      s.value >= s.expected ? "all done" : lfCount(s.expected - s.value, "steps") + " open",
+      lfOffCls(s),
+    ),
+    lfKpi("Next step", next?.due ? lfDayText(next.due) : "–", next ? next.t : "nothing open"),
+    lfKpi("Time left", left < 0 ? "–" : lfCount(left, "days"), "until " + lfDM(g.to)),
+  ];
+}
+function lfLimitKpis(g, s) {
+  const word = g.period === "week" ? "week" : "month",
+    wait = s.state === "waiting",
+    left = lfDiff(lfToday(), lfPeriod(g, lfToday()).end) + 1;
+  return [
+    lfKpi("This " + word, wait ? "–" : lfQty(g, s.value), "of " + lfQty(g, s.target), s.value > s.target ? "kBad" : ""),
+    lfKpi(
+      "Still free",
+      wait ? "–" : lfQty(g, Math.max(0, s.target - s.value)),
+      wait ? "not started" : "for " + lfCount(left, "days"),
+    ),
+    lfKpi(
+      "Heading for",
+      s.projected == null ? "–" : lfQty(g, s.projected),
+      s.projected == null ? "after a quarter of the " + word : "by the end of the " + word,
+      s.state === "behind" ? "kWarn" : "",
+    ),
+    lfKpi("Kept", s.kept.of ? `${s.kept.hit} of ${s.kept.of}` : "–", `finished ${word}s`),
+  ];
+}
+/* before the start or the first entry: what it asks for, because nothing is known about the rest */
+function lfWaitKpis(g, s) {
+  const [main, sub] = lfFigures(g, s),
+    weeks = Math.max(1, Math.round((lfDiff(g.from, g.to) + 1) / 7)),
+    hours = lfGoalHours(g, lfRampLevel(g, g.from));
+  const list = [
+    lfKpi(s.state === "waiting" ? "Starts" : "Started", lfDayText(g.from), lfInDays(g.from)),
+    lfKpi("Target", main, sub),
+    lfKpi("Runs", lfCount(weeks, "weeks"), "until " + lfDM(g.to)),
+  ];
+  if (lfRhythm(g)) list.push(lfKpi("In total", lfQty(g, s.target), "over the whole period"));
+  if (g.kind === "total")
+    list.push(
+      s.needMonth == null
+        ? lfKpi("Needed a week", lfQty(g, lfRound(s.need, 1)), "for the target")
+        : lfKpi("Needed a month", lfQty(g, Math.ceil(s.needMonth)), "for the target"),
+    );
+  if (hours) list.push(lfKpi("Your time", lfNum(hours) + " h", "a week"));
+  return list;
+}
+function lfKpis(goal, s) {
+  const g = lfFill(lfNowGoal(goal), lfToday());
+  const make = { total: lfTotalKpis, steps: lfStepKpis, limit: lfLimitKpis }[g.kind] || lfRhythmKpis,
+    list = ["waiting", "nodata"].includes(s.state) ? lfWaitKpis(g, s) : make(g, s);
+  return `<div class="kpis lfKp" style="--n:${list.length}">${list.join("")}</div>`;
+}
+/* the resolution and its settings, as [name, text] */
+function lfAbout(goal) {
+  const g = lfFill(lfNowGoal(goal), lfToday()),
+    p = g.prefs || {},
+    s = lfStatsOf(goal.id),
+    out = [["Goal", lfRule({ ...goal, catchUp: null }, s)]];
+  if (lfRhythm(g)) {
+    const levels = LF_LEVELS.filter((l) => g[l] > 0);
+    if (levels.length > 1)
+      out.push([
+        levels.map((l) => LF_LEVEL_NAMES[l].toLowerCase()).join(", "),
+        levels.map((l) => lfNum(g[l])).join(", "),
+      ]);
+    if (g.minutes && g.unit !== "h") out.push(["Each time", effTxt(g.minutes)]);
+  }
+  if (g.cue) out.push(["When", g.cue]);
+  if (p.days?.length || p.from != null) out.push(["Good times", lfPrefText(p)]);
+  if (!lfManual(g)) {
+    const word = g.source.match && g.source.type !== "meals" ? ` with “${g.source.match}”` : "";
+    out.push(["Counts", LF_SOURCE_TEXT[g.source.type].replace("from ", "") + word]);
+  }
+  out.push(["Runs", `${lfDM(g.from)} to ${lfDM(g.to)}`], ["Priority", { 1: "high", 3: "low" }[g.prio] || "normal"]);
+  return out;
+}
+/* "Tue, Thu 17:00–20:00" */
+function lfPrefText(p) {
+  const days = [1, 2, 3, 4, 5, 6, 0].filter((d) => p.days?.includes(d)).map((d) => LF_WEEKDAYS[d]);
+  const hours = p.from != null && p.to ? `${whText(p.from)}–${whText(p.to)}` : "";
+  return [days.join(", "), hours].filter(Boolean).join(" ");
+}
+
+/* ---------- the ways back ---------- */
+const lfNextMonday = () => lfAdd(lfWeekStart(lfToday()), 7);
+/* the state the goal would have after the change, in words */
+function lfThen(next) {
+  return lfStateOf(next, lfStats(next, lfEntries(next), Date.now(), lfModes()))[1].toLowerCase();
+}
+const lfRoundTo = (x, step) => Math.max(step, Math.round(x / step) * step);
+function lfTotalWays(goal, g, s) {
+  const month = s.needMonth != null,
+    n = month ? Math.ceil(s.needMonth) : Math.ceil((s.need || 0) * 10) / 10,
+    pace = lfRound(month ? s.pace * (365.25 / 84) : s.pace, 1),
+    per = month ? "month" : "week",
+    out = [];
+  if (n > 0) {
+    const catchUp = { per, n, at: lfToday() };
+    out.push({
+      id: "catch",
+      title: "Catch up",
+      main: `${lfQty(g, n)} a ${per}`,
+      text: `until ${lfDM(g.to)}, now ${lfQty(g, pace)} a ${per}`,
+      next: { ...goal, catchUp },
+    });
+  }
+  if (s.finish && s.finish > g.to)
+    out.push({
+      id: "extend",
+      title: "More time",
+      main: `until ${lfDM(s.finish)}`,
+      text: `instead of ${lfDM(g.to)}, at your current pace`,
+      next: lfChange(goal, { to: s.finish }, lfToday()),
+    });
+  const step = lfN(g.step, s.target > 500 ? 50 : 1),
+    low = s.forecast == null ? 0 : lfRoundTo(s.forecast, step);
+  if (low > s.value && low < s.target)
+    out.push({
+      id: "lower",
+      title: "Lower the target",
+      main: lfQty(g, low),
+      text: `instead of ${lfQty(g, s.target)}, what your pace gives by ${lfDM(g.to)}`,
+      next: lfChange(goal, { target: low }, lfToday()),
+    });
+  return out;
+}
+function lfRhythmWays(goal, g, s) {
+  const level = g.level || "std",
+    amount = lfAmount(g, level),
+    gap = lfSum(s.recent.map((w) => w.target - w.done)),
+    unit = g.unit === "h" ? 0.5 : 1,
+    more = amount + Math.max(unit, Math.ceil(gap / 4 / unit) * unit),
+    monday = lfNextMonday(),
+    out = [];
+  out.push({
+    id: "catch",
+    title: "Catch up",
+    main: `${lfQty(g, more)} a week`,
+    text: `for about 4 weeks makes up the ${lfQty(g, gap)} missed`,
+    next: { ...goal, catchUp: { per: "week", n: more, at: lfToday() } },
+  });
+  const lower = LF_LEVELS.slice(0, LF_LEVELS.indexOf(level))
+    .filter((l) => g[l] > 0 && g[l] < amount)
+    .pop();
+  if (lower)
+    out.push({
+      id: "level",
+      title: "Lower the level",
+      main: `${lfQty(g, g[lower])} a week`,
+      text: `${LF_LEVEL_NAMES[lower].toLowerCase()} instead of ${lfNum(amount)}, from ${lfDayText(monday)}`,
+      later: "Past weeks keep their target",
+      next: lfChange(goal, { level: lower }, monday),
+    });
+  const real = Math.max(unit, Math.round(lfMean(s.recent.map((w) => w.done)) / unit) * unit);
+  if (real < amount && real !== g[lower])
+    out.push({
+      id: "real",
+      title: "Set what you manage",
+      main: `${lfQty(g, real)} a week`,
+      text: `your average of the last weeks, from ${lfDayText(monday)}`,
+      later: "Past weeks keep their target",
+      next: lfChange(goal, { [level]: real, ...(g.min > real ? { min: real } : {}) }, monday),
+    });
+  return out;
+}
+function lfStepWays(goal, g) {
+  const today = lfToday(),
+    late = lfOpenSteps(g).filter((x) => x.due && x.due < today),
+    first = late.map((x) => x.due).sort()[0];
+  if (!first) return [];
+  const week = lfAdd(today, 7),
+    n = lfDiff(first, today) + 7;
+  const move = (fn) => {
+    const steps = goal.steps.map((x) => (x.done || !x.due ? x : { ...x, due: fn(x) })),
+      last = steps
+        .map((x) => x.due || "")
+        .sort()
+        .pop();
+    const next = { ...goal, steps };
+    return last > g.to ? lfChange(next, { to: last }, today) : next;
+  };
+  return [
+    {
+      id: "week",
+      title: "One more week",
+      main: lfDayText(week),
+      text: `for ${late.length === 1 ? "the overdue step" : "the " + late.length + " overdue steps"}, the others stay`,
+      next: move((x) => (x.due < today ? week : x.due)),
+    },
+    {
+      id: "all",
+      title: "Move everything",
+      main: `${n} days later`,
+      text: "all open steps, the distances between them stay",
+      next: move((x) => lfAdd(x.due, n)),
+    },
+  ];
+}
+function lfLimitWays(goal, g, s) {
+  const p = lfPeriod(g, lfToday()),
+    left = lfDiff(lfToday(), p.end) + 1,
+    free = s.target - s.value,
+    out = [];
+  if (free > 0)
+    out.push({
+      id: "keep",
+      title: "Stay within",
+      main: `${lfQty(g, free)} left`,
+      text: `for ${lfCount(left, "days")}`,
+      next: null,
+    });
+  const to = Math.ceil(Math.max(s.value, s.projected || 0) / 10) * 10;
+  out.push({
+    id: "raise",
+    title: "Raise the limit",
+    main: `${lfQty(g, to)} a ${g.period === "week" ? "week" : "month"}`,
+    text: `instead of ${lfQty(g, s.target)}, from today`,
+    next: lfChange(goal, { target: to }, lfToday()),
+  });
+  return out;
+}
+/* {id, title, main, text, later, next}: next is the whole goal as it would be stored, null = nothing to store */
+function lfWays(goal, s) {
+  if (s.state !== "behind" && s.state !== "risk") return [];
+  const g = lfFill(lfNowGoal(goal), lfToday());
+  const make = { total: lfTotalWays, steps: lfStepWays, limit: lfLimitWays }[g.kind] || lfRhythmWays;
+  return make(goal, g, s);
+}
+function lfWaysPanel(goal, s) {
+  const ways = lfWays(goal, s);
+  if (!ways.length) return "";
+  const tile = (w) => {
+    const agreed = w.id === "catch" && goal.catchUp;
+    const btn = !w.next
+      ? ""
+      : agreed
+        ? `<button type="button" class="tb" data-once data-lf="wayOff" data-id="${esc(goal.id)}">Drop this</button>`
+        : `<button type="button" class="tb" data-once data-lf="way" data-id="${esc(goal.id)}" data-way="${w.id}">Apply</button>`;
+    const then =
+      w.id === "catch"
+        ? agreed
+          ? "Agreed on " + lfDM(goal.catchUp.at)
+          : "Target stays"
+        : w.next
+          ? w.later || "Then: " + lfThen(w.next)
+          : "";
+    const main = agreed ? `${lfQty(lfNowGoal(goal), goal.catchUp.n)} a ${goal.catchUp.per}` : w.main;
+    return `<div class="lfWay"><span>${esc(w.title)}</span><b>${esc(main)}</b><small>${esc(w.text)}</small><div><em>${esc(then)}</em>${btn}</div></div>`;
+  };
+  return lfPanel("lfWaysP", {
+    title: "Rebalance",
+    sub: "choose one, it can be undone",
+    body: `<div class="lfWays">${ways.map(tile).join("")}</div>`,
+    flush: true,
+  });
+}
+/* stores a whole goal; undo stores the old one again */
+async function lfReplaceGoal(old, next, text) {
+  if (!(await lfSaveGoal(next))) return false;
+  return lfDid({ undo: () => lfSaveGoal(old) }, text);
+}
+LF_ACT.way = async (b) => {
+  const goal = lfGoal(b.dataset.id),
+    way = lfWays(goal, lfStatsOf(goal.id)).find((w) => w.id === b.dataset.way);
+  if (way?.next) await lfReplaceGoal(goal, way.next, `${goal.name}: ${way.title.toLowerCase()}, ${way.main}`);
+};
+LF_ACT.wayOff = async (b) => {
+  const goal = lfGoal(b.dataset.id),
+    next = { ...goal };
+  delete next.catchUp;
+  await lfReplaceGoal(goal, next, `${goal.name}: no extra amount any more`);
+};
+
+/* ---------- chart ---------- */
+const lfLegend = (list) =>
+  `<span class="lfLg">${list.map(([cls, t]) => `<span><i class="${cls}"></i>${t}</span>`).join("")}</span>`;
+function lfTrajectory(goal, s) {
+  const g = lfFill(lfNowGoal(goal), lfToday()),
+    today = lfToday(),
+    entries = lfEntries(goal),
+    sim = lfSimulate(goal, entries, Date.now(), lfModes()),
+    start = g.kind === "total" ? lfN(g.start) : 0;
+  let sum = start;
+  const own = lfOwn(lfFill(goal, today), entries).filter((e) => e.d <= today),
+    value = today < g.from ? [] : [{ d: g.from, v: start }];
+  for (const e of own) value.push({ d: e.d, v: (sum = lfRound(sum + e.v)) });
+  const end = today < g.to ? today : g.to;
+  if (value.length) value.push({ d: end, v: sum });
+  const later =
+    s.forecast == null || s.state === "done" ? [] : sim.points.filter((p) => p.d > today && p.value != null);
+  const ahead = later.length ? [{ d: today, v: sum }, ...later.map((p) => ({ d: p.d, v: p.value }))] : [];
+  return lfLines("goal", {
+    ...{ from: g.from, to: g.to, today, value, ahead },
+    plan: [{ d: g.from, v: start }, ...sim.points.map((p) => ({ d: p.d, v: p.plan }))],
+    fmt: (n) =>
+      g.unit === "€" || (!g.unit && g.area === "finance") ? lfQty(g, n) : lfNum(lfWhole(g) ? Math.round(n) : n),
+    whole: lfWhole(g),
+    label: `${goal.name}: ${lfFigures(goal, s).join(", ")}`,
+  });
+}
+/* a routine week by week against its target */
+function lfWeekChart(goal) {
+  const today = lfToday(),
+    full = lfFill(goal, today),
+    list = lfOwn(full, lfEntries(goal)),
+    now = lfWeekStart(today);
+  const cols = lfWeeks(full.from, full.to).map((w, i, all) => {
+    const t = lfWeekTarget(full, w, lfModes()),
+      done = lfTotalV(list.filter((e) => e.d >= w && e.d <= lfAdd(w, 6))),
+      mode = lfModeOn(lfModes(), lfAdd(w, 3));
+    const monthOf = (x) => lfParse(lfAdd(x, 3) < full.from ? full.from : lfAdd(x, 3)).getMonth(),
+      month = monthOf(w);
+    const what = w > now ? `target ${lfQty(goal, t.target)}` : lfOutOf(goal, done, t.target);
+    return {
+      label: !i || monthOf(all[i - 1]) !== month ? MON[month] : "",
+      tip: `Week ${+lfWeekKey(w).slice(-2)}, from ${lfDM(w)}\n${t.paused ? "Paused" : what}${mode === "normal" ? "" : "\n" + LF_MODE_NAMES[mode]}`,
+      ...{ v: done, cap: t.target, now: w === now, next: w >= now, hit: !!t.target && done >= t.target },
+    };
+  });
+  return lfColumns("goal", { cols, fmt: lfNum, whole: lfWhole(goal), label: `${goal.name}, week by week` });
+}
+function lfLimitChart(goal, s) {
+  const g = lfNowGoal(goal),
+    month = lfToday().slice(0, 7);
+  const cols = lfSimulate(goal, lfEntries(goal), Date.now(), lfModes()).points.map((p) => ({
+    label: MON[+p.d.slice(5, 7) - 1],
+    tip: `${MON[+p.d.slice(5, 7) - 1]}\n${p.value == null ? "limit " + lfQty(g, p.plan) : lfOutOf(g, p.value, p.plan)}`,
+    ...{
+      v: p.value,
+      cap: p.plan,
+      now: p.d.startsWith(month),
+      over: p.value > p.plan,
+      hit: p.value <= p.plan,
+      next: p.value == null || p.d.startsWith(month),
+    },
+  }));
+  return lfColumns("goal", {
+    cols,
+    fmt: (n) => (g.unit === "€" || g.area === "finance" ? lfQty(g, n) : lfNum(n)),
+    whole: lfWhole(g),
+    label: `${goal.name}: ${lfFigures(goal, s).join(", ")}`,
+  });
+}
+function lfChartPanel(goal, s) {
+  const g = lfNowGoal(goal);
+  if (g.kind === "limit")
+    return lfPanel("lfChartP", {
+      title: "Month by month",
+      actions: lfLegend([
+        ["v", "used"],
+        ["o", "over"],
+        ["c", "limit"],
+      ]),
+      body: lfLimitChart(goal, s),
+      cls: "chart",
+    });
+  const rhythm = lfRhythm(g),
+    weeks = rhythm && lfByWeek;
+  const pick = rhythm
+    ? `<span class="dkgrp">${[
+        [1, "By week"],
+        [0, "Whole year"],
+      ]
+        .map(
+          ([v, t]) =>
+            `<button type="button" class="chip" data-lf="byWeek" data-v="${v}" aria-pressed="${!!v === lfByWeek}">${t}</button>`,
+        )
+        .join("")}</span>`
+    : "";
+  const legend = weeks
+    ? lfLegend([
+        ["v", "target reached"],
+        ["w", "below"],
+        ["c", "target"],
+      ])
+    : lfLegend([
+        ["v", "actual"],
+        ...(s.forecast == null || s.state === "done" ? [] : [["f", "forecast"]]),
+        ["p", "plan"],
+      ]);
+  return lfPanel("lfChartP", {
+    title: weeks ? "Week by week" : "Trajectory",
+    actions: legend + pick,
+    body: weeks ? lfWeekChart(goal) : lfTrajectory(goal, s),
+    cls: "chart",
+  });
+}
+LF_ACT.byWeek = (b) => {
+  lfByWeek = b.dataset.v === "1";
+  lfDraw();
+};
+
+/* ---------- steps ---------- */
+function lfStepsPanel(goal) {
+  const today = lfToday(),
+    due = (x) => {
+      if (x.done) return x.doneAt ? `<small>done ${lfDM(lfYmd(x.doneAt))}</small>` : "<small>done</small>";
+      if (!x.due) return "<small>no date</small>";
+      const late = x.due < today;
+      return `<small class="${late ? "red" : ""}">${lfDayText(x.due)}, ${late ? lfCount(lfDiff(x.due, today), "days") + " late" : lfInDays(x.due)}</small>`;
+    };
+  const list = [...(goal.steps || [])].sort(
+    (a, b) => !!a.done - !!b.done || String(a.due || "9").localeCompare(String(b.due || "9")),
+  );
+  const row = (x) =>
+    `<li class="${x.done ? "done" : ""}"><button type="button" class="lfCk" data-once data-lf="step" data-id="${esc(goal.id)}" data-step="${esc(x.id)}" aria-pressed="${!!x.done}" aria-label="${esc(x.t || "Step")}: ${x.done ? "open again" : "done"}">${x.done ? "✓" : ""}</button><span>${esc(x.t || "Step")}</span>${due(x)}</li>`;
+  return lfPanel("lfStepsP", {
+    title: "Steps",
+    actions: `<button type="button" class="tb" data-lf="editGoal" data-id="${esc(goal.id)}">Change steps</button>`,
+    body: list.length
+      ? `<ul class="lfSteps">${list.map(row).join("")}</ul>`
+      : `<p class="lfQuiet">No steps yet. Add the first ones with “Change steps”.</p>`,
+    flush: true,
+    cls: "lfGrow",
+  });
+}
+
+/* ---------- entries ---------- */
+const LF_ENTRY_FROM = {
+  manual: "by hand",
+  block: "planned session",
+  import: "imported",
+  time: "logged time",
+  task: "finished task",
+  meals: "meal plan",
+};
+function lfEntryRow(goal, e) {
+  const own = ["manual", "block", "import"].includes(e.src),
+    data = `data-id="${esc(goal.id)}" data-entry="${esc(e.id)}"`;
+  const acts = own
+    ? `<button type="button" class="lfTx" data-lf="editEntry" ${data}>Edit</button><button type="button" class="lfTx" data-once data-lf="dropEntry" ${data}>Remove</button>`
+    : "";
+  return `<tr><td class="d">${lfDayText(e.d)}</td><td class="v">${esc(lfQty(goal, e.v))}</td><td class="nt" title="${esc(e.note || "")}">${esc(e.note || "")}</td><td class="mu">${LF_ENTRY_FROM[e.src] || "by hand"}</td><td class="ac">${acts}</td></tr>`;
+}
+function lfEntriesPanel(goal, s) {
+  const g = lfNowGoal(goal),
+    list = lfEntries(goal).reverse(),
+    shown = list.slice(0, 150);
+  const none =
+    s.state === "waiting"
+      ? `Entries start ${lfInDays(g.from)}.`
+      : lfManual(g)
+        ? goal.archived
+          ? "No entries."
+          : "No entries yet. Log the first one with the button above."
+        : `No entries yet. They appear ${LF_SOURCE_TEXT[g.source.type] || "by themselves"}.`;
+  return lfPanel("lfEntP", {
+    title: "Entries",
+    sub: list.length ? `${list.length}${shown.length < list.length ? ", the newest 150 shown" : ""}` : "",
+    body: list.length
+      ? `<table class="lfEt"><tbody>${shown.map((e) => lfEntryRow(g, e)).join("")}</tbody></table>`
+      : `<p class="lfQuiet">${esc(none)}</p>`,
+    flush: list.length > 0,
+    cls: "lfGrow",
+  });
+}
+LF_ACT.editEntry = (b) => {
+  const goal = lfNowGoal(lfGoal(b.dataset.id)),
+    e = lfEntries(goal.id).find((x) => x.id === b.dataset.entry);
+  if (!e) return;
+  lfPop(
+    b,
+    `<h4>Change entry</h4><div class="lfTwo"><label>${goal.balance ? "Balance" : "Amount"} (${esc(goal.unit || "sessions")})<input id="lfV" inputmode="decimal" autocomplete="off" value="${esc(String(e.v))}"></label><label>Day<input type="date" id="lfD" value="${esc(e.d)}"></label></div><label>Note<input id="lfN" autocomplete="off" maxlength="200" value="${esc(e.note || "")}"></label><p class="lfErr" id="lfE" role="alert"></p><div class="lfPopA"><button type="button" class="tb" data-lf="close">Cancel</button><button type="button" class="tb pri" data-enter data-once data-lf="saveEntry" data-id="${esc(goal.id)}" data-entry="${esc(e.id)}">Save</button></div>`,
+    "Change entry",
+  );
+};
+LF_ACT.saveEntry = async (b) => {
+  const goal = lfGoal(b.dataset.id),
+    v = lfTyped($("lfV").value),
+    d = $("lfD").value;
+  const wrong = !Number.isFinite(v)
+    ? "Enter a number."
+    : !d
+      ? "Enter a day like 7.1."
+      : d > lfToday()
+        ? "This day is still to come."
+        : "";
+  $("lfE").textContent = wrong;
+  if (wrong) return;
+  const r = await lfEditEntry(goal.id, b.dataset.entry, { d, v, note: $("lfN").value.trim() });
+  if (lfDid(r, `${goal.name}: entry changed`)) lfPopClose();
+};
+
+/* ---------- history of the resolution ---------- */
+const LF_FIELD_NAMES = {
+  min: "Minimum",
+  std: "Standard",
+  stretch: "Stretch",
+  level: "Level",
+  minutes: "Minutes each",
+  target: "Target",
+  to: "End",
+  period: "Period",
+  ramp: "Slow start",
+  distinct: "Once a day",
+};
+function lfFieldText(goal, key, v) {
+  if (v == null || v === "") return "none";
+  if (key === "level") return (LF_LEVEL_NAMES[v] || v).toLowerCase();
+  if (key === "to") return lfDM(v);
+  if (typeof v === "boolean") return v ? "on" : "off";
+  return typeof v === "number" && key !== "minutes" ? lfQty(goal, v) : String(v);
+}
+/* newest first: {at, text} for every change */
+function lfHistory(goal) {
+  return (goal.hist || [])
+    .filter((h) => h.at)
+    .map((h) => {
+      const after = lfAsOf(goal, h.at);
+      const parts = LF_VERSIONED.filter((k) => k in h && (h[k] ?? null) !== (after[k] ?? null)).map(
+        (k) => `${LF_FIELD_NAMES[k]} ${lfFieldText(goal, k, h[k])} → ${lfFieldText(goal, k, after[k])}`,
+      );
+      return { at: lfYmd(h.at), text: parts.join(", ") };
+    })
+    .filter((x) => x.text)
+    .reverse();
+}
+function lfHistPanel(goal) {
+  const list = lfHistory(goal),
+    first = goal.created ? lfYmd(goal.created) : goal.from;
+  const row = (at, text) => `<li><time>${lfDM(at)}</time><span>${esc(text)}</span></li>`;
+  const rows = list.map((x) => row(x.at, x.text + (x.at > lfToday() ? " (still to come)" : ""))),
+    about = lfAbout(goal).map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`);
+  return lfPanel("lfHistP", {
+    title: "About this goal",
+    body: `<dl class="lfAb">${about.join("")}</dl><h5 class="lfHh">Changes</h5><ul class="lfHi">${rows.join("")}${first ? row(first, "Goal set") : ""}</ul>`,
+    cls: "lfGrow",
+  });
+}
+
+/* ---------- detail ---------- */
+function lfDetailHead(goal, s) {
+  const id = esc(goal.id),
+    btn = (act, text, cls = "") =>
+      `<button type="button" class="tb ${cls}" data-lf="${act}" data-id="${id}">${text}</button>`;
+  const quick = lfQuickHtml(goal, s);
+  const actions = goal.archived
+    ? btn("archive", "Bring back") + btn("delGoal", "Delete", "dng")
+    : `${quick ? quick + '<i class="lfSep"></i>' : ""}${btn("editGoal", "Edit")}${btn("archive", "Archive")}${btn("delGoal", "Delete")}`;
+  return lfPanel("lfGoalP", {
+    title: goal.name || "Goal",
+    mark: lfAreaTag(goal.area) + (goal.archived ? '<span class="lfSt sMute">Archived</span>' : lfStateHtml(goal, s)),
+    ...{ actions, body: lfKpis(goal, s), flush: true },
+  });
+}
+function lfDetailHtml(goal) {
+  const s = lfStatsOf(goal.id),
+    steps = goal.kind === "steps";
+  const bare = s.state === "waiting" && !steps && !lfEntries(goal).length;
+  const low = bare
+    ? lfHistPanel(goal)
+    : steps
+      ? lfStepsPanel(goal) + lfHistPanel(goal)
+      : lfEntriesPanel(goal, s) + lfHistPanel(goal);
+  return `${lfDetailHead(goal, s)}${goal.archived ? "" : lfWaysPanel(goal, s)}${steps ? "" : lfChartPanel(goal, s)}<div class="lfLow${bare ? " one" : ""}">${low}</div>`;
+}
+function lfGoalsHtml() {
+  const all = lfGoals({ archived: true }),
+    goals = all.filter((g) => !g.archived),
+    archived = all.filter((g) => g.archived);
+  if (!all.length) return lfWelcomeHtml(lfYear());
+  const at = all.find((g) => g.id === lfArg("goals")) || goals[0] || archived[0];
+  return `<div class="lfGv">${lfListPanel(goals, archived, at.id)}<div class="lfCol det" data-keep="det-${esc(at.id)}">${lfDetailHtml(at)}</div></div>`;
+}
+lfAddView({ id: "goals", label: "Goals", order: 30, render: (el) => lfHtml(el, lfGoalsHtml()) });
+
+/* ---------- archive and delete ---------- */
+LF_ACT.archive = async (b) => {
+  const goal = lfGoal(b.dataset.id),
+    on = !goal.archived;
+  lfDid(await lfArchiveGoal(goal.id, on), `${goal.name} ${on ? "archived" : "is active again"}`);
+};
+LF_ACT.delGoal = async (b) => {
+  const goal = lfGoal(b.dataset.id),
+    n = lfFields("c_").filter((x) => x.value.g === goal.id).length;
+  const yes = await lfAsk({
+    title: `Delete “${goal.name}”?`,
+    text: `${n ? `Its ${n === 1 ? "entry is" : n + " entries are"} deleted too. ` : ""}Events in Google Calendar stay. To keep the figures, archive the goal instead.`,
+    yes: "Delete goal",
+    danger: true,
+  });
+  if (!yes) return;
+  const undo = await lfDeleteGoal(goal.id);
+  lfDid(undo && { undo }, `${goal.name} deleted`);
+};
+/* ---- Life: the dialog to create or change a goal of any kind ----
+   lfGoalForm(id | null, preset) opens it; preset fills a new goal (for example {area, kind, name}). */
+let lfForm = null;
+const LF_KINDS = {
+  rhythm: ["Every week", "A number of times or hours a week, such as sport or reading days."],
+  total: ["A total", "An amount to reach by a date, such as books or savings."],
+  steps: ["Steps", "A project or trip with steps and dates."],
+  limit: ["A limit", "A ceiling for a week or a month, such as spending."],
+};
+const LF_AREA_CAT = { study: "Uni", career: "Uni" };
+const LF_WEEK_ORDER = [1, 2, 3, 4, 5, 6, 0];
+
+/* ---------- fields ---------- */
+const lfIn = (id, label, value, extra = "") =>
+  `<label>${label}<input id="${id}" autocomplete="off" value="${esc(value ?? "")}" ${extra}></label>`;
+/* a number with − and + */
+function lfStepper(id, label, value, { by = 1, unit = "", hint = "" } = {}) {
+  const btn = (n, t, word) =>
+    `<button type="button" data-lf="bump" data-for="${id}" data-by="${n}" tabindex="-1" aria-label="${word}">${t}</button>`;
+  return `<label class="lfNf">${label}<span class="lfNi">${btn(-by, "−", "Less")}<input id="${id}" inputmode="decimal" autocomplete="off" value="${esc(value ?? "")}"${hint ? ` placeholder="${hint}"` : ""}>${unit ? `<em>${esc(unit)}</em>` : ""}${btn(by, "+", "More")}</span></label>`;
+}
+LF_ACT.bump = (b) => {
+  const f = $(b.dataset.for),
+    now = lfTyped(f.value);
+  f.value = String(Math.max(0, lfRound((Number.isFinite(now) ? now : 0) + +b.dataset.by)));
+};
+const lfRadios = (name, options, value, extra = "") =>
+  `<span class="lfRd" role="radiogroup">${options
+    .map(
+      ([v, t]) =>
+        `<label><input type="radio" name="${name}" value="${esc(v)}"${String(v) === String(value) ? " checked" : ""} ${extra}><span>${esc(t)}</span></label>`,
+    )
+    .join("")}</span>`;
+const lfOptions = (options, value) =>
+  options.map(([v, t]) => `<option value="${esc(v)}"${v === value ? " selected" : ""}>${esc(t)}</option>`).join("");
+const lfRow = (label, html, cls = "") =>
+  `<div class="lfFr ${cls}"><span class="lfFl">${label}</span><div>${html}</div></div>`;
+const lfPicked = (name) => $("lfGoalDlg").querySelector(`input[name="${name}"]:checked`)?.value;
+
+/* ---------- the part that depends on the kind ---------- */
+const lfFormUnit = (g) =>
+  g.source?.type === "time" ? "h" : g.unit || (g.area === "finance" ? "€" : g.kind === "total" ? "" : "sessions");
+function lfKindRhythm(g) {
+  const by = lfFormUnit(g) === "h" ? 0.5 : 1;
+  const tile = (l, hint) =>
+    `<div class="lfLv"><label class="r"><input type="radio" name="level" value="${l}"${(g.level || "std") === l ? " checked" : ""}><span>${LF_LEVEL_NAMES[l]}</span></label>${lfStepper("lfF_" + l, "", g[l], { by, hint: "–" })}<small>${hint}</small></div>`;
+  return lfRow(
+    "How much a week",
+    `<div class="lfLvs">${tile("min", "for hard weeks")}${tile("std", "the usual week")}${tile("stretch", "when it goes well")}</div>`,
+  );
+}
+function lfKindTotal(g) {
+  return (
+    lfRow(
+      "From – to",
+      `<div class="lfTwo">${lfIn("lfF_start", g.balance ? "Balance at the start" : "Already there", g.start ?? 0, 'inputmode="decimal"')}${lfIn("lfF_target", "Target", g.target, 'inputmode="decimal"')}</div>`,
+    ) +
+    lfRow(
+      "You enter",
+      lfRadios(
+        "balance",
+        [
+          ["", "What was added"],
+          ["1", "The new balance"],
+        ],
+        g.balance ? "1" : "",
+      ),
+    )
+  );
+}
+function lfKindLimit(g) {
+  return lfRow(
+    "At most",
+    `<div class="lfTwo">${lfStepper("lfF_target", "", g.target, { by: g.area === "finance" ? 10 : 1 })}${lfRadios(
+      "period",
+      [
+        ["week", "a week"],
+        ["month", "a month"],
+      ],
+      g.period || "month",
+    )}</div>`,
+  );
+}
+function lfStepEdit(x = {}) {
+  return `<div class="lfSe" data-step="${esc(x.id || "")}"><input class="t" aria-label="Step" autocomplete="off" maxlength="200" placeholder="Step" value="${esc(x.t || "")}"><input type="date" class="d" aria-label="Due" value="${esc(x.due || "")}"><button type="button" class="lfX" data-lf="dropStep" aria-label="Remove this step">×</button></div>`;
+}
+function lfKindSteps(g) {
+  const list = g.steps?.length ? g.steps : [{}, {}, {}];
+  return lfRow(
+    "Steps",
+    `<div id="lfSes">${list.map(lfStepEdit).join("")}</div><button type="button" class="tb" data-lf="addStep">+ Add step</button>`,
+    "top",
+  );
+}
+LF_ACT.dropStep = (b) => {
+  const next = b.closest(".lfSe").nextElementSibling;
+  b.closest(".lfSe").remove();
+  (next || $("lfSes").lastElementChild)?.querySelector(".t").focus();
+};
+LF_ACT.addStep = () => {
+  $("lfSes").insertAdjacentHTML("beforeend", lfStepEdit());
+  $("lfSes").lastElementChild.querySelector(".t").focus();
+  $("lfSes").lastElementChild.scrollIntoView({ block: "nearest" });
+};
+document.addEventListener("keydown", (e) => {
+  const row = e.key === "Enter" && e.target.closest?.("#lfGoalDlg .lfSe");
+  if (!row) return;
+  e.preventDefault();
+  if (row.nextElementSibling) row.nextElementSibling.querySelector(".t").focus();
+  else LF_ACT.addStep();
+});
+
+/* ---------- what counts ---------- */
+function lfCountRow(g) {
+  if (g.kind === "steps") return "";
+  const src = g.source || {},
+    type = src.type || "manual";
+  const types = [
+    ["manual", "I log it myself"],
+    ["time", "Logged work time"],
+    ["tasks", "Finished tasks"],
+    ["meals", "Meals eaten"],
+  ].filter(([t]) => g.kind !== "limit" || t === "manual" || t === type);
+  const cats = [["", "All calendars"], ...CATS.map((c) => [c, c])],
+    meals = [
+      ["home", "cooked at home"],
+      ["balanced", "balanced"],
+      ["prep", "prepared ahead"],
+    ];
+  const more = {
+    time: `<select id="lfF_scat" aria-label="Calendar">${lfOptions(cats, src.cat || "")}</select>${lfIn("lfF_match", "", src.match, 'placeholder="only with this word" aria-label="Only with this word in the title or course"')}`,
+    tasks: `<select id="lfF_scat" aria-label="Category">${lfOptions(cats, src.cat || "")}</select>${lfIn("lfF_match", "", src.match, 'placeholder="only with this word" aria-label="Only with this word in the title"')}`,
+    meals: `<select id="lfF_match" aria-label="Which meals">${lfOptions(meals, src.match || "home")}</select><span></span>`,
+  }[type];
+  const unit =
+    type === "time"
+      ? ""
+      : `<input id="lfF_unit" list="lfUnits" autocomplete="off" maxlength="20" aria-label="Unit" placeholder="unit, such as books" value="${esc(lfFormUnit(g))}"><datalist id="lfUnits"><option>sessions</option><option>days</option><option>h</option><option>books</option><option>pages</option><option>€</option></datalist>`;
+  return (
+    lfRow(
+      "Counts",
+      `<div class="lfCnt"><select id="lfF_src" data-lfc="formAgain" aria-label="What counts">${lfOptions(types, type)}</select>${more || unit}</div>`,
+    ) + (more && unit ? lfRow("Unit", `<div class="lfCnt">${unit}</div>`) : "")
+  );
+}
+
+/* ---------- less often needed ---------- */
+const lfQuickField = (g) =>
+  g.kind === "total" || g.kind === "limit"
+    ? lfIn(
+        "lfF_step",
+        "The quick button adds",
+        g.step,
+        `inputmode="decimal" placeholder="${g.kind === "limit" ? "asks every time" : "1"}"`,
+      )
+    : "";
+function lfMoreHtml(g) {
+  const p = g.prefs || {},
+    weekly = lfRhythm(g),
+    hour = (v) => (v == null ? "" : whText(v));
+  const days = LF_WEEK_ORDER.map(
+    (d) =>
+      `<label><input type="checkbox" name="pday" value="${d}"${p.days?.includes(d) ? " checked" : ""}><span>${LF_WEEKDAYS[d]}</span></label>`,
+  ).join("");
+  const length =
+    lfFormUnit(g) === "h" ? "" : lfStepper("lfF_minutes", "Minutes each time", g.minutes, { by: 15, hint: "60" });
+  const per =
+    g.kind === "total" ? lfStepper("lfF_minutesPer", "Minutes for one", g.minutesPer, { by: 15, hint: "none" }) : "";
+  const quick = lfQuickField(g);
+  return (
+    lfRow(
+      "Priority",
+      lfRadios(
+        "prio",
+        [
+          [1, "High"],
+          [2, "Normal"],
+          [3, "Low"],
+        ],
+        g.prio || 2,
+      ),
+    ) +
+    (weekly ? lfRow("Good days", `<span class="lfRd">${days}</span>`) : "") +
+    (weekly
+      ? lfRow(
+          "Good hours",
+          `<div class="lfTwo"><label><input type="time" id="lfF_pfrom" aria-label="From" value="${hour(p.from)}"></label><label><input type="time" id="lfF_pto" aria-label="To" value="${hour(p.to)}"></label></div>`,
+        )
+      : "") +
+    (weekly
+      ? lfRow(
+          "When and where",
+          `<input id="lfF_cue" autocomplete="off" maxlength="200" placeholder="After Tuesday's lecture I go straight to the gym" value="${esc(g.cue || "")}">`,
+        )
+      : "") +
+    (weekly && length ? lfRow("Length", `<div class="lfTwo">${length}<span></span></div>`) : "") +
+    (quick || per ? lfRow("Amounts", `<div class="lfTwo">${quick}${per || "<span></span>"}</div>`) : "") +
+    lfRow(
+      "Calendar",
+      lfRadios(
+        "cat",
+        CATS.map((c) => [c, c]),
+        g.cat || LF_AREA_CAT[g.area] || "Privat",
+      ),
+    ) +
+    (weekly
+      ? `<label class="lfChk"><input type="checkbox" id="lfF_ramp"${g.ramp ? " checked" : ""}>Start with the minimum for the first four weeks</label><label class="lfChk"><input type="checkbox" id="lfF_distinct"${g.distinct ? " checked" : ""}>Count each day only once</label>`
+      : "")
+  );
+}
+function lfKindHtml(g) {
+  const make = { total: lfKindTotal, steps: lfKindSteps, limit: lfKindLimit }[g.kind] || lfKindRhythm;
+  return `<p class="lfHint">${LF_KINDS[g.kind][1]}</p>${make(g)}${lfCountRow(g)}${lfRow(
+    "Period",
+    `<div class="lfTwo"><label><input type="date" id="lfF_from" aria-label="From" value="${esc(g.from || "")}"></label><label><input type="date" id="lfF_to" aria-label="Until" value="${esc(g.to || "")}"></label></div>`,
+  )}<details class="lfMore"${lfForm.more ? " open" : ""}><summary>More settings</summary>${lfMoreHtml(g)}</details>`;
+}
+
+/* ---------- reading ---------- */
+const lfField = (id) => $("lfF_" + id);
+const lfNumOf = (id) => {
+  const f = lfField(id);
+  return !f || !f.value.trim() ? null : lfTyped(f.value);
+};
+const lfTextOf = (id) => lfField(id)?.value.trim() || null;
+function lfReadSteps(old) {
+  return [...$("lfSes").querySelectorAll(".lfSe")]
+    .map((row) => {
+      const was = (old || []).find((x) => x.id === row.dataset.step);
+      return {
+        ...(was || { id: lfNewId(), done: false }),
+        t: row.querySelector(".t").value.trim(),
+        due: row.querySelector('input[type="date"]').value || null,
+      };
+    })
+    .filter((x) => x.t);
+}
+function lfReadPrefs() {
+  const days = [...$("lfGoalDlg").querySelectorAll('input[name="pday"]:checked')].map((x) => +x.value),
+    from = whNum(lfField("pfrom").value),
+    to = whNum(lfField("pto").value);
+  if (!days.length && !Number.isFinite(from) && !Number.isFinite(to)) return null;
+  return { days, from: Number.isFinite(from) ? from : null, to: Number.isFinite(to) ? to : null };
+}
+function lfReadSource() {
+  const type = lfField("src")?.value || "manual";
+  if (type === "manual") return { type };
+  const out = { type, match: lfTextOf("match") || undefined };
+  if (type !== "meals") out.cat = lfTextOf("scat") || undefined;
+  return out;
+}
+/* what the dialog holds, in the form of a goal; kind: whose fields are drawn */
+function lfReadForm(kind = lfPicked("kind")) {
+  const g = { name: $("lfF_name").value.trim(), area: lfPicked("area"), kind, source: lfReadSource() };
+  g.from = lfField("from").value || null;
+  g.to = lfField("to").value || null;
+  g.prio = +lfPicked("prio");
+  g.cat = lfPicked("cat");
+  if (kind === "steps") return { ...g, unit: "steps", steps: lfReadSteps(lfForm.goal.steps) };
+  g.unit =
+    g.source.type === "time"
+      ? "h"
+      : /^(hours?|hrs?)$/i.test(lfTextOf("unit") || "")
+        ? "h"
+        : lfTextOf("unit") || (g.area === "finance" ? "€" : "times");
+  if (kind === "limit") return { ...g, target: lfNumOf("target"), period: lfPicked("period"), step: lfNumOf("step") };
+  if (kind === "total")
+    return {
+      ...g,
+      start: lfNumOf("start") ?? 0,
+      target: lfNumOf("target"),
+      balance: !!lfPicked("balance") || null,
+      step: lfNumOf("step"),
+      minutesPer: lfNumOf("minutesPer"),
+    };
+  return {
+    ...g,
+    ...{ min: lfNumOf("min"), std: lfNumOf("std"), stretch: lfNumOf("stretch"), level: lfPicked("level") },
+    ...{
+      minutes: lfNumOf("minutes"),
+      ramp: lfField("ramp").checked || null,
+      distinct: lfField("distinct").checked || g.unit === "days" || null,
+    },
+    ...{ cue: lfTextOf("cue"), prefs: lfReadPrefs() },
+  };
+}
+/* [field id, message] of the first problem, or null */
+function lfGoalProblem(g) {
+  if (!g.name) return ["name", "Give the goal a name."];
+  const bad = ["min", "std", "stretch", "start", "target", "step", "minutes", "minutesPer"].find((k) =>
+    Number.isNaN(g[k]),
+  );
+  if (bad) return [bad, "Enter a number here."];
+  if (!g.from || !g.to) return [g.from ? "to" : "from", "Enter both dates of the period."];
+  if (g.from > g.to) return ["to", "The end is before the start."];
+  if (g.kind === "steps") return g.steps.length ? null : ["name", "Add at least one step."];
+  if (g.kind === "limit") return g.target > 0 ? null : ["target", "Enter the limit."];
+  if (g.kind === "total")
+    return g.target > g.start ? null : ["target", "The target must be more than what is already there."];
+  if (!(g.std > 0)) return ["std", "Enter the standard amount."];
+  if (g.min > g.std || (g.stretch && g.stretch < g.std))
+    return [g.min > g.std ? "min" : "stretch", "Minimum, standard and stretch must rise."];
+  return g[g.level] > 0 ? null : [g.level, "Enter the amount of the chosen level."];
+}
+
+/* ---------- open, change, save ---------- */
+function lfGoalForm(id, preset = {}) {
+  const old = id ? lfGoal(id) : null,
+    year = lfYear(),
+    today = lfToday();
+  const goal = old || {
+    ...{ kind: "rhythm", area: "fitness", level: "std", prio: 2, min: 2, std: 3, stretch: 4 },
+    from: today.startsWith(year + "-") ? today : year + "-01-01",
+    to: year + "-12-31",
+    ...preset,
+  };
+  const g = { ...goal, kind: lfRhythm(goal) ? "rhythm" : goal.kind },
+    logged = old && lfEntries(old).length > 0,
+    started = old && old.from <= today;
+  lfForm = { id, old, goal: g, more: false, started };
+  const kinds = Object.entries(LF_KINDS).map(([k, [t]]) => [k, t]);
+  const from = started
+    ? `<span class="lfAt">New amounts count ${lfRadios(
+        "at",
+        [
+          ["today", "from today"],
+          ["monday", "from " + lfDayText(lfNextMonday())],
+        ],
+        "today",
+      )}</span>`
+    : "";
+  const d = lfDlg("lfGoalDlg", {
+    title: old ? "Edit goal" : "New goal",
+    body: `${lfRow("Name", `<input id="lfF_name" autocomplete="off" maxlength="80" placeholder="Go to the gym" value="${esc(g.name || "")}">`)}${lfRow("Area", lfRadios("area", Object.entries(LF_AREA_NAMES), g.area, 'data-lfc="formArea"'))}${lfRow("Kind", lfRadios("kind", kinds, g.kind, logged ? 'disabled title="There are entries, so the kind stays"' : 'data-lfc="formAgain"'))}<div id="lfFk">${lfKindHtml(g)}</div>`,
+    foot: `${from}<p class="lfErr" id="lfGe" role="alert"></p><button type="button" class="tb" data-lf="close">Cancel</button><button type="button" class="tb pri" data-once data-lf="saveGoal">${old ? "Save changes" : "Add goal"}</button>`,
+  });
+  d.querySelector("#lfF_name").focus();
+}
+/* another kind or source: keep what was typed, draw the fields that belong to it */
+LF_ACT.formAgain = () => {
+  const was = lfForm.goal.kind,
+    read = Object.entries(lfReadForm(was)).filter(([, v]) => !(v == null || Number.isNaN(v))),
+    typed = { ...Object.fromEntries(read), kind: lfPicked("kind") };
+  if (typed.kind !== was || !lfField("unit")) delete typed.unit;
+  lfForm.more = !!$("lfFk").querySelector("details").open;
+  const at = document.activeElement?.id;
+  lfForm.goal = { ...lfForm.goal, unit: null, ...typed };
+  $("lfFk").innerHTML = lfKindHtml(lfForm.goal);
+  $("lfGe").textContent = "";
+  if (at && $(at)) $(at).focus();
+};
+/* the area decides the usual unit and calendar as long as nothing else was entered */
+LF_ACT.formArea = () => {
+  const area = lfPicked("area"),
+    unit = lfField("unit");
+  if (unit && ["", "€", "sessions"].includes(unit.value) && lfPicked("kind") !== "rhythm")
+    unit.value = area === "finance" ? "€" : "";
+  if (lfForm.old) return;
+  const cat = $("lfGoalDlg").querySelector(`input[name="cat"][value="${LF_AREA_CAT[area] || "Privat"}"]`);
+  if (cat) cat.checked = true;
+};
+LF_ACT.saveGoal = async () => {
+  const g = lfReadForm(),
+    problem = lfGoalProblem(g);
+  $("lfGe").textContent = problem ? problem[1] : "";
+  if (problem) return lfField(problem[0])?.focus();
+  const { old, started } = lfForm,
+    monday = lfPicked("at") === "monday";
+  const next = !old ? g : started ? lfChange(old, g, monday ? lfNextMonday() : lfToday()) : { ...old, ...g };
+  const id = await lfSaveGoal(old ? next : Object.fromEntries(Object.entries(g).filter(([, v]) => v != null)));
+  if (!id) return;
+  $("lfGoalDlg").close();
+  if (!old) lfArgs.set("goals", id);
+  lfDid(
+    { undo: () => (old ? lfSaveGoal(old) : lfDeleteGoal(id)) },
+    old ? `${g.name}: changes saved` : `${g.name} added`,
+  );
+};
 /* ---- Life: life-week ---- */
 /* ---- Life: life-wizard ---- */
 /* ---- Life: life-sim ---- */

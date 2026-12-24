@@ -12,6 +12,7 @@ function ckBuild() {
     ],
     ["Go to Overview", "1", () => setTab("plan")],
     ["Go to Tasks", "2", () => setTab("aufgaben")],
+    ...(isPhone() ? [] : [["Go to Life", "4", () => setTab("life")]]),
     [
       "Month view",
       "3",

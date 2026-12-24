@@ -1,1 +1,1772 @@
-/* life */
+/* ---- Life: base for all views; panels, buttons and figures come from time.css ---- */
+#life {
+  padding-top: 10px;
+}
+.lfHead {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 12px;
+  min-height: 40px;
+}
+.lfVs .chip {
+  min-height: 32px;
+  font-size: 14px;
+  padding: 0 14px;
+  white-space: nowrap;
+}
+.lfH {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 10px;
+  margin: 0;
+  min-width: 0;
+  font-size: 19px;
+  font-weight: 650;
+}
+.lfH small {
+  font-size: 13.5px;
+  font-weight: 500;
+  color: var(--mute);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.lfYr,
+.lfSel {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--ink);
+  min-height: 32px;
+  cursor: pointer;
+}
+.lfYr {
+  font-size: 15px;
+  font-weight: 650;
+  padding: 0 6px;
+}
+.lfSel {
+  font-size: 13px;
+  padding: 0 6px;
+  max-width: 170px;
+  text-overflow: ellipsis;
+}
+.lfHr {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+}
+span.lfMode {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--warn);
+  margin-right: 6px;
+}
+.lfBdg {
+  display: inline-grid;
+  place-items: center;
+  min-width: 18px;
+  height: 18px;
+  margin-left: 2px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: var(--acc);
+  color: var(--accink);
+  font-size: 11.5px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+.lfBody {
+  min-height: 0;
+}
+
+/* layout: columns that fill the window, the marked panel takes what is left and scrolls inside */
+.lfDash,
+.lfGv {
+  display: grid;
+  gap: 14px;
+  height: 100%;
+}
+.lfDash {
+  grid-template-columns: minmax(0, 1fr) 490px;
+}
+.lfGv {
+  grid-template-columns: 360px minmax(0, 1fr);
+}
+.lfCol {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-height: 0;
+}
+.lfCol > .pn {
+  flex: none;
+}
+.lfCol > .lfGrow {
+  flex: 1 1 0;
+  min-height: 190px;
+}
+.lfCol.side > .lfGrow {
+  flex: 1 0 auto;
+}
+.lfCol.side,
+.lfCol.det {
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.lfP .pnh {
+  white-space: nowrap;
+}
+.lfPt {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.lfP .pnh small {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.lfP .pnr {
+  flex: none;
+  padding-left: 8px;
+}
+.lfFt {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 38px;
+  padding: 0 14px;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+  color: var(--mute);
+}
+.lfFt b {
+  font-weight: 600;
+  color: var(--ink);
+}
+.lfQuiet {
+  margin: 0;
+  font-size: 14px;
+  color: var(--mute);
+}
+.lfP .flush .lfQuiet {
+  padding: 12px 14px;
+}
+.lfX {
+  border: 0;
+  background: none;
+  width: 28px;
+  height: 28px;
+  border-radius: 7px;
+  font-size: 18px;
+  line-height: 1;
+  color: var(--mute);
+  cursor: pointer;
+  flex: none;
+}
+.lfX:hover {
+  background: var(--card);
+  color: var(--ink);
+}
+.tb.dng {
+  color: var(--red);
+}
+.tb.dng:hover {
+  border-color: var(--red);
+}
+.tb:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+/* area marker: the word in a quiet frame, everywhere the same */
+.lfAr {
+  display: inline-block;
+  padding: 0 7px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--card);
+  color: var(--mute);
+  font-size: 12px;
+  font-weight: 550;
+  line-height: 20px;
+  white-space: nowrap;
+}
+/* state: a dot and words; only what is off gets a coloured text */
+.lfSt {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  font-size: 13px;
+  font-weight: 550;
+  color: var(--ink);
+  white-space: nowrap;
+}
+.lfSt::before {
+  content: "";
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--c, var(--mute));
+}
+.lfSt.sOk {
+  --c: var(--ok);
+}
+.lfSt.sWarn {
+  --c: var(--warn);
+  color: var(--warn);
+}
+.lfSt.sBad {
+  --c: var(--red);
+  color: var(--red);
+}
+.lfSt.sBad::before {
+  border-radius: 2px;
+}
+.lfSt.sMute {
+  color: var(--mute);
+  font-weight: 500;
+}
+.lfSt.sMute::before {
+  background: none;
+  box-shadow: inset 0 0 0 1.5px var(--mute);
+}
+
+/* cards of the strip "To decide" */
+#lfInsP .pnb {
+  padding: 12px 14px;
+  overflow: hidden;
+}
+.lfInsG {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+  gap: 12px;
+  height: 114px;
+}
+.lfInsG > .lfQuiet {
+  align-self: center;
+}
+.lfIns {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--card);
+}
+.lfIns.bad {
+  border-color: color-mix(in srgb, var(--red) 45%, var(--line));
+}
+.lfIns h4 {
+  margin: 0;
+  padding-right: 24px;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.35;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.lfIns p {
+  margin: 1px 0 0;
+  font-size: 13px;
+  line-height: 1.35;
+  color: var(--mute);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.lfIns > .lfX {
+  position: absolute;
+  top: 5px;
+  right: 5px;
+}
+.lfInsA {
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.lfInsA .tb {
+  min-height: 28px;
+  padding: 0 10px;
+}
+.lfInsA .lfAr {
+  margin-left: auto;
+}
+
+/* goals table */
+.lfT {
+  width: 100%;
+  table-layout: fixed;
+  border-collapse: collapse;
+}
+.lfT col.a {
+  width: 100px;
+}
+.lfT col.p {
+  width: 21%;
+}
+.lfT col.f {
+  width: 20%;
+}
+.lfT col.s {
+  width: 150px;
+}
+.lfT col.q {
+  width: 142px;
+}
+.lfT tr {
+  cursor: pointer;
+}
+.lfT tr:hover {
+  background: var(--card);
+}
+.lfT tr:focus-visible {
+  outline: 2px solid var(--acc);
+  outline-offset: -2px;
+}
+.lfT td {
+  height: 55px;
+  padding: 0 10px;
+  vertical-align: middle;
+}
+.lfT tr + tr td {
+  border-top: 1px solid color-mix(in srgb, var(--line) 55%, transparent);
+}
+.lfT tr + tr:not(.first) td.lfTa {
+  border-top-color: transparent;
+}
+.lfT tr:last-child td {
+  border-bottom: 1px solid var(--line);
+}
+.lfT td.lfTa {
+  padding: 0 0 0 14px;
+}
+.lfT td b,
+.lfT td small {
+  display: block;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.lfT td b {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.35;
+}
+.lfT td small {
+  font-size: 12.5px;
+  color: var(--mute);
+  line-height: 1.35;
+}
+.lfT .lfTf b {
+  font-variant-numeric: tabular-nums;
+}
+.lfT .lfTq {
+  text-align: right;
+  padding-right: 14px;
+}
+.lfT small.lfAuto {
+  font-size: 12px;
+  white-space: normal;
+}
+.lfKey {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin-right: 8px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--mute);
+}
+.lfKey i {
+  width: 2px;
+  height: 12px;
+  background: var(--ink);
+}
+.lfQ {
+  display: inline-flex;
+}
+.lfQ .tb:first-child {
+  border-radius: 8px 0 0 8px;
+  min-width: 52px;
+}
+.lfQ .tb.mo {
+  border-radius: 0 8px 8px 0;
+  margin-left: -1px;
+  padding: 0 8px;
+  color: var(--mute);
+}
+.lfQ .tb:hover {
+  position: relative;
+  z-index: 1;
+}
+.lfNone {
+  display: grid;
+  justify-items: start;
+  gap: 10px;
+  padding: 14px;
+}
+.lfNone p {
+  margin: 0;
+  color: var(--mute);
+  font-size: 14px;
+}
+
+/* progress: bar with the mark "should be here", weeks as columns, steps as pieces */
+.lfBar {
+  position: relative;
+  display: block;
+  height: 8px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--acc) 14%, var(--bg));
+}
+.lfBar i {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  border-radius: 4px;
+  background: var(--acc);
+}
+.lfBar i.pr {
+  background: color-mix(in srgb, var(--acc) 38%, var(--bg));
+}
+.lfBar b {
+  position: absolute;
+  top: -5px;
+  bottom: -5px;
+  width: 2px;
+  margin-left: -1px;
+  background: var(--ink);
+  box-shadow: 0 0 0 1.5px var(--bg);
+}
+.lfBar.over i {
+  background: var(--red);
+}
+.lfBar.none {
+  background: none;
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.lfWks {
+  display: flex;
+  align-items: flex-end;
+  gap: 4px;
+  height: 26px;
+}
+.lfWks > span {
+  position: relative;
+  flex: 0 1 12px;
+  height: 26px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--acc) 12%, var(--bg));
+  overflow: hidden;
+}
+.lfWks > span i {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  background: color-mix(in srgb, var(--acc) 48%, var(--bg));
+}
+.lfWks > span.hit i {
+  background: var(--acc);
+}
+.lfWks > span.now {
+  margin-left: 4px;
+  box-shadow: inset 0 0 0 1.5px var(--acc);
+}
+.lfWks.wait > span {
+  height: 14px;
+  flex: 0 0 14px;
+  border-radius: 50%;
+  background: none;
+  box-shadow: inset 0 0 0 1.5px color-mix(in srgb, var(--mute) 55%, var(--bg));
+}
+.lfWks.wait {
+  align-items: center;
+}
+.lfStp {
+  display: flex;
+  gap: 3px;
+}
+.lfStp > span {
+  flex: 1;
+  height: 8px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--acc) 14%, var(--bg));
+}
+.lfStp > span.due {
+  box-shadow: inset 0 0 0 1.5px var(--warn);
+  background: none;
+}
+.lfStp > span.hit {
+  background: var(--acc);
+  box-shadow: none;
+}
+
+/* this week, day by day */
+.lfBr {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) repeat(7, 34px) 62px;
+  align-items: center;
+  flex: 1 0 30px;
+  max-height: 46px;
+  font-size: 13.5px;
+}
+.lfBd {
+  display: flex;
+  flex-direction: column;
+}
+.lfBr.hd {
+  flex: none;
+  height: 32px;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--mute);
+}
+.lfBr.hd small {
+  margin-left: 3px;
+  font-size: 12px;
+  font-weight: 500;
+}
+.lfBr .c {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  white-space: nowrap;
+}
+.lfBr.hd .c {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+.lfBr .c.td {
+  background: color-mix(in srgb, var(--acc) 8%, var(--bg));
+}
+.lfBr.hd .c.td {
+  color: var(--acc);
+  border-radius: 7px 7px 0 0;
+}
+.lfBr:last-child .c.td {
+  border-radius: 0 0 7px 7px;
+}
+.lfBr > .nm {
+  border: 0;
+  background: none;
+  padding: 0 6px 0 0;
+  text-align: left;
+  font: inherit;
+  font-weight: 550;
+  color: var(--ink);
+  cursor: pointer;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.lfBr > button.nm:hover {
+  color: var(--acc);
+}
+.lfBr > b {
+  text-align: right;
+  font-weight: 500;
+  font-size: 13px;
+  color: var(--mute);
+  font-variant-numeric: tabular-nums;
+}
+.lfBr > b.hit {
+  color: var(--ink);
+  font-weight: 650;
+}
+.lfBr .c > button,
+.lfBr .c > span {
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  font: inherit;
+  font-size: 11.5px;
+  font-weight: 650;
+  line-height: 22px;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.lfBr .c > button {
+  cursor: pointer;
+}
+.lfBr .c > .cDone {
+  background: var(--acc);
+  color: var(--accink);
+}
+.lfBr .c > .cDone.num {
+  width: auto;
+  min-width: 22px;
+  padding: 0 4px;
+}
+.lfBr .c > .cPlan {
+  box-shadow: inset 0 0 0 2px var(--acc);
+}
+.lfBr .c > .cAsk {
+  box-shadow: inset 0 0 0 2px var(--warn);
+  color: var(--warn);
+}
+.lfBr .c > .cOpen {
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.lfBr .c > .cOpen:hover {
+  box-shadow: inset 0 0 0 1.5px var(--acc);
+}
+.lfBr .c > .cMiss::before {
+  content: "–";
+  color: var(--mute);
+}
+.lfBr .c > .cOff::before {
+  content: "";
+  display: block;
+  width: 4px;
+  height: 4px;
+  margin: 9px;
+  border-radius: 50%;
+  background: color-mix(in srgb, var(--mute) 35%, var(--bg));
+}
+.lfNext {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+#lfWeekP .pnb {
+  display: flex;
+  flex-direction: column;
+}
+#lfWeekP .lfBd {
+  flex: 1 0 auto;
+}
+#lfWeekP h5 {
+  margin: 10px 0 2px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--mute);
+}
+.lfNs {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.lfNs li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: 32px;
+  font-size: 13.5px;
+}
+.lfNs .lfCk {
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+}
+.lfNs .nm {
+  flex: 1;
+  border: 0;
+  background: none;
+  padding: 0;
+  font: inherit;
+  font-weight: 550;
+  color: var(--ink);
+  text-align: left;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: pointer;
+}
+.lfNs .nm:hover {
+  color: var(--acc);
+}
+.lfNs small {
+  font-size: 12.5px;
+  color: var(--mute);
+  white-space: nowrap;
+}
+.lfNs small.red {
+  color: var(--red);
+}
+
+/* time this week */
+.lfTm {
+  display: grid;
+  grid-template-columns: 78px minmax(0, 1fr) 48px 62px;
+  align-items: center;
+  height: 30px;
+  font-size: 13.5px;
+  font-variant-numeric: tabular-nums;
+}
+.lfTm b {
+  text-align: right;
+  font-weight: 600;
+}
+.lfTm small {
+  padding-left: 5px;
+  font-size: 12.5px;
+  color: var(--mute);
+}
+.lfTb {
+  position: relative;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--card);
+}
+.lfTb i {
+  position: absolute;
+  left: 0;
+  top: 0;
+  bottom: 0;
+  border-radius: 4px;
+  background: var(--c);
+}
+.lfTb i.pl {
+  background: color-mix(in srgb, var(--c) 28%, var(--bg));
+}
+
+/* consistency */
+.lfHeat {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+.lfHeat text {
+  font-size: 11.5px;
+  fill: var(--mute);
+}
+.lfHeat text.d {
+  text-anchor: middle;
+  font-size: 10.5px;
+}
+.lfHeat .no {
+  fill: none;
+  stroke: var(--line);
+  stroke-width: 1;
+  pointer-events: all;
+}
+.lfHeat .off {
+  fill: color-mix(in srgb, var(--mute) 32%, var(--bg));
+}
+.lfHeat .l1,
+.lfHk .l1 {
+  --s: color-mix(in srgb, var(--acc) 30%, var(--bg));
+}
+.lfHeat .l2,
+.lfHk .l2 {
+  --s: color-mix(in srgb, var(--acc) 52%, var(--bg));
+}
+.lfHeat .l3,
+.lfHk .l3 {
+  --s: color-mix(in srgb, var(--acc) 76%, var(--bg));
+}
+.lfHeat .l4,
+.lfHk .l4 {
+  --s: var(--acc);
+}
+.lfHeat :is(.l1, .l2, .l3, .l4) {
+  fill: var(--s);
+}
+.lfHeat .td {
+  stroke: var(--ink);
+  stroke-width: 1.5;
+}
+.lfHk {
+  display: flex;
+  gap: 16px;
+  margin-top: 8px;
+  font-size: 12px;
+  color: var(--mute);
+}
+.lfHk span {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+}
+.lfHk i {
+  width: 11px;
+  height: 11px;
+  border-radius: 3px;
+  background: var(--s);
+}
+.lfHk i:last-of-type {
+  margin-right: 3px;
+}
+.lfHk i.no {
+  box-shadow: inset 0 0 0 1px var(--line);
+}
+.lfHk i.off {
+  width: 4px;
+  height: 4px;
+  margin: 0 4px;
+  background: color-mix(in srgb, var(--mute) 45%, var(--bg));
+}
+
+/* no plan yet */
+.lfWel {
+  height: 100%;
+  display: grid;
+  place-items: center;
+}
+.lfWel > div {
+  width: min(680px, 90%);
+  padding: 24px 0;
+}
+.lfWel h3 {
+  margin: 0 0 8px;
+  font-size: 26px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+}
+.lfWel p {
+  margin: 0 0 20px;
+  font-size: 15.5px;
+  color: var(--mute);
+}
+.lfWel ul {
+  list-style: none;
+  margin: 0 0 24px;
+  padding: 0;
+  border-top: 1px solid var(--line);
+}
+.lfWel li {
+  display: grid;
+  grid-template-columns: 200px 1fr;
+  gap: 16px;
+  padding: 12px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 14.5px;
+}
+.lfWel li b {
+  font-weight: 600;
+}
+.lfWel li span {
+  color: var(--mute);
+}
+.lfWelA {
+  display: flex;
+  gap: 8px;
+}
+.lfWelA .tb {
+  min-height: 40px;
+  padding: 0 16px;
+  font-size: 14.5px;
+}
+
+/* goals: list */
+.lfList h5 {
+  margin: 0;
+  padding: 0 14px;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 28px;
+  background: var(--card);
+  border-bottom: 1px solid var(--line);
+}
+.lfList .lfLi ~ h5 {
+  border-top: 0;
+}
+.lfLi {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 10px;
+  width: 100%;
+  padding: 9px 14px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: none;
+  text-align: left;
+  font: inherit;
+  cursor: pointer;
+}
+.lfLi b,
+.lfLi small {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.lfLi b {
+  font-size: 14px;
+  font-weight: 600;
+}
+.lfLi small {
+  grid-column: 1 / -1;
+  font-size: 12.5px;
+  color: var(--mute);
+}
+.lfLi:hover {
+  background: var(--card);
+}
+.lfLi.on {
+  background: color-mix(in srgb, var(--acc) 9%, var(--bg));
+  box-shadow: inset 3px 0 0 var(--acc);
+}
+.lfLi:focus-visible {
+  outline-offset: -2px;
+}
+.lfList details summary {
+  padding: 0 14px;
+  font-size: 12.5px;
+  font-weight: 600;
+  line-height: 34px;
+  color: var(--mute);
+  cursor: pointer;
+}
+
+/* goals: detail */
+.kpis.lfKp {
+  grid-template-columns: repeat(var(--n), minmax(0, 1fr));
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+}
+/* one row at every width, unlike the Time tab */
+.kpis.lfKp .kpi:nth-child(n + 2) {
+  border-top: 0;
+  border-left: 1px solid var(--line);
+}
+.lfKp .kpi.kBad b {
+  color: var(--red);
+}
+.lfKp .kpi.kWarn b {
+  color: var(--warn);
+}
+#lfGoalP .pnh {
+  min-height: 48px;
+  gap: 10px;
+}
+#lfGoalP .lfPt {
+  font-size: 17px;
+  font-weight: 650;
+}
+.lfAb {
+  display: grid;
+  grid-template-columns: minmax(84px, max-content) minmax(0, 1fr);
+  gap: 5px 16px;
+  margin: 0;
+  font-size: 13.5px;
+}
+.lfAb dt {
+  color: var(--mute);
+}
+.lfAb dt::first-letter {
+  text-transform: uppercase;
+}
+.lfAb dd {
+  margin: 0;
+}
+.lfHh {
+  margin: 12px 0 4px;
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+  font-size: 13.5px;
+  font-weight: 600;
+}
+.lfSep {
+  width: 1px;
+  height: 20px;
+  margin: 0 4px;
+  background: var(--line);
+}
+.lfWays {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: minmax(0, 1fr);
+}
+.lfWay {
+  padding: 10px 14px 12px;
+  border-left: 1px solid var(--line);
+}
+.lfWay:first-child {
+  border-left: 0;
+}
+.lfWay > span {
+  font-size: 12.5px;
+  color: var(--mute);
+}
+.lfWay > b {
+  display: block;
+  font-size: 17px;
+  font-weight: 650;
+}
+.lfWay > small {
+  display: block;
+  font-size: 13px;
+  color: var(--mute);
+}
+.lfWay > div {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 32px;
+  margin-top: 8px;
+}
+.lfWay em {
+  font-style: normal;
+  font-size: 13px;
+  font-weight: 550;
+}
+.lfCol > .chart {
+  flex: 1 1 0;
+  min-height: 250px;
+}
+.lfLow.one {
+  grid-template-columns: minmax(0, 1fr);
+}
+.lfLow {
+  flex: 1 1 0;
+  min-height: 190px;
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  gap: 14px;
+}
+.lfEt {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13.5px;
+}
+.lfEt td {
+  height: 36px;
+  padding: 0 8px;
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+}
+.lfEt td:first-child {
+  padding-left: 14px;
+}
+.lfEt td:last-child {
+  padding-right: 14px;
+}
+.lfEt .v {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.lfEt .nt {
+  width: 99%;
+  max-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.lfEt .mu {
+  color: var(--mute);
+}
+.lfEt .ac {
+  text-align: right;
+}
+.lfTx {
+  border: 0;
+  background: none;
+  padding: 0;
+  margin-left: 12px;
+  font: inherit;
+  color: var(--mute);
+  cursor: pointer;
+}
+.lfTx:hover {
+  color: var(--acc);
+  text-decoration: underline;
+}
+.lfHi,
+.lfSteps,
+.lfPl {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+.lfHi li {
+  display: grid;
+  grid-template-columns: 84px minmax(0, 1fr);
+  gap: 16px;
+  padding: 3px 0;
+  font-size: 13.5px;
+}
+.lfHi time {
+  color: var(--mute);
+  font-variant-numeric: tabular-nums;
+}
+.lfSteps li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 42px;
+  padding: 4px 14px;
+  border-bottom: 1px solid var(--line);
+  font-size: 14px;
+}
+.lfSteps li > small {
+  margin-left: auto;
+  font-size: 13px;
+  color: var(--mute);
+  white-space: nowrap;
+}
+.lfSteps li > small.red {
+  color: var(--red);
+}
+.lfSteps .done > span {
+  color: var(--mute);
+}
+.lfCk {
+  flex: none;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 1.5px solid var(--mute);
+  border-radius: 7px;
+  background: var(--bg);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--accink);
+  cursor: pointer;
+}
+.lfCk:hover {
+  border-color: var(--acc);
+}
+.lfCk[aria-pressed="true"] {
+  background: var(--acc);
+  border-color: var(--acc);
+}
+
+/* charts */
+#lfChartP .pnb {
+  padding: 14px 14px 10px;
+  overflow: hidden;
+}
+.lfLg {
+  display: inline-flex;
+  gap: 14px;
+  margin-right: 8px;
+  font-size: 12.5px;
+  font-weight: 500;
+  color: var(--mute);
+}
+.lfLg span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+.lfLg i {
+  width: 14px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--acc);
+}
+.lfLg i.w,
+.lfLg i.o,
+#lfChartP:has(.cl) .lfLg i.v {
+  width: 10px;
+  height: 10px;
+}
+.lfLg i.w {
+  background: color-mix(in srgb, var(--acc) 48%, var(--bg));
+}
+.lfLg i.o {
+  background: var(--red);
+}
+.lfLg i.c,
+.lfLg i.p {
+  height: 2px;
+  background: var(--mute);
+}
+.lfLg i.f {
+  height: 0;
+  border-top: 2px dashed var(--acc);
+  background: none;
+  border-radius: 0;
+}
+.lfCh {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 130px;
+  padding-left: 52px;
+  border-radius: 6px;
+}
+.lfCh.ln {
+  padding-right: 116px;
+}
+.lfCh .bx {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+.lfCh svg {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.lfCh path {
+  fill: none;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.lfCh .vl {
+  stroke: var(--acc);
+  stroke-width: 2.5;
+}
+.lfCh .fc {
+  stroke: var(--acc);
+  stroke-width: 2.5;
+  stroke-dasharray: 2 7;
+}
+.lfCh .pl {
+  stroke: var(--mute);
+  stroke-width: 1.5;
+}
+.lfCh .ar {
+  fill: color-mix(in srgb, var(--acc) 10%, transparent);
+}
+.lfCh .gl {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 1px;
+  background: color-mix(in srgb, var(--line) 60%, transparent);
+}
+.lfCh .gl:first-child {
+  background: var(--line);
+}
+.lfCh .gl em {
+  position: absolute;
+  right: 100%;
+  bottom: -8px;
+  padding-right: 8px;
+  font-style: normal;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--mute);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.lfCh .nw {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: var(--mute);
+  opacity: 0.55;
+}
+.lfCh .nw em {
+  position: absolute;
+  top: -4px;
+  left: 6px;
+  font-style: normal;
+  font-size: 12px;
+  color: var(--ink);
+}
+.lfCh .dt {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  margin: 0 0 -5px -5px;
+  border-radius: 50%;
+  background: var(--acc);
+  box-shadow: 0 0 0 2px var(--bg);
+}
+.lfCh .dt.p {
+  background: var(--mute);
+}
+.lfCh .cx {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 0;
+  border-left: 1px solid var(--ink);
+  pointer-events: none;
+}
+.lfCh.cl .cx {
+  border-left: 0;
+}
+.lfCh .en {
+  position: absolute;
+  left: calc(100% + 10px);
+  transform: translateY(50%);
+  font-size: 12px;
+  line-height: 1.25;
+  color: var(--mute);
+  white-space: nowrap;
+}
+.lfCh .en b {
+  display: block;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+}
+.lfCh .tx {
+  position: relative;
+  flex: none;
+  height: 20px;
+  margin-top: 4px;
+  font-size: 12px;
+  color: var(--mute);
+}
+.lfCh .tx span {
+  position: absolute;
+}
+.lfCh .tx.mid span {
+  transform: translateX(-50%);
+}
+.lfCh .co {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+}
+.lfCh .co:hover {
+  background: color-mix(in srgb, var(--ink) 5%, transparent);
+}
+.lfCh .co i {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: min(72%, 24px);
+  transform: translateX(-50%);
+  border-radius: 4px 4px 0 0;
+  background: color-mix(in srgb, var(--acc) 48%, var(--bg));
+}
+.lfCh .co.hit i {
+  background: var(--acc);
+}
+.lfCh .co s {
+  position: absolute;
+  left: 50%;
+  bottom: 0;
+  width: min(72%, 24px);
+  transform: translateX(-50%);
+  border-radius: 4px 4px 0 0;
+  background: color-mix(in srgb, var(--acc) 9%, var(--bg));
+}
+.lfCh .co.over i {
+  background: var(--red);
+}
+.lfCh .co u {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 2px;
+  margin-bottom: -1px;
+  background: var(--mute);
+}
+.lfCh .co.now {
+  background: color-mix(in srgb, var(--acc) 7%, transparent);
+}
+
+/* tooltip */
+#lfTip {
+  position: fixed;
+  z-index: 90;
+  max-width: 300px;
+  padding: 6px 10px;
+  border-radius: 8px;
+  background: var(--ink);
+  color: var(--bg);
+  font-size: 13px;
+  line-height: 1.45;
+  white-space: pre-line;
+  pointer-events: none;
+}
+#lfTip[hidden] {
+  display: none;
+}
+
+/* popover */
+#lfPop {
+  position: fixed;
+  z-index: 80;
+  width: 330px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg);
+  color: var(--ink);
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.18);
+  display: grid;
+  gap: 10px;
+  text-align: left;
+}
+#lfPop #lfLogF {
+  display: grid;
+  gap: 10px;
+}
+#lfPop h4 {
+  margin: 0;
+  font-size: 14.5px;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+.lfPopA {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+}
+.lfPl li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  min-height: 38px;
+  font-size: 14px;
+  border-bottom: 1px solid var(--line);
+}
+.lfPl small {
+  display: block;
+  color: var(--mute);
+  font-size: 12.5px;
+}
+.lfAskT {
+  margin: 0;
+  font-size: 14px;
+  color: var(--mute);
+}
+.lfErr {
+  margin: 0;
+  min-height: 18px;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--red);
+}
+/* fields in the popover and in Life dialogs */
+.lfTwo {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  gap: 10px;
+  align-items: end;
+}
+:is(#lfPop, .lfDlg) label {
+  font-size: 13px;
+}
+:is(#lfPop, .lfDlg) :is(input:not([type="radio"], [type="checkbox"], .d[data-eu], [type="date"]), select) {
+  width: 100%;
+  min-height: 36px;
+  padding: 4px 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--ink);
+  font-size: 14px;
+}
+:is(#lfPop, .lfDlg) .eupk {
+  min-width: 34px;
+  border-radius: 8px;
+  font-size: 13px;
+}
+
+#lfPop .lfTwo {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.45fr);
+}
+/* the same quiet calendar sign and arrow as the rest of the look */
+:is(#lfPop, .lfDlg) .eupk {
+  display: grid;
+  place-items: center;
+  font-size: 0;
+  line-height: 0;
+}
+:is(#lfPop, .lfDlg) .eupk::before {
+  content: "";
+  width: 15px;
+  height: 14px;
+  border: 1.5px solid var(--mute);
+  border-top-width: 4.5px;
+  border-radius: 3px;
+}
+.lfYr,
+.lfSel,
+:is(#lfPop, .lfDlg) select {
+  appearance: none;
+  padding-right: 26px !important;
+  background: var(--bg)
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='10' height='6' fill='none' stroke='%237a8494' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1 1l4 4 4-4'/%3E%3C/svg%3E")
+    no-repeat right 9px center !important;
+}
+
+/* dialogs */
+.lfDlg[open] {
+  display: flex;
+  flex-direction: column;
+  width: min(760px, calc(100vw - 32px));
+  max-height: calc(100vh / 0.8 - 80px);
+}
+.lfDlg.small {
+  width: min(440px, calc(100vw - 32px));
+}
+.lfDh {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 14px 14px 14px 20px;
+  border-bottom: 1px solid var(--line);
+  flex: none;
+}
+.lfDh h3 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+.lfDh p {
+  margin: 2px 0 0;
+  font-size: 13.5px;
+  color: var(--mute);
+}
+.lfDb {
+  padding: 18px 20px;
+  overflow: auto;
+  min-height: 0;
+  flex: 1;
+}
+.lfDf {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 20px;
+  border-top: 1px solid var(--line);
+}
+.lfDf .tb {
+  min-height: 38px;
+  padding: 0 16px;
+  font-size: 14px;
+}
+.lfDf .lfErr,
+.lfDf .lfSp {
+  flex: 1;
+}
+.lfFr {
+  display: grid;
+  grid-template-columns: 122px minmax(0, 1fr);
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+.lfFr.top {
+  align-items: start;
+}
+.lfFl {
+  font-size: 13.5px;
+  font-weight: 550;
+  color: var(--ink);
+}
+.lfFr.top .lfFl {
+  padding-top: 8px;
+}
+.lfHint {
+  margin: -6px 0 16px 134px;
+  font-size: 13px;
+  color: var(--mute);
+}
+.lfRd {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.lfTwo > .lfRd {
+  justify-self: start;
+}
+.lfRd label {
+  display: block;
+  cursor: pointer;
+}
+.lfRd input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+.lfRd span {
+  display: block;
+  padding: 0 11px;
+  border-radius: 8px;
+  font-size: 13.5px;
+  line-height: 30px;
+  color: var(--mute);
+}
+.lfRd label:hover span {
+  background: var(--card);
+}
+.lfRd input:checked + span {
+  background: var(--ink);
+  color: var(--bg);
+}
+.lfRd input:disabled + span {
+  cursor: default;
+}
+.lfRd input:disabled:not(:checked) + span {
+  opacity: 0.45;
+}
+.lfRd input:focus-visible + span {
+  outline: 2px solid var(--acc);
+  outline-offset: 1px;
+}
+.lfLvs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.lfLv {
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+}
+.lfLv:has(.r input:checked) {
+  border-color: var(--acc);
+  box-shadow: 0 0 0 1px var(--acc);
+}
+.lfLv .r {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 8px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--ink);
+  cursor: pointer;
+}
+.lfLv .r input {
+  width: 16px;
+  height: 16px;
+  min-height: 0;
+  margin: 0;
+  accent-color: var(--acc);
+}
+.lfLv small {
+  display: block;
+  margin-top: 6px;
+  font-size: 12.5px;
+  color: var(--mute);
+}
+.lfNi {
+  display: flex;
+  align-items: center;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg);
+  overflow: hidden;
+}
+.lfNi:focus-within {
+  border-color: var(--acc);
+}
+.lfDlg .lfNi input {
+  border: 0;
+  border-radius: 0;
+  min-height: 34px;
+  text-align: center;
+  font-weight: 600;
+  padding: 0;
+  outline: 0;
+}
+.lfNi button {
+  flex: none;
+  width: 34px;
+  height: 34px;
+  border: 0;
+  background: var(--card);
+  color: var(--ink);
+  font-size: 16px;
+  cursor: pointer;
+}
+.lfNi button:hover {
+  color: var(--acc);
+}
+.lfCnt {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.lfSe {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 190px 28px;
+  gap: 8px;
+  align-items: center;
+  margin-bottom: 8px;
+}
+.lfMore > summary {
+  width: max-content;
+  padding: 6px 0;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--acc);
+  cursor: pointer;
+}
+.lfMore[open] > summary {
+  margin-bottom: 10px;
+}
+.lfChk {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  margin: 0 0 10px 134px;
+  color: var(--ink);
+  cursor: pointer;
+}
+.lfDlg .lfChk {
+  font-size: 13.5px;
+}
+.lfChk input {
+  width: 17px;
+  height: 17px;
+  min-height: 0;
+  margin: 0;
+  accent-color: var(--acc);
+}
+.lfAt {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  color: var(--mute);
+}
+
+/* the floating timer bar covers the lower left corner: lists there can be scrolled past it */
+@media (min-width: 1001px) {
+  body.tlOn #lfGoalsP .pnb::after,
+  body.tlOn #lfListP .pnb::after {
+    content: "";
+    display: block;
+    height: 56px;
+  }
+}
+@media (max-width: 1350px) {
+  .lfDash {
+    grid-template-columns: minmax(0, 1fr) 460px;
+  }
+}
+/* narrow windows: one column, the page scrolls */
+@media (max-width: 1000px) {
+  .lfHead {
+    flex-wrap: wrap;
+  }
+  .lfDash,
+  .lfGv,
+  .lfLow {
+    grid-template-columns: minmax(0, 1fr);
+    height: auto;
+  }
+  .lfCol > .lfGrow,
+  .lfCol > .chart {
+    flex: none;
+  }
+  #lfChartP .pnb {
+    height: 260px;
+  }
+}

@@ -2,7 +2,7 @@
 const TYPING = "input:not([type=checkbox]):not([type=radio]):not([type=button]),textarea,select,.euw *";
 const typingIn = () => {
   const a = document.activeElement;
-  return !!a?.matches?.(TYPING) && !!a.closest("#list,#plan,#time");
+  return !!a?.matches?.(TYPING) && !!a.closest("#list,#plan,#time,#life");
 };
 let heldRender = false,
   pointerDown = false;
@@ -86,10 +86,10 @@ const gridDragging = () =>
   (typeof evDrag !== "undefined" && evDrag && evDrag.on) ||
   (typeof rzDrag !== "undefined" && rzDrag) ||
   (typeof crt !== "undefined" && crt && crt.on);
-/* which of the four areas the current tab shows; a phone has no Tasks or Time tab */
+/* which of the areas the current tab shows; a phone has no Tasks, Time or Life tab */
 function showAreas() {
   if (isPhone()) {
-    $("time").hidden = true;
+    $("time").hidden = $("life").hidden = true;
     const search = tab === "plan" && !!st.q.trim();
     $("list").hidden = !search;
     $("plan").hidden = tab !== "plan" || search;
@@ -99,6 +99,7 @@ function showAreas() {
     $("plan").hidden = tab !== "plan";
     $("views").hidden = tab !== "aufgaben";
     $("time").hidden = tab !== "time";
+    $("life").hidden = tab !== "life";
   }
 }
 /* why the list is empty: the search, category and filters that are on */
@@ -160,7 +161,8 @@ function drawPage() {
   needRender = !!gridDragging();
   if (needRender) return;
   renderTop();
-  if (tab === "aufgaben" && isPhone()) {
+  lfPaintBadge();
+  if (["aufgaben", "life"].includes(tab) && isPhone()) {
     tab = "plan";
     renderTabs();
   }
@@ -168,5 +170,6 @@ function drawPage() {
   if (tab === "kalender") renderCal();
   if (tab === "plan") renderPlan();
   if (tab === "time" && !isPhone()) return renderTime();
+  if (tab === "life") return renderLife();
   drawTasks();
 }

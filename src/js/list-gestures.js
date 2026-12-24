@@ -28,10 +28,13 @@ const KEYS = {
     calMode = "month";
     setTab("kalender");
   },
+  4: () => setTab("life"),
   "?": () =>
-    toast("Shortcuts: / AI field · w start work · n new task · f search · 1 2 3 tabs · t today · ← → week · Esc clear"),
+    toast(
+      "Shortcuts: / AI field · w start work · n new task · f search · 1 2 3 tabs · 4 Life · t today · ← → week · Esc clear",
+    ),
 };
-/* the keys that move the calendar; the Tasks tab has none */
+/* the keys that move the calendar; the Tasks and Life tabs have none */
 const CAL_KEYS = {
   t: () => {
     anchor = today();
@@ -47,7 +50,7 @@ function keyAction(k) {
   if (tab === "time" && !isPhone() && Object.hasOwn(DAY_KEYS, k)) return () => tlGoDay(DAY_KEYS[k]);
   if (k === "w") return !tlTimer && !isPhone() ? tlGoNow : null;
   if (k === "Escape") return selId ? unselect : null;
-  if (Object.hasOwn(CAL_KEYS, k)) return tab !== "aufgaben" ? CAL_KEYS[k] : null;
+  if (Object.hasOwn(CAL_KEYS, k)) return !["aufgaben", "life"].includes(tab) ? CAL_KEYS[k] : null;
   return Object.hasOwn(KEYS, k) ? KEYS[k] : null;
 }
 document.addEventListener("keydown", (e) => {
@@ -294,6 +297,7 @@ const TABMAP = {
   calendar: "kalender",
   time: "time",
   zeit: "time",
+  life: "life",
 };
 let tab = TABMAP[location.hash.slice(1)] || "plan";
 const isPhone = () => matchMedia("(max-width:700px)").matches;
@@ -352,11 +356,12 @@ function renderTabs() {
           ["plan", "Overview"],
           ["aufgaben", "Tasks"],
           ["time", "Time"],
+          ["life", "Life"],
         ]
   )
     .map(
       ([k, l]) =>
-        `<button class="chip tab" type="button" data-tab="${k}" aria-pressed="${tab === k || (!isPhone() && k === "plan" && tab === "kalender")}">${l}</button>`,
+        `<button class="chip tab" type="button" data-tab="${k}" aria-pressed="${tab === k || (!isPhone() && k === "plan" && tab === "kalender")}">${l}${k === "life" ? lfBadgeHtml(lfBadge()) : ""}</button>`,
     )
     .join("");
   slideInd($("tabs"));
@@ -391,7 +396,7 @@ function renderTabs() {
 }
 function setTab(t) {
   tab = TABMAP[t] || t;
-  if ((tab === "aufgaben" || tab === "time") && isPhone()) tab = "plan";
+  if (["aufgaben", "time", "life"].includes(tab) && isPhone()) tab = "plan";
   if (tab === "kalender" && !isPhone() && calMode !== "month") tab = "plan";
   t = tab;
   try {

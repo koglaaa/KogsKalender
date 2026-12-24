@@ -32,6 +32,7 @@ const inView = (t) => {
   return t >= a && t < b;
 };
 function rangeNow() {
+  if (tab === "life" && !isPhone()) return lfRange();
   if (tab === "time") {
     const d = new Date(tlDayD || today());
     d.setHours(0, 0, 0, 0);
