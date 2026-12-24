@@ -1,5 +1,5 @@
 /* ---- What the feature tour shows: content only. Newest first; add one entry per release, never change old ids. ----
-   A step: tab (plan, aufgaben, time or none), targets (first visible selector gets highlighted), title, text,
+   A step: tab (plan, aufgaben, time, life or none), targets (first visible selector gets highlighted), title, text,
    art (name in TOUR_ART, a still picture of something that is not on screen), artUnless (no picture when visible). */
 const artRow = (day, bar, free) =>
   `<div class="trDay"><b>${day}</b><div class="plBar">${bar}</div><span class="plF">${free}</span></div>`;
@@ -50,8 +50,119 @@ const TOUR_ART = {
   filter: () =>
     '<div class="trLine"><span class="trInput trWide">Course or part</span><span class="trBtn">Print</span>' +
     '<span class="trBtn on">CSV</span></div><div class="trSig">Signature: ______________ &nbsp; Date: ________</div>',
+  lifeGoals: () =>
+    '<div class="trBox"><span><b>Go to the gym</b> 2 of 3 this week</span><span><b>Finish 24 books</b> 8 of 24, 2 ahead</span>' +
+    "<span><b>Save €4,000</b> €550, forecast €2,018</span></div>",
+  lifeAsk: () =>
+    '<div class="trBox"><b>How often do you want to go to the gym?</b><div class="trLine"><span class="trChip">2</span>' +
+    '<span class="trChip on">3 a week</span><span class="trChip">4</span><span class="trChip">Custom</span></div></div>',
+  lifeWeek: () =>
+    artRow("Mon 4.1.", artBlock("plB", 8, 30, "Seminar") + artBlock("plSel", 66, 14, "Gym"), "17:00") +
+    artRow("Tue 5.1.", artBlock("plB", 40, 26, "Lesson") + artBlock("plSel", 72, 16, "Reading"), "19:00") +
+    '<div class="trLine"><span class="trBtn on">Add 2 to Google Calendar</span></div>',
+  lifeMeals: () =>
+    '<div class="trBox"><b>Lentil soup, 4 portions</b><span>Mon dinner · Tue lunch · 2 left</span>' +
+    '<span class="trSub"><i class="trCheck"></i>250 g red lentils</span><span class="trSub"><i class="trCheck"></i>2 carrots</span></div>',
+  lifeIf: () =>
+    '<div class="trBox"><b>Save for a reserve</b><div class="trLine"><span>€ a month</span><span class="trChip">160</span>' +
+    '<span class="trChip on">200</span></div><span>Projected €2,350 by 31.12.</span></div>',
+  lifeInsight: () =>
+    '<div class="trBox"><b>Did Run outside happen?</b><span>Planned Tue 18:00 to 18:45</span>' +
+    '<div class="trEnd"><span class="trBtn">No</span><span class="trBtn on">Yes</span></div></div>',
 };
+const lfHeadBtn = (view) => [`#life .lfHead [data-view="${view}"]`];
 const RELEASES = [
+  {
+    id: "2027-01-a",
+    title: "What's new: Life",
+    steps: [
+      {
+        tab: "life",
+        targets: ['#tabs [data-tab="life"]'],
+        art: "lifeGoals",
+        title: "A new tab for the year",
+        text:
+          "Life holds your goals for 2027 and shows what is due this week. " +
+          "It uses the time and tasks you already log.",
+      },
+      {
+        tab: "life",
+        targets: ["#life .lfBody"],
+        art: "lifeAsk",
+        title: "Start with a few questions",
+        text:
+          "The questionnaire turns answers into goals and checks whether they fit into your week. " +
+          "Nothing is saved until you press Start.",
+      },
+      {
+        tab: "life",
+        targets: lfHeadBtn("dash"),
+        title: "Dashboard",
+        text:
+          "Every goal shows where it stands and where it should be. " +
+          "“+1” logs something, and logged time or finished tasks count by themselves.",
+      },
+      {
+        tab: "life",
+        targets: lfHeadBtn("week"),
+        art: "lifeWeek",
+        title: "Your next week",
+        text:
+          "The app proposes free times for tasks, sport, meals and rest, and you adjust them. " +
+          "Google Calendar changes only when you press Add.",
+      },
+      {
+        tab: "life",
+        art: "lifeMeals",
+        title: "Meals and shopping",
+        text:
+          "Switch on Meals in the questionnaire to plan dishes, portions and leftovers. " +
+          "The shopping list follows from the recipes.",
+      },
+      {
+        tab: "life",
+        art: "lifeIf",
+        title: "What if",
+        text:
+          "Move a slider and see where a goal ends up and whether the week still has room. " +
+          "It appears once you have a goal.",
+      },
+      {
+        tab: "life",
+        targets: lfHeadBtn("insights"),
+        art: "lifeInsight",
+        title: "Insights",
+        text:
+          "Short questions and hints, each with a button and a reason. " +
+          "The installed app can also show them as notifications while it is open.",
+      },
+      {
+        tab: "life",
+        targets: lfHeadBtn("review"),
+        title: "Review",
+        text:
+          "Look back at a week, month or quarter in about two minutes and adjust your goals. " +
+          "The year page collects everything and can be printed.",
+      },
+    ],
+    changes: {
+      new: [
+        "The Life tab has goals for eight areas: routines, totals, balances, limits and projects with steps.",
+        "A questionnaire of about three minutes builds the plan for a year.",
+        "The dashboard shows progress, forecast, this week and a calendar of active days.",
+        "Next week plans tasks and routines around your appointments and asks before it writes.",
+        "Life modes for exams, holidays and recovery change the weekly targets of those days.",
+        "“What if” shows forecasts and the weekly capacity before you change a goal.",
+        "Meals has recipes, portions, leftovers and a shopping list.",
+        "Insights shows what needs a decision, a daily briefing and patterns with enough data.",
+        "Reviews for week, month and quarter, and a page for the whole year.",
+        "Life data can be exported as CSV or JSON, and deleted.",
+        "Other apps can hand over workouts through a documented format.",
+      ],
+      fixed: [],
+      inside: ["A check stops the build when two parts of the code use the same name."],
+    },
+  },
   {
     id: "2026-12-a",
     title: "What's new",

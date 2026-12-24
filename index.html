@@ -15399,13 +15399,15 @@ function lfAsOf(goal, d) {
 /* new goal with `changes` valid from atYmd on. Changes pending for later days are replaced. */
 function lfChange(goal, changes, atYmd) {
   const at = lfYmd(atYmd),
-    same = (a, b) => (a ?? null) === (b ?? null);
-  if (LF_VERSIONED.every((k) => !(k in changes) || same(changes[k], goal[k]))) {
+    same = (a, b) => (a ?? null) === (b ?? null),
+    then = lfAsOf(goal, at);
+  /* a value that is only pending for a later day is still a change on this one */
+  if (LF_VERSIONED.every((k) => !(k in changes) || (same(changes[k], goal[k]) && same(changes[k], then[k])))) {
     const plain = Object.entries(changes).filter(([k]) => !LF_VERSIONED.includes(k));
     return { ...goal, ...Object.fromEntries(plain) };
   }
   const before = lfAsOf(goal, lfAdd(at, -1)),
-    next = { ...lfAsOf(goal, at), ...changes };
+    next = { ...then, ...changes };
   const hist = (goal.hist || []).filter((h) => h.at && lfYmd(h.at) < at);
   const keys = LF_VERSIONED.filter((k) => k in before || k in next);
   /* a second change on one day keeps the values from before the first; null = was not set */
@@ -16205,8 +16207,11 @@ function lfPlanned(sessions, goal, monday) {
   );
   return goal.unit === "h" ? lfSum(own.map((b) => (b.e - b.s) / 36e5)) : own.length;
 }
+/* counted from meals or tasks, or without a length: a session in the calendar would mean nothing */
+const lfBookable = (goal) =>
+  goal.kind === "rhythm" && goal.minutes !== 0 && !["tasks", "meals"].includes((goal.source || {}).type);
 function lfOpportunity(ctx, goal, stats) {
-  if (goal.kind !== "rhythm" || !ctx.free || !stats.week.left) return null;
+  if (!lfBookable(goal) || !ctx.free || !stats.week.left) return null;
   const monday = lfWeekStart(ctx.now);
   const open = stats.week.left - lfPlanned(ctx.sessions, goal, monday);
   if (open <= 0) return null;
@@ -16240,7 +16245,7 @@ function lfFreed(ctx) {
   for (const goal of ctx.goals || []) {
     const cur = lfAsOf(goal, ctx.now),
       stats = ctx.stats.get(goal.id);
-    if (goal.archived || cur.kind !== "rhythm" || !stats || stats.state === "paused" || !stats.week.left) continue;
+    if (goal.archived || !lfBookable(cur) || !stats || stats.state === "paused" || !stats.week.left) continue;
     const open = stats.week.left - lfPlanned(ctx.sessions, cur, monday),
       slot = open > 0 && lfFreedSlot(ctx, lfN(cur.minutes, 60));
     if (slot && lfWeekStart(lfYmd(slot.s)) === monday) fits.push({ cur, open, slot });
@@ -16711,7 +16716,7 @@ function lfWrapped(ctx) {
      caps      {opMin:240, count:3, dayMin:null}   per day: drafted minutes, drafted blocks, events + drafts
 
    lwWindows(week, {from=8, to=22}={}) -> 7 windows, Monday first
-   lwBusy(events) -> [{id,s,e,name,cat,kind,free,blocks}] sorted by s. In: s/e as ms, Date or ISO string,
+   lwBusy(events) -> [{id,s,e,name,cat,kind,free,blocks,own?}] sorted by s. own: false = not made by the app. In: s/e as ms, Date or ISO string,
         kind "event"(default)|"multi"|"allday". blocks=false for multi, allday and free ones.
    lwConflicts(ops, busy, {now, keepfree}={}) -> Map opId -> [{with,name,type:"event"|"op"|"past"|"rest",min,key,ok}]
         Only ops with a conflict; saved ops are not listed. ok=true: accepted by the user (never for "past").
@@ -16729,9 +16734,11 @@ function lfWrapped(ctx) {
    lwApplyPlan(ops, {busy}={}) -> [{key,opId,kind,name,cat,s,e,op}] in time order. key is stable per op. Saved ops,
         ops with an eventId and (with busy) failed ops found in the calendar are left out.
    lwParse(text, {week, goals}) -> [cmd, ...] or null (null as soon as any part is not understood)
-        {cmd:"keepfree",d,from?,to?} {cmd:"move",goal,d,at?} {cmd:"count",goal,n} {cmd:"avoid",goal,d}
+        {cmd:"keepfree",d,from?,to?} {cmd:"move",goal,d,at?,old?,part?} {cmd:"count",goal,n} {cmd:"avoid",goal,d}
         {cmd:"before",name,d}       goal = goal id, from/to/at = "HH:MM"; hours 1-6 without am/pm mean afternoon.
+        old = the day the session is taken from, part = "m"|"a"|"e" (morning, afternoon, evening)
         Cooking needs a goal with area "food" (or id "cook") in goals.
+   lwOtherWeek(text, week, today) -> true when the text says "next/this week" and means another one than `week`
    lwCheckCmd(cmd, {week, goals}) -> clean copy of the command or null (use for every AI answer)
    lwRun(state, cmd) -> {ops, answers, changed, notes:[text]}
         state {week, ops, goals (as in lwPropose), busy, windows, caps, now, answers:{keepfree,avoid,count,before}}
@@ -16783,7 +16790,7 @@ function lwBusy(events) {
       const kind = x.kind === "multi" || x.kind === "allday" ? x.kind : "event";
       const free = !!x.free;
       const base = { id: x.id || "", s: lwMs(x.s), e: lwMs(x.e), name: x.name || "", cat: x.cat || "" };
-      return { ...base, kind, free, blocks: kind === "event" && !free };
+      return { ...base, kind, free, blocks: kind === "event" && !free, ...(x.own != null && { own: x.own }) };
     })
     .filter((x) => x.e > x.s)
     .sort((a, b) => a.s - b.s || a.e - b.e);
@@ -16858,7 +16865,9 @@ function lwReconcile(ops, busy) {
   const used = new Set((ops || []).map((o) => o.eventId).filter(Boolean));
   return (ops || []).map((op) => {
     if (op.status !== "failed" || op.eventId) return op;
-    const ev = list.find((x) => x.id && !used.has(x.id) && x.s === op.s && x.e === op.e && x.name === op.name);
+    /* never an event the user made: taking the block back would delete it */
+    const same = (x) => x.s === op.s && x.e === op.e && x.name === op.name;
+    const ev = list.find((x) => x.id && x.own !== false && !used.has(x.id) && same(x));
     if (!ev) return op;
     used.add(ev.id);
     const { err, ...rest } = op;
@@ -17114,7 +17123,10 @@ function lwCheckCmd(cmd, { week, goals } = {}) {
   }
   if (cmd.cmd === "move") {
     if (!dayOk() || !goalOk() || (cmd.at != null && (!lwTime(cmd.at) || cmd.at === "24:00"))) return null;
-    return { ...out, goal: cmd.goal, d: cmd.d, ...(cmd.at && { at: cmd.at }) };
+    if (cmd.old != null && !lwWindows(from).some((w) => w.d === cmd.old)) return null;
+    if (cmd.part != null && !Object.hasOwn(LW_PART_HOURS, cmd.part)) return null;
+    const more = Object.fromEntries(["at", "old", "part"].filter((k) => cmd[k]).map((k) => [k, cmd[k]]));
+    return { ...out, goal: cmd.goal, d: cmd.d, ...more };
   }
   if (cmd.cmd === "count")
     return goalOk() && Number.isInteger(cmd.n) && cmd.n >= 0 && cmd.n <= 14
@@ -17217,20 +17229,25 @@ function lwTokens(text) {
   const days = Object.keys(LW_DAYS).join("|");
   const parts = Object.keys(LW_PARTS).join("|");
   const re = new RegExp(
-    "(^| )(?:on |am |an |den |dem |the )?(?:next |nächsten |kommenden )?(" + days + ")s?( ?(?:" + parts + "))?(?= |$)",
+    "(^| )(?:on |am |an |den |dem |the )?(?:next |nächsten |kommenden )?(" +
+      days +
+      ")s?( ?(?:" +
+      parts +
+      "))?(?=[ ,;]|$)",
     "g",
   );
   return text
     .replace(re, (m, sp, day, part) => sp + "@" + LW_DAYS[day] + (part ? "~" + LW_PARTS[part.trim()] : ""))
-    .replace(/(^| )(?:(?:the|on the|am|das|über das) )?(?:weekend|wochenende)(?= |$)/g, "$1@w");
+    .replace(/(^| )(?:(?:the|on the|am|das|über das) )?(?:weekend|wochenende)(?=[ ,;]|$)/g, "$1@w");
 }
-/* "6pm", "18.30", "18 uhr" -> "HH:MM" or null */
-function lwClock(t) {
+/* "6pm", "18.30", "18 uhr" -> "HH:MM" or null; part: the part of the day it was said with */
+function lwClock(t, part) {
   const m = /^(\d{1,2})(?:[:.](\d\d))?\s?(am|pm|uhr|h)?$/.exec(t || "");
   if (!m) return null;
   let h = +m[1];
   if (m[3] === "pm" && h < 12) h += 12;
   else if (m[3] === "am" && h === 12) h = 0;
+  else if (!m[3] && part) h += part !== "m" && h >= 1 && h < 12 ? 12 : 0;
   else if (m[3] !== "am" && h >= 1 && h <= 6) h += 12;
   return h < 24 && +(m[2] || 0) < 60 ? lwPad(h) + ":" + (m[2] || "00") : null;
 }
@@ -17295,12 +17312,13 @@ function lwKeep(text, ctx) {
   const m = LW_KEEP.map((re) => re.exec(text)).find(Boolean);
   if (!m) return null;
   const range = m.groups.range || m.groups.range2 || "";
-  const times = (range.match(new RegExp(LW_T, "g")) || []).map(lwClock);
-  if (times.includes(null)) return null;
+  const typed = range.match(new RegExp(LW_T, "g")) || [];
+  if (typed.some((t) => !lwClock(t))) return null;
   const toOnly = /^ (before|until|till|bis|vor) /.test(range);
   return lwDayList(m.groups.days, ctx.week).map(({ d, part }) => {
+    const times = typed.map((t) => lwClock(t, part));
     let [from, to] = times.length === 2 ? times : toOnly ? [null, times[0]] : [times[0], null];
-    if (!range && part) [from, to] = LW_PART_HOURS[part];
+    if (part) [from, to] = [from || LW_PART_HOURS[part][0], to || LW_PART_HOURS[part][1]];
     return { cmd: "keepfree", d, ...(from && { from }), ...(to && { to }) };
   });
 }
@@ -17315,7 +17333,8 @@ const LW_AVOID = [
 ].map(lwRe);
 function lwAvoid(text, ctx, last) {
   const m = LW_AVOID.map((re) => re.exec(text)).find(Boolean);
-  if (!m) return null;
+  /* a rule holds for whole days: "not on Friday evening" would become more than was said */
+  if (!m || m.groups.days.includes("~")) return null;
   const goal = m.groups.g ? lwGoalFor(m.groups.g, ctx.goals) : last;
   return goal ? lwDayList(m.groups.days, ctx.week).map(({ d }) => ({ cmd: "avoid", goal, d })) : null;
 }
@@ -17344,19 +17363,20 @@ function lwCount(text, ctx) {
 }
 const LW_AT = "(?: (?:at|um|@) " + LW_T.replace("(", "(?<at>") + ")?";
 const LW_MOVE = [
-  "(?:move|shift|put|schedule|push) (?<g>.+?)(?: from @\\d(?:~[mae])?)? (?:to |onto |for )?DAYAT",
+  "(?:move|shift|put|schedule|push) (?<g>.+?)(?: from (?<old>@\\d)(?:~[mae])?)? (?:to |onto |for )?DAYAT",
   "do (?<g>.+?) DAYAT",
-  "(?:verschieb|verschiebe|leg|lege|plane) (?<g>.+?)(?: von @\\d(?:~[mae])?)? (?:auf |nach |für )?DAYAT",
-  "(?<g>.+?)(?: von @\\d(?:~[mae])?)? (?:auf |nach )?DAYAT (?:verschieben|legen)",
+  "(?:verschieb|verschiebe|leg|lege|plane) (?<g>.+?)(?: von (?<old>@\\d)(?:~[mae])?)? (?:auf |nach |für )?DAYAT",
+  "(?<g>.+?)(?: von (?<old>@\\d)(?:~[mae])?)? (?:auf |nach )?DAYAT (?:verschieben|legen)",
 ].map((p) => lwRe(p.replace("AT", LW_AT)));
 function lwMove(text, ctx) {
   const m = LW_MOVE.map((re) => re.exec(text)).find(Boolean);
   if (!m) return null;
   const goal = lwGoalFor(m.groups.g, ctx.goals);
-  const at = m.groups.at ? lwClock(m.groups.at) : null;
+  const [{ d, part }] = lwDayList(m.groups.day, ctx.week);
+  const at = m.groups.at ? lwClock(m.groups.at, part) : null;
   if (!goal || (m.groups.at && !at)) return null;
-  const [{ d }] = lwDayList(m.groups.day, ctx.week);
-  return [{ cmd: "move", goal, d, ...(at && { at }) }];
+  const old = m.groups.old && lwDayList(m.groups.old, ctx.week)[0].d;
+  return [{ cmd: "move", goal, d, ...(at ? { at } : part && { part }), ...(old && { old }) }];
 }
 const LW_BEFORE = ["(?<a>.+?) (?:before|by|bis|vor) DAY(?<b> .+)?", "(?:before|by|bis|vor) DAY (?<b>.+)"].map(lwRe);
 /* "something before Wednesday": only with "I need to" or an action verb, so statements stay null */
@@ -17383,6 +17403,11 @@ function lwClause(clause, ctx, last) {
     lwBefore(text, ctx, must)
   );
 }
+/* the week shown is the one the commands are for */
+function lwOtherWeek(text, week, today) {
+  const said = /\b(?:(next|nächste[rn]?|kommende[rn]?)|this|diese[rn]?) (?:week|woche)\b/i.exec(text);
+  return !!said && lfWeekStart(week) !== lfAdd(lfWeekStart(today), said[1] ? 7 : 0);
+}
 function lwNormal(text) {
   return String(text)
     .toLowerCase()
@@ -17406,6 +17431,8 @@ function lwParse(text, { week, goals } = {}) {
   for (const c of clauses) {
     const cmds = lwClause(c, ctx, last);
     if (!cmds) return null;
+    /* "no gym and no cooking on Friday": the day may belong to both, so nobody guesses */
+    if (cmds[0].cmd === "avoid" && out.at(-1)?.cmd === "count" && !out.at(-1).n) return null;
     out.push(...cmds);
     last = cmds.find((x) => x.goal)?.goal || last;
   }
@@ -17456,17 +17483,18 @@ function lwRunAvoid(state, r, cmd) {
   r.changed = true;
   lwClear(state, r, (o) => o.goalId === cmd.goal && lfYmd(o.s) === cmd.d, state.windows || []);
 }
-/* the draft of the goal to move: not on the target day already, earliest first */
+/* the draft of the goal to move: the one of the named day, the one on the target day for another time, else the first */
 function lwRunMove(state, r, cmd) {
   const own = r.ops.filter((o) => o.goalId === cmd.goal && !lwFixed(o)).sort((a, b) => a.s - b.s);
   const goal = (state.goals || []).find((g) => g.id === cmd.goal);
-  if (!cmd.at && r.ops.some((o) => o.goalId === cmd.goal && lfYmd(o.s) === cmd.d))
+  if (!cmd.at && !cmd.part && r.ops.some((o) => o.goalId === cmd.goal && lfYmd(o.s) === cmd.d))
     return r.notes.push(goal.name + " is already on " + lfDayText(cmd.d));
-  let op = own.find((o) => lfYmd(o.s) !== cmd.d) || own[0];
-  if (!op && r.ops.some((o) => o.goalId === cmd.goal)) {
-    r.notes.push(goal.name + " is locked or already in the calendar");
-    return;
-  }
+  let op = own.find((o) => lfYmd(o.s) === (cmd.old || cmd.d));
+  if (!op && !cmd.old) op = own[0];
+  /* what is in the calendar is not moved, and a second one next to it was not asked for */
+  const there = r.ops.some((o) => o.goalId === cmd.goal) || (goal.left <= 0 && goal.sessions?.length);
+  if (!op && there) return r.notes.push(goal.name + " is locked or already in the calendar, so it was not moved");
+  if (!op && cmd.old) return r.notes.push("There is no draft of " + goal.name + " on " + lfDayText(cmd.old));
   const made = !op;
   if (made) {
     const item = { goalId: goal.id, name: goal.name || "", cat: goal.cat || "Privat" };
@@ -17481,7 +17509,10 @@ function lwRunMove(state, r, cmd) {
     const s = lwAt(cmd.d, lfMinOfDay(cmd.at, 0));
     slot = { d: cmd.d, s, e: s + (op.e - op.s) };
   } else {
-    const windows = (state.windows || []).filter((w) => w.d === cmd.d);
+    const [from, to] = LW_PART_HOURS[cmd.part] || [];
+    const windows = (state.windows || [])
+      .filter((w) => w.d === cmd.d)
+      .map((w) => (cmd.part ? { d: w.d, from, to } : w));
     const caps = { opMin: 1440, count: 99, dayMin: null };
     slot = lwReslot({ ...state, caps }, op, r.ops, { ...r.answers, avoid }, windows);
   }
@@ -17549,7 +17580,8 @@ function lwRun(state, cmd) {
    recipe  {name,serves,active,total,keeps?,tags:[],ing:[{n,q,u,aisle}],steps,fav,note}
    recipes Map id→recipe, object id→recipe, or array of recipes with .id
    week    {slots:{"ymd.breakfast|lunch|dinner":{kind,batch?,ok?,bal?}},
-            batches:{id:{recipe,name,portions,d,done?}}, extra:[{n,q,u}], have:{key:true}, bought:{key:true}}
+            batches:{id:{recipe,name,portions,d,done?}}, extra:[{n,q,u}], have:{key:true}, bought:{key:[amount]}}
+           bought = what was in the list when it was ticked (true in older weeks: whatever is needed)
    weeks   one week or an array of weeks. Batch ids must be unique across weeks: a slot of a later week
            may use a batch of an earlier one, so pass both.
    pantry  {items:{key:{n,q,u,at,exp?}}} (at, exp: "yyyy-mm-dd" or ms)
@@ -17567,7 +17599,8 @@ function lwRun(state, cmd) {
        over = slots beyond the portions made. A slot changed to another kind, or removed, frees its portion.
    lmShopping(week,recipes,pantry,today) → [{aisle, items:[item]}] in LM_AISLES order
        item {key,n,aisle,need:[amount],have:[amount],uncertain,stock:[{q,u,at}],buy:[amount],
-             from:[recipe names],extra,ticked,bought}
+             from:[recipe names],extra,ticked,bought,got:[amount]}
+       bought = nothing is missing after what was bought (got); more of it needed later is in buy again.
        need = recipes (scaled portions/serves; done batches left out) plus week.extra.
        have = confirmed stock (at most 14 days old, not expired); it is not taken off extras.
        uncertain = there is stock that was NOT subtracted (old, expired, no amount, other unit): "please check";
@@ -17687,7 +17720,9 @@ function lmLeading(text) {
   const [, word, tail] = rest.match(/^(\p{L}*)\.?\s*(.*)$/u);
   const unit = word.toLowerCase();
   const known = Object.hasOwn(LM_UNITS, unit) || Object.hasOwn(LM_PACKS, unit);
-  if (known) return { q: lmAmountText(num), u: LM_PACKS[unit] || unit, n: tail };
+  /* "1.000 g" is a thousand, "1.250 kg" is not */
+  const plain = LM_UNITS[unit]?.[1] === 1 && unit !== "x" ? num.replace(/^(\d{1,3})[.,](\d{3})$/, "$1$2") : num;
+  if (known) return { q: lmAmountText(plain), u: LM_PACKS[unit] || unit, n: tail };
   /* "7up" is a name, not seven of "up" */
   return gap || !rest ? { q: lmAmountText(num), u: "", n: rest } : null;
 }
@@ -17891,7 +17926,17 @@ function lmSubtract(need, stock) {
   const check = buy.length ? unused : [];
   return { have, buy, uncertain: check.length > 0, stock: check.map(({ q, u, at }) => ({ q, u, at })) };
 }
-function lmItem(line, stock, week) {
+/* what is left to buy after the bought amounts, less what cooked batches have used of them */
+function lmAfterBought(buy, got, used) {
+  return buy.flatMap((a) => {
+    const have = got.find((h) => (a.q === null ? h.q === null : h.q !== null && h.u === a.u));
+    if (!have || a.q === null) return have ? [] : [a];
+    const gone = used.find((x) => x.q !== null && x.u === a.u)?.q || 0;
+    const q = lmRound(a.q - Math.max(0, have.q - gone));
+    return q > 0 ? [{ q, u: a.u }] : [];
+  });
+}
+function lmItem(line, stock, week, used) {
   const ticked = !!(week.have && Object.hasOwn(week.have, line.key) && week.have[line.key]);
   const sub = lmSubtract(line.recipe, line.recipe.length ? stock.get(line.key) || [] : []);
   const need = line.recipe.map((a) => ({ ...a }));
@@ -17899,34 +17944,41 @@ function lmItem(line, stock, week) {
     lmAddAmount(need, a);
     lmAddAmount(sub.buy, a);
   }
+  const mark = week.bought && Object.hasOwn(week.bought, line.key) ? week.bought[line.key] : null;
+  const got = Array.isArray(mark) ? mark : [];
+  const missing = got.length ? lmAfterBought(sub.buy, got, used) : sub.buy;
+  const bought = mark === true || (Array.isArray(mark) && !missing.length);
   return {
     key: line.key,
     n: line.n,
     aisle: line.aisle,
     need,
     ...sub,
-    buy: ticked ? [] : sub.buy,
+    buy: ticked ? [] : bought ? sub.buy : missing,
     uncertain: !ticked && sub.uncertain,
     from: line.from,
     extra: line.extra.length > 0,
     ticked,
-    bought: !!(week.bought && Object.hasOwn(week.bought, line.key) && week.bought[line.key]),
+    bought,
+    got,
   };
 }
 function lmShopping(week, recipes, pantry, today = Date.now()) {
   const byId = new Map(lmRecipes(recipes));
-  const lines = new Map();
+  const lines = new Map(),
+    cooked = new Map();
   for (const batch of Object.values(week?.batches || {})) {
-    const recipe = batch && !batch.done && byId.get(batch.recipe);
+    const recipe = batch && byId.get(batch.recipe);
     const portions = lmNumber(batch?.portions);
     if (!recipe || portions === 0) continue;
     const serves = lmNumber(recipe.serves);
     const factor = serves && portions !== null ? portions / serves : 1;
-    for (const ing of recipe.ing || []) lmNeed(lines, ing, factor, recipe.name || batch.name || "");
+    const to = batch.done ? cooked : lines;
+    for (const ing of recipe.ing || []) lmNeed(to, ing, factor, recipe.name || batch.name || "");
   }
   for (const ing of week?.extra || []) lmNeed(lines, ing, 1, null);
   const stock = lmStock(pantry, today);
-  const items = [...lines.values()].map((line) => lmItem(line, stock, week));
+  const items = [...lines.values()].map((line) => lmItem(line, stock, week, cooked.get(line.key)?.recipe || []));
   items.sort((a, b) => a.n.localeCompare(b.n));
   return LM_AISLES.map((aisle) => ({ aisle, items: items.filter((i) => i.aisle === aisle) })).filter(
     (g) => g.items.length,
@@ -20253,7 +20305,8 @@ async function lfStore(changes) {
     return null;
   }
   /* shown at once; the snapshot confirms it */
-  for (const { id } of steps) lfKeep(lf, id, changes[id] ? { ...lf.raw.get(id), ...changes[id] } : null);
+  for (const { id, prev } of steps)
+    lfKeep(lf, id, changes[id] ? { ...(lf.raw.get(id) || prev), ...changes[id] } : null);
   lf.cache.clear();
   return steps;
 }
@@ -20395,11 +20448,11 @@ const lfSessionSet = (eventId, fields) =>
   }).then(lfResult);
 /* entry without times, or overlapping s..e */
 const lfMeets = (entry, s, e) => !(entry.s && entry.e) || (entry.s < e && s < entry.e);
-/* the check-in a confirmed session stands for; logged time counts by itself, so no check-in then */
+/* the check-in a confirmed session stands for; logged time, tasks and meals count by themselves, so none then */
 function lfSessionEntry(changes, goal, session) {
   if (session.c && lfFind("c_", session.c)) return session.c;
   const hours = goal.unit === "h";
-  if (goal.source?.type === "time" || !(lfRhythm(goal) || hours)) return null;
+  if (["time", "tasks", "meals"].includes(goal.source?.type) || !(lfRhythm(goal) || hours)) return null;
   const d = lfYmd(session.s),
     linked = new Set(lfFields("b_").map((x) => x.value.c));
   const imported = lfFields("c_").find(
@@ -32627,7 +32680,8 @@ function lfYearLine(year) {
 }
 function lfYearPick(year) {
   const own = new Date().getFullYear(),
-    years = [...new Set([...lf.plans.keys(), own, year])].sort((a, b) => a - b);
+    /* the next one too, so that it can be planned before it starts */
+    years = [...new Set([...lf.plans.keys(), own, own + 1, year])].sort((a, b) => a - b);
   const opts = years.map((y) => `<option value="${y}"${y === year ? " selected" : ""}>${y}</option>`).join("");
   return `<select class="lfYr" id="lfYr" data-lfc="year" aria-label="Year">${opts}</select>`;
 }
@@ -32907,7 +32961,8 @@ function lfEndLabels(ends) {
 }
 function lfLines(key, { from, to, today, plan, value, ahead = [], pace = [], name = "forecast", fmt, label, whole }) {
   const all = [...plan, ...value, ...ahead, ...pace].map((p) => p.v),
-    ticks = lfTicks(plan[0]?.v || 0, Math.max(...all, 1), whole),
+    /* a balance can fall below where it started */
+    ticks = lfTicks(Math.min(plan[0]?.v || 0, ...all), Math.max(...all, 1), whole),
     lo = ticks[0],
     hi = ticks[ticks.length - 1],
     span = Math.max(1, lfDiff(from, to));
@@ -33230,7 +33285,7 @@ LF_ACT.step = async (b) => {
 function lfLogFields(goal) {
   const g = lfNowGoal(goal),
     unit = g.unit || (g.area === "finance" ? "€" : "sessions");
-  const v = g.balance || g.kind === "limit" ? "" : lfNum(lfStepOf(g));
+  const v = g.balance || g.kind === "limit" ? "" : String(lfStepOf(g));
   return `<div class="lfTwo"><label>${g.balance ? "New balance" : "Amount"} (${esc(unit)})<input id="lfV" inputmode="decimal" autocomplete="off" value="${esc(v)}" autofocus></label>
 <label>Day<input type="date" id="lfD" value="${lfToday()}"></label></div><label>Note<input id="lfN" autocomplete="off" maxlength="200" placeholder="optional"></label><p class="lfErr" id="lfE" role="alert"></p>
 <div class="lfPopA"><button type="button" class="tb" data-lf="close">Cancel</button><button type="button" class="tb pri" data-enter data-once data-lf="log" data-id="${esc(goal.id)}">Save</button></div>`;
@@ -33261,27 +33316,27 @@ LF_ACT.checkin = (b) => {
 LF_ACT.logGoal = (field) => {
   $("lfLogF").innerHTML = lfLogFields(lfGoal(field.value));
 };
-/* "1.050,50", "1,5", "6.500" (thousands) and "€20" → number; NaN when it is none */
+/* "1.050,50", "1,050.50", "1,5", "6.500" (thousands), "2 h" and "€20" → number; NaN when it is none ("1h30") */
 function lfTyped(text) {
-  let t = String(text).replace(/[€\sh]/g, "");
-  if (/,\d{1,2}$/.test(t)) t = t.replace(/\./g, "").replace(",", ".");
-  else if (/^-?[1-9]\d{0,2}(\.\d{3})+$/.test(t)) t = t.replace(/\./g, "");
-  else t = t.replace(/,/g, "");
+  let t = String(text).replace(/[€\s]/g, "").replace(/h$/i, "");
+  if (/^-?[1-9]\d{0,2}(,\d{3})+(\.\d+)?$/.test(t)) t = t.replace(/,/g, "");
+  else if (/^-?[1-9]\d{0,2}(\.\d{3})+(,\d+)?$/.test(t)) t = t.replace(/\./g, "").replace(",", ".");
+  else t = t.replace(",", ".");
   return t && /^-?\d+(\.\d+)?$/.test(t) ? +t : NaN;
 }
+/* what is wrong with an amount and a day typed for the goal; "" = nothing. Days outside the goal would not count */
+function lfEntryWrong(stored, v, d) {
+  const goal = lfFill(stored, lfToday());
+  if (!Number.isFinite(v)) return "Enter a number.";
+  if (!d) return "Enter a day like 7.1.";
+  if (d > lfToday()) return "This day is still to come.";
+  return lfInGoal(goal, d) ? "" : `The goal runs from ${lfDM(goal.from)} to ${lfDM(goal.to)}`;
+}
 LF_ACT.log = async (b) => {
-  const goal = lfFill(lfGoal(b.dataset.id), lfToday()),
+  const goal = lfGoal(b.dataset.id),
     v = lfTyped($("lfV").value),
-    d = $("lfD").value;
-  const wrong = !Number.isFinite(v)
-    ? "Enter a number."
-    : !d
-      ? "Enter a day like 7.1."
-      : d > lfToday()
-        ? "This day is still to come."
-        : d < goal.from || d > goal.to
-          ? `The goal runs from ${lfDM(goal.from)} to ${lfDM(goal.to)}`
-          : "";
+    d = $("lfD").value,
+    wrong = lfEntryWrong(goal, v, d);
   $("lfE").textContent = wrong;
   if (!wrong && (await lfLog(goal.id, { d, v, note: $("lfN").value.trim() || undefined }))) lfPopClose();
 };
@@ -33979,6 +34034,7 @@ function lfLimitWays(goal, g, s) {
   const p = lfPeriod(g, lfToday()),
     left = lfDiff(lfToday(), p.end) + 1,
     free = s.target - s.value,
+    by = g.unit === "€" || g.area === "finance" ? 10 : 1,
     out = [];
   if (free > 0)
     out.push({
@@ -33988,7 +34044,7 @@ function lfLimitWays(goal, g, s) {
       text: `for ${lfCount(left, "days")}`,
       next: null,
     });
-  const to = Math.ceil(Math.max(s.value, s.projected || 0) / 10) * 10;
+  const to = Math.ceil(Math.max(s.value, s.projected || 0) / by) * by;
   out.push({
     id: "raise",
     title: "Raise the limit",
@@ -34002,6 +34058,8 @@ function lfLimitWays(goal, g, s) {
 function lfWays(goal, s) {
   if (s.state !== "behind" && s.state !== "risk") return [];
   const g = lfFill(lfNowGoal(goal), lfToday());
+  /* a routine or limit that has ended: there is no week left to change */
+  if (g.to < lfToday() && (lfRhythm(g) || g.kind === "limit")) return [];
   const make = { total: lfTotalWays, steps: lfStepWays, limit: lfLimitWays }[g.kind] || lfRhythmWays;
   return make(goal, g, s);
 }
@@ -34246,14 +34304,8 @@ LF_ACT.editEntry = (b) => {
 LF_ACT.saveEntry = async (b) => {
   const goal = lfGoal(b.dataset.id),
     v = lfTyped($("lfV").value),
-    d = $("lfD").value;
-  const wrong = !Number.isFinite(v)
-    ? "Enter a number."
-    : !d
-      ? "Enter a day like 7.1."
-      : d > lfToday()
-        ? "This day is still to come."
-        : "";
+    d = $("lfD").value,
+    wrong = lfEntryWrong(goal, v, d);
   $("lfE").textContent = wrong;
   if (wrong) return;
   const r = await lfEditEntry(goal.id, b.dataset.entry, { d, v, note: $("lfN").value.trim() });
@@ -34728,9 +34780,13 @@ LF_ACT.saveGoal = async () => {
     problem = lfGoalProblem(g);
   $("lfGe").textContent = problem ? problem[1] : "";
   if (problem) return lfField(problem[0])?.focus();
-  const { old, started } = lfForm,
-    monday = lfPicked("at") === "monday";
-  const next = !old ? g : started ? lfChange(old, g, monday ? lfNextMonday() : lfToday()) : { ...old, ...g };
+  const { started } = lfForm,
+    monday = lfPicked("at") === "monday",
+    /* the goal as it is stored now: what changed elsewhere while the dialog was open stays */
+    old = lfForm.old && (lfGoal(lfForm.id) || lfForm.old),
+    text = (v) => JSON.stringify(v ?? null),
+    set = old && Object.fromEntries(Object.entries(g).filter(([k, v]) => text(v) !== text(lfForm.old[k])));
+  const next = !old ? g : started ? lfChange(old, set, monday ? lfNextMonday() : lfToday()) : { ...old, ...set };
   const id = await lfSaveGoal(old ? next : Object.fromEntries(Object.entries(g).filter(([, v]) => v != null)));
   if (!id) return;
   $("lfGoalDlg").close();
@@ -34807,7 +34863,8 @@ function nwGet() {
   return nw;
 }
 function nwOpenWeek(week) {
-  if (nw?.run) return;
+  /* opened again it would be read before the last change is stored */
+  if (nw?.run || nw?.week === lfWeekStart(week)) return;
   nwSave();
   lfPopClose();
   nw = nwMake(week);
@@ -34815,10 +34872,23 @@ function nwOpenWeek(week) {
   lfDraw();
 }
 const nwPlain = (s) => ({ mode: s.mode, step: s.step, answers: s.answers, ops: s.ops, status: s.status });
+/* another window has stored this week in the meantime: which blocks are in the calendar is taken from there, or they
+   could be written a second time and not be taken back any more */
+function nwMerge(s) {
+  const doc = lf.raw.get(nwDocId(s.key));
+  if (s.run || !doc || !(doc.at > s.at)) return;
+  const theirs = Object.values(doc.ops || {}).filter(Boolean),
+    mine = new Map(s.ops.map((o) => [o.id, o]));
+  for (const o of theirs) if (o.eventId || mine.get(o.id)?.eventId) mine.set(o.id, structuredClone(o));
+  s.ops = nwSorted([...mine.values()]);
+  if (doc.answers?.last) s.answers.last = [...doc.answers.last];
+  Object.assign(s, { undo: [], redo: [] });
+}
 /* → true when stored or nothing to store */
 async function nwSave(s = nw) {
   clearTimeout(nwSaveT);
   if (!s?.dirty) return true;
+  nwMerge(s);
   s.dirty = false;
   s.at = Date.now();
   const ops = Object.fromEntries(s.ops.map((o) => [o.id, o]));
@@ -34900,7 +34970,8 @@ function nwEvent({ cat, ev, s, end, allDay, dld }) {
   const long = allDay && lfDiff(lfYmd(s), lfYmd(end)) > 1;
   const kind = isBlk(ev) || long || /\(Tag \d/.test(ev.summary || "") ? "multi" : allDay ? "allday" : "event";
   const free = ev.transparency === "transparent" || !!dld;
-  return { id: ev.id || "", s: +s, e: +end, name: ev.summary || "(no title)", cat, kind, free };
+  const own = String(ev.description || "").includes(APPMARK);
+  return { id: ev.id || "", s: +s, e: +end, name: ev.summary || "(no title)", cat, kind, free, own };
 }
 function nwBusy() {
   const a = lwAt(nw.week, 0),
@@ -35223,9 +35294,9 @@ function nwFamilyTimes(ctx) {
 }
 function nwFamilyCard(ctx) {
   const known = ctx.busy.filter((x) => x.kind === "event" && NW_FAMILY.test(x.name));
-  if (nw.pick?.id !== "family") {
+  if (nw.pick?.id !== "family" || (ctx.cal.ok && !nw.pick.cal)) {
     const has = nwDrafts("family").map((o) => o.s);
-    nw.pick = { id: "family", list: nwFamilyTimes(ctx).map((x) => ({ ...x, on: has.includes(x.s) })) };
+    nw.pick = { id: "family", cal: ctx.cal.ok, list: nwFamilyTimes(ctx).map((x) => ({ ...x, on: has.includes(x.s) })) };
   }
   const n = nw.pick.list.filter((x) => x.on).length;
   const text = known.length
@@ -35262,10 +35333,16 @@ function nwTaskFits(t) {
 }
 /* steps of goals that are due by then count as tasks */
 function nwDueSteps() {
-  const planned = new Set(lfSessions().map((x) => x.step));
+  const planned = new Set(
+    lfSessions()
+      .filter((x) => x.state === "planned")
+      .map((x) => x.step),
+  );
   for (const o of nw.ops) if (o.step && !nwOpen(o)) planned.add(o.step);
   const rows = [];
-  for (const g of lfGoals({ year: +nwEnd().slice(0, 4) }))
+  /* around New Year the steps of both years */
+  const goals = [nw.week, nwEnd()].flatMap((d) => lfGoals({ year: +d.slice(0, 4) }));
+  for (const g of new Map(goals.map((x) => [x.id, x])).values())
     for (const s of g.kind === "steps" ? lfOpenSteps(g) : [])
       if (s.due && s.due <= nwEnd() && (s.due >= nw.week || s.due < lfToday()) && !planned.has(s.id))
         rows.push({
@@ -35293,8 +35370,8 @@ function nwTasks() {
 const nwTaskPick = (t) => (nw.pick?.id === "tasks" && nw.pick.by[t.id]) || nw.answers.tasks[t.id] || "plan";
 /* proposes the chosen tasks; a deadline early in the day needs the block the day before */
 function nwTaskPlan(ctx) {
-  const chosen = nwTasks().filter((t) => nwTaskPick(t) === "plan");
   const keep = nw.ops.filter((o) => o.q !== "tasks" || !nwOpen(o) || o.locked);
+  const chosen = nwTasks().filter((t) => nwTaskPick(t) === "plan" && !(t.step && keep.some((o) => o.step === t.step)));
   const due = (t) => (t.time && t.time < "12:00" && t.due > nw.week ? lfAdd(t.due, -1) : t.due);
   const tasks = chosen.map((t) => ({ ...t, due: due(t) }));
   const r = lwPropose({ ...nwAsked(ctx, keep), windows: nwDays().map(nwWorkWindow), tasks });
@@ -35648,11 +35725,16 @@ function nwRestIdea(ctx, list) {
   return [day, ...evening.slice(0, nwType() === "normal" || nwType() === "exam" ? 1 : 2)].filter(Boolean);
 }
 function nwRestCard(ctx) {
-  if (nw.pick?.id !== "rest") {
+  /* chosen again once the calendar is known: before that every evening looks free */
+  if (nw.pick?.id !== "rest" || (ctx.cal.ok && !nw.pick.cal)) {
     const list = nwRestTimes(ctx),
       has = nwDrafts("rest").map((o) => o.s),
       idea = nwAnswered("rest") ? [] : nwRestIdea(ctx, list);
-    nw.pick = { id: "rest", list: list.map((x) => ({ ...x, on: has.includes(x.s) || idea.includes(x) })) };
+    nw.pick = {
+      id: "rest",
+      cal: ctx.cal.ok,
+      list: list.map((x) => ({ ...x, on: has.includes(x.s) || idea.includes(x) })),
+    };
   }
   const n = nw.pick.list.filter((x) => x.on).length;
   const cal = `<label class="nwCk"><input type="checkbox" data-lfc="nwRestCal"${nw.answers.restCal ? " checked" : ""}>Also put it in the calendar</label>`;
@@ -35739,7 +35821,10 @@ function nwCmdText(cmd, goals) {
       cmd.from && cmd.to ? ` ${cmd.from}–${cmd.to}` : cmd.from ? ` from ${cmd.from}` : cmd.to ? ` until ${cmd.to}` : "";
     return `${day}${part} kept free`;
   }
-  if (cmd.cmd === "move") return `${name} on ${day}${cmd.at ? " at " + cmd.at : ""}`;
+  if (cmd.cmd === "move") {
+    const part = { m: " morning", a: " afternoon", e: " evening" }[cmd.part] || "";
+    return `${name}${cmd.old ? " from " + nwDayName(cmd.old) : ""} on ${day}${part}${cmd.at ? " at " + cmd.at : ""}`;
+  }
   if (cmd.cmd === "count") return cmd.n ? `${name}: ${cmd.n} this week` : `${name}: none this week`;
   if (cmd.cmd === "avoid") return `${name}: not on ${day}`;
   return `${cmd.name} before ${day}`;
@@ -35792,7 +35877,7 @@ function nwPrompt(text, goals) {
     .join("\n");
   return `Turn one sentence about a week plan into commands. Answer ONLY with JSON: {"cmds":[...]}. Allowed commands:
 {"cmd":"keepfree","d":"YYYY-MM-DD","from":"HH:MM","to":"HH:MM"} keeps a day, or a part of it, free (from and to are optional)
-{"cmd":"move","goal":"id","d":"YYYY-MM-DD","at":"HH:MM"} puts a session of a routine on a day (at is optional)
+{"cmd":"move","goal":"id","d":"YYYY-MM-DD","at":"HH:MM","old":"YYYY-MM-DD","part":"m"} puts a session of a routine on a day (optional: at = start, old = the day it is moved from, part = m, a or e for morning, afternoon or evening)
 {"cmd":"count","goal":"id","n":0-14} sessions of a routine in this week, 0 = none
 {"cmd":"avoid","goal":"id","d":"YYYY-MM-DD"} no session of the routine on that day
 {"cmd":"before","name":"short name","d":"YYYY-MM-DD"} something to get done before that day
@@ -35820,6 +35905,14 @@ function nwSayText(e) {
   return "That didn’t work. Please try again.";
 }
 async function nwTell(text) {
+  if (lwOtherWeek(text, nw.week, lfToday())) {
+    nw.say = {
+      text: `This plan is for ${nwSpanText(nw.week)} Open the week you mean above the calendar, then say it again.`,
+    };
+    lfDraw();
+    if (!$("nwSay").value) $("nwSay").value = text;
+    return;
+  }
   const s = nw,
     goals = nwGoals().map(({ id, name, area }) => ({ id, name, area })),
     known = lwParse(text, { week: s.week, goals });
@@ -36341,8 +36434,20 @@ async function nwCheck(s, ids) {
 const nwFound = (o, fresh) => {
   const cat = fresh.find((x) => x.id === o.eventId)?.cat || o.cat;
   const plan = items.get(o.taskId)?.plan;
-  return { ...o, status: "failed", calId: calIds[cat], ...(plan && plan.eventId !== o.eventId && { was: plan }) };
+  const more = { status: "failed", calId: calIds[cat], err: "It is in the calendar, but not linked here yet." };
+  return { ...o, ...more, ...(plan && plan.eventId !== o.eventId && { was: plan }) };
 };
+/* the calendar shows a block whose answer got lost: from now on it is that event and cannot be moved away from it,
+   which would leave a copy behind */
+function nwAdoptLost() {
+  if (nw.run || !nw.ops.some((o) => o.status === "failed" && !o.eventId) || !nwCal().ok) return;
+  const busy = nwBusy(),
+    ops = lwReconcile(nw.ops, busy);
+  if (ops.every((o, i) => o.eventId === nw.ops[i].eventId)) return;
+  nw.ops = ops.map((o, i) => (o.eventId && !nw.ops[i].eventId ? nwFound(o, busy) : o));
+  Object.assign(nw, { undo: [], redo: [] });
+  nwTouch();
+}
 async function nwApply() {
   const s = nw,
     ctx = nwCtx(),
@@ -36388,22 +36493,27 @@ function nwFinish(s, ids) {
   refreshCalendar();
   const undo = s.answers.last;
   if (failed) return toast(`${saved.length} added, ${failed} failed. You can try the failed ones again.`, null, 9000);
-  toast(`${lfCount(undo.length, "blocks")} added to your calendar`, () => nwTakeBack(s, undo), 10000);
+  /* the week may have been opened again since */
+  const back = () => nwTakeBack(nw?.key === s.key ? nw : s, undo);
+  toast(`${lfCount(undo.length, "blocks")} added to your calendar`, back, 10000);
 }
 LF_ACT.nwApply = () => nwApply();
 
 /* ---------- taking it back ---------- */
-/* true when the event and everything linked to it is gone; the task link goes first, or the app would take the
-   missing event for one deleted by hand */
+/* true when the event and everything linked to it is gone; the links go first: the app would take a missing event of
+   a task for one deleted by hand, and a session without its event would count as planned for ever */
 async function nwUnmake(s, op) {
   const task = op.taskId && items.get(op.taskId),
     linked = task?.plan?.eventId === op.eventId;
   if (linked && !(await patch(op.taskId, { plan: op.was || null }))) return false;
+  const session = lfFind("b_", op.eventId),
+    unlinked = session && (await lfSessionSet(op.eventId, null));
+  if (session && !unlinked) return false;
   if (!(await deleteOld(op.eventId, op.calId))) {
     if (linked) await patch(op.taskId, { plan: nwPlanOf(op) });
+    if (unlinked) await unlinked.undo();
     return false;
   }
-  if (op.goalId) await lfSessionSet(op.eventId, null);
   if (op.batchId) await nwBatch(s, op, null);
   return true;
 }
@@ -36424,8 +36534,12 @@ async function nwTakeBack(s, ids) {
     left.push(...s.ops.filter((o) => ids.includes(o.id) && o.eventId));
   }
   s.run = null;
+  /* what is gone is gone, whatever another window has stored meanwhile */
+  s.at = Date.now();
   s.answers.last = left.map((o) => o.id);
-  Object.assign(s, { step: "review", status: left.length ? "part" : "draft", jump: true, dirty: true });
+  /* an older state would call the removed blocks written */
+  Object.assign(s, { undo: [], redo: [], step: "review", status: left.length ? "part" : "draft" });
+  Object.assign(s, { jump: true, dirty: true });
   await nwSave(s);
   await refreshCalendar();
   lfDraw();
@@ -36693,6 +36807,7 @@ function nwJump(el) {
 function nwRender(el) {
   if (nwDrag?.on) return;
   nwGet();
+  nwAdoptLost();
   const ctx = nwCtx(),
     step = (nw.step = nwStep(ctx));
   lfHtml(el, `<div class="nwV">${nwCalPanel(ctx, step)}${nwAskPanel(ctx, step)}</div>`);
@@ -36730,8 +36845,10 @@ async function nwBook(goalId, s, e) {
     return gone;
   };
   if (!stored) {
-    await undo();
-    throw { message: "It could not be stored, so the calendar entry was removed again.", said: true };
+    const end = (await undo())
+      ? "so the calendar entry was removed again."
+      : "and the calendar entry could not be removed. Please delete it in Google Calendar.";
+    throw { message: "It could not be stored, " + end, said: true };
   }
   await refreshCalendar();
   return { ok: true, undo };
@@ -36794,6 +36911,7 @@ LF_ACT.nwBookElse = (b) => {
      ans    question id → value, {skip:true} or {na:true}         was    the answers the existing plan stood for
      edits  goal key → {amount, minutes, level, prio, from, name}  cues   goal key → text
      drop   ids of existing goals to archive                       own    goals added on the summary
+     base   the answers at the beginning: what differs from them was changed here (lfWzRebase)
      at     the question shown                                     back   true: return to the summary after this one
    Nothing is stored in the plan, and nothing in the calendar, before lfWzSave. */
 const LF_WZ_KEY = "todo-life-draft-";
@@ -36847,15 +36965,39 @@ function lfWzRead(st) {
 function lfWzFresh(year) {
   const st = { v: 1, year, at: "look", ans: {}, was: {}, edits: {}, cues: {}, drop: [], own: [], back: false };
   lfWzRead(st);
+  st.base = structuredClone(st.ans);
   /* a plan that exists is changed from its summary */
   if (lfPlan(year)) st.at = "summary";
   return st;
 }
 
+/* a kept draft on the plan of today: answers not touched in the draft follow the plan, and areas and periods added
+   since are kept. Otherwise saving an old draft would undo what was changed elsewhere in the meantime. */
+function lfWzRebase(st) {
+  if (!st.base) return st;
+  const now = lfWzFresh(st.year),
+    ans = { ...st.ans },
+    text = (v) => JSON.stringify(v ?? null),
+    key = (x) => x.id || x;
+  for (const id of new Set([...Object.keys(ans), ...Object.keys(now.ans)])) {
+    const was = st.base[id],
+      is = now.ans[id];
+    if (text(ans[id]) === text(was)) ans[id] = is;
+    else if (Array.isArray(ans[id]) && Array.isArray(is)) {
+      const known = new Set([...(Array.isArray(was) ? was : []), ...ans[id]].map(key));
+      ans[id] = [...ans[id], ...is.filter((x) => !known.has(key(x)))];
+    }
+    if (ans[id] === undefined) delete ans[id];
+  }
+  return { ...st, ans, was: now.was, base: now.base };
+}
+
 /* ---------- opening ---------- */
 function lfWzOpen(at) {
-  const year = lfYear();
-  lfWz = lfWzKept(year) || lfWzFresh(year);
+  const year = lfYear(),
+    kept = lfWzKept(year);
+  lfWz = kept ? lfWzRebase(kept) : lfWzFresh(year);
+  lfWzDays = null;
   if (at) Object.assign(lfWz, { at, back: true });
   lfWzSeen = new Set();
   const old = !!lfPlan(year);
@@ -36880,6 +37022,7 @@ LF_ACT.wzOver = async () => {
   lfWz = lfWzFresh(lfWz.year);
   /* a plan that exists would only show its summary again */
   lfWz.at = "look";
+  lfWzDays = null;
   lfWzSeen = new Set();
   lfWzDraw();
   lfWzCalendar();
@@ -36997,6 +37140,15 @@ function lfWzChanged() {
   lfWzKeep();
   if (!lfWzPressed) return lfWzDraw();
   addEventListener("pointerup", () => setTimeout(lfWzDraw), { once: true });
+}
+/* news from the calendar: drawn without losing what is being typed */
+function lfWzArrived() {
+  const box = $("lfWzQ");
+  if (!lfWz || !box) return;
+  if (lfWzPressed) return void addEventListener("pointerup", () => setTimeout(lfWzArrived), { once: true });
+  const typed = lfInputs(box).filter((f) => f.value !== f.defaultValue);
+  lfWzDraw();
+  for (const f of typed) if (!f.isConnected && $(f.id)) $(f.id).value = f.value;
 }
 addEventListener("pointermove", () => $("lfWzQ")?.classList.remove("still"));
 addEventListener("pointerdown", () => (lfWzPressed = true), true);
@@ -37333,7 +37485,7 @@ function lfWzOlds(year) {
   return { byQ: out, rest: all.filter((g) => !taken.has(g.id)) };
 }
 /* the day new goals begin: the first day of the year, or today when it is running */
-const lfWzStart = (st) => (lfToday() > st.year + "-01-01" ? lfToday() : st.year + "-01-01");
+const lfWzStart = (st) => (lfToday().startsWith(st.year + "-") ? lfToday() : st.year + "-01-01");
 const lfWzStarted = (old) => !!old && (old.from || "") <= lfToday();
 /* minimum, standard and stretch stay in order after one of them was changed */
 function lfWzOrder(g) {
@@ -37393,7 +37545,9 @@ function lfWzGoals(st) {
       st.drop.includes(old.id) ? "drop" : areas.includes(old.area) ? "" : "area",
     );
   }
-  for (const own of st.own) add(own.key, lfWzEdited(st, own.key, lfWzOwnGoal(st, own)), null);
+  /* one that a failed try has stored already is among the goals above */
+  for (const own of st.own.filter((x) => !lf.goals.has(x.key.slice(2))))
+    add(own.key, lfWzEdited(st, own.key, lfWzOwnGoal(st, own)), null);
   const place = (x) => LF_AREAS.indexOf(x.goal.area);
   return out.sort((x, y) => place(x) - place(y));
 }
@@ -37461,7 +37615,7 @@ function lfWzOptions(q) {
 }
 function lfWzCustomTile(q, own) {
   if (lfWzOpenTile === q.id)
-    return `<div class="lfzO in"><label for="lfWzOther">Your number${q.unit === "€" ? " in €" : ", " + esc(q.unit)}</label><span><input id="lfWzOther" data-fid="other" inputmode="decimal" autocomplete="off" value="${own == null ? "" : esc(lfNum(own))}"><button type="button" class="tb pri" data-lf="wzTyped">OK</button></span></div>`;
+    return `<div class="lfzO in"><label for="lfWzOther">Your number${q.unit === "€" ? " in €" : ", " + esc(q.unit)}</label><span><input id="lfWzOther" data-fid="other" inputmode="decimal" autocomplete="off" value="${own ?? ""}"><button type="button" class="tb pri" data-lf="wzTyped">OK</button></span></div>`;
   return lfWzTile({
     ...{ key: "C", act: "wzCustom", on: own != null, cls: own == null ? "own" : "" },
     title: own == null ? "Custom" : lfWzNumText(q, own),
@@ -37570,7 +37724,7 @@ LF_ACT.wzArea = (b) => {
 function lfWzDrawPair(q, st) {
   const v = lfWzAnswers(st)(q.id) || {};
   const field = (id, label, n, more = "") =>
-    `<label>${label}<input id="${id}" data-fid="${id}" inputmode="decimal" autocomplete="off" value="${n == null ? "" : esc(lfNum(n))}" ${more}></label>`;
+    `<label>${label}<input id="${id}" data-fid="${id}" inputmode="decimal" autocomplete="off" value="${n ?? ""}" ${more}></label>`;
   return `<div class="lfzF two">${field("lfWzA", "Balance today (€)", v.start, "data-first")}${field("lfWzB", `Target for the end of ${st.year} (€)`, v.target, "data-next")}</div>${lfWzErr}`;
 }
 function lfWzReadPair(st) {
@@ -37883,7 +38037,7 @@ async function lfWzCalendar() {
     /* without the calendar the questions still work */
     console.error(e);
   }
-  if (lfWz) lfWzChanged();
+  lfWzArrived();
 }
 function lfWzCap(st) {
   const v = lfWzPlain(st.ans.capacity) || {};
@@ -38041,7 +38195,14 @@ LF_ACT.wzFix = (b) => lfWzTakeFixes(lfWzBalance(lfWz).fixes.filter((f) => f.id =
 LF_ACT.wzFixAll = () => lfWzTakeFixes(lfWzBalance(lfWz).fixes);
 LF_ACT.wzLater = () => lfWzEdit(Object.fromEntries(lfWzStagger(lfWz).map((x) => [x.key, { from: x.from }])), true);
 LF_ACT.wzFixBack = () => {
-  lfWz.edits = lfWz.before;
+  /* only what the fixes set: a name or amount typed since then stays */
+  const { before } = lfWz;
+  for (const [key, now] of Object.entries(lfWz.edits)) {
+    for (const k of ["level", "from"]) {
+      delete now[k];
+      if (before[key]?.[k] !== undefined) now[k] = before[key][k];
+    }
+  }
   delete lfWz.before;
   lfWzChanged();
 };
@@ -38318,7 +38479,8 @@ function lfWzWrites(st) {
       changes[doc] = lfDocChange(doc, next);
     } else {
       const data = Object.fromEntries(Object.entries(x.goal).filter(([k, v]) => k !== "id" && v != null));
-      changes["_lg_" + lfNewId()] = { ...data, created: Date.now() };
+      /* a goal of one's own keeps its id, so that a second try after a failure does not add it again */
+      changes["_lg_" + (x.key.startsWith("o:") ? x.key.slice(2) : lfNewId())] = { ...data, created: Date.now() };
     }
   }
   const plan = { ...old, ...lfWzPlanFields(st), year: st.year, started: old?.started || lfWzStart(st) };
@@ -38909,7 +39071,12 @@ function lmvWeek(id) {
 const lmvWeeks = () => lfDocs("_mw_");
 const lmvRecipes = () => lfDocs("_mr_").map((r) => ({ ...r, id: r.id.slice(4) }));
 const lmvPantry = () => ({ items: lfDoc("_mp")?.items || {} });
-const lmvPrefs = () => ({ avoid: [], tags: [], maxMin: null, ...lfPlan()?.mealPrefs });
+/* a new year keeps the preferences of the one before until it has its own: words to avoid must not get lost */
+function lmvPrefs() {
+  const years = [...lf.plans.keys()].sort((a, b) => b - a),
+    from = [lfYear(), ...years].find((y) => lfPlan(y)?.mealPrefs);
+  return { avoid: [], tags: [], maxMin: null, ...lfPlan(from)?.mealPrefs };
+}
 const lmvMinutes = (r) => r?.total ?? r?.active ?? null;
 /* id → the portions of every batch, with the document that holds it */
 function lmvBatches() {
@@ -39405,7 +39572,12 @@ function lmvProposeWeek(mon) {
         free.find((k) => k.endsWith("dinner")) ||
         free[0],
       portions = lmNumber(s.recipe.serves) || 2;
-    const rest = free.filter((k) => k.slice(0, 10) > cook.slice(0, 10)).slice(0, Math.floor(portions) - 1);
+    /* leftovers only as long as the recipe keeps, when the user has set that */
+    const keeps = lmNumber(s.recipe.keeps),
+      last = keeps === null ? "9" : lfAdd(cook.slice(0, 10), keeps);
+    const rest = free
+      .filter((k) => k.slice(0, 10) > cook.slice(0, 10) && k.slice(0, 10) <= last)
+      .slice(0, Math.max(0, Math.floor(portions) - 1));
     const slots = [cook, ...rest];
     for (const k of slots) free.splice(free.indexOf(k), 1);
     const min = lmvMinutes(s.recipe),
@@ -39531,22 +39703,26 @@ LF_ACT.lmvCooked = (f) =>
 /* the batch and every meal that was to use it */
 LF_ACT.lmvDrop = (b) => {
   const id = b.dataset.id,
-    name = lmvNameOf(id);
-  return lmvDo(() => {
-    const changes = {};
-    for (const w of lmvWeeks())
-      Object.assign(
-        changes,
-        lmvChange(w.id, (week) => {
-          const keys = [];
-          for (const [k, s] of Object.entries(week.slots))
-            if (s?.batch === id) (delete week.slots[k], (keys[0] = "slots"));
-          if (week.batches[id]) (delete week.batches[id], keys.push("batches"));
-          return keys.length ? keys : null;
-        }),
-      );
-    return changes;
-  }, `${name} removed from cooking`);
+    name = lmvNameOf(id),
+    block = lmvWeeks().some((w) => w.batches?.[id]?.eventId);
+  return lmvDo(
+    () => {
+      const changes = {};
+      for (const w of lmvWeeks())
+        Object.assign(
+          changes,
+          lmvChange(w.id, (week) => {
+            const keys = [];
+            for (const [k, s] of Object.entries(week.slots))
+              if (s?.batch === id) (delete week.slots[k], (keys[0] = "slots"));
+            if (week.batches[id]) (delete week.batches[id], keys.push("batches"));
+            return keys.length ? keys : null;
+          }),
+        );
+      return changes;
+    },
+    `${name} removed from cooking${block ? ". Its block stays in your calendar" : ""}`,
+  );
 };
 
 /* ---------- shopping list ---------- */
@@ -39605,20 +39781,21 @@ function lmvTick(field, key, on, text) {
   return lmvDo(
     () =>
       lmvChange(lmvShown(), (w) => {
-        if (on) w[field][key] = true;
+        if (on) w[field][key] = on;
         else delete w[field][key];
         return [field];
       }),
     text,
   );
 }
-LF_ACT.lmvBought = (f) =>
-  lmvTick(
-    "bought",
-    f.dataset.key,
-    f.checked,
-    `${lmvItem(f.dataset.key)?.n || "Item"}: ${f.checked ? "bought" : "open again"}`,
-  );
+/* keeps how much was bought, so that a dish added later asks for the rest */
+LF_ACT.lmvBought = (f) => {
+  const item = lmvItem(f.dataset.key),
+    got = (item?.got || []).map((a) => ({ ...a }));
+  for (const a of item?.buy || []) lmAddAmount(got, a);
+  const text = `${item?.n || "Item"}: ${f.checked ? "bought" : "open again"}`;
+  return lmvTick("bought", f.dataset.key, f.checked && (got.length ? got : true), text);
+};
 function lmvRemember() {
   try {
     return localStorage.getItem(LMV_STOCK_KEY) === "1";
@@ -40851,6 +41028,16 @@ function lfNtDue() {
   return lfPush([...lfNtBriefs(ctx, notify), ...fresh], { notify }, ctx.state, Date.now());
 }
 
+/* the claimed one as it is now, or null when it is over or switched off */
+function lfNtStill({ key, day }) {
+  const { ctx, list } = lfNiNow(),
+    notify = lfNtOf(ctx.plan),
+    now = [...lfNtBriefs(ctx, notify), ...list].filter((i) => i.key === key);
+  /* the claim itself has used up one of the day, so the day's list is left out here */
+  const [still] = day === lfToday() ? lfPush(now, { notify }, {}, Date.now()) : [];
+  return still ? { ...still, day } : null;
+}
+
 /* ---------- one window says it ---------- */
 /* true when this window may show it: written with an own mark, and still there after other windows had their chance */
 async function lfNtClaim(key, max) {
@@ -40898,16 +41085,15 @@ async function lfNtTick() {
   if (lfNtBusy || !loaded || !col || isPhone() || Date.now() - lfNtLast < LF_NT_BREAK) return;
   const way = lfNtWay();
   if (!way) return;
-  const due = lfNtDue();
-  /* claimed before, but something came in between: only if it still holds */
-  if (lfNtHeld && !lfNiNow().list.some((i) => i.key === lfNtHeld.key) && !lfNtHeld.body) lfNtHeld = null;
-  const next = lfNtHeld || due[0];
+  /* claimed before, but something came in between: only if it still holds, today and outside the quiet hours */
+  if (lfNtHeld) lfNtHeld = lfNtStill(lfNtHeld);
+  const next = lfNtHeld || lfNtDue()[0];
   if (!next) return;
   lfNtBusy = true;
   try {
     if (!lfNtHeld && !(await lfNtClaim(next.key, lfNtOf(lfNiNow().ctx.plan).max))) return;
     const now = lfNtWay();
-    lfNtHeld = now ? null : next;
+    lfNtHeld = now ? null : { day: lfToday(), ...next };
     if (!now) return;
     lfNtLast = Date.now();
     await lfNtShow(next, now);
@@ -41104,10 +41290,13 @@ function lfRvChanges(at) {
 }
 
 /* ---------- the running review ---------- */
-/* {key, step, answers}; kept on this device until it is saved */
-let lfRv = null;
+/* {key, step, answers, at: when the stored review it starts from was saved}; kept on this device until it is saved */
+let lfRv = null,
+  /* other reviews that were begun: key → the same */
+  lfRvAside = {};
 try {
   lfRv = JSON.parse(localStorage.getItem(LF_RV_DRAFT) || "null");
+  lfRvAside = JSON.parse(localStorage.getItem(LF_RV_DRAFT + "-more") || "{}");
 } catch (e) {
   console.error(e);
 }
@@ -41115,16 +41304,23 @@ function lfRvKeep() {
   try {
     if (lfRv) localStorage.setItem(LF_RV_DRAFT, JSON.stringify(lfRv));
     else localStorage.removeItem(LF_RV_DRAFT);
+    localStorage.setItem(LF_RV_DRAFT + "-more", JSON.stringify(lfRvAside));
   } catch (e) {
     console.error(e);
   }
 }
 function lfRvStart(key) {
   if (lfRv?.key === key) return;
-  const old = lfReview(key)?.answers || {};
-  lfRv = { key, step: 0, answers: { load: "", energy: "", note: "", ...old, keep: {} } };
+  if (lfRv?.step || Object.keys(lfRv?.answers.keep || {}).length) lfRvAside[lfRv.key] = lfRv;
+  const { at = 0, answers = {} } = lfReview(key) || {},
+    begun = lfRvAside[key];
+  delete lfRvAside[key];
+  if (begun && (begun.at || 0) === at) lfRv = begun;
+  else lfRv = { key, step: 0, at, answers: { load: "", energy: "", note: "", ...answers, keep: {} } };
   lfRvKeep();
 }
+/* saved in another window since it was begun: its changes are made, saving again would make them twice */
+const lfRvOld = () => !!lfRv && (lfReview(lfRv.key)?.at || 0) !== (lfRv.at || 0);
 function lfRvSteps(f) {
   if (f.p.kind !== "week") return ["trend", "note", "check"];
   return ["load", "energy", ...(f.rows.some((r) => r.kind === "rhythm") ? ["routines"] : []), "note", "check"];
@@ -41157,7 +41353,7 @@ function lfRvPick(goal, at) {
     const off = v !== "keep" && !lfRvStep(goal, v, at);
     return `<button type="button" class="chip" data-lf="rvKeep" data-id="${esc(goal.id)}" data-v="${v}" aria-pressed="${way === v}"${off ? ' disabled title="Archive the goal to stop it"' : ""}>${text}</button>`;
   };
-  return `<span class="rvTo${step ? " rvNew" : ""}">${step ? `${lfNum(now)} → ${lfQty(g, step.to)} a week` : `stays at ${lfQty(g, now)}`}</span><span class="dkgrp" role="group" aria-label="${esc(goal.name)}">${btn("less", "Less")}${btn("keep", "Keep")}${btn("more", "More")}</span>`;
+  return `<span class="rvTo${step ? " rvNew" : ""}">${step ? `${lfNum(now)} → ${esc(lfQty(g, step.to))} a week` : `stays at ${esc(lfQty(g, now))}`}</span><span class="dkgrp" role="group" aria-label="${esc(goal.name)}">${btn("less", "Less")}${btn("keep", "Keep")}${btn("more", "More")}</span>`;
 }
 const lfRvBars = (r) => {
   const bar = (w) =>
@@ -41436,6 +41632,7 @@ document.addEventListener(
   true,
 );
 LF_ACT.rvSave = async () => {
+  if (lfRvOld()) return lfDraw();
   lfRvTake();
   const { key, answers } = lfRv,
     f = lfRvFigures(key),
@@ -41445,6 +41642,7 @@ LF_ACT.rvSave = async () => {
     before = lfReview(key)?.stats?.changes || [],
     stats = { worked: f.worked, planned: f.planned, hit: f.hit, of: f.of, changes: [...before, ...lfRvChangeRows(at)] };
   const done = await lfCommit(() => {
+    if (lfRvOld()) return null;
     const out = { ["_lv_" + key]: lfDocChange("_lv_" + key, { at: Date.now(), answers, stats }) };
     for (const { goal, next } of changes) {
       const { id, ...data } = next;
@@ -41474,7 +41672,8 @@ function lfRvDone(key) {
 }
 LF_ACT.rvPlan = () => lfGo("week");
 LF_ACT.rvAgain = (b) => {
-  lfRv = null;
+  if (lfRv?.key === b.dataset.key) lfRv = null;
+  delete lfRvAside[b.dataset.key];
   lfRvStart(b.dataset.key);
   lfDraw();
 };
@@ -41501,7 +41700,9 @@ function lfRvList(at) {
   const none = done.length ? "" : `<p class="lfQuiet rvNo">Finished reviews are kept here. Skipping one is fine.</p>`;
   return lfPanel("rvLst", {
     title: "Look back",
-    body: `<div class="lfList"><h5>Year</h5>${yearItem}${group("Ready when you are", open, (k) => (lfRv?.key === k && lfRv.step ? "started" : "about 2 min"))}${group("Weeks", of("week"), when)}${group("Months", of("month"), when)}${group("Quarters", of("quarter"), when)}${none}</div>`,
+    body: `<div class="lfList"><h5>Year</h5>${yearItem}${group("Ready when you are", open, (k) =>
+      (lfRv?.key === k && lfRv.step) || lfRvAside[k] ? "started" : "about 2 min",
+    )}${group("Weeks", of("week"), when)}${group("Months", of("month"), when)}${group("Quarters", of("quarter"), when)}${none}</div>`,
     ...{ flush: true, cls: "lfGrow" },
   });
 }
@@ -41515,6 +41716,10 @@ function lfRvSelected() {
   return lfRv?.key || lfRvOpen()[0] || String(lfYear());
 }
 function lfRvHtml() {
+  if (lfRvOld()) {
+    lfRv = null;
+    lfRvKeep();
+  }
   const key = lfRvSelected();
   let main;
   if (lfRvKind(key) === "year") main = lfRvYearPanel(+key);
@@ -41559,7 +41764,8 @@ function lfYpMarks(goal) {
     full = lfFill(goal, lfToday()),
     start = goal.kind === "total" ? lfN(goal.start) : 0,
     span = lfN(goal.target) - start;
-  if (goal.kind !== "total" && !lfRhythm(goal)) return out;
+  /* marks of a money routine would be amounts, and those stay hidden */
+  if (goal.kind !== "total" && (!lfRhythm(goal) || lfYpMoney(goal))) return out;
   if (goal.kind === "total" && !(span > 0)) return out;
   const marks = goal.kind === "total" ? [25, 50, 75, 100] : [25, 50, 100, 150, 200];
   let v = 0,
@@ -41695,8 +41901,11 @@ function lfYpOutcome(goal, s) {
         : "first period running",
       s.kept.of ? s.kept.hit / s.kept.of : null,
     ];
-  if (lfRhythm(goal))
-    return [`${lfNum(s.value)} of ${lfNum(s.expected)} planned`, s.expected ? s.value / s.expected : null];
+  if (lfRhythm(goal)) {
+    const share = s.expected ? s.value / s.expected : null;
+    if (lfYpMoney(goal) && !lfYpAmounts) return [share == null ? "hidden" : lfPct(share) + "% of the plan", share];
+    return [`${lfNum(s.value)} of ${lfNum(s.expected)} planned`, share];
+  }
   if (goal.kind === "steps") return [lfOutOf({ unit: "steps" }, s.value, s.target), s.pct / 100];
   return [lfYpMoney(goal) && !lfYpAmounts ? `${s.pct}% of the way` : lfOutOf(goal, s.value, s.target), s.pct / 100];
 }
@@ -41836,20 +42045,33 @@ LF_ACT.rvDelete = () => {
   });
   $("rvWord").focus();
 };
+/* what this device keeps of Life: begun reviews and questionnaires, the chosen year, … */
+function lfRvForget() {
+  try {
+    for (const key of Object.keys(localStorage)) if (/^todo-(life|meals)-/.test(key)) localStorage.removeItem(key);
+  } catch (e) {
+    console.error(e);
+  }
+}
 LF_ACT.rvDeleteYes = async () => {
   if ($("rvWord").value.trim().toLowerCase() !== LF_RV_WORD) {
     $("rvErr").textContent = `Type the word ${LF_RV_WORD} first.`;
     return $("rvWord").focus();
   }
+  if (nw?.run) return ($("rvErr").textContent = "Your week is being written right now. Please wait a moment.");
+  /* an unsaved week draft would store itself again afterwards */
+  clearTimeout(nwSaveT);
   const done = await lfCommit(() => {
     /* only documents that lfRead has recognised as Life */
     const ids = [...lf.raw.keys()].filter((id) => LF_ID.test(id));
     return { changes: Object.fromEntries(ids.map((id) => [id, null])) };
   });
-  if (!done) return;
+  if (!done) return void (nw?.dirty && nwTouch());
   $("rvDelDlg").close();
+  nw = null;
   lfRv = null;
-  lfRvKeep();
+  lfRvAside = {};
+  lfRvForget();
   lfArgs.delete("review");
   lfDid(done, "All Life data deleted");
 };
@@ -42263,7 +42485,7 @@ addEventListener("resize", () => {
 placeChrome();
 render();
 /* ---- What the feature tour shows: content only. Newest first; add one entry per release, never change old ids. ----
-   A step: tab (plan, aufgaben, time or none), targets (first visible selector gets highlighted), title, text,
+   A step: tab (plan, aufgaben, time, life or none), targets (first visible selector gets highlighted), title, text,
    art (name in TOUR_ART, a still picture of something that is not on screen), artUnless (no picture when visible). */
 const artRow = (day, bar, free) =>
   `<div class="trDay"><b>${day}</b><div class="plBar">${bar}</div><span class="plF">${free}</span></div>`;
@@ -42314,8 +42536,119 @@ const TOUR_ART = {
   filter: () =>
     '<div class="trLine"><span class="trInput trWide">Course or part</span><span class="trBtn">Print</span>' +
     '<span class="trBtn on">CSV</span></div><div class="trSig">Signature: ______________ &nbsp; Date: ________</div>',
+  lifeGoals: () =>
+    '<div class="trBox"><span><b>Go to the gym</b> 2 of 3 this week</span><span><b>Finish 24 books</b> 8 of 24, 2 ahead</span>' +
+    "<span><b>Save €4,000</b> €550, forecast €2,018</span></div>",
+  lifeAsk: () =>
+    '<div class="trBox"><b>How often do you want to go to the gym?</b><div class="trLine"><span class="trChip">2</span>' +
+    '<span class="trChip on">3 a week</span><span class="trChip">4</span><span class="trChip">Custom</span></div></div>',
+  lifeWeek: () =>
+    artRow("Mon 4.1.", artBlock("plB", 8, 30, "Seminar") + artBlock("plSel", 66, 14, "Gym"), "17:00") +
+    artRow("Tue 5.1.", artBlock("plB", 40, 26, "Lesson") + artBlock("plSel", 72, 16, "Reading"), "19:00") +
+    '<div class="trLine"><span class="trBtn on">Add 2 to Google Calendar</span></div>',
+  lifeMeals: () =>
+    '<div class="trBox"><b>Lentil soup, 4 portions</b><span>Mon dinner · Tue lunch · 2 left</span>' +
+    '<span class="trSub"><i class="trCheck"></i>250 g red lentils</span><span class="trSub"><i class="trCheck"></i>2 carrots</span></div>',
+  lifeIf: () =>
+    '<div class="trBox"><b>Save for a reserve</b><div class="trLine"><span>€ a month</span><span class="trChip">160</span>' +
+    '<span class="trChip on">200</span></div><span>Projected €2,350 by 31.12.</span></div>',
+  lifeInsight: () =>
+    '<div class="trBox"><b>Did Run outside happen?</b><span>Planned Tue 18:00 to 18:45</span>' +
+    '<div class="trEnd"><span class="trBtn">No</span><span class="trBtn on">Yes</span></div></div>',
 };
+const lfHeadBtn = (view) => [`#life .lfHead [data-view="${view}"]`];
 const RELEASES = [
+  {
+    id: "2027-01-a",
+    title: "What's new: Life",
+    steps: [
+      {
+        tab: "life",
+        targets: ['#tabs [data-tab="life"]'],
+        art: "lifeGoals",
+        title: "A new tab for the year",
+        text:
+          "Life holds your goals for 2027 and shows what is due this week. " +
+          "It uses the time and tasks you already log.",
+      },
+      {
+        tab: "life",
+        targets: ["#life .lfBody"],
+        art: "lifeAsk",
+        title: "Start with a few questions",
+        text:
+          "The questionnaire turns answers into goals and checks whether they fit into your week. " +
+          "Nothing is saved until you press Start.",
+      },
+      {
+        tab: "life",
+        targets: lfHeadBtn("dash"),
+        title: "Dashboard",
+        text:
+          "Every goal shows where it stands and where it should be. " +
+          "“+1” logs something, and logged time or finished tasks count by themselves.",
+      },
+      {
+        tab: "life",
+        targets: lfHeadBtn("week"),
+        art: "lifeWeek",
+        title: "Your next week",
+        text:
+          "The app proposes free times for tasks, sport, meals and rest, and you adjust them. " +
+          "Google Calendar changes only when you press Add.",
+      },
+      {
+        tab: "life",
+        art: "lifeMeals",
+        title: "Meals and shopping",
+        text:
+          "Switch on Meals in the questionnaire to plan dishes, portions and leftovers. " +
+          "The shopping list follows from the recipes.",
+      },
+      {
+        tab: "life",
+        art: "lifeIf",
+        title: "What if",
+        text:
+          "Move a slider and see where a goal ends up and whether the week still has room. " +
+          "It appears once you have a goal.",
+      },
+      {
+        tab: "life",
+        targets: lfHeadBtn("insights"),
+        art: "lifeInsight",
+        title: "Insights",
+        text:
+          "Short questions and hints, each with a button and a reason. " +
+          "The installed app can also show them as notifications while it is open.",
+      },
+      {
+        tab: "life",
+        targets: lfHeadBtn("review"),
+        title: "Review",
+        text:
+          "Look back at a week, month or quarter in about two minutes and adjust your goals. " +
+          "The year page collects everything and can be printed.",
+      },
+    ],
+    changes: {
+      new: [
+        "The Life tab has goals for eight areas: routines, totals, balances, limits and projects with steps.",
+        "A questionnaire of about three minutes builds the plan for a year.",
+        "The dashboard shows progress, forecast, this week and a calendar of active days.",
+        "Next week plans tasks and routines around your appointments and asks before it writes.",
+        "Life modes for exams, holidays and recovery change the weekly targets of those days.",
+        "“What if” shows forecasts and the weekly capacity before you change a goal.",
+        "Meals has recipes, portions, leftovers and a shopping list.",
+        "Insights shows what needs a decision, a daily briefing and patterns with enough data.",
+        "Reviews for week, month and quarter, and a page for the whole year.",
+        "Life data can be exported as CSV or JSON, and deleted.",
+        "Other apps can hand over workouts through a documented format.",
+      ],
+      fixed: [],
+      inside: ["A check stops the build when two parts of the code use the same name."],
+    },
+  },
   {
     id: "2026-12-a",
     title: "What's new",

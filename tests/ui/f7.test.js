@@ -1,6 +1,7 @@
 // F7: the one-time feature tour after an update.
 const assert = require('assert'), app = require('./harness.js'), { seed, events, task } = require('./seed.js');
 
+const STEPS = 'RELEASES.flatMap(r => r.steps).length';
 const card = page => page.locator('#tourCard');
 const open = page => page.evaluate(() => document.getElementById('tourDlg').open);
 const text = (page, id) => page.locator('#' + id).textContent();
@@ -29,9 +30,9 @@ const settled = () => app(seed, async ({ page, go, docs }) => {
 const onceAfterUpdate = base => run(async ({ page, T, go }) => {
   await go(3000);
   assert.ok(await open(page), 'the tour appears after the update');
-  assert.strictEqual(await title(page), "What's new");
-  const n = await T('RELEASES[0].steps.length');
-  assert.ok(n + 1 >= 11 && n + 1 <= 13, 'short tour: ' + (n + 1));
+  assert.strictEqual(await title(page), "What's new: Life");
+  const n = await T(STEPS);
+  for (const k of await T('RELEASES.map(r => r.steps.length)')) assert.ok(k >= 8 && k <= 12, 'short tour: ' + k);
   await press(page, go, 'Start tour');
   assert.strictEqual(await text(page, 'tourN'), '1 of ' + (n + 1));
   for (let i = 1; i <= n; i++) await press(page, go, 'Next');
@@ -45,7 +46,7 @@ const onceAfterUpdate = base => run(async ({ page, T, go }) => {
   assert.deepStrictEqual(await wrote(page), ['_tour']);
   assert.deepStrictEqual(await calWrites(page), []);
   const after = await docsOf(page);
-  assert.deepStrictEqual(after._tour, { seen: ['2026-12-a'] });
+  assert.deepStrictEqual(after._tour, { seen: ['2027-01-a', '2026-12-a'] });
   delete after._tour;
   assert.deepStrictEqual(after, base, 'no other document changed');
   assert.strictEqual(await T('items.has("_tour")'), false, 'the loader ignores the document');
@@ -69,7 +70,7 @@ const notNowBackSkip = () => run(async ({ page, T, go }) => {
   assert.deepStrictEqual((await wrote(page)).filter(id => id === '_tour'), []);
   await reload(page, go);
   assert.ok(await open(page), 'comes back at the next opening');
-  assert.strictEqual(await title(page), "What's new");
+  assert.strictEqual(await title(page), "What's new: Life");
   await press(page, go, 'Start tour');
   await press(page, go, 'Next');
   const second = await title(page);
@@ -78,10 +79,10 @@ const notNowBackSkip = () => run(async ({ page, T, go }) => {
   assert.strictEqual(await title(page), second, 'Back');
   await press(page, go, 'Back');
   await press(page, go, 'Back');
-  assert.strictEqual(await title(page), "What's new", 'Back leads to the start card');
+  assert.strictEqual(await title(page), "What's new: Life", 'Back leads to the start card');
   await press(page, go, 'Skip');
   assert.ok(!(await open(page)));
-  assert.deepStrictEqual((await docsOf(page))._tour, { seen: ['2026-12-a'] });
+  assert.deepStrictEqual((await docsOf(page))._tour, { seen: ['2027-01-a', '2026-12-a'] });
   await reload(page, go);
   assert.ok(!(await open(page)), 'skipped counts as seen');
 });
@@ -91,7 +92,7 @@ const resume = () => run(async ({ page, T, go }) => {
   await press(page, go, 'Start tour');
   for (let i = 0; i < 4; i++) await key(page, go, 'ArrowRight');
   const at = [await text(page, 'tourN'), await title(page)];
-  assert.strictEqual(await tabNow(T), 'time');
+  assert.strictEqual(await tabNow(T), 'life');
   await reload(page, go);
   assert.ok(await open(page));
   assert.deepStrictEqual([await text(page, 'tourN'), await title(page)], at, 'continues at the same step');
@@ -105,7 +106,7 @@ const writeFails = () => run(async ({ page, go }) => {
   await press(page, go, 'Skip');
   await go(1000);
   assert.strictEqual((await docsOf(page))._tour, undefined);
-  assert.deepStrictEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('todo-tour-seen'))), ['2026-12-a']);
+  assert.deepStrictEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('todo-tour-seen'))), ['2027-01-a', '2026-12-a']);
   await reload(page, go);
   assert.ok(!(await open(page)), 'this device remembers');
 });
@@ -121,7 +122,7 @@ const reopen = () => app(seed, async ({ page, T, go }) => {
   await page.click('[data-set="tour"]');
   await go(500);
   assert.ok(await open(page), 'reopened from the gear');
-  await press(page, go, 'Start tour');
+  while (await tabNow(T) !== 'time' || (await title(page)) !== 'Three ways to stop') await key(page, go, 'ArrowRight');
   for (let i = 0; i < 4; i++) await key(page, go, 'ArrowRight');
   assert.strictEqual(await T('tlView'), 'day');
   await key(page, go, 'Escape');
@@ -139,7 +140,7 @@ const newUser = () => run(async ({ page, T, go }) => {
   await page.click('[data-set="tour"]');
   await go(500);
   await press(page, go, 'Start tour');
-  const n = await T('RELEASES[0].steps.length');
+  const n = await T(STEPS);
   for (let i = 0; i < n; i++) await key(page, go, 'Enter');
   await press(page, go, 'Done');
   assert.deepStrictEqual((await wrote(page)).filter(id => id === '_tour'), []);
@@ -151,19 +152,19 @@ const onlyTimeEntries = () => run(async ({ page, go }) => {
 }, { seed: { _tl_1: seed._tl_1 } });
 
 const severalReleases = () => run(async ({ page, T, go }) => {
-  await T(`RELEASES.unshift({ id: "2027-01-a", title: "Newer", steps: [{ title: "Newest step", text: "x",
+  await T(`RELEASES.unshift({ id: "2027-02-a", title: "Newer", steps: [{ title: "Newest step", text: "x",
     art: "filter" }], changes: { new: ["A newer thing."], fixed: [], inside: [] } })`);
   await page.evaluate(() => window.__emit());
   await go(4000);
   assert.strictEqual(await title(page), 'Newer');
   await press(page, go, 'Start tour');
   assert.strictEqual(await title(page), 'Newest step', 'newest first, in one tour');
-  const n = await T('RELEASES[0].steps.length + RELEASES[1].steps.length');
+  const n = await T(STEPS);
   assert.strictEqual(await text(page, 'tourN'), '1 of ' + (n + 1));
   for (let i = 0; i < n; i++) await key(page, go, 'ArrowRight');
   assert.ok((await text(page, 'tourList')).indexOf('A newer thing.') < (await text(page, 'tourList')).indexOf('slot'));
   await press(page, go, 'Done');
-  assert.deepStrictEqual((await docsOf(page))._tour.seen.sort(), ['2026-12-a', '2027-01-a']);
+  assert.deepStrictEqual((await docsOf(page))._tour.seen.sort(), ['2026-12-a', '2027-01-a', '2027-02-a']);
 }, { dbHold: true });
 
 /* highlight on the target, card inside the window and beside the target when there is room */
@@ -195,7 +196,7 @@ const places = (viewport, colorScheme) => run(async ({ page, T, go }) => {
   await go(4000);
   checkPlaces(await measure(page), 'start');
   await press(page, go, 'Start tour');
-  const n = await T('RELEASES[0].steps.length');
+  const n = await T(STEPS);
   for (let i = 0; i < n; i++) {
     const m = await measure(page), where = viewport.width + ' step ' + (i + 1);
     assert.deepStrictEqual(m.missing, [], where + ': a target selector matches nothing');
@@ -244,7 +245,7 @@ const keyboard = () => run(async ({ page, T, go }) => {
   await key(page, go, 'Enter');
   assert.ok((await text(page, 'tourLive')).startsWith('Step 1 of '), 'announced');
   for (const k of ['n', '2', 'w', '/', 'f', 'Control+k']) await key(page, go, k);
-  assert.strictEqual(await T('tab'), 'plan');
+  assert.strictEqual(await T('tab'), 'life');
   assert.strictEqual(await T('!!tlTimer'), false);
   assert.strictEqual(await page.evaluate(() => document.querySelectorAll('dialog[open]').length), 1);
   for (let i = 0; i < 6; i++) {
@@ -258,7 +259,7 @@ const keyboard = () => run(async ({ page, T, go }) => {
   assert.ok((await text(page, 'tourN')).startsWith('1 of'));
   await key(page, go, 'Escape');
   assert.ok(!(await open(page)), 'Esc skips');
-  assert.deepStrictEqual((await docsOf(page))._tour, { seen: ['2026-12-a'] });
+  assert.deepStrictEqual((await docsOf(page))._tour, { seen: ['2027-01-a', '2026-12-a'] });
 });
 
 const reducedMotion = () => run(async ({ page, go }) => {

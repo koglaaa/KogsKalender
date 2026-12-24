@@ -1,4 +1,6 @@
-# What's new in version 2.0, explained
+# The features, explained
+
+Sections 1 to 11 came with version 2.0. Sections 12 to 20 describe the **Life** tab of version 3.0, which is a beta on the `experimental` branch.
 
 Version 1.0 planned your tasks. Version 2.0 also tracks what you really worked, compares it with the plan and moves the plan along when something changes. This page explains each new feature and how to use it. The short list is in the [changelog](CHANGELOG.md), and updating an existing copy is described in [SETUP.md](SETUP.md#updating-an-existing-copy).
 
@@ -15,6 +17,15 @@ The new features are made for the computer. The phone view keeps working as befo
 9. [Tasks with parts](#9-tasks-with-parts)
 10. [Add with AI](#10-add-with-ai)
 11. [Reliability](#11-reliability)
+12. [Life: overview](#12-life-overview)
+13. [Goals](#13-goals)
+14. [Questionnaire](#14-questionnaire)
+15. [Dashboard](#15-dashboard)
+16. [Next week and life modes](#16-next-week-and-life-modes)
+17. [What if](#17-what-if)
+18. [Meals](#18-meals)
+19. [Insights and notifications](#19-insights-and-notifications)
+20. [Reviews and your data](#20-reviews-and-your-data)
 
 ## 1. Timer
 
@@ -115,3 +126,71 @@ You get a card to check before anything is logged. Only times you mentioned are 
 - Changes made on another device are not overwritten after a failed save.
 - The clock change, the day change after midnight and monthly repeats are handled correctly.
 - After an update, a short tour shows what changed. **⚙ → What's new** opens it again.
+
+## 12. Life: overview
+
+The **Life** tab connects what you want from a year with what you do each week. It uses what the app already knows: logged time, finished tasks, and sessions from your calendar. It is made for the computer and hidden on phones.
+
+A normal week looks like this: on Thursday or later, open **Next week** and accept or change the proposals. During the week, answer "Did it happen?" under Insights. On Sunday, spend two minutes on the review.
+
+## 13. Goals
+
+| Kind | Example | What counts |
+|---|---|---|
+| Routine | Gym 3 times a week | sessions, days, hours or meals per week |
+| Total | 24 books by 31.12. | everything added since the start |
+| Balance | €4,000 saved | the latest balance you typed |
+| Limit | at most €150 a month | the sum of the month |
+| Steps | Hand in the paper | ticked steps with dates |
+
+- Routines have three levels: **minimum**, **standard** and **stretch**. A hard week can run on the minimum without giving up the goal.
+- A goal can count by itself from **logged time** (a category or course), **finished tasks** or **meals**. Everything else is counted with **+1** or a check-in for any day.
+- When you change a target, past weeks keep the target they had.
+- A forecast appears after 14 days and three entries. Before that, the app says "No entries yet" instead of 0%.
+- The page of a goal shows its course, all entries and an "if this, then that" plan. Amounts of money can be hidden.
+
+## 14. Questionnaire
+
+**Life → Start the questions** asks one thing per screen, mostly by click, and takes about three minutes. The number keys choose an answer, and every question can be skipped. At the end you see whether the goals fit into a week next to sleep, daily life and appointments, and a table in which every goal can be adjusted. Nothing is saved until you press **Start**. An unfinished questionnaire is kept on the device.
+
+## 15. Dashboard
+
+- **To decide:** the most important insights, with buttons.
+- **Goals:** progress, where you should be today, and the state in words.
+- **This week:** planned and done sessions by day, and the next steps of your projects.
+- **Time this week** and **Consistency**, a calendar of the days with an entry.
+
+## 16. Next week and life modes
+
+**Next week** shows the calendar of the coming week on the left and one question at a time on the right: what kind of week it is, which tasks, meals, routines and rest. Each question has a proposal in your free times.
+
+- Proposals are drafts with a dashed frame. Drag them, or change their length at the lower edge.
+- Type special wishes, for example "Keep Friday free" or "Gym on Tuesday at 18". Common sentences are understood directly; for others the app asks Claude and shows the change before it applies.
+- **Review** lists everything. Overlaps are shown in red and have to be solved or allowed.
+- **Add to Google Calendar** is the only step that writes. The calendar is read again right before it, one Undo removes the new blocks, and if some fail, only those are tried again.
+- **Life modes** (exams, holidays, recovery) change the weekly targets of some days. Yearly targets stay.
+
+## 17. What if
+
+Choose a goal, move the amount, target or end date, and the chart shows where you end up. The column **Weekly capacity** shows the hours left when routines run on another level. Nothing changes until you press **Apply**.
+
+## 18. Meals
+
+Switch meals on in the questionnaire. Then plan breakfast, lunch and dinner, cook once and use the portions for several meals.
+
+- **Suggest a week** proposes up to three dishes that fit your time, preferences and what is at home.
+- **Shopping list** adds up the ingredients by aisle. Stock you confirmed in the last 14 days is taken off, older stock is marked "please check".
+- The words to avoid only filter recipe texts. They are **not an allergy check**, and the app makes no statements about nutrition or how long food is safe.
+
+## 19. Insights and notifications
+
+**Insights** lists what needs you: sessions to confirm, goals at risk, free times, reviews. **Why?** explains each one, **Later** hides it for a while, and what you keep dismissing moves down. **Patterns** appear only with at least eight weeks of data and say what happens together, not why.
+
+System notifications work in the **installed desktop app while it is open**. In the browser and when the app is closed, there are none; Insights keeps everything until you look. You choose how many a day (three at most by default), quiet hours and topics.
+
+## 20. Reviews and your data
+
+- **Week, month, quarter:** what happened, one or two questions, and which goals to keep, lower or raise from the next Monday.
+- **The year:** one page with figures, hours and the outcome of every goal, to print or save as PDF.
+- **Your data:** export goals and entries as CSV or everything as JSON. **Delete all Life data** removes it from the app; sessions already in Google Calendar stay there.
+- Other apps can hand over workouts and recipes: see [INTEGRATIONS.md](INTEGRATIONS.md).

@@ -2,6 +2,29 @@
 
 Versions follow the pattern major.minor.patch. The new features are explained in [FEATURES.md](FEATURES.md).
 
+## 3.0.0-beta.1 (2026-12-24, experimental)
+
+A new **Life** tab for goals, weeks and meals. Everything from 2.0.0 works as before, and nothing appears in Life until you add something. [FEATURES.md](FEATURES.md#12-life-overview) explains each part.
+
+### Added
+- **Life tab** with goals in eight areas: routines, totals, balances, limits and projects with steps. Each has a minimum, standard and stretch level where it makes sense.
+- **Questionnaire** that turns answers into a plan and checks it against the hours of a week.
+- **Dashboard** with progress, forecast, this week, time per category and a calendar of active days.
+- **Next week**: proposes times for tasks, routines, cooking and rest around the appointments; drafts can be dragged, and nothing is written to Google Calendar without a click. One Undo removes what was added.
+- **Life modes** for exams, holidays and recovery.
+- **What if**: forecasts and weekly capacity before a goal is changed.
+- **Meals**: recipes, portions, leftovers and a shopping list. Hidden until switched on.
+- **Insights**: what needs a decision, a daily and weekly briefing, patterns, and system notifications in the installed app while it runs.
+- **Reviews** for week, month and quarter, and a page for the year to print.
+- Export of all Life data as CSV or JSON, and "Delete all Life data".
+- A format for handing over workouts and recipes, described in [INTEGRATIONS.md](INTEGRATIONS.md).
+
+### Changed
+- The desktop capability also asks for notifications; they are optional.
+- The build stops when two source files use the same name.
+
+---
+
 ## 2.0.0 (2026-12-24)
 
 The first release since the shareable version 1.0.0. It adds time tracking next to planning. Tasks, templates and settings from 1.0.0 are kept; see "Updating an existing copy" in [SETUP.md](SETUP.md).
