@@ -106,6 +106,7 @@ const PL_LOADING = '<div class="plLoad" role="status"><span>Loading …</span><i
      title    heading of the window
      onSave   async({start,end,task}): the caller stores the choice (planner only). Nothing is written to Google
               then, and every appointment counts as fixed. Throw an Error to keep the window open with its message.
+     where    with onSave: where the caller stores it, shown at the bottom; default "in the planner only"
      planner  {hide:Set of event ids, blocks:[[start,end,{id,summary},cat]]}: show the planner's places instead
    day / at: a day or time chosen by drag and drop. */
 let pl = null;
@@ -121,6 +122,7 @@ function plState(task, o) {
   return {
     task,
     onSave: o.onSave || null,
+    where: o.where || "in the planner only",
     after: o.after || null,
     minutes: o.minutes || +task.effort || planned || 0,
     planner: o.planner || null,
@@ -673,7 +675,7 @@ function plOkLabel() {
 }
 function plFoot(val) {
   const a = val.ready ? new Date(val.startMs) : null;
-  const where = pl.onSave ? "in the planner only" : `Google calendar “${pl.task.cat}”`;
+  const where = pl.onSave ? pl.where : `Google calendar “${pl.task.cat}”`;
   $("plSum").textContent = a ? `${plDate(a)}, ${hm(a)}–${hmMs(val.endMs)} · ${where}` : "No time chosen yet";
   $("pOk").disabled = !val.ready || pl.saving;
   $("pOk").textContent = pl.saving ? "Saving …" : plOkLabel();
