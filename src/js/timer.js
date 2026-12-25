@@ -34,6 +34,7 @@ function tlPaintChip() {
   if (!tlTimer) {
     if (!c.hidden) {
       c.hidden = true;
+      fitAgain();
       tlPopClose();
       tlMenuClose();
     }
@@ -46,8 +47,10 @@ function tlPaintChip() {
   const now = Date.now(),
     ms = tlNetMs(tlTimer, now),
     long = !tlTimer.pausedAt && (now - tlTimer.startMs) / 6e4 >= TL_LONG_RUN;
+  const came = c.hidden;
   c.hidden = false;
   document.body.classList.add("tlOn");
+  if (came) requestAnimationFrame(fitAgain);
   c.classList.toggle("long", long);
   c.classList.toggle("paused", !!tlTimer.pausedAt);
   const ti = tlTimer.title || "General work";

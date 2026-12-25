@@ -229,14 +229,6 @@
   body.tlOn:has(#list.desk:not([hidden]) [data-fit]) {
     padding-bottom: 0;
   }
-  body.tlOn .tlEntP .pnb::after,
-  body.tlOn .dktbl::after,
-  body.tlOn .arRep .pnb::after,
-  body.tlOn .arList::after {
-    content: "";
-    display: block;
-    height: 64px;
-  }
 }
 .tlSide .pn {
   overflow: visible;

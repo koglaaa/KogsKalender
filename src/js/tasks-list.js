@@ -237,7 +237,7 @@ function fitOv() {
     k = g.offsetHeight && r.height ? g.offsetHeight / r.height : 1;
   const fit = (e) => {
     const t = e.getBoundingClientRect().top + scrollY;
-    e.style.maxHeight = Math.max(360, (innerHeight - t) * k - 14) + "px";
+    e.style.maxHeight = Math.max(360, (fitBottom() + scrollY - t) * k) + "px";
   };
   fit(g);
   fit(o);

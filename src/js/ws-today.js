@@ -11,11 +11,13 @@
      TIME     hmT(min) → "1h 25m", the short form of this page */
 const HM_COLS = [
   { cards: ["agenda"], w: 38 },
-  { cards: ["ahead", "goals", "due"], w: 34 },
-  { cards: ["food", "training", "money"], w: 28 },
+  { cards: ["ahead", "goals", "due"], w: 31 },
+  { cards: ["food", "training", "money"], w: 31 },
 ];
-/* the share of a card in the height of its column */
-const HM_ROWS = { agenda: "1fr", ahead: "var(--hAhead)", goals: "var(--hGoals)", due: "var(--hDue)", food: "48fr", training: "var(--hmTrain)", money: "33fr" };
+/* the height of a card in its column: "Next 7 days" and Table end on one line. The rest of the column shares what is left */
+const HM_ROWS = { agenda: "1fr", ahead: "var(--hTop)", goals: "var(--hGoals)", due: "var(--hDue)", food: "var(--hTop)", training: "var(--hmTrain)", money: "1fr" };
+/* without a card below that takes the rest, the upper one gets it */
+const hmRowsOf = (ids) => ids.map((id) => `minmax(0,${HM_ROWS[id] === "var(--hTop)" && !ids.some((x) => ["goals", "due", "money"].includes(x)) ? "1fr" : HM_ROWS[id]})`).join(" ");
 const HM_I = {
   play: '<path d="M8 5.500v13l10.500-6.500z" fill="currentColor"/>',
   pause: '<path d="M8.500 6v12M15.500 6v12" stroke-width="2.600"/>',
@@ -60,7 +62,7 @@ function hmHeadHtml(now) {
   const ins = `<button type="button" class="tb hmBell" data-lf="insAll" title="Insights: suggestions, what you snoozed, and notifications" aria-label="Insights${n ? `, ${n} new` : ""}">${hmI("bell", 18)}${n ? `<i>${n}</i>` : ""}</button>`;
   return wsHeadHtml({ title: date, note: `Week ${isoWeek(now)}`, mid: ask, acts: `${ins}<button type="button" class="tb pri" data-lf="wsNew" title="New task (n)">New task</button>`, cls: "hmHead" });
 }
-const hmBriefHtml = (now) => `<p>${hmBrief(now)}</p>`;
+const hmBriefHtml = (now) => `<p>${hmBrief(now).map(({ t, act: { lf, ...data } = {} }) => (lf ? `<button type="button" data-lf="${lf}"${lfData(data)}>${esc(t)}</button>` : `<span>${esc(t)}</span>`)).join('<i aria-hidden="true">·</i>')}</p>`;
 /* draws what changed: the head, the line below it, and each card for itself */
 function hmDraw(el) {
   const now = new Date(),
@@ -69,7 +71,7 @@ function hmDraw(el) {
     key = JSON.stringify(cols);
   if (el.querySelector(".hmG")?.dataset.k !== key) {
     hmStay.clear();
-    const col = ({ ids }) => `<div class="hmCol" style="grid-template-rows:${ids.map((id) => `minmax(0,${HM_ROWS[id]})`).join(" ")}">${ids.map((id) => `<section class="hm" data-card="${id}"></section>`).join("")}</div>`;
+    const col = ({ ids }) => `<div class="hmCol" style="grid-template-rows:${hmRowsOf(ids)}">${ids.map((id) => `<section class="hm" data-card="${id}"></section>`).join("")}</div>`;
     el.innerHTML = `<div class="hmTop"></div><div class="hmBrief"></div><div class="wsBody" data-fit><div class="hmG n${cols.length}" style="--cols:${cols.map((c) => `minmax(0,${c.w}fr)`).join(" ")}">${cols.map(col).join("") || `<p class="lfQuiet">All cards are hidden. <button type="button" class="tb" data-lf="wsSettings">Choose cards</button></p>`}</div></div>`;
     el.querySelector(".hmG").dataset.k = key;
   }
@@ -81,6 +83,7 @@ function hmDraw(el) {
     box.className = "hm " + cls;
     lfHtml(box, html);
   }
+  hwPaint();
 }
 /* hides what has the least to say until every card fits */
 /* what is left over goes to the rows of a card, up to a height of max */
@@ -250,33 +253,35 @@ const hmWhen = (d) => {
   return n === 0 ? "today" : n === 1 ? "tomorrow" : "on " + d.toLocaleDateString("en-GB", { weekday: "long" });
 };
 
-/* ---------- one or two sentences: what matters now and does not stand out by itself ---------- */
+/* ---------- the line below the head: the situation in two or three facts, each with its way to the place ----------
+   No long names and no groceries: those stand where the click leads. [{t, act}] */
 function hmBrief(now) {
-  if (!lfCalReady() || calErr) return "";
+  if (!lfCalReady() || calErr) return [];
   const { list, spans } = hmDay(today()),
     acts = hmActs(now),
     left = acts.filter((x) => x.e > now && !x.done),
     out = [];
   const pair = left.flatMap((x) => x.clash.filter((y) => y.s >= x.s && y.e > now).map((y) => [x, y]))[0];
-  if (pair) out.push(`<b>${esc(pair[1].name)}</b> begins ${hmT(hmBoth(...pair))} before <b>${esc(pair[0].name)}</b> ends.`);
-  const buy = lfHasView("meals") ? hmMissing(lfToday()).buy : [];
-  if (buy.length) out.push(`You still need <b>${esc(hmAnd(buy.length > 3 ? [...buy.slice(0, 2).map((i) => i.n.toLowerCase()), `${buy.length - 2} more things`] : buy.map((i) => i.n.toLowerCase())))}</b> for today’s cooking.`);
+  if (pair) out.push({ t: `${hmMinT(hmBoth(...pair))} overlap at ${hmMs(pair[1].s)}`, act: { lf: "hmPlan", d: lfToday() } });
+  const { buy } = lfHasView("meals") ? hmMissing(lfToday()) : { buy: [] },
+    meal = buy.length && hmMissFor();
+  if (buy.length) out.push({ t: `${lfCount(buy.length, "ingredients")} missing for ${meal ? (LMV_MEAL_NAMES[meal] || "snack").toLowerCase() : "today"}`, act: { lf: "hmBuy" } });
   const next = left.find((x) => x.s > now);
-  if (out.length < 2 && next && next.s - now <= 60 * 6e4 && !pair) out.push(`<b>${esc(next.name)}</b> starts in ${hmT((next.s - now) / 6e4)}.`);
+  if (next && next.s - now <= 60 * 6e4 && !pair) out.push({ t: `Next appointment in ${hmMinT((next.s - now) / 6e4)}` });
   const days = [1, 2, 3, 4, 5, 6, 7].map((i) => ({ d: addDays(today(), i), ...hmDay(addDays(today(), i)) })),
     names = new Set(spans.map(hmName)),
     trip = !spans.length && days.find((x) => x.spans.some((y) => !names.has(hmName(y))));
-  if (out.length < 2 && trip) {
-    const name = esc(hmName(trip.spans[0])),
-      work = lfSum([{ d: today(), list }, ...days].filter((x) => x.d < trip.d).map((x) => hmMin(x.list.filter((y) => hmWork(y) && y.end > now), Math.max(x.d, now), addDays(x.d, 1))));
-    out.push(work >= 60 ? `<b>${hmHours(work)} of work</b> planned before ${name} ${hmWhen(trip.d)}.` : `${name} starts ${hmWhen(trip.d)}.`);
+  if (out.length < 3 && trip) {
+    const work = lfSum([{ d: today(), list }, ...days].filter((x) => x.d < trip.d).map((x) => hmMin(x.list.filter((y) => hmWork(y) && y.end > now), Math.max(x.d, now), addDays(x.d, 1)))),
+      when = hmWhen(trip.d).replace(/^on /, "");
+    out.push({ t: work >= 60 ? `${hmHours(work)} of work before ${when}` : `Away from ${when}`, act: { lf: "hmPlan", d: ymd(trip.d) } });
   }
-  if (out.length < 2 && !trip) {
+  if (out.length < 3 && !trip) {
     const [top] = days.map((x) => ({ d: x.d, min: hmMin(x.list.filter(hmWork), x.d, addDays(x.d, 1)) })).sort((a, b) => b.min - a.min);
-    if (top.min >= 480) out.push(`${top.d.toLocaleDateString("en-GB", { weekday: "long" })} is the fullest day ahead, with <b>${hmHours(top.min)} of work</b>.`);
+    if (top.min >= 480) out.push({ t: `${hmHours(top.min)} of work ${hmWhen(top.d)}`, act: { lf: "hmPlan", d: ymd(top.d) } });
   }
-  if (!out.length) out.push(left.length ? `Your day ends at ${hmMs(Math.max(...left.map((x) => x.e)))}.` : "Nothing else is planned for today.");
-  return out.slice(0, 2).join(" ");
+  if (!out.length) out.push({ t: left.length ? `Your day ends at ${hmMs(Math.max(...left.map((x) => x.e)))}` : "Nothing else is planned for today" });
+  return out;
 }
 
 /* ---------- the day: every activity once ----------
@@ -299,11 +304,19 @@ function hmActs(now) {
   for (const x of acts) x.clash = x.free ? [] : acts.filter((y) => y !== x && !y.free && y.s < x.e && y.e > x.s);
   return acts;
 }
-/* the time to plan in that is left today, inside the planning hours */
-function hmLeft(acts, now) {
+/* the free times left today inside the planning hours, from 20 minutes on: [{s, e}]. The timeline shows exactly these,
+   so they add up to what the head of the card calls free */
+const HM_GAP = 20 * 6e4;
+function hmFree(acts, now) {
   const w = dayWindow(today()),
-    from = Math.max(+now, +w.a);
-  return Math.max(0, (w.b - from) / 6e4 - lfUnion(acts.filter((x) => !x.free).map((x) => [x.s, x.e]), from, +w.b));
+    out = [];
+  let to = Math.max(+now, +w.a);
+  for (const x of [...acts.filter((y) => !y.free && y.e > now), { s: +w.b, e: +w.b }].sort((a, b) => a.s - b.s)) {
+    const s = Math.min(x.s, +w.b);
+    if (s - to >= HM_GAP) out.push({ s: to, e: s });
+    to = Math.max(to, x.e);
+  }
+  return out;
 }
 const hmOpenAct = (x) => (x.taskId ? `data-lf="wsTask" data-id="${esc(x.taskId)}"` : `data-lf="wsEvent" data-cat="${esc(x.cat)}" data-id="${esc(x.evId)}"`);
 const hmTick = (id, name, done) =>
@@ -364,7 +377,6 @@ LF_ACT.hmDo = async (b) => {
 };
 
 /* ---------- the timeline ---------- */
-const HM_GAP = 20 * 6e4;
 function hmRow(x, i, now) {
   const past = x.e <= now,
     task = items.get(x.taskId),
@@ -381,17 +393,16 @@ function hmTimeline(acts, now) {
   const open = past.filter((x) => x.taskId && !x.done).length,
     min = lfUnion(past.map((x) => [x.s, x.e]), +today(), +now);
   const fold = past.length ? `<li class="foldB"><time></time><span class="rail"><span class="tlD ok">${hmI("check", 11)}</span></span><button type="button" class="nm" data-lf="hmPast">${past.length} earlier</button><small>${open ? `<span class="red">${open} still open</span> · ` : ""}${hmT(min)}</small></li>` : "";
-  let to = Math.max(+now, cur?.e || 0),
-    i = 0;
-  const rows = [];
+  const gaps = hmFree(acts, now),
+    rows = [];
+  const gap = (g, text) => rows.push(`<li class="gap" data-q data-h="${300 + rows.length}"><time></time><span class="rail"></span><span>${hmT((g.e - g.s) / 6e4)} free${text}</span></li>`);
   /* right after a free moment "Free for 2h" says it already */
-  let said = !cur;
-  for (const x of rest) {
-    if (x.s - to >= HM_GAP && !said) rows.push(`<li class="gap" data-q data-h="${300 + i}"><time></time><span class="rail"></span><span>${hmT((x.s - to) / 6e4)} free</span></li>`);
-    said = false;
-    if (!x.free) to = Math.max(to, x.e);
-    rows.push(hmRow(x, i++, now));
-  }
+  if (!cur && gaps[0]?.s <= +now + 6e4) gaps.shift();
+  rest.forEach((x, i) => {
+    while (gaps.length && gaps[0].s < x.s) gap(gaps.shift(), "");
+    rows.push(hmRow(x, i, now));
+  });
+  for (const g of gaps) gap(g, rest.length || cur ? ` until ${hmMs(g.e)}` : "");
   return `<ol class="hmTl">${fold}${past.map((x, j) => hmRow(x, j, now)).join("")}${hmNowHtml(cur, acts, now)}${rows.join("")}</ol>`;
 }
 LF_ACT.hmPast = (b) => {
@@ -477,8 +488,11 @@ wsAddCard({
     if ((note && !known) || (!note && !lfCalReady())) return hmCard("wsAgenda", { ...base, body: `${note || `<p class="hmQuiet">Reading your calendar …</p>`}${wait}${ahead}` });
     const acts = hmActs(now),
       all = lfUnion(acts.map((x) => [x.s, x.e]), +today(), +addDays(today(), 1)),
-      left = hmLeft(acts, now);
-    const sub = acts.length ? `${`${acts.length} ${acts.length > 1 ? "entries" : "entry"}`} · ${hmT(all)} planned${left >= 15 ? ` · ${hmT(left)} free` : ""}` : "";
+      done = lfSum([...tlMap.values()].filter((e) => e.startMs >= +today()).map((e) => tlNetMs({ ...e, pausedAt: e.endMs }, e.endMs) / 6e4)) + (tlTimer?.startMs >= +today() ? tlNetMs(tlTimer, +now) / 6e4 : 0),
+      left = lfSum(hmFree(acts, now).map((x) => (x.e - x.s) / 6e4));
+    const sub = acts.length
+      ? `<span title="Appointments and tasks with a time; what overlaps counts once">${hmT(all)} planned</span>${done >= 1 ? ` · <span title="Time recorded with the timer today">${hmT(done)} tracked</span>` : ""}${left ? ` · <span title="The free times from now to ${hmMs(+dayWindow(today()).b)}">${hmT(left)} free</span>` : ""}`
+      : "";
     return hmCard("wsAgenda", {
       ...{ ...base, sub },
       body: `${note}${hmSpans(spans)}${hmTimeline(acts, now)}${wait}${ahead}`,

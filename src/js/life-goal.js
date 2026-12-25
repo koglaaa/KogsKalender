@@ -7,7 +7,7 @@ function lfListRow(goal, on) {
   const s = lfStatsOf(goal.id);
   return `<button type="button" class="lfLi${on ? " on" : ""}" data-lf="pickGoal" data-id="${esc(goal.id)}" aria-current="${on}"><b>${esc(goal.name)}</b>${
     goal.archived ? "" : lfStateHtml(goal, s)
-  }<small>${esc(lfRule(goal, s))}</small></button>`;
+  }<small>${esc(lfRowRule(goal, s))}</small></button>`;
 }
 function lfListPanel(goals, archived, id) {
   const areas = [...new Set(goals.map((g) => g.area))];

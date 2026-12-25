@@ -94,9 +94,17 @@ function renderTime() {
   fitPanes(el);
   tlRestoreView(el, m, keep, keepSide, heldKey);
 }
-/* fitted panes end 14 px above the window edge; the floating timer bar sits over them and their lists get room to scroll past it */
+/* fitted panes end 14 px above the window edge, and above the timer bar while it is there: it never lies on a row */
 function fitBottom() {
-  return innerHeight - 14;
+  const bar = $("tlChip"),
+    own = bar && !isPhone() ? bar.getBoundingClientRect() : null;
+  return own?.height ? own.top - 10 : innerHeight - 14;
+}
+/* the timer bar came or went */
+function fitAgain() {
+  const el = document.querySelector("#time:not([hidden]),#life:not([hidden]),#ws:not([hidden]),#list.desk:not([hidden])");
+  if (el) fitPanes(el);
+  fitOv();
 }
 /* at once, so that nothing is seen in a wrong size, and again when the frame around it has settled */
 function fitPanes(root) {

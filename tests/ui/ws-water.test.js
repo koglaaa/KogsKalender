@@ -8,8 +8,15 @@ app({}, async ({ page, go, T, docs }) => {
   assert.equal(await shown(), '0.00 / 2.00 L');
   await add(); await add();
   assert.equal(await shown(), '0.50 / 2.00 L'); assert.deepStrictEqual(await glasses(), [250, 250]);
-  await page.click('#tUndo'); await go(700);
+  assert.equal(await page.locator('#toast.show, #tUndo:visible').count(), 0, 'no message: the way back stands next to the glasses');
+  await page.click('#hmWater [data-lf="hwUndo"]'); await go(700);
   assert.equal(await shown(), '0.25 / 2.00 L', 'undo takes one glass back');
+  // shown at once, before anything is stored, and quick clicks all count; the card itself is not drawn again
+  const quick = await page.evaluate(() => { const b = document.querySelector('#hmWater [data-ml="250"]'), foot = document.getElementById('hmWater'), n = () => document.querySelector('#hmWater .hwN').innerText, out = []; for (let i = 0; i < 3; i++) { b.click(); out.push(n()); } document.querySelector('.hwU').click(); out.push(n(), foot === document.getElementById('hmWater')); return out; });
+  assert.deepStrictEqual(quick, ['0.50 / 2.00 L', '0.75 / 2.00 L', '1.00 / 2.00 L', '0.75 / 2.00 L', true]); await go(900);
+  assert.deepStrictEqual(await glasses(), [250, 250, 250]); assert.equal(await shown(), '0.75 / 2.00 L');
+  for (const n of [1, 2]) { await page.click('#hmWater [data-lf="hwUndo"]'); await go(300 * n); }
+  assert.equal(await shown(), '0.25 / 2.00 L');
 
   // a write that fails: nothing is shown as drunk
   await page.evaluate(() => { window.__dbFail = () => true; }); await add();

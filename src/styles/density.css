@@ -58,3 +58,86 @@
     --d-gap: 24px;
   }
 }
+
+/* ---- Adaptive density: a page that gives an overview fits the window (LAYOUT.md) ----
+   What is chosen here depends on the window, the panel and the number of rows only. No script measures, and no click changes
+   it, so nothing jumps.
+     1. A low window gets closer panels at the setting Standard.
+     2. The rows of a list share the height of their panel, between a lowest and a highest row. Only when even the lowest
+        rows do not fit, the list scrolls, below its fixed head. The list says how many rows it has: style="--n:9". */
+@media (min-width: 1001px) and (max-height: 900px) {
+  :root:not([data-density="comfortable"]) {
+    --d-gap: 12px;
+    --d-pad: 12px;
+  }
+  :root:not([data-density="comfortable"]) :is(#life, #ws) .lfP > .pnh {
+    min-height: 38px;
+  }
+  :root:not([data-density="comfortable"]) :is(#life, #ws) .lfP > .pnh :is(.tb, select) {
+    min-height: 30px;
+    height: 30px;
+  }
+  :root:not([data-density="comfortable"]) .lfBr:not(.hd) {
+    flex-basis: 27px;
+  }
+  :root:not([data-density="comfortable"]) .lfLi {
+    padding-block: 5px;
+    line-height: 18px;
+  }
+  :root:not([data-density="comfortable"]) .lfList h5 {
+    line-height: 23px;
+  }
+  :root:not([data-density="comfortable"]) .wlEv li {
+    min-height: 34px;
+  }
+  :root:not([data-density="comfortable"]) .wlEv b small {
+    display: inline;
+    margin-left: 10px;
+  }
+  :root:not([data-density="comfortable"]) .nwDy {
+    padding-block: 4px;
+  }
+  :root:not([data-density="comfortable"]) .nwDr {
+    margin: 2px 0 3px;
+  }
+  :root:not([data-density="comfortable"]) .lfBr.hd {
+    height: 32px;
+  }
+}
+@media (min-width: 1001px) {
+  #lfGoalsP > .pnb {
+    flex: 1 1 0;
+    container-type: size;
+    scrollbar-gutter: stable;
+    scrollbar-width: thin;
+  }
+  .lfT {
+    --row: clamp(36px, calc((100cqh - 1px) / var(--n)), calc(var(--d-row) + 15px));
+  }
+  .lfT tbody td {
+    height: var(--row);
+    padding-block: 0;
+  }
+  .lfT td.lfTs {
+    line-height: 16px;
+  }
+  .lfT td:is(.lfTn, .lfTf) :is(b, small) {
+    line-height: 17px;
+    white-space: nowrap;
+  }
+  .lfT td:is(.lfTn, .lfTf) small {
+    line-height: 15px;
+  }
+  .lfT .lfQ .tb,
+  .lfT .lfTq > .tb {
+    height: min(var(--d-btn), calc(var(--row) - 7px));
+    min-height: 0;
+  }
+  /* not started yet: no state and nothing to log, the room belongs to the names */
+  .lfT.soon col.p {
+    width: 22%;
+  }
+  .lfT.soon :is(col.s, col.q, .lfTs, .lfTq) {
+    display: none;
+  }
+}

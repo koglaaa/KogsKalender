@@ -9,23 +9,24 @@ function hmCook(d) {
   for (const w of lmvWeeks()) for (const [id, b] of Object.entries(w.batches || {})) if (b && !b.done && b.d === d) out.set(id, { ...b, week: w });
   return out;
 }
-/* what is missing for a day, after what the days before it take from the pantry */
-function hmMissing(d, before = []) {
+/* what is missing for a day; got: something for it was bought */
+function hmMissing(d) {
   const recipes = lmvRecipes(),
     own = [...hmCook(d).values()],
-    pantry = before.length ? lmReserve(lmvPantry(), before.map((b) => ({ batches: Object.fromEntries([...hmCook(b)]) })), recipes) : lmvPantry();
+    pantry = lmvPantry();
   const known = own.filter((b) => recipes.some((r) => r.id === b.recipe && r.ing?.length));
-  if (!known.length) return { cook: own.length, known: 0, buy: [], check: [] };
+  if (!known.length) return { cook: own.length, known: 0, buy: [], check: [], got: false };
   const { week } = known[0],
     items_ = lmShopping({ batches: Object.fromEntries(known.map((b, i) => [i, b])), extra: [], have: week.have, bought: week.bought }, recipes, pantry, lfToday()).flatMap((g) => g.items);
-  return { cook: own.length, known: known.length, buy: items_.filter((i) => i.buy.length && !i.bought), check: items_.filter((i) => !i.buy.length && i.uncertain) };
+  return { cook: own.length, known: known.length, buy: items_.filter((i) => i.buy.length && !i.bought), check: items_.filter((i) => !i.buy.length && i.uncertain), got: items_.some((i) => i.bought) };
 }
 const hmBuyText = (i) => {
   const a = i.buy.find((x) => x.q !== null);
   return `${esc(i.n)}${a ? ` <small>${esc(wfAmount(a))}</small>` : ""}`;
 };
 /* the meals of today: [{meal, name, state: "ok" eaten | "over" its time is past | "", slot, batch, t}]. A snack stands
-   there only when one is planned (slot "<day>.snack") */
+   there only when one is planned (slot "<day>.snack"). In the order of the day; at: the hour a meal counts from */
+const HM_AT = { breakfast: 8, lunch: 12.5, snack: 16, dinner: 19 };
 function hmMeals(now) {
   const d = lfToday(),
     { slots } = lmvWeek(lmvWeekId(d)),
@@ -34,16 +35,19 @@ function hmMeals(now) {
     h = now.getHours() + now.getMinutes() / 60;
   const out = [...LM_MEALS, "snack"].flatMap((meal) => {
     const key = `${d}.${meal}`,
-      slot = slots[key];
+      slot = slots[key],
+      [hh, mm] = (slot?.t || "").split(":").map(Number),
+      at = slot?.t ? hh + (mm || 0) / 60 : HM_AT[meal];
     if (!slot && meal === "snack") return [];
-    const over = h >= (HM_OVER[meal] ?? 22),
+    const over = h >= Math.max(HM_OVER[meal] ?? 22, slot?.t ? at + 1 : 0),
       label = LMV_MEAL_NAMES[meal] || "Snack";
-    if (!slot) return [{ meal, label, state: over ? "over" : "", none: true }];
+    if (!slot) return [{ meal, label, at, state: over ? "over" : "", none: true }];
     const batch = batches.get(slot.batch),
       text = lmvSlotText(key, slot, batches);
-    return [{ meal, label, name: text.name, kind: text.kind, slot, batch, state: slot.ok ? "ok" : over ? "over" : "", t: slot.t || "", min: batch && !batch.done ? lmvMinutes(recipes.find((r) => r.id === batch.recipe)) : null }];
+    return [{ meal, label, at, name: text.name, kind: text.kind, slot, batch, state: slot.ok ? "ok" : over ? "over" : "", t: slot.t || "", min: batch && !batch.done ? lmvMinutes(recipes.find((r) => r.id === batch.recipe)) : null }];
   });
-  return { all: out, next: out.find((x) => !x.none && !x.state && x.meal !== "snack") || out.find((x) => !x.none && !x.state) || null };
+  out.sort((a, b) => a.at - b.at);
+  return { all: out, next: out.find((x) => !x.none && !x.state) || null };
 }
 /* pictures of recipes lie in this browser (Morrow Table keeps them); read once */
 let hmPics = null;
@@ -61,16 +65,36 @@ function hmPic(recipe) {
   const src = hmPics.get(lmvTid(recipe));
   return src ? `<img src="${esc(src)}" alt="" decoding="async">` : hmI("bowl", 30);
 }
-function hmNextMeal(x, missing) {
-  const facts = [x.min && `${x.min} min to cook`, x.batch && !x.batch.done && x.batch.portions > 1 && `${x.batch.portions} portions`, x.batch?.done && "already cooked", !x.batch && x.kind].filter(Boolean),
-    buy = missing?.buy || [];
-  const ready = buy.length
-    ? `<button type="button" class="hmMiss" data-lf="hmBuy">${hmI("cart", 14)}<span><b>${buy.length} missing:</b> ${esc(hmAnd(buy.map((i) => i.n)))}</span></button>`
-    : missing?.known
-      ? `<p class="hmOk">${hmI("check", 14)}Everything is at home</p>`
-      : `<p class="hmFacts"></p>`;
-  const name = x.batch ? `<button type="button" class="nm" data-lf="hmRecipe" data-id="${esc(x.batch.recipe)}" title="Open the recipe">${esc(x.name)}</button>` : `<span class="nm">${esc(x.name)}</span>`;
-  return `<div class="hmNext"><span class="hmPicB">${x.batch ? hmPic(x.batch.recipe) : hmI("bowl", 30)}</span><div><p class="hmFacts"><b>${esc(x.label)}${x.t ? `, ${esc(x.t)}` : ""}</b>${facts.length ? ` · ${esc(facts.join(" · "))}` : ""}</p>${name}${ready}</div></div>`;
+/* "Greek yoghurt, blueberries and granola" → "Greek yoghurt" in a row; the whole name is in the title */
+const hmDish = (name) => (name.length > 24 ? name.split(",")[0] : name);
+function hmNextMeal(x) {
+  const facts = [x.t && x.label, x.min && `${x.min} min to cook`, x.batch?.done && "already cooked", !x.batch && x.kind].filter(Boolean),
+    name = x.batch ? `<button type="button" class="nm" data-lf="hmRecipe" data-id="${esc(x.batch.recipe)}" title="${esc(x.name)}: open the recipe">${esc(x.name)}</button>` : `<span class="nm" title="${esc(x.name)}">${esc(x.name)}</span>`;
+  return `<div class="hmNext"><span class="hmPicB">${x.batch ? hmPic(x.batch.recipe) : hmI("bowl", 30)}</span><div><p class="hmFacts"><b>Up next · ${esc(x.t || x.label)}</b></p>${name}<p class="hmFacts">${esc(facts.join(" · "))}</p></div></div>`;
+}
+/* the meal of today that the missing things belong to; "" when there are several */
+function hmMissFor() {
+  const d = lfToday(),
+    { slots } = lmvWeek(lmvWeekId(d)),
+    cook = hmCook(d),
+    meals = [...LM_MEALS, "snack"].filter((m) => cook.has(slots[`${d}.${m}`]?.batch));
+  return meals.length === 1 ? meals[0] : "";
+}
+/* one line: is everything there for what is cooked today? No groceries by name, they stand in Morrow Table */
+function hmShopState(all, { buy, check, known, cook, got }) {
+  const left = all.filter((x) => x.state !== "ok" && !(x.none && x.state));
+  if (left.length && left.every((x) => x.none)) return { text: "Plan today’s meals", lf: "wsGo", to: "meals" };
+  if (buy.length) return { text: `${lfCount(buy.length, "items")} missing`, cls: "warn", lf: "hmBuy" };
+  if (cook > known) return { text: "Some ingredients unknown", lf: "wtTab", page: "shopping" };
+  if (check.length) return { text: `${lfCount(check.length, "amounts")} to check`, lf: "wtTab", page: "pantry" };
+  return { text: got ? "Shopping done" : "Everything ready", cls: "ok", lf: "wtTab", page: "shopping" };
+}
+function hmPantryState(s) {
+  const open = { lf: "wtTab", page: "pantry/dates" };
+  if (!s) return { text: "Nothing stored yet", lf: "wtTab", page: "pantry" };
+  const late = [...s.blocked, ...s.check].length;
+  if (!late && !s.soon.length) return { ...open, text: "All good", cls: "ok" };
+  return { ...open, cls: "warn", text: [late && `${late} expired`, s.soon.length && `${s.soon.length} expiring soon`].filter(Boolean).join(" · ") };
 }
 /* what is missing for today, with the way to the whole list */
 LF_ACT.hmBuy = (b) => {
@@ -82,48 +106,36 @@ LF_ACT.hmBuy = (b) => {
   );
 };
 LF_ACT.hmRecipe = (b) => lmvOpenRecipe(b.dataset.id);
-/* what has to be thought of for tomorrow: portions to thaw, a cooking session, things to buy */
-function hmTomorrow() {
+/* cooked portions for tomorrow that are still frozen */
+function hmThaw() {
   const d = lfAdd(lfToday(), 1),
     { slots } = lmvWeek(lmvWeekId(d)),
-    batches = lmvBatches(),
-    thaw = [...new Set(LM_MEALS.map((m) => batches.get(slots[`${d}.${m}`]?.batch)).filter((b) => b?.frozen && b.done).map((b) => b.name))],
-    { buy } = hmMissing(d, [lfToday()]),
-    prep = wtNextPrep();
-  return [
-    thaw.length && `Thaw ${esc(thaw.join(", "))}`,
-    buy.length && `${lfCount(buy.length, "things")} to buy: ${buy.slice(0, 3).map((i) => esc(i.n)).join(", ")}${buy.length > 3 ? " …" : ""}`,
-    prep?.d === d && `Cook ahead ${prep.from}`,
-  ].filter(Boolean);
+    batches = lmvBatches();
+  return [...new Set(LM_MEALS.map((m) => batches.get(slots[`${d}.${m}`]?.batch)).filter((b) => b?.frozen && b.done).map((b) => b.name))];
 }
 wsAddCard({
   ...{ id: "food", label: "Morrow Table", order: 70 },
   render(now) {
     const food = wtFood(),
       plan = lfHasView("meals"),
-      { all, next } = plan ? hmMeals(now) : { all: [], next: null },
-      missing = plan ? hmMissing(lfToday()) : null,
-      s = food && wfStock(food, lfToday()),
-      list = food ? food.shop.filter((x) => !x.checked).length : 0;
-    const rows = all.filter((x) => x !== next && !(x.none && x.state === "over")),
-      open = rows.filter((x) => x.none);
-    const row = (x) => `<li class="${x.state ? "past" : ""}"><span class="rail">${x.state === "ok" ? hmI("check", 13) : ""}</span><span class="tm">${x.label}</span>${x.batch ? `<button type="button" class="nm" data-lf="hmRecipe" data-id="${esc(x.batch.recipe)}" title="${esc(x.name)}">${esc(x.name)}</button>` : `<span class="nm" title="${esc(x.name)}">${esc(x.name)}</span>`}<small>${x.state === "ok" ? "" : esc(x.t)}</small></li>`;
-    const meals = rows.filter((x) => !x.none).map(row).join(""),
-      toPlan = plan && open.length ? `<div class="hmOpenM"><span>${esc(hmAnd(open.map((x) => x.label)))} not planned</span><button type="button" class="hmGo" data-lf="wsGo" data-to="meals">Plan meals</button></div>` : "";
-    const soon = s ? [...s.blocked.map((x) => [x, "do not use"]), ...[...s.check, ...s.soon].map((x) => [x, x.date.d < lfToday() ? "check it" : lfInDays(x.date.d)])] : [],
-      lines = [];
-    if (soon.length) lines.push(["Use soon", soon.slice(0, 2).map(([x, t]) => `${esc(x.name)} <small>${t}</small>`).join(", ") + (soon.length > 2 ? ` +${soon.length - 2}` : ""), "pantry/dates", "soon"]);
-    const after = plan ? hmTomorrow() : [];
-    if (after.length) lines.push(["Tomorrow", after.join(" · "), "today", ""]);
-    if (s?.portions.length) lines.push(["Ready", s.portions.slice(0, 3).map((x) => esc(x.name)).join(", "), "pantry", ""]);
-    if (missing?.check.length) lines.push(["Check", missing.check.map((i) => esc(i.n)).join(", "), "pantry", ""]);
-    if (list) lines.push(["To buy", food.shop.filter((x) => !x.checked).slice(0, 8).map((x) => esc(x.name)).join(", "), "shopping", ""]);
-    if (!food) lines.push(["At home", "Nothing in Morrow Table yet", "pantry", ""]);
-    const none = next || meals || toPlan || lines.length ? "" : `<p class="hmQuiet">No more meals planned for today. <button type="button" class="hmGo" data-lf="wsGo" data-to="meals">Plan meals</button></p>`;
+      { all, next } = plan ? hmMeals(now) : { all: [], next: null };
+    const name = (x) =>
+      x.none
+        ? `<span class="nm none">Not planned</span>`
+        : x.batch
+          ? `<button type="button" class="nm" data-lf="hmRecipe" data-id="${esc(x.batch.recipe)}" title="${esc(x.name)}: open the recipe">${esc(hmDish(x.name))}</button>`
+          : `<span class="nm" title="${esc(x.name)}">${esc(hmDish(x.name))}</span>`;
+    const end = (x) => (x.none ? `<button type="button" class="hmGo" data-lf="wsGo" data-to="meals" aria-label="Plan ${esc(x.label)}">Plan</button>` : x.state === "ok" ? `<small class="ok">Completed</small>` : `<small>${esc(x.t)}</small>`);
+    const row = (x) => `<li class="${x.state ? "past" : ""}"><span class="tm">${x.label}</span>${name(x)}${end(x)}</li>`,
+      meals = all.filter((x) => x !== next && !(x.none && x.state)).map(row).join("");
+    const line = (label, { text, cls = "", ...act }, i) => {
+      const { lf, ...data } = act;
+      return `<li class="${cls}" data-h="${330 + i}"><button type="button" data-lf="${lf}"${lfData(data)}><b>${label}</b><span>${cls ? hmI(cls === "ok" ? "check" : "warn", 14) : ""}${esc(text)}</span><i aria-hidden="true">›</i></button></li>`;
+    };
+    const lines = [plan && ["Shopping", hmShopState(all, hmMissing(lfToday()))], ["Pantry", hmPantryState(food && wfStock(food, lfToday()))]].filter(Boolean);
     return hmCard("wsFood", {
       ...{ title: "Table", product: "table", act: { lf: "wsGo", to: "food" }, cls: "pTable hmFood" },
-      right: list ? `<button type="button" class="hmGo" data-lf="wtTab" data-page="shopping" title="The whole shopping list">${hmI("cart", 15)}${list}<span class="vh"> on the shopping list</span></button>` : "",
-      body: `${none}${next ? hmNextMeal(next, missing) : ""}${meals ? `<ul class="hmL hmMeals">${meals}</ul>` : ""}${toPlan}${lines.length ? `<ul class="hmLines">${lines.map(([k, v, page, cls], i) => `<li class="${cls}" data-h="${330 + i}"><button type="button" data-lf="wtTab" data-page="${page}"><b>${k}</b><span>${v}</span></button></li>`).join("")}</ul>` : ""}`,
+      body: `${next ? hmNextMeal(next) : ""}${meals ? `<ul class="hmL hmMeals">${meals}</ul>` : ""}${next || meals || !plan ? "" : `<p class="hmQuiet">No more meals today.</p>`}<ul class="hmLines">${lines.map(([k, x], i) => line(k, x, i)).join("")}</ul>`,
       foot: hwFootHtml(),
     });
   },

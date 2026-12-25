@@ -227,7 +227,7 @@ The **sidebar** leads to Today, Your next week and Guide, and to the products: M
 
 **Settings** holds the text size, the spacing (compact, standard or comfortable; it never changes the text), the appearance, the cards of Today, money and working hours.
 
-**Today** (key `0`) shows the day, the week ahead and your products without scrolling. Left: what is on now, with planned and tracked time, then the rest of the day, the tasks without a time and ideas for a quiet moment. Middle: the next seven days with their load (click one to see it), the goals of one calendar week, and what needs a decision. Right: the next meal and water, the workouts of this week, and the month's spending against its budget. What does not fit stands behind "+3". **Settings** hides cards. Amounts of money, and the line drawn from them, stay hidden until you press the eye.
+**Today** (key `0`) shows the day, the week ahead and your products without scrolling. Left: what is on now, with planned and tracked time, then the rest of the day, the tasks without a time and ideas for a quiet moment. Middle: the next seven days, one line each with the hours of work (a click opens the calendar on that day), the goals of one calendar week, and what needs a decision. Right: the next meal, whether shopping and the pantry are in order, water, the workouts of this week, and the month's spending against its budget. What does not fit stands behind "+3". **Settings** hides cards. Amounts of money, and the line drawn from them, stay hidden until you press the eye.
 
 ## 22. Guide
 

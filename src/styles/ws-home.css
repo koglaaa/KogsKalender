@@ -30,9 +30,9 @@
   --gr: 24px;
   --mr: 28px;
   --hmTrain: 152px;
-  --hAhead: 42fr;
-  --hGoals: 35fr;
-  --hDue: 23fr;
+  --hTop: 47%;
+  --hGoals: 52fr;
+  --hDue: 48fr;
   display: grid;
   grid-template-columns: var(--cols);
   grid-template-rows: minmax(0, 1fr);
@@ -149,9 +149,23 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.hmBrief p b {
+.hmBrief :is(button, span) {
+  padding: 0;
+  border: 0;
+  background: none;
   color: var(--ink);
-  font-weight: 600;
+  font: inherit;
+}
+.hmBrief button {
+  cursor: pointer;
+}
+.hmBrief button:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.hmBrief i {
+  margin: 0 9px;
+  font-style: normal;
 }
 
 /* ---- a card ---- */
@@ -209,6 +223,12 @@
 }
 .hmDayC .hmT {
   font-size: 18px;
+}
+.hmDayC .hmH > small {
+  font-size: 12px;
+}
+.hmR:not(:has(> :not([hidden]))) {
+  display: none;
 }
 .hmT .wsTile {
   width: 22px;
@@ -336,14 +356,6 @@ button.hmT:hover > span:last-child {
 .hm .red,
 #lfPop .red {
   color: var(--red);
-}
-#lfPop:has(.hmPopL) {
-  width: 400px;
-}
-#lfPop .hmPopL {
-  max-height: 320px;
-  margin: 8px 0;
-  overflow: auto;
 }
 
 /* ---- Today: the timeline ---- */
@@ -742,24 +754,8 @@ li:is(:hover, :focus-within) > .hmHov {
 }
 
 /* ---- the next seven days ---- */
-.hmKey {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  color: var(--mute);
-  font-size: 12px;
-}
-.hmKey i {
-  width: 8px;
-  height: 8px;
-  border-radius: 2px;
-  background: light-dark(#41596e, #9db4c8);
-}
-.hmKey .own {
-  margin-left: 6px;
-  background: light-dark(#bccad6, #475a6a);
-}
 .hmDays {
+  container-type: inline-size;
   flex: 1 1 0;
   min-height: 0;
   display: grid;
@@ -770,12 +766,12 @@ li:is(:hover, :focus-within) > .hmHov {
 }
 .hmDay {
   display: grid;
-  grid-template-columns: 52px minmax(0, 1fr) 80px;
+  grid-template-columns: 50px minmax(0, 1fr) 34px clamp(24px, calc(34cqi - 78px), 72px);
   align-items: center;
-  gap: 10px;
+  gap: 7px;
   width: calc(100% + 12px);
   height: 100%;
-  min-height: 33px;
+  min-height: 24px;
   margin: 0 -6px;
   padding: 0 6px;
   border: 0;
@@ -801,82 +797,50 @@ li:is(:hover, :focus-within) > .hmHov {
   font-weight: 600;
   text-align: right;
 }
-.hmDay .hmTx > span {
-  display: block;
+.hmDay .hmTx {
   overflow: hidden;
-  font-size: 14px;
+  font-size: 13.5px;
   font-weight: 500;
-  line-height: 19px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.hmDay .sep {
+.hmDay .none {
   color: var(--mute);
   font-weight: 400;
-}
-.hmDay small {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  color: var(--mute);
-  font-size: 12px;
-  line-height: 15px;
-  font-variant-numeric: tabular-nums;
-}
-.hmDay small i {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  font-style: normal;
-}
-.hmDay .mGoal {
-  color: light-dark(#923560, #e08fb4);
-}
-.hmDay :is(.mClash, .mDue) {
-  color: var(--warn);
-}
-.hmTrip {
-  margin-right: 4px;
-  font-weight: 600;
-  color: var(--pri);
 }
 .hmDay .ld {
   color: var(--mute);
   font-size: 13px;
-  line-height: 17px;
   text-align: right;
   font-variant-numeric: tabular-nums;
-}
-.hmDay .ld em {
-  float: left;
-  color: var(--warn);
-  font-weight: 600;
 }
 .hmDay.full .ld {
   color: var(--ink);
   font-weight: 600;
 }
 .hmDay u {
-  position: relative;
-  display: flex;
-  height: 6px;
-  margin-top: 3px;
+  height: 5px;
   overflow: hidden;
   border-radius: 3px;
-  background: linear-gradient(light-dark(#e9eef2, #222e38) 0 0) left / var(--room) 100% no-repeat;
+  background: light-dark(#e9eef2, #222e38);
 }
 .hmDay s {
+  display: block;
   height: 100%;
+  border-radius: inherit;
   background: light-dark(#41596e, #9db4c8);
 }
-.hmDay s.own {
-  background: light-dark(#bccad6, #475a6a);
-}
-.hmDay.full s:first-child {
+.hmDay.full s {
   background: light-dark(#c98a1b, #e0ab4c);
 }
-.hmDay.away s {
-  opacity: 0.55;
+
+@container (max-width: 325px) {
+  .hmDay .hmTx {
+    font-size: 13px;
+  }
+  .hmGr .nm {
+    font-size: 13.5px;
+  }
 }
 
 /* ---- goals ---- */
@@ -885,7 +849,7 @@ li:is(:hover, :focus-within) > .hmHov {
   align-items: center;
 }
 .hmWk button {
-  min-width: 24px;
+  min-width: 22px;
   height: 24px;
   padding: 0;
   border: 0;
@@ -896,7 +860,7 @@ li:is(:hover, :focus-within) > .hmHov {
   cursor: pointer;
 }
 .hmWk button:nth-child(2) {
-  width: 78px;
+  width: 68px;
   font-variant-numeric: tabular-nums;
 }
 .hmWk button:hover:not(:disabled) {
@@ -908,6 +872,7 @@ li:is(:hover, :focus-within) > .hmHov {
   cursor: default;
 }
 .hmGoals {
+  container-type: inline-size;
   flex: 1 1 0;
   min-height: 0;
   display: grid;
@@ -917,8 +882,9 @@ li:is(:hover, :focus-within) > .hmHov {
 }
 .hmGr {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) repeat(7, 23px) 62px;
+  grid-template-columns: minmax(0, 1fr) repeat(7, clamp(20px, 6.8cqi, 23px)) clamp(54px, 18cqi, 62px);
   align-items: center;
+  line-height: 19px;
 }
 .hmGr.hd {
   height: 17px;
@@ -956,7 +922,7 @@ li:is(:hover, :focus-within) > .hmHov {
 }
 .hmGr .c > button::after {
   position: absolute;
-  inset: -5px -4px;
+  inset: -2px -3px;
   content: "";
 }
 .hmGr .c > button:hover {
@@ -1021,6 +987,23 @@ li:is(:hover, :focus-within) > .hmHov {
   text-underline-offset: 3px;
 }
 
+/* the narrow column of a small window: the names come first */
+@container (max-width: 290px) {
+  .hmGr {
+    grid-template-columns: minmax(0, 1fr) repeat(7, 17px) 46px;
+  }
+  .hmGr:not(.hd) .c > * {
+    width: 15px;
+    height: 15px;
+  }
+  .hmGr .c > button::after {
+    inset: -4px -1px;
+  }
+  .hmGr .sm > span {
+    margin-left: 2px;
+  }
+}
+
 /* ---- needs attention ---- */
 .hmNd {
   display: flex;
@@ -1071,6 +1054,8 @@ li:is(:hover, :focus-within) > .hmHov {
 }
 .hmNd .go {
   flex: none;
+  justify-content: flex-end;
+  width: 50px;
   color: var(--ink);
   font-size: 13px;
   font-weight: 600;
@@ -1131,28 +1116,6 @@ li:is(:hover, :focus-within) > .hmHov {
   font-weight: 600;
   line-height: 24px;
 }
-.hmMiss {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--warn);
-  font-size: 13px;
-  line-height: 20px;
-  text-align: left;
-  cursor: pointer;
-}
-.hmMiss span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.hmMiss:hover {
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
 .hmMeals {
   flex: none;
   border-top: 1px solid var(--hair);
@@ -1161,11 +1124,6 @@ li:is(:hover, :focus-within) > .hmHov {
 .hmMeals > li {
   height: var(--mr);
   gap: 8px;
-}
-.hmMeals .rail {
-  flex: none;
-  width: 14px;
-  color: var(--ok);
 }
 .hmMeals .tm {
   flex: none;
@@ -1177,6 +1135,9 @@ li:is(:hover, :focus-within) > .hmHov {
   flex: 1;
   font-weight: 400;
 }
+.hmMeals .ok {
+  color: var(--ok);
+}
 .hmMeals .past {
   color: var(--mute);
 }
@@ -1185,49 +1146,51 @@ li:is(:hover, :focus-within) > .hmHov {
   font-size: 13px;
   font-variant-numeric: tabular-nums;
 }
-.hmOpenM {
-  display: flex;
-  flex: none;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  height: 30px;
+.hmMeals .none {
   color: var(--mute);
-  font-size: 13.5px;
 }
+/* shopping and the pantry: one line each */
 .hmLines {
   margin-top: 4px;
+  border-top: 1px solid var(--hair);
+  padding-top: 3px;
 }
 .hmLines button {
   display: flex;
-  gap: 10px;
+  align-items: center;
+  gap: 8px;
   width: 100%;
+  height: var(--mr);
   padding: 0;
   border: 0;
   background: none;
-  font-size: 13px;
-  line-height: calc(var(--mr) - 4px);
+  font-size: 13.5px;
   text-align: left;
   cursor: pointer;
 }
 .hmLines b {
   flex: none;
-  width: 74px;
-  margin-left: 1px;
+  width: 84px;
   color: var(--mute);
+  font-size: 13px;
   font-weight: 500;
 }
-.hmLines .soon b {
-  color: var(--warn);
-}
 .hmLines span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }
-.hmLines small {
+.hmLines .ok .hmI {
+  color: var(--ok);
+}
+.hmLines .warn span {
+  color: var(--warn);
+  font-weight: 500;
+}
+.hmLines i {
   color: var(--mute);
-  font-size: 12.5px;
+  font-style: normal;
 }
 .hmLines button:hover span {
   text-decoration: underline;
@@ -1266,6 +1229,14 @@ li:is(:hover, :focus-within) > .hmHov {
   align-items: center;
   gap: 4px;
   color: var(--water);
+  overflow: hidden;
+  height: 20px;
+}
+.hwF:not(.full) .hwOkT {
+  display: none;
+}
+.hwN {
+  flex: none;
 }
 .hwB {
   align-self: start;
@@ -1280,6 +1251,9 @@ li:is(:hover, :focus-within) > .hmHov {
   height: 100%;
   border-radius: inherit;
   background: var(--water);
+}
+.hwF[data-on] .hwB i {
+  transition: width 0.35s cubic-bezier(0.3, 0.7, 0.3, 1);
 }
 .hwBs {
   grid-area: 1 / 2 / 3 / 3;
@@ -1304,11 +1278,11 @@ li:is(:hover, :focus-within) > .hmHov {
   padding: 0;
   color: var(--mute);
 }
-.hwU:disabled {
+.hwU[aria-disabled="true"] {
   opacity: 0.3;
   cursor: default;
 }
-.hwBs button:hover:not(:disabled) {
+.hwBs button:hover:not([aria-disabled="true"]) {
   background: color-mix(in srgb, var(--water) 14%, transparent);
 }
 .hwG:active svg {
@@ -1611,13 +1585,38 @@ li:is(:hover, :focus-within) > .hmHov {
   }
 }
 
+/* ---- a laptop: the two upper cards take only what their rows need, so that the cards below show all of theirs ---- */
+@media (min-width: 1001px) and (max-height: 900px) {
+  .hmG {
+    --hTop: 43.5%;
+    --gr: 20px;
+    --mr: 24px;
+    --hGoals: 58fr;
+    --hDue: 42fr;
+  }
+  .hmNext {
+    height: 62px;
+    margin-bottom: 4px;
+  }
+  .hmPicB {
+    width: 56px;
+    height: 56px;
+  }
+  .hwF {
+    height: 50px;
+    padding-block: 2px;
+  }
+  .hmNd {
+    height: 34px;
+  }
+}
+
 /* ---- a low window: closer rows, before anything has to give way ---- */
 @media (min-width: 1001px) and (max-height: 830px) {
   .hmG {
     --hy: 11px;
     --hx: 16px;
     --hr: 31px;
-    --mr: 26px;
     --hmTrain: 138px;
     gap: 14px;
   }
@@ -1647,40 +1646,29 @@ li:is(:hover, :focus-within) > .hmHov {
 /* a browser window with all its bars: a day of the week is one line */
 @media (min-width: 1001px) and (max-height: 700px) {
   .hmG {
-    --gr: 20px;
-    --mr: 25px;
-    --hAhead: 39fr;
-    --hGoals: 39fr;
-    --hDue: 22fr;
+    --hTop: 47%;
+    --mr: 21px;
+    --gr: 19px;
+    --hGoals: 57fr;
+    --hDue: 43fr;
   }
   .hmDay {
-    min-height: 24px;
+    min-height: 22px;
   }
-  .hmDay .hmTx {
-    display: flex;
-    align-items: center;
-    gap: 10px;
+  .hmNd {
+    height: 33px;
   }
-  .hmDay .hmTx > span {
-    flex: 0 1 auto;
-  }
-  .hmDay .hmTx small {
-    flex: none;
-  }
-  .hmDay .hmTx small span {
-    display: none;
-  }
-  .hmDay u {
-    height: 4px;
-    margin-top: 1px;
+  .hmCh {
+    min-height: 40px;
+    margin-top: 2px;
   }
   .hmNext {
-    height: 64px;
+    height: 54px;
     margin-bottom: 2px;
   }
   .hmPicB {
-    width: 54px;
-    height: 54px;
+    width: 46px;
+    height: 46px;
   }
   .hwF {
     height: 50px;

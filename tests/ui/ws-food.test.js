@@ -12,7 +12,7 @@ app({}, async ({ page, T, go, docs }) => {
   const table = page.frameLocator('#wtFrame');
 
   await T('setTab("today")'); await go(600);
-  assert.match(await text('#wsFood'), /Nothing in Morrow Table yet/);
+  assert.match(await text('#wsFood'), /Pantry\s+Nothing stored yet/);
   assert.strictEqual(await page.locator('#wtFrame').count(), 0, 'the app is made when it is first opened');
 
   await click('#wsFood [data-lf="wsGo"]');
@@ -42,7 +42,7 @@ app({}, async ({ page, T, go, docs }) => {
   await frame.evaluate(() => App.go('#pantry')); await see();
   await T('setTab("today")'); await go(600);
   assert.ok(await page.locator('#wtBox').isHidden());
-  assert.match(await text('#wsFood'), /1\s+on the shopping list[^]*Use soon\s+Minced meat do not use, Cheese[^]*Ready\s+Chili/);
+  assert.match(await text('#wsFood'), /Pantry\s+2 expired · 3 expiring soon/);
   await T('setTab("food")'); await see();
   assert.match(await table.locator('#page').innerText(), /Minced meat/);
 

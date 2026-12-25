@@ -42,7 +42,7 @@ const writes = ['create_event', 'update_event', 'delete_event', 'update_values',
 app({ ...real, _demo: demo }, async ({ page, T, go, docs, calls }) => {
   await go(3000);
   const today = await page.locator('#ws').innerText();
-  for (const text of ['Holiday walk', 'Real event', 'Pack the bags', 'Demo stew', 'Demo milk', 'Holiday budget']) assert.ok(today.includes(text), text + ' stands on Today');
+  for (const text of ['Holiday walk', 'Real event', 'Pack the bags', 'Demo stew', '1 expiring soon', 'Holiday budget']) assert.ok(today.includes(text), text + ' stands on Today');
   assert.equal(await T('lfWeekTarget(lf.goals.get("demo-data-g"), "2026-12-28", lfModes()).target'), 2, 'the holiday mode does not pause it');
   assert.equal(await T('lfStatsOf("demo-data-b").value'), 65);
 

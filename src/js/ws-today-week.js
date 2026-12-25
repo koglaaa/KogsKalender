@@ -36,7 +36,7 @@ function hmGroup(list, all) {
 /* without what only says more about another one */
 const hmShort = (l) => l.filter((x) => !l.some((y) => y !== x && x.startsWith(y + " ")));
 const lfList = (l) => (l.length < 3 ? l.join(" & ") : l.slice(0, -1).join(", ") + " & " + l.at(-1));
-/* a day counts as full when this share of its planning hours is taken */
+/* a day with work counts as full when this share of its planning hours is taken */
 const HM_FULL = 0.8;
 function hmAhead() {
   const goals = new Set(lfSessions().map((x) => x.id)),
@@ -48,73 +48,59 @@ function hmAhead() {
       sessions = own.filter((x) => goals.has(x.ev.id)),
       busy = own.filter((x) => x.ev.transparency !== "transparent"),
       pairs = busy.flatMap((x, i) => busy.slice(i + 1).filter((y) => y.s < x.end && y.end > x.s).map((y) => [x, y])),
-      /* a task that is done on its last day needs no flag there */
-      due = [...items.values()].filter((it) => !it.done && !isPart(it) && it.due === ymd(d) && hmPlaced(it).slice(0, 10) !== it.due),
-      acts = hmGroup(own.filter((x) => !goals.has(x.ev.id)), all),
+      jobs = own.filter((x) => !goals.has(x.ev.id)),
+      /* work first, then the longest */
+      acts = [jobs.filter(hmWork), jobs.filter((x) => !hmWork(x))].flatMap((l) => hmGroup(l, all).sort((x, y) => y.min - x.min)),
+      work = hmMin(list.filter(hmWork), d, addDays(d, 1)),
       w = dayWindow(d),
       min = hmMin(busy, d, addDays(d, 1)),
       room = (w.b - w.a) / 6e4,
       away = spans.length > 0 || lfModeOn(lfModes(), ymd(d)) === "holiday";
-    return { ...{ d, spans, own, sessions, pairs, clash: [...new Set(pairs.flat())], due, acts, min, room, away }, work: hmMin(list.filter(hmWork), d, addDays(d, 1)), full: !away && min >= room * HM_FULL };
+    return { ...{ d, spans, own, sessions, pairs, acts, min, room, away }, work, full: !away && work >= 60 && min >= room * HM_FULL };
   });
 }
-/* the longest activities, as many as one line holds; at least one */
-function hmFew(acts, room) {
-  const out = [];
-  for (const a of [...acts].sort((x, y) => y.min - x.min)) {
-    if (out.length && room < a.text.length) continue;
-    room -= a.text.length + 3;
-    out.push(a);
+/* the days people call by a name, and what makes a day of a trip one of travel */
+const HM_FEAST = /new year[’']s eve|christmas eve|silvester|heiligabend/i;
+const HM_TRAVEL = /\b(travel|drive|train to|flight|fly|anreise|abreise|fahrt|zug|flug)\b/i;
+/* ONE line for the whole day: a trip or feast by its name, else the main activity and a second one if both are short.
+   The rest stands in the calendar, one click away */
+function hmDayText(x) {
+  const names = x.own.map(hmName),
+    [span] = x.spans,
+    [first, second] = x.acts.map((a) => a.text);
+  if (span) {
+    const trip = hmName(span),
+      feast = names.map((n) => HM_FEAST.exec(n)?.[0]).find(Boolean),
+      stay = hmPart(span)[2] > 1 || span.end - span.s > 36 * 36e5;
+    if (x.work >= 15) return `${trip} · ${first}`;
+    if (feast) return feast;
+    if (!stay) return first && trip.length + first.length <= 22 ? `${trip} · ${first}` : trip;
+    return trip.length > 18 ? trip : `${trip} · ${names.some((n) => HM_TRAVEL.test(n)) ? "Travel" : "Holiday"}`;
   }
-  return out;
+  if (!first) return names[0] || (x.away ? "Holiday" : "");
+  return second && first.length + second.length <= 22 ? `${first} · ${second}` : first;
 }
-const hmMark = (icon, n, cls, title) => (n ? `<i class="${cls}" title="${esc(title)}" aria-label="${esc(title)}">${hmI(icon, 13)}${n > 1 ? n : ""}</i>` : "");
 function hmAheadRow(x, i, all) {
-  /* the name of a trip stands at its first day */
-  const was = new Set((i ? all[i - 1].spans : hmDay(today()).spans).map(hmName)),
-    trip = x.spans.filter((s) => !was.has(hmName(s))).map((s) => `<b class="hmTrip">${esc(hmName(s))}</b>`).join(" "),
-    main = hmFew(x.acts, trip ? 24 : 42).sort((a, b) => a.s - b.s),
-    more = x.acts.length - main.length;
-  const names = main.map((a) => esc(a.text)).join(' <span class="sep">·</span> ') + (more > 0 ? ` <span class="sep">+${more}</span>` : ""),
-    sessions = !x.acts.length && x.sessions.length ? esc([...new Set(x.sessions.map(hmName))].join(" · ")) : "";
-  const marks =
-    hmMark("warn", x.pairs.length, "mClash", x.pairs.map(([a, b]) => `${hmName(a)} and ${hmName(b)} overlap`).join("; ")) +
-    hmMark("flag", x.due.length, "mDue", "Due: " + x.due.map((t) => t.title).join(", ")) +
-    hmMark("goal", x.sessions.length, "mGoal", "For your goals: " + x.sessions.map(hmName).join(", "));
-  const span = x.own.length ? `${hm(new Date(Math.min(...x.own.map((e) => +e.s))))}–${hm(new Date(Math.max(...x.own.map((e) => +e.end))))}` : "";
-  /* one scale for the week, so that the days can be compared; the mark is the end of the planning hours */
-  const scale = Math.max(...all.map((y) => Math.max(y.room, y.min))),
-    other = Math.max(0, x.min - x.work),
-    load = x.away ? "Holiday" : x.work >= 15 ? hmHours(x.work) : x.own.length ? "no work" : "free",
-    label = `${dshort(x.d)}, ${x.own.length ? `${x.own.length} ${x.own.length > 1 ? "entries" : "entry"}` : "nothing planned"}${x.work ? `, ${hmHours(x.work)} of work` : ""}${x.full ? ", full" : ""}. Show the day`;
-  const tip = `${hmT(x.work)} work, ${hmT(other)} private, ${hmT(Math.max(0, x.room - x.min))} of ${hmT(x.room)} left`;
-  return `<li><button type="button" class="hmDay${[0, 6].includes(x.d.getDay()) ? " we" : ""}${x.full ? " full" : ""}${x.away ? " away" : ""}" data-lf="hmDay" data-d="${ymd(x.d)}" aria-label="${esc(label)}"><span class="hmDn">${WD[x.d.getDay()]}<b>${x.d.getDate()}</b></span><span class="hmTx"><span>${trip}${trip && names ? " " : ""}${names || sessions || (trip ? "" : '<span class="sep">Nothing planned</span>')}</span>${span || marks ? `<small>${span && `<span>${span}</span>`}${marks}</small>` : ""}</span><span class="ld" data-tip="${esc(tip)}"><span>${x.full ? "<em>full</em>" : ""}${load}</span><u style="--room:${lfPct(x.room / scale)}%"><s style="width:${lfPct(x.work / scale)}%"></s><s class="own" style="width:${lfPct(other / scale)}%"></s></u></span></button></li>`;
+  /* one scale for the week, so that the days can be compared */
+  const scale = Math.max(480, ...all.map((y) => y.work)),
+    text = hmDayText(x),
+    work = x.work >= 15 ? hmHours(x.work) : "",
+    all_ = [...x.spans, ...x.own].map((e) => (hmIsSpan(e) ? "" : hm(e.s) + " ") + hmName(e)).join("\n");
+  return `<li><button type="button" class="hmDay${x.full ? " full" : ""}" data-lf="hmPlan" data-d="${ymd(x.d)}" title="${esc(all_)}" aria-label="${esc(`${dshort(x.d)}: ${text || "nothing planned"}, ${work ? work + " of work" : "no work"}${x.full ? ", a full day" : ""}. Open in the calendar`)}"><span class="hmDn">${WD[x.d.getDay()]}<b>${x.d.getDate()}</b></span><span class="hmTx${text ? "" : " none"}">${esc(text || "Nothing planned")}</span><span class="ld">${work || "—"}</span><u><s style="width:${lfPct(x.work / scale)}%"></s></u></button></li>`;
 }
-LF_ACT.hmDay = (b) => {
-  const x = hmAhead().find((y) => ymd(y.d) === b.dataset.d);
-  if (!x) return;
-  const row = (e) => `<li class="c-${esc(e.cat)}"><time>${hm(e.s)}</time><span class="rail"><span class="tlD"></span></span>${wsEvButton(e)}${x.clash.includes(e) ? '<em>overlap</em>' : ""}<small>${hmT((e.end - e.s) / 6e4)}</small></li>`,
-    due = x.due.map((it) => `<li><time>due</time><span class="rail">${hmI("flag", 14)}</span><button type="button" class="nm" data-lf="wsTask" data-id="${esc(it.id)}">${esc(it.title)}</button><small>${esc(it.time || "")}</small></li>`);
-  const rows = x.own.map(row).concat(due).join("");
-  lfPop(
-    b,
-    `<h4>${x.d.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })}</h4>${hmSpans(x.spans)}${rows ? `<ol class="hmTl hmPopL">${rows}</ol>` : `<p class="lfAskT">Nothing planned.</p>`}<div class="lfPopA"><button type="button" class="tb" data-lf="hmPlan" data-d="${ymd(x.d)}">Open in Plan</button></div>`,
-    "The day",
-  );
-};
+/* the calendar with this day */
 LF_ACT.hmPlan = (b) => {
-  lfPopClose();
   anchor = parse(b.dataset.d);
   setTab("plan");
 };
 wsAddCard({
   ...{ id: "ahead", label: "Next 7 days", order: 40 },
   render() {
-    const base = { title: "Next 7 days", act: { lf: "wsGo", to: "week" }, cls: "hmAhead" };
+    const base = { title: "Next 7 days", act: { lf: "wsGo", to: "calendar" }, cls: "hmAhead" };
     if (!lfCalReady()) return hmCard("hmAhead", { ...base, body: `<p class="hmQuiet">${calErr ? "Your calendar cannot be read at the moment." : "Reading your calendar …"}</p>` });
     const all = hmAhead(),
       work = lfSum(all.map((x) => x.work));
-    return hmCard("hmAhead", { ...base, sub: work ? `${hmHours(work)} of work` : "", right: `<span class="hmKey" aria-hidden="true"><i></i>work<i class="own"></i>private</span>`, body: `<ul class="hmDays">${all.map(hmAheadRow).join("")}</ul>` });
+    return hmCard("hmAhead", { ...base, sub: work ? `${hmHours(work)} of work` : "", body: `<ul class="hmDays">${all.map(hmAheadRow).join("")}</ul>` });
   },
 });
 
@@ -191,7 +177,7 @@ wsAddCard({
       name = { "-1": "Last week", 0: "This week", 1: "Next week" }[hmWeekAt] || `${hmDM(week)}–${hmDM(end)}`;
     const step = (n, sign, label, off) => `<button type="button" data-lf="hmWeek" data-n="${n}" aria-label="${label}"${off ? " disabled" : ""}>${sign}</button>`;
     return hmCard("hmGoals", {
-      ...{ ...base, sub: list.length ? `${good} of ${list.length} ${word}` : "" },
+      ...{ ...base, sub: list.length ? `${good}/${list.length} ${word}` : "" },
       right: `<span class="hmWk">${step(-1, "‹", "Week before", hmWeekAt <= -8)}<button type="button" data-lf="hmWeek" data-n="0" title="${hmDM(week)} to ${hmDM(end)}">${name}</button>${step(1, "›", "Week after", hmWeekAt >= 1)}</span>`,
       body: list.length ? `<div class="hmGoals"><div class="hmGr hd"><span></span>${head.join("")}<span></span></div>${list.map((x, i) => hmGoalRow(x, week, i)).join("")}</div>` : `<p class="hmQuiet">${first > end ? `Your first weekly goal starts on ${lfDayText(first)}` : "No weekly goal runs in this week."}</p>`,
     });
@@ -211,6 +197,16 @@ function hmDeadline(it) {
 /* kinds of insights that already have a place on this page; a weekly goal at risk stands in the matrix */
 const HM_SAID = new Set(["shop", "capacity", "deadline", "confirm", "freed"]);
 /* [{icon, cls, t, sub, act, go, h}]; what already stands under "Today" or in the matrix of the goals is left out */
+/* a name as short as a heading needs it: "Seminar Paper – First draft" → "Seminar Paper" */
+const hmBrevity = (name) => (name.length > 24 && name.split(/\s+[–-]\s+|:\s+/)[0]) || name;
+const hmMinT = (min) => (min < 60 ? `${Math.round(min)} min` : hmT(min));
+/* what two titles begin with ("New Year's Eve party" and "… preparations"), else the shorter one */
+function hmPairName(a, b) {
+  const [x, y] = [a, b].map((n) => n.split(/\s+/));
+  let n = 0;
+  while (n < x.length && x[n] === y[n]) n++;
+  return n > 1 ? x.slice(0, n).join(" ") : hmBrevity(a.length <= b.length ? a : b);
+}
 function hmNeeds() {
   const out = [];
   if (lfCalReady()) {
@@ -219,9 +215,11 @@ function hmNeeds() {
       day = (x) => x.d.toLocaleDateString("en-GB", { weekday: "long" });
     for (const x of days_)
       for (const [a, b] of x.pairs.slice(0, 2))
-        out.push({ icon: "warn", cls: "bad", t: `${hmName(b)} overlaps ${hmName(a)}`, sub: `${day(x)}, ${hmT((Math.min(a.end, b.end) - Math.max(a.s, b.s)) / 6e4)}`, act: { lf: "hmDay", d: ymd(x.d) }, go: "Look" });
-    if (full.length) out.push({ icon: "full", cls: "bad", t: `${hmAnd(full.map(day))} ${full.length > 1 ? "are" : "is"} full`, sub: `${hmAnd(full.map((x) => hmHours(x.work)))} of work`, act: { lf: "nwReplan" }, go: "Replan" });
+        out.push({ icon: "warn", cls: "bad", t: `${hmPairName(hmName(a), hmName(b))} conflict`, more: `${hmName(b)} overlaps ${hmName(a)}`, sub: `${hmMinT((Math.min(a.end, b.end) - Math.max(a.s, b.s)) / 6e4)} overlap on ${day(x)}`, act: { lf: "hmPlan", d: ymd(x.d) }, go: "Review" });
+    if (full.length) out.push({ icon: "full", cls: "bad", t: "Heavy workload", sub: `${hmHours(lfSum(full.map((x) => x.work)))} ${full.length > 2 ? `across ${full.length} days` : full.length > 1 ? `across ${hmAnd(full.map(day))}` : `on ${day(full[0])}`}`, act: { lf: "nwReplan" }, go: "Replan" });
   }
+  const thaw = lfHasView("meals") ? hmThaw() : [];
+  if (thaw.length) out.push({ icon: "bowl", cls: "", t: "Thaw for tomorrow", sub: hmAnd(thaw), act: { lf: "wsGo", to: "meals" }, go: "Open" });
   const t0 = lfToday(),
     dues = new Map();
   for (const it of items.values()) {
@@ -229,31 +227,30 @@ function hmNeeds() {
     if (!x) continue;
     const { at, has, need } = x;
     if (x.open)
-      out.push({ icon: "flag", cls: "bad", t: it.title, sub: `due ${lfDayText(it.due)}, ${has ? `${hmT(has)} of ${hmT(need)} planned` : `${need ? hmT(need) + ", " : ""}nothing planned`}`, act: { lf: "hmDo", do: "plan", id: it.id }, go: "Plan" });
+      out.push({ icon: "flag", cls: "bad", t: hmBrevity(it.title), more: `${it.title}, due ${lfDayText(it.due)}`, sub: need > has ? `${hmMinT(need - has)} still unplanned` : `Due ${lfDayText(it.due)}, nothing planned`, act: { lf: "hmDo", do: "plan", id: it.id }, go: "Plan" });
     /* carried out on its last day: an appointment, no deadline */
     else if (at !== it.due) dues.set(it.due, [...(dues.get(it.due) || []), it]);
   }
   for (const g of lfGoals().filter((x) => x.kind === "steps"))
     for (const s of lfOpenSteps(g).filter((x) => x.due && days(x.due) <= 21))
-      out.push({ icon: "flag", cls: s.due < t0 ? "bad" : "", t: s.t || "Step", sub: `${s.due < t0 ? "was due" : "due"} ${lfDayText(s.due)}, ${g.name}`, act: { lf: "openGoal", id: g.id }, go: "Open" });
+      out.push({ icon: "flag", cls: s.due < t0 ? "bad" : "", t: s.t || "Step", sub: `${s.due < t0 ? "Was due" : "Due"} ${lfDayText(s.due)}, ${g.name}`, act: { lf: "openGoal", id: g.id }, go: "Open" });
   if (lfNiGoals().length)
     for (const i of lfNiNow().list.filter((x) => !HM_SAID.has(x.type) && !(x.type === "warning" && lfRhythm(lfGoal(x.goalId) || {}))).slice(0, 3)) {
       lfNiShown.add(i.key);
-      out.push({ icon: "spark", cls: lfNiBad(i) ? "bad" : "", t: lfMask(i.title), sub: "", act: { lf: "hmHint", key: i.key }, go: "Look" });
+      out.push({ icon: "spark", cls: lfNiBad(i) ? "bad" : "", t: lfMask(i.title), sub: i.text && i.text.length <= 44 ? lfMask(i.text) : "A suggestion", act: { lf: "hmHint", key: i.key }, go: "Look" });
     }
   for (const [d, list] of [...dues].sort())
-    out.push({ icon: "flag", cls: "calm", t: list.length > 1 ? `${list.length} deadlines on ${lfDayText(d)}` : list[0].title, sub: list.length > 1 ? "all planned" : `due ${lfDayText(d)}, planned`, act: list.length > 1 ? { lf: "wsGo", to: "aufgaben" } : { lf: "wsTask", id: list[0].id }, go: "" });
+    out.push({ icon: "flag", cls: "calm", t: list.length > 1 ? `${list.length} deadlines on ${lfDayText(d)}` : list[0].title, sub: list.length > 1 ? "All planned" : `Due ${lfDayText(d)}, planned`, act: list.length > 1 ? { lf: "wsGo", to: "aufgaben" } : { lf: "wsTask", id: list[0].id }, go: "Open" });
   return out;
 }
 wsAddCard({
   ...{ id: "due", label: "Needs attention", order: 60 },
   render() {
-    const all = hmNeeds(),
-      bad = all.filter((x) => x.cls === "bad").length;
-    const row = ({ icon, cls, t, sub, act: { lf, ...data }, go }, i) =>
-      `<li data-h="${70 + i}"><button type="button" class="hmNd ${cls}" data-lf="${lf}"${lfData(data)}><span class="ic">${hmI(icon, 15)}</span><span class="t"><b title="${esc(t)}">${esc(t)}</b>${sub ? `<small>${esc(sub)}</small>` : ""}</span><span class="go">${go || "›"}</span></button></li>`;
+    const all = hmNeeds();
+    const row = ({ icon, cls, t, sub, more = t, act: { lf, ...data }, go }, i) =>
+      `<li data-h="${70 + i}"><button type="button" class="hmNd ${cls}" data-lf="${lf}"${lfData(data)}><span class="ic">${hmI(icon, 15)}</span><span class="t"><b title="${esc(more)}">${esc(t)}</b><small title="${esc(sub)}">${esc(sub)}</small></span><span class="go">${go}</span></button></li>`;
     return hmCard("hmDue", {
-      ...{ title: "Needs attention", sub: bad ? `${bad} to decide` : "", cls: "hmDue" },
+      ...{ title: "Needs attention", sub: all.length ? lfCount(all.length, "items") : "", cls: "hmDue" },
       body: all.length ? `<ul class="hmNds">${all.map(row).join("")}</ul>` : `<p class="hmOk">${hmI("check", 16)}Everything is under control.</p>`,
     });
   },

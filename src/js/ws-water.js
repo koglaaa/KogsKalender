@@ -12,8 +12,10 @@ const hwTarget = () => {
   return ml >= 250 && ml <= 10000 ? ml : HW_TARGET;
 };
 const hwDoc = (d) => "_lh_" + d.slice(0, 7);
+/* what was clicked on Today and is not stored yet: field → glass, or null when it was taken back */
+const hwOwn = new Map();
 function hwDay(d = lfToday()) {
-  const list = Object.entries(lfDoc(hwDoc(d)) || {})
+  const list = Object.entries({ ...lfDoc(hwDoc(d)), ...Object.fromEntries(hwOwn) })
     .filter(([k, x]) => k.startsWith("w_") && x?.d === d && x.ml > 0)
     .map(([k, x]) => ({ id: k.slice(2), at: x.at, ml: x.ml }))
     .sort((a, b) => a.at - b.at);
@@ -51,29 +53,55 @@ async function hwSetTarget(ml) {
 const HW_GLASS = { 250: ["Small glass", "M7.500 9h9l-1 11.500h-7z", "M8.150 14h7.700l-.550 6h-6.600z", 28], 500: ["Large glass", "M6 2.500h12l-1.500 18.500h-9z", "M6.700 9.500h10.600l-.950 11h-8.700z", 34] };
 const hwGlass = (ml) => {
   const [name, glass, water, size] = HW_GLASS[ml];
-  return `<button type="button" class="hwG" data-once data-lf="hwAdd" data-ml="${ml}" title="${name}, ${ml} ml" aria-label="Add a ${name.toLowerCase()}, ${ml} millilitres"><svg viewBox="0 0 24 24" width="${size}" height="${size}" aria-hidden="true"><path class="w" d="${water}"/><path class="g" d="${glass}"/></svg></button>`;
+  return `<button type="button" class="hwG" data-lf="hwAdd" data-ml="${ml}" title="${name}, ${ml} ml" aria-label="Add a ${name.toLowerCase()}, ${ml} millilitres"><svg viewBox="0 0 24 24" width="${size}" height="${size}" aria-hidden="true"><path class="w" d="${water}"/><path class="g" d="${glass}"/></svg></button>`;
 };
-function hwFootHtml() {
+/* the markup never changes, so the card is not drawn again for a glass: hwPaint() sets the figures in it */
+const hwFootHtml = () =>
+  `<div class="hwF" id="hmWater" role="group" aria-label="Water"><div class="hwL"><span class="hwN"><b></b><span></span></span><span class="hwOkT" title="Target reached">${hmI("check", 14)}<span class="vh">Target reached</span></span></div><span class="hwB" role="progressbar" aria-label="Water today" aria-valuemin="0"><i></i></span><span class="hwBs"><button type="button" class="hwU" data-lf="hwUndo" aria-label="Take the last glass back">${hmI("back", 15)}</button>${hwGlass(250)}${hwGlass(500)}</span></div>`;
+function hwPaint() {
+  const box = $("hmWater");
+  if (!box) return;
   const { ml, list } = hwDay(),
     goal = hwTarget(),
-    last = list.at(-1);
-  return `<div class="hwF${ml >= goal ? " full" : ""}" id="hmWater" role="group" aria-label="Water"><div class="hwL"><span class="hwN"><b>${hwL(ml)}</b> / ${hwL(goal)} L</span><span class="hwOkT">${ml >= goal ? hmI("check", 13) + "reached" : ""}</span></div><span class="hwB" role="progressbar" aria-label="Water today" aria-valuemin="0" aria-valuemax="${goal}" aria-valuenow="${Math.min(ml, goal)}"><i style="width:${lfPct(ml / goal)}%"></i></span><span class="hwBs"><button type="button" class="hwU" data-once data-lf="hwUndo"${last ? ` title="Take the last ${last.ml} ml back"` : " disabled"} aria-label="Take the last glass back">${hmI("back", 15)}</button>${hwGlass(250)}${hwGlass(500)}</span></div>`;
+    last = list.at(-1),
+    part = (sel) => box.querySelector(sel),
+    undo = part(".hwU");
+  /* the first figures of a page stand there at once; later ones move */
+  if (!box.dataset.on) requestAnimationFrame(() => (box.dataset.on = "1"));
+  box.classList.toggle("full", ml >= goal);
+  part(".hwN b").textContent = hwL(ml);
+  part(".hwN span").textContent = ` / ${hwL(goal)} L`;
+  part(".hwB i").style.width = lfPct(ml / goal) + "%";
+  part(".hwB").setAttribute("aria-valuemax", goal);
+  part(".hwB").setAttribute("aria-valuenow", Math.min(ml, goal));
+  /* it keeps the focus of the keyboard, therefore not "disabled" */
+  undo.setAttribute("aria-disabled", !last);
+  undo.title = last ? `Take the last ${last.ml} ml back` : "Nothing to take back";
 }
-/* the bar runs from where it was, and the glass that was pressed empties once */
-async function hwShow(work, ml) {
-  const was = $("hmWater")?.querySelector(".hwB i")?.style.width;
-  if (!(await work)) return;
-  if (tab === "today") wsDraw();
-  const box = $("hmWater");
-  if (!box || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  const bar = box.querySelector(".hwB i");
-  if (was && was !== bar.style.width) bar.animate([{ width: was }, { width: bar.style.width }], { duration: 420, easing: "cubic-bezier(.3,.7,.3,1)" });
-  if (ml) box.querySelector(`[data-ml="${ml}"] .w`).animate([{ transform: "scaleY(1)" }, { transform: "scaleY(0)", offset: 0.45 }, { transform: "scaleY(1)" }], { duration: 620, easing: "ease-in-out" });
+/* shown at once, stored one after the other; no message, because the figure and the way back stand next to it */
+let hwQueue = Promise.resolve();
+function hwClick(field, x) {
+  const doc = hwDoc(lfToday());
+  hwOwn.set(field, x);
+  hwPaint();
+  hwQueue = hwQueue.then(async () => {
+    /* false: the store has said why. The figure goes back to what is stored */
+    await lfSaveDoc(doc, { [field]: x }).catch(fail);
+    if (hwOwn.get(field) === x) hwOwn.delete(field);
+    hwPaint();
+  });
 }
-LF_ACT.hwAdd = (b) => hwShow(hwAdd(b.dataset.ml), b.dataset.ml);
+LF_ACT.hwAdd = (b) => {
+  const ml = +b.dataset.ml;
+  hwClick("w_" + lfNewId(), { d: lfToday(), at: Date.now(), ml });
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const water = b.querySelector(".w");
+  for (const a of water.getAnimations()) a.cancel();
+  water.animate([{ transform: "scaleY(1)" }, { transform: "scaleY(0)", offset: 0.45 }, { transform: "scaleY(1)" }], { duration: 620, easing: "ease-in-out" });
+};
 LF_ACT.hwUndo = () => {
   const last = hwDay().list.at(-1);
-  return last && hwShow(hwDrop(last.id));
+  if (last) hwClick("w_" + last.id, null);
 };
 
 /* ---------- in Morrow Table ---------- */

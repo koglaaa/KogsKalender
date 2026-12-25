@@ -6,7 +6,7 @@ Morrow Plan is the planner of the Morrow workspace (until version 3.1 it was cal
 
 A planning app for tasks with deadlines, estimates, parts and time blocks, next to your Google Calendar week. It also tracks the time you work and compares it with your plan.
 
-**Current version: 3.5.0-beta.12** (branch `experimental`; the stable version on `main` is 2.0.0). [All new features explained](FEATURES.md) · [Changelog](CHANGELOG.md) · [Update an existing copy](SETUP.md#updating-an-existing-copy)
+**Current version: 3.5.0-beta.13** (branch `experimental`; the stable version on `main` is 2.0.0). [All new features explained](FEATURES.md) · [Changelog](CHANGELOG.md) · [Update an existing copy](SETUP.md#updating-an-existing-copy)
 
 It is built for Claude: it runs as a **Claude artifact** on claude.ai and uses three things that only exist there:
 
@@ -79,6 +79,8 @@ To use the app you only need `index.html` (and `icon-512.png`); you can skip thi
 | `src/js/releases.js`, `tour.js` | "What's new": the texts of each release (add one entry per release) and the tour that shows them |
 | `src/js/brand.js`, `src/styles/brand.css` | names, colours and logos of the Morrow products, in one place |
 | `src/js/private.js` | private settings, all empty here |
+
+How pages use the window, and what to check: [LAYOUT.md](LAYOUT.md).
 
 The files are joined in the order listed in `build.js`, as if they were one script: a new file has to be added to that list.
 

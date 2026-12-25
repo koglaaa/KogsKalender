@@ -7918,14 +7918,6 @@ body.tlOn {
   body.tlOn:has(#list.desk:not([hidden]) [data-fit]) {
     padding-bottom: 0;
   }
-  body.tlOn .tlEntP .pnb::after,
-  body.tlOn .dktbl::after,
-  body.tlOn .arRep .pnb::after,
-  body.tlOn .arList::after {
-    content: "";
-    display: block;
-    height: 64px;
-  }
 }
 .tlSide .pn {
   overflow: visible;
@@ -10468,15 +10460,6 @@ span.lfMode {
   color: var(--mute);
 }
 
-/* the floating timer bar covers the lower left corner: lists there can be scrolled past it */
-@media (min-width: 1001px) {
-  body.tlOn #lfGoalsP .pnb::after,
-  body.tlOn #lfListP .pnb::after {
-    content: "";
-    display: block;
-    height: 56px;
-  }
-}
 @media (max-width: 1350px) {
   .lfDash {
     grid-template-columns: minmax(0, 60fr) minmax(0, 40fr);
@@ -15953,7 +15936,8 @@ button.lfzO {
 }
 /* a page as high as the window has room for the timer already */
 @media (min-width: 1001px) {
-  :root.wsPage body.tlOn:has(#ws [data-fit]) {
+  :root.wsPage body.tlOn:has(#ws [data-fit]),
+  :root.wsOn body.tlOn:has(#plan:not([hidden]) .pwrap.ov) {
     padding-bottom: 0;
   }
 }
@@ -16297,6 +16281,8 @@ button.lfzO {
   .wsHead {
     flex-wrap: wrap;
   }
+}
+@media (max-width: 1000px) {
   #ws {
     padding-bottom: 80px;
   }
@@ -16863,9 +16849,9 @@ button.lfzO {
   --gr: 24px;
   --mr: 28px;
   --hmTrain: 152px;
-  --hAhead: 42fr;
-  --hGoals: 35fr;
-  --hDue: 23fr;
+  --hTop: 47%;
+  --hGoals: 52fr;
+  --hDue: 48fr;
   display: grid;
   grid-template-columns: var(--cols);
   grid-template-rows: minmax(0, 1fr);
@@ -16982,9 +16968,23 @@ button.lfzO {
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.hmBrief p b {
+.hmBrief :is(button, span) {
+  padding: 0;
+  border: 0;
+  background: none;
   color: var(--ink);
-  font-weight: 600;
+  font: inherit;
+}
+.hmBrief button {
+  cursor: pointer;
+}
+.hmBrief button:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.hmBrief i {
+  margin: 0 9px;
+  font-style: normal;
 }
 
 /* ---- a card ---- */
@@ -17042,6 +17042,12 @@ button.lfzO {
 }
 .hmDayC .hmT {
   font-size: 18px;
+}
+.hmDayC .hmH > small {
+  font-size: 12px;
+}
+.hmR:not(:has(> :not([hidden]))) {
+  display: none;
 }
 .hmT .wsTile {
   width: 22px;
@@ -17169,14 +17175,6 @@ button.hmT:hover > span:last-child {
 .hm .red,
 #lfPop .red {
   color: var(--red);
-}
-#lfPop:has(.hmPopL) {
-  width: 400px;
-}
-#lfPop .hmPopL {
-  max-height: 320px;
-  margin: 8px 0;
-  overflow: auto;
 }
 
 /* ---- Today: the timeline ---- */
@@ -17575,24 +17573,8 @@ li:is(:hover, :focus-within) > .hmHov {
 }
 
 /* ---- the next seven days ---- */
-.hmKey {
-  display: flex;
-  align-items: center;
-  gap: 5px;
-  color: var(--mute);
-  font-size: 12px;
-}
-.hmKey i {
-  width: 8px;
-  height: 8px;
-  border-radius: 2px;
-  background: light-dark(#41596e, #9db4c8);
-}
-.hmKey .own {
-  margin-left: 6px;
-  background: light-dark(#bccad6, #475a6a);
-}
 .hmDays {
+  container-type: inline-size;
   flex: 1 1 0;
   min-height: 0;
   display: grid;
@@ -17603,12 +17585,12 @@ li:is(:hover, :focus-within) > .hmHov {
 }
 .hmDay {
   display: grid;
-  grid-template-columns: 52px minmax(0, 1fr) 80px;
+  grid-template-columns: 50px minmax(0, 1fr) 34px clamp(24px, calc(34cqi - 78px), 72px);
   align-items: center;
-  gap: 10px;
+  gap: 7px;
   width: calc(100% + 12px);
   height: 100%;
-  min-height: 33px;
+  min-height: 24px;
   margin: 0 -6px;
   padding: 0 6px;
   border: 0;
@@ -17634,82 +17616,50 @@ li:is(:hover, :focus-within) > .hmHov {
   font-weight: 600;
   text-align: right;
 }
-.hmDay .hmTx > span {
-  display: block;
+.hmDay .hmTx {
   overflow: hidden;
-  font-size: 14px;
+  font-size: 13.5px;
   font-weight: 500;
-  line-height: 19px;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-.hmDay .sep {
+.hmDay .none {
   color: var(--mute);
   font-weight: 400;
-}
-.hmDay small {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  color: var(--mute);
-  font-size: 12px;
-  line-height: 15px;
-  font-variant-numeric: tabular-nums;
-}
-.hmDay small i {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  font-style: normal;
-}
-.hmDay .mGoal {
-  color: light-dark(#923560, #e08fb4);
-}
-.hmDay :is(.mClash, .mDue) {
-  color: var(--warn);
-}
-.hmTrip {
-  margin-right: 4px;
-  font-weight: 600;
-  color: var(--pri);
 }
 .hmDay .ld {
   color: var(--mute);
   font-size: 13px;
-  line-height: 17px;
   text-align: right;
   font-variant-numeric: tabular-nums;
-}
-.hmDay .ld em {
-  float: left;
-  color: var(--warn);
-  font-weight: 600;
 }
 .hmDay.full .ld {
   color: var(--ink);
   font-weight: 600;
 }
 .hmDay u {
-  position: relative;
-  display: flex;
-  height: 6px;
-  margin-top: 3px;
+  height: 5px;
   overflow: hidden;
   border-radius: 3px;
-  background: linear-gradient(light-dark(#e9eef2, #222e38) 0 0) left / var(--room) 100% no-repeat;
+  background: light-dark(#e9eef2, #222e38);
 }
 .hmDay s {
+  display: block;
   height: 100%;
+  border-radius: inherit;
   background: light-dark(#41596e, #9db4c8);
 }
-.hmDay s.own {
-  background: light-dark(#bccad6, #475a6a);
-}
-.hmDay.full s:first-child {
+.hmDay.full s {
   background: light-dark(#c98a1b, #e0ab4c);
 }
-.hmDay.away s {
-  opacity: 0.55;
+
+@container (max-width: 325px) {
+  .hmDay .hmTx {
+    font-size: 13px;
+  }
+  .hmGr .nm {
+    font-size: 13.5px;
+  }
 }
 
 /* ---- goals ---- */
@@ -17718,7 +17668,7 @@ li:is(:hover, :focus-within) > .hmHov {
   align-items: center;
 }
 .hmWk button {
-  min-width: 24px;
+  min-width: 22px;
   height: 24px;
   padding: 0;
   border: 0;
@@ -17729,7 +17679,7 @@ li:is(:hover, :focus-within) > .hmHov {
   cursor: pointer;
 }
 .hmWk button:nth-child(2) {
-  width: 78px;
+  width: 68px;
   font-variant-numeric: tabular-nums;
 }
 .hmWk button:hover:not(:disabled) {
@@ -17741,6 +17691,7 @@ li:is(:hover, :focus-within) > .hmHov {
   cursor: default;
 }
 .hmGoals {
+  container-type: inline-size;
   flex: 1 1 0;
   min-height: 0;
   display: grid;
@@ -17750,8 +17701,9 @@ li:is(:hover, :focus-within) > .hmHov {
 }
 .hmGr {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) repeat(7, 23px) 62px;
+  grid-template-columns: minmax(0, 1fr) repeat(7, clamp(20px, 6.8cqi, 23px)) clamp(54px, 18cqi, 62px);
   align-items: center;
+  line-height: 19px;
 }
 .hmGr.hd {
   height: 17px;
@@ -17789,7 +17741,7 @@ li:is(:hover, :focus-within) > .hmHov {
 }
 .hmGr .c > button::after {
   position: absolute;
-  inset: -5px -4px;
+  inset: -2px -3px;
   content: "";
 }
 .hmGr .c > button:hover {
@@ -17854,6 +17806,23 @@ li:is(:hover, :focus-within) > .hmHov {
   text-underline-offset: 3px;
 }
 
+/* the narrow column of a small window: the names come first */
+@container (max-width: 290px) {
+  .hmGr {
+    grid-template-columns: minmax(0, 1fr) repeat(7, 17px) 46px;
+  }
+  .hmGr:not(.hd) .c > * {
+    width: 15px;
+    height: 15px;
+  }
+  .hmGr .c > button::after {
+    inset: -4px -1px;
+  }
+  .hmGr .sm > span {
+    margin-left: 2px;
+  }
+}
+
 /* ---- needs attention ---- */
 .hmNd {
   display: flex;
@@ -17904,6 +17873,8 @@ li:is(:hover, :focus-within) > .hmHov {
 }
 .hmNd .go {
   flex: none;
+  justify-content: flex-end;
+  width: 50px;
   color: var(--ink);
   font-size: 13px;
   font-weight: 600;
@@ -17964,28 +17935,6 @@ li:is(:hover, :focus-within) > .hmHov {
   font-weight: 600;
   line-height: 24px;
 }
-.hmMiss {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  padding: 0;
-  border: 0;
-  background: none;
-  color: var(--warn);
-  font-size: 13px;
-  line-height: 20px;
-  text-align: left;
-  cursor: pointer;
-}
-.hmMiss span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.hmMiss:hover {
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
 .hmMeals {
   flex: none;
   border-top: 1px solid var(--hair);
@@ -17994,11 +17943,6 @@ li:is(:hover, :focus-within) > .hmHov {
 .hmMeals > li {
   height: var(--mr);
   gap: 8px;
-}
-.hmMeals .rail {
-  flex: none;
-  width: 14px;
-  color: var(--ok);
 }
 .hmMeals .tm {
   flex: none;
@@ -18010,6 +17954,9 @@ li:is(:hover, :focus-within) > .hmHov {
   flex: 1;
   font-weight: 400;
 }
+.hmMeals .ok {
+  color: var(--ok);
+}
 .hmMeals .past {
   color: var(--mute);
 }
@@ -18018,49 +17965,51 @@ li:is(:hover, :focus-within) > .hmHov {
   font-size: 13px;
   font-variant-numeric: tabular-nums;
 }
-.hmOpenM {
-  display: flex;
-  flex: none;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  height: 30px;
+.hmMeals .none {
   color: var(--mute);
-  font-size: 13.5px;
 }
+/* shopping and the pantry: one line each */
 .hmLines {
   margin-top: 4px;
+  border-top: 1px solid var(--hair);
+  padding-top: 3px;
 }
 .hmLines button {
   display: flex;
-  gap: 10px;
+  align-items: center;
+  gap: 8px;
   width: 100%;
+  height: var(--mr);
   padding: 0;
   border: 0;
   background: none;
-  font-size: 13px;
-  line-height: calc(var(--mr) - 4px);
+  font-size: 13.5px;
   text-align: left;
   cursor: pointer;
 }
 .hmLines b {
   flex: none;
-  width: 74px;
-  margin-left: 1px;
+  width: 84px;
   color: var(--mute);
+  font-size: 13px;
   font-weight: 500;
 }
-.hmLines .soon b {
-  color: var(--warn);
-}
 .hmLines span {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 6px;
 }
-.hmLines small {
+.hmLines .ok .hmI {
+  color: var(--ok);
+}
+.hmLines .warn span {
+  color: var(--warn);
+  font-weight: 500;
+}
+.hmLines i {
   color: var(--mute);
-  font-size: 12.5px;
+  font-style: normal;
 }
 .hmLines button:hover span {
   text-decoration: underline;
@@ -18099,6 +18048,14 @@ li:is(:hover, :focus-within) > .hmHov {
   align-items: center;
   gap: 4px;
   color: var(--water);
+  overflow: hidden;
+  height: 20px;
+}
+.hwF:not(.full) .hwOkT {
+  display: none;
+}
+.hwN {
+  flex: none;
 }
 .hwB {
   align-self: start;
@@ -18113,6 +18070,9 @@ li:is(:hover, :focus-within) > .hmHov {
   height: 100%;
   border-radius: inherit;
   background: var(--water);
+}
+.hwF[data-on] .hwB i {
+  transition: width 0.35s cubic-bezier(0.3, 0.7, 0.3, 1);
 }
 .hwBs {
   grid-area: 1 / 2 / 3 / 3;
@@ -18137,11 +18097,11 @@ li:is(:hover, :focus-within) > .hmHov {
   padding: 0;
   color: var(--mute);
 }
-.hwU:disabled {
+.hwU[aria-disabled="true"] {
   opacity: 0.3;
   cursor: default;
 }
-.hwBs button:hover:not(:disabled) {
+.hwBs button:hover:not([aria-disabled="true"]) {
   background: color-mix(in srgb, var(--water) 14%, transparent);
 }
 .hwG:active svg {
@@ -18444,13 +18404,38 @@ li:is(:hover, :focus-within) > .hmHov {
   }
 }
 
+/* ---- a laptop: the two upper cards take only what their rows need, so that the cards below show all of theirs ---- */
+@media (min-width: 1001px) and (max-height: 900px) {
+  .hmG {
+    --hTop: 43.5%;
+    --gr: 20px;
+    --mr: 24px;
+    --hGoals: 58fr;
+    --hDue: 42fr;
+  }
+  .hmNext {
+    height: 62px;
+    margin-bottom: 4px;
+  }
+  .hmPicB {
+    width: 56px;
+    height: 56px;
+  }
+  .hwF {
+    height: 50px;
+    padding-block: 2px;
+  }
+  .hmNd {
+    height: 34px;
+  }
+}
+
 /* ---- a low window: closer rows, before anything has to give way ---- */
 @media (min-width: 1001px) and (max-height: 830px) {
   .hmG {
     --hy: 11px;
     --hx: 16px;
     --hr: 31px;
-    --mr: 26px;
     --hmTrain: 138px;
     gap: 14px;
   }
@@ -18480,40 +18465,29 @@ li:is(:hover, :focus-within) > .hmHov {
 /* a browser window with all its bars: a day of the week is one line */
 @media (min-width: 1001px) and (max-height: 700px) {
   .hmG {
-    --gr: 20px;
-    --mr: 25px;
-    --hAhead: 39fr;
-    --hGoals: 39fr;
-    --hDue: 22fr;
+    --hTop: 47%;
+    --mr: 21px;
+    --gr: 19px;
+    --hGoals: 57fr;
+    --hDue: 43fr;
   }
   .hmDay {
-    min-height: 24px;
+    min-height: 22px;
   }
-  .hmDay .hmTx {
-    display: flex;
-    align-items: center;
-    gap: 10px;
+  .hmNd {
+    height: 33px;
   }
-  .hmDay .hmTx > span {
-    flex: 0 1 auto;
-  }
-  .hmDay .hmTx small {
-    flex: none;
-  }
-  .hmDay .hmTx small span {
-    display: none;
-  }
-  .hmDay u {
-    height: 4px;
-    margin-top: 1px;
+  .hmCh {
+    min-height: 40px;
+    margin-top: 2px;
   }
   .hmNext {
-    height: 64px;
+    height: 54px;
     margin-bottom: 2px;
   }
   .hmPicB {
-    width: 54px;
-    height: 54px;
+    width: 46px;
+    height: 46px;
   }
   .hwF {
     height: 50px;
@@ -20316,6 +20290,89 @@ body.tlOn .wsScroll {
   }
   :root[data-density="comfortable"] {
     --d-gap: 24px;
+  }
+}
+
+/* ---- Adaptive density: a page that gives an overview fits the window (LAYOUT.md) ----
+   What is chosen here depends on the window, the panel and the number of rows only. No script measures, and no click changes
+   it, so nothing jumps.
+     1. A low window gets closer panels at the setting Standard.
+     2. The rows of a list share the height of their panel, between a lowest and a highest row. Only when even the lowest
+        rows do not fit, the list scrolls, below its fixed head. The list says how many rows it has: style="--n:9". */
+@media (min-width: 1001px) and (max-height: 900px) {
+  :root:not([data-density="comfortable"]) {
+    --d-gap: 12px;
+    --d-pad: 12px;
+  }
+  :root:not([data-density="comfortable"]) :is(#life, #ws) .lfP > .pnh {
+    min-height: 38px;
+  }
+  :root:not([data-density="comfortable"]) :is(#life, #ws) .lfP > .pnh :is(.tb, select) {
+    min-height: 30px;
+    height: 30px;
+  }
+  :root:not([data-density="comfortable"]) .lfBr:not(.hd) {
+    flex-basis: 27px;
+  }
+  :root:not([data-density="comfortable"]) .lfLi {
+    padding-block: 5px;
+    line-height: 18px;
+  }
+  :root:not([data-density="comfortable"]) .lfList h5 {
+    line-height: 23px;
+  }
+  :root:not([data-density="comfortable"]) .wlEv li {
+    min-height: 34px;
+  }
+  :root:not([data-density="comfortable"]) .wlEv b small {
+    display: inline;
+    margin-left: 10px;
+  }
+  :root:not([data-density="comfortable"]) .nwDy {
+    padding-block: 4px;
+  }
+  :root:not([data-density="comfortable"]) .nwDr {
+    margin: 2px 0 3px;
+  }
+  :root:not([data-density="comfortable"]) .lfBr.hd {
+    height: 32px;
+  }
+}
+@media (min-width: 1001px) {
+  #lfGoalsP > .pnb {
+    flex: 1 1 0;
+    container-type: size;
+    scrollbar-gutter: stable;
+    scrollbar-width: thin;
+  }
+  .lfT {
+    --row: clamp(36px, calc((100cqh - 1px) / var(--n)), calc(var(--d-row) + 15px));
+  }
+  .lfT tbody td {
+    height: var(--row);
+    padding-block: 0;
+  }
+  .lfT td.lfTs {
+    line-height: 16px;
+  }
+  .lfT td:is(.lfTn, .lfTf) :is(b, small) {
+    line-height: 17px;
+    white-space: nowrap;
+  }
+  .lfT td:is(.lfTn, .lfTf) small {
+    line-height: 15px;
+  }
+  .lfT .lfQ .tb,
+  .lfT .lfTq > .tb {
+    height: min(var(--d-btn), calc(var(--row) - 7px));
+    min-height: 0;
+  }
+  /* not started yet: no state and nothing to log, the room belongs to the names */
+  .lfT.soon col.p {
+    width: 22%;
+  }
+  .lfT.soon :is(col.s, col.q, .lfTs, .lfTq) {
+    display: none;
   }
 }
 /* ---- Phone: the frame of every page. The bar at the bottom is #wsNav, drawn by ws-phone.js ---- */
@@ -27193,7 +27250,7 @@ function fitOv() {
     k = g.offsetHeight && r.height ? g.offsetHeight / r.height : 1;
   const fit = (e) => {
     const t = e.getBoundingClientRect().top + scrollY;
-    e.style.maxHeight = Math.max(360, (innerHeight - t) * k - 14) + "px";
+    e.style.maxHeight = Math.max(360, (fitBottom() + scrollY - t) * k) + "px";
   };
   fit(g);
   fit(o);
@@ -30919,6 +30976,7 @@ function tlPaintChip() {
   if (!tlTimer) {
     if (!c.hidden) {
       c.hidden = true;
+      fitAgain();
       tlPopClose();
       tlMenuClose();
     }
@@ -30931,8 +30989,10 @@ function tlPaintChip() {
   const now = Date.now(),
     ms = tlNetMs(tlTimer, now),
     long = !tlTimer.pausedAt && (now - tlTimer.startMs) / 6e4 >= TL_LONG_RUN;
+  const came = c.hidden;
   c.hidden = false;
   document.body.classList.add("tlOn");
+  if (came) requestAnimationFrame(fitAgain);
   c.classList.toggle("long", long);
   c.classList.toggle("paused", !!tlTimer.pausedAt);
   const ti = tlTimer.title || "General work";
@@ -33765,9 +33825,17 @@ function renderTime() {
   fitPanes(el);
   tlRestoreView(el, m, keep, keepSide, heldKey);
 }
-/* fitted panes end 14 px above the window edge; the floating timer bar sits over them and their lists get room to scroll past it */
+/* fitted panes end 14 px above the window edge, and above the timer bar while it is there: it never lies on a row */
 function fitBottom() {
-  return innerHeight - 14;
+  const bar = $("tlChip"),
+    own = bar && !isPhone() ? bar.getBoundingClientRect() : null;
+  return own?.height ? own.top - 10 : innerHeight - 14;
+}
+/* the timer bar came or went */
+function fitAgain() {
+  const el = document.querySelector("#time:not([hidden]),#life:not([hidden]),#ws:not([hidden]),#list.desk:not([hidden])");
+  if (el) fitPanes(el);
+  fitOv();
 }
 /* at once, so that nothing is seen in a wrong size, and again when the frame around it has settled */
 function fitPanes(root) {
@@ -43406,21 +43474,38 @@ LF_ACT.log = async (b) => {
 };
 
 /* ---------- panel: goals ---------- */
+/* what the row and the head of the panel say already is not said again: "standard" is the rule, a goal that waits has its
+   whole target in the line under the name, and only a gentler start is worth a figure */
+const lfRowRule = (goal, s) => lfRule(goal, s).replace(/, standard$/, "");
+function lfRowFigures(goal, s) {
+  const g = lfNowGoal(goal);
+  if (s.state !== "waiting") {
+    const all = lfFigures(goal, s);
+    /* the unit stands in the rule under the name */
+    return lfRhythm(g) && all[0].endsWith(" this week") ? [`${lfNum(s.week.done || 0)} of ${lfNum(s.week.target)}${g.unit === "h" ? " h" : ""} this week`, all[1]] : all;
+  }
+  if (!lfRhythm(g)) return g.kind === "total" && (g.balance || g.start) ? ["", "from " + lfQty(g, lfN(g.start))] : g.kind === "steps" ? lfFigures(goal, s) : ["", ""];
+  const first = lfWeekTarget(g, lfWeekStart(lfAdd(g.from || lfToday(), 6)), lfModes()).target,
+    level = lfRamping(g, lfToday()) ? "min" : g.level || "std";
+  return ["", first < lfAmount(g, level) ? "starts with " + lfQty(g, first) : ""];
+}
 function lfGoalRow(goal, i, list) {
   const s = lfStatsOf(goal.id),
-    [main, sub] = lfFigures(goal, s),
+    [main, sub] = lfRowFigures(goal, s),
     first = !i || list[i - 1].area !== goal.area,
     name = goal.name || "Goal";
-  return `<tr class="${first ? "first" : ""}" tabindex="0" data-lf="openGoal" data-id="${esc(goal.id)}"><td class="lfTa">${first ? lfAreaTag(goal.area) : ""}</td><td class="lfTn"><b title="${esc(name)}">${esc(name)}</b><small>${esc(lfRule(goal, s))}</small></td><td class="lfTp">${lfBarHtml(goal, s)}</td><td class="lfTf"><b>${esc(main)}</b><small>${esc(sub)}</small></td><td class="lfTs">${lfStateHtml(goal, s)}</td><td class="lfTq">${lfQuickHtml(goal, s)}</td></tr>`;
+  return `<tr class="${first ? "first" : ""}" tabindex="0" data-lf="openGoal" data-id="${esc(goal.id)}"><td class="lfTa">${first ? lfAreaTag(goal.area) : ""}</td><td class="lfTn"><b title="${esc(name)}">${esc(name)}</b><small>${esc(lfRowRule(goal, s))}</small></td><td class="lfTp">${lfBarHtml(goal, s)}</td><td class="lfTf"${main ? ` title="${esc(main + (sub ? ", " + sub : ""))}"` : ""}>${main ? `<b>${esc(main)}</b>` : ""}${sub ? `<small>${esc(sub)}</small>` : ""}</td><td class="lfTs">${lfStateHtml(goal, s)}</td><td class="lfTq">${lfQuickHtml(goal, s)}</td></tr>`;
 }
 const lfNeedsYou = (s) => ["behind", "risk", "nodata"].includes(s.state);
 function lfGoalsPanel(goals) {
   const off = goals.filter((g) => lfNeedsYou(lfStatsOf(g.id))).length,
-    waiting = goals.every((g) => lfStatsOf(g.id).state === "waiting");
-  const sub = `${goals.length} ${waiting ? "ready" : "active"}${waiting ? "" : off ? `, ${off} need attention` : ", all on track"}`;
+    waiting = goals.every((g) => lfStatsOf(g.id).state === "waiting"),
+    /* one start for all stands here once instead of in every row */
+    starts = waiting ? [...new Set(goals.map((g) => g.from || lfYear() + "-01-01"))] : [];
+  const sub = `${goals.length} ${waiting ? "ready" : "active"}${waiting ? (starts.length === 1 ? `, ${goals.length > 1 ? "all start" : "starts"} on ${lfDM(starts[0])}` : "") : off ? `, ${off} need attention` : ", all on track"}`;
   const key = waiting ? "" : `<span class="lfKey"><i></i>should be here</span>`;
   const body = goals.length
-    ? `<table class="lfT"><colgroup><col class="a"><col class="n"><col class="p"><col class="f"><col class="s"><col class="q"></colgroup><tbody>${goals.map(lfGoalRow).join("")}</tbody></table>`
+    ? `<table class="lfT${starts.length === 1 ? " soon" : ""}" style="--n:${goals.length}"><colgroup><col class="a"><col class="n"><col class="p"><col class="f"><col class="s"><col class="q"></colgroup><tbody>${goals.map(lfGoalRow).join("")}</tbody></table>`
     : `<div class="lfNone"><p>No goals for ${lfYear()} yet.</p><button type="button" class="tb pri" data-lf="newGoal">Add a goal</button></div>`;
   const add = goals.length ? `<button type="button" class="tb" data-lf="newGoal">+ Add goal</button>` : "";
   return lfPanel("lfGoalsP", {
@@ -43722,10 +43807,10 @@ function lfTimePanel(goals) {
 /* ---------- panel: consistency ---------- */
 let lfHeatGoal = "";
 const LF_HEAT = { x: 34, y: 17, w: 13.7, h: 13.7, c: 11 };
-function lfHeatCell(d, hit, state) {
+function lfHeatCell(d, hit, state, from) {
   const [, m, day] = d.split("-").map(Number),
     x = LF_HEAT.x + (day - 1) * LF_HEAT.w,
-    y = LF_HEAT.y + (m - 1) * LF_HEAT.h,
+    y = LF_HEAT.y + (m - from) * LF_HEAT.h,
     c = LF_HEAT.c;
   if (state === "off")
     return `<rect class="off" x="${lfRound(x + c / 2 - 1.2)}" y="${lfRound(y + c / 2 - 1.2)}" width="2.4" height="2.4" rx="1.2"/>`;
@@ -43742,16 +43827,18 @@ function lfHeatSvg(goals, year) {
   let cells = "",
     known = 0;
   const until = String(year) === today.slice(0, 4) ? lfYmd(new Date(year, +today.slice(5, 7), 0)) : year + "-12-31";
-  for (let d = year + "-01-01"; d <= until; d = lfAdd(d, 1)) {
+  /* the months before the first goal and the ones to come would only be empty rows */
+  const from = Math.min(+first.slice(5, 7), ...[...heat.keys()].map((d) => +d.slice(5, 7))),
+    last = String(year) === today.slice(0, 4) ? +today.slice(5, 7) : 12,
+    rows = Math.max(1, last - from + 1);
+  for (let d = `${year}-${String(from).padStart(2, "0")}-01`; d <= until; d = lfAdd(d, 1)) {
     const h = heat.get(d),
       off = d > today || (d < first && !h);
     if (!off) known++;
     const names = h && goals.filter((g) => byGoal.get(g.id).some((e) => e.d === d && e.v > 0)).map((g) => g.name);
-    cells += lfHeatCell(d, h && { level: goals.length === 1 ? 3 : h.level, text: names.join(", ") }, off ? "off" : "");
+    cells += lfHeatCell(d, h && { level: goals.length === 1 ? 3 : h.level, text: names.join(", ") }, off ? "off" : "", from);
   }
-  /* the months to come would only be empty rows */
-  const rows = String(year) === today.slice(0, 4) ? +today.slice(5, 7) : 12;
-  const months = MON.slice(0, rows).map((m, i) => `<text x="0" y="${lfRound(LF_HEAT.y + i * LF_HEAT.h + 9)}">${m}</text>`).join(""),
+  const months = MON.slice(from - 1, from - 1 + rows).map((m, i) => `<text x="0" y="${lfRound(LF_HEAT.y + i * LF_HEAT.h + 9)}">${m}</text>`).join(""),
     marks = [1, 5, 10, 15, 20, 25, 30]
       .map((n) => `<text class="d" x="${lfRound(LF_HEAT.x + (n - 1) * LF_HEAT.w + LF_HEAT.c / 2)}" y="9">${n}</text>`)
       .join("");
@@ -43814,7 +43901,7 @@ function lfListRow(goal, on) {
   const s = lfStatsOf(goal.id);
   return `<button type="button" class="lfLi${on ? " on" : ""}" data-lf="pickGoal" data-id="${esc(goal.id)}" aria-current="${on}"><b>${esc(goal.name)}</b>${
     goal.archived ? "" : lfStateHtml(goal, s)
-  }<small>${esc(lfRule(goal, s))}</small></button>`;
+  }<small>${esc(lfRowRule(goal, s))}</small></button>`;
 }
 function lfListPanel(goals, archived, id) {
   const areas = [...new Set(goals.map((g) => g.area))];
@@ -56825,7 +56912,7 @@ const WS_PAGES = [];
 const WS_CARDS = [];
 const WS_TABS = ["today", "assistant", "food", "train", "ledger", "utility"];
 /* the same as in package.json (tests/build.test.js); shown under Settings */
-const APP_VERSION = "3.5.0-beta.12";
+const APP_VERSION = "3.5.0-beta.13";
 const WS_FOLD_KEY = "todo-ws-fold";
 const WS_OFF_KEY = "todo-ws-off";
 const wsDocs = new Map();
@@ -57367,8 +57454,10 @@ const hwTarget = () => {
   return ml >= 250 && ml <= 10000 ? ml : HW_TARGET;
 };
 const hwDoc = (d) => "_lh_" + d.slice(0, 7);
+/* what was clicked on Today and is not stored yet: field → glass, or null when it was taken back */
+const hwOwn = new Map();
 function hwDay(d = lfToday()) {
-  const list = Object.entries(lfDoc(hwDoc(d)) || {})
+  const list = Object.entries({ ...lfDoc(hwDoc(d)), ...Object.fromEntries(hwOwn) })
     .filter(([k, x]) => k.startsWith("w_") && x?.d === d && x.ml > 0)
     .map(([k, x]) => ({ id: k.slice(2), at: x.at, ml: x.ml }))
     .sort((a, b) => a.at - b.at);
@@ -57406,29 +57495,55 @@ async function hwSetTarget(ml) {
 const HW_GLASS = { 250: ["Small glass", "M7.500 9h9l-1 11.500h-7z", "M8.150 14h7.700l-.550 6h-6.600z", 28], 500: ["Large glass", "M6 2.500h12l-1.500 18.500h-9z", "M6.700 9.500h10.600l-.950 11h-8.700z", 34] };
 const hwGlass = (ml) => {
   const [name, glass, water, size] = HW_GLASS[ml];
-  return `<button type="button" class="hwG" data-once data-lf="hwAdd" data-ml="${ml}" title="${name}, ${ml} ml" aria-label="Add a ${name.toLowerCase()}, ${ml} millilitres"><svg viewBox="0 0 24 24" width="${size}" height="${size}" aria-hidden="true"><path class="w" d="${water}"/><path class="g" d="${glass}"/></svg></button>`;
+  return `<button type="button" class="hwG" data-lf="hwAdd" data-ml="${ml}" title="${name}, ${ml} ml" aria-label="Add a ${name.toLowerCase()}, ${ml} millilitres"><svg viewBox="0 0 24 24" width="${size}" height="${size}" aria-hidden="true"><path class="w" d="${water}"/><path class="g" d="${glass}"/></svg></button>`;
 };
-function hwFootHtml() {
+/* the markup never changes, so the card is not drawn again for a glass: hwPaint() sets the figures in it */
+const hwFootHtml = () =>
+  `<div class="hwF" id="hmWater" role="group" aria-label="Water"><div class="hwL"><span class="hwN"><b></b><span></span></span><span class="hwOkT" title="Target reached">${hmI("check", 14)}<span class="vh">Target reached</span></span></div><span class="hwB" role="progressbar" aria-label="Water today" aria-valuemin="0"><i></i></span><span class="hwBs"><button type="button" class="hwU" data-lf="hwUndo" aria-label="Take the last glass back">${hmI("back", 15)}</button>${hwGlass(250)}${hwGlass(500)}</span></div>`;
+function hwPaint() {
+  const box = $("hmWater");
+  if (!box) return;
   const { ml, list } = hwDay(),
     goal = hwTarget(),
-    last = list.at(-1);
-  return `<div class="hwF${ml >= goal ? " full" : ""}" id="hmWater" role="group" aria-label="Water"><div class="hwL"><span class="hwN"><b>${hwL(ml)}</b> / ${hwL(goal)} L</span><span class="hwOkT">${ml >= goal ? hmI("check", 13) + "reached" : ""}</span></div><span class="hwB" role="progressbar" aria-label="Water today" aria-valuemin="0" aria-valuemax="${goal}" aria-valuenow="${Math.min(ml, goal)}"><i style="width:${lfPct(ml / goal)}%"></i></span><span class="hwBs"><button type="button" class="hwU" data-once data-lf="hwUndo"${last ? ` title="Take the last ${last.ml} ml back"` : " disabled"} aria-label="Take the last glass back">${hmI("back", 15)}</button>${hwGlass(250)}${hwGlass(500)}</span></div>`;
+    last = list.at(-1),
+    part = (sel) => box.querySelector(sel),
+    undo = part(".hwU");
+  /* the first figures of a page stand there at once; later ones move */
+  if (!box.dataset.on) requestAnimationFrame(() => (box.dataset.on = "1"));
+  box.classList.toggle("full", ml >= goal);
+  part(".hwN b").textContent = hwL(ml);
+  part(".hwN span").textContent = ` / ${hwL(goal)} L`;
+  part(".hwB i").style.width = lfPct(ml / goal) + "%";
+  part(".hwB").setAttribute("aria-valuemax", goal);
+  part(".hwB").setAttribute("aria-valuenow", Math.min(ml, goal));
+  /* it keeps the focus of the keyboard, therefore not "disabled" */
+  undo.setAttribute("aria-disabled", !last);
+  undo.title = last ? `Take the last ${last.ml} ml back` : "Nothing to take back";
 }
-/* the bar runs from where it was, and the glass that was pressed empties once */
-async function hwShow(work, ml) {
-  const was = $("hmWater")?.querySelector(".hwB i")?.style.width;
-  if (!(await work)) return;
-  if (tab === "today") wsDraw();
-  const box = $("hmWater");
-  if (!box || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-  const bar = box.querySelector(".hwB i");
-  if (was && was !== bar.style.width) bar.animate([{ width: was }, { width: bar.style.width }], { duration: 420, easing: "cubic-bezier(.3,.7,.3,1)" });
-  if (ml) box.querySelector(`[data-ml="${ml}"] .w`).animate([{ transform: "scaleY(1)" }, { transform: "scaleY(0)", offset: 0.45 }, { transform: "scaleY(1)" }], { duration: 620, easing: "ease-in-out" });
+/* shown at once, stored one after the other; no message, because the figure and the way back stand next to it */
+let hwQueue = Promise.resolve();
+function hwClick(field, x) {
+  const doc = hwDoc(lfToday());
+  hwOwn.set(field, x);
+  hwPaint();
+  hwQueue = hwQueue.then(async () => {
+    /* false: the store has said why. The figure goes back to what is stored */
+    await lfSaveDoc(doc, { [field]: x }).catch(fail);
+    if (hwOwn.get(field) === x) hwOwn.delete(field);
+    hwPaint();
+  });
 }
-LF_ACT.hwAdd = (b) => hwShow(hwAdd(b.dataset.ml), b.dataset.ml);
+LF_ACT.hwAdd = (b) => {
+  const ml = +b.dataset.ml;
+  hwClick("w_" + lfNewId(), { d: lfToday(), at: Date.now(), ml });
+  if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const water = b.querySelector(".w");
+  for (const a of water.getAnimations()) a.cancel();
+  water.animate([{ transform: "scaleY(1)" }, { transform: "scaleY(0)", offset: 0.45 }, { transform: "scaleY(1)" }], { duration: 620, easing: "ease-in-out" });
+};
 LF_ACT.hwUndo = () => {
   const last = hwDay().list.at(-1);
-  return last && hwShow(hwDrop(last.id));
+  if (last) hwClick("w_" + last.id, null);
 };
 
 /* ---------- in Morrow Table ---------- */
@@ -57447,11 +57562,13 @@ const hwFromTable = (x = {}) => (x.drop ? hwDrop(String(x.drop)) : x.target ? hw
      TIME     hmT(min) → "1h 25m", the short form of this page */
 const HM_COLS = [
   { cards: ["agenda"], w: 38 },
-  { cards: ["ahead", "goals", "due"], w: 34 },
-  { cards: ["food", "training", "money"], w: 28 },
+  { cards: ["ahead", "goals", "due"], w: 31 },
+  { cards: ["food", "training", "money"], w: 31 },
 ];
-/* the share of a card in the height of its column */
-const HM_ROWS = { agenda: "1fr", ahead: "var(--hAhead)", goals: "var(--hGoals)", due: "var(--hDue)", food: "48fr", training: "var(--hmTrain)", money: "33fr" };
+/* the height of a card in its column: "Next 7 days" and Table end on one line. The rest of the column shares what is left */
+const HM_ROWS = { agenda: "1fr", ahead: "var(--hTop)", goals: "var(--hGoals)", due: "var(--hDue)", food: "var(--hTop)", training: "var(--hmTrain)", money: "1fr" };
+/* without a card below that takes the rest, the upper one gets it */
+const hmRowsOf = (ids) => ids.map((id) => `minmax(0,${HM_ROWS[id] === "var(--hTop)" && !ids.some((x) => ["goals", "due", "money"].includes(x)) ? "1fr" : HM_ROWS[id]})`).join(" ");
 const HM_I = {
   play: '<path d="M8 5.500v13l10.500-6.500z" fill="currentColor"/>',
   pause: '<path d="M8.500 6v12M15.500 6v12" stroke-width="2.600"/>',
@@ -57496,7 +57613,7 @@ function hmHeadHtml(now) {
   const ins = `<button type="button" class="tb hmBell" data-lf="insAll" title="Insights: suggestions, what you snoozed, and notifications" aria-label="Insights${n ? `, ${n} new` : ""}">${hmI("bell", 18)}${n ? `<i>${n}</i>` : ""}</button>`;
   return wsHeadHtml({ title: date, note: `Week ${isoWeek(now)}`, mid: ask, acts: `${ins}<button type="button" class="tb pri" data-lf="wsNew" title="New task (n)">New task</button>`, cls: "hmHead" });
 }
-const hmBriefHtml = (now) => `<p>${hmBrief(now)}</p>`;
+const hmBriefHtml = (now) => `<p>${hmBrief(now).map(({ t, act: { lf, ...data } = {} }) => (lf ? `<button type="button" data-lf="${lf}"${lfData(data)}>${esc(t)}</button>` : `<span>${esc(t)}</span>`)).join('<i aria-hidden="true">·</i>')}</p>`;
 /* draws what changed: the head, the line below it, and each card for itself */
 function hmDraw(el) {
   const now = new Date(),
@@ -57505,7 +57622,7 @@ function hmDraw(el) {
     key = JSON.stringify(cols);
   if (el.querySelector(".hmG")?.dataset.k !== key) {
     hmStay.clear();
-    const col = ({ ids }) => `<div class="hmCol" style="grid-template-rows:${ids.map((id) => `minmax(0,${HM_ROWS[id]})`).join(" ")}">${ids.map((id) => `<section class="hm" data-card="${id}"></section>`).join("")}</div>`;
+    const col = ({ ids }) => `<div class="hmCol" style="grid-template-rows:${hmRowsOf(ids)}">${ids.map((id) => `<section class="hm" data-card="${id}"></section>`).join("")}</div>`;
     el.innerHTML = `<div class="hmTop"></div><div class="hmBrief"></div><div class="wsBody" data-fit><div class="hmG n${cols.length}" style="--cols:${cols.map((c) => `minmax(0,${c.w}fr)`).join(" ")}">${cols.map(col).join("") || `<p class="lfQuiet">All cards are hidden. <button type="button" class="tb" data-lf="wsSettings">Choose cards</button></p>`}</div></div>`;
     el.querySelector(".hmG").dataset.k = key;
   }
@@ -57517,6 +57634,7 @@ function hmDraw(el) {
     box.className = "hm " + cls;
     lfHtml(box, html);
   }
+  hwPaint();
 }
 /* hides what has the least to say until every card fits */
 /* what is left over goes to the rows of a card, up to a height of max */
@@ -57686,33 +57804,35 @@ const hmWhen = (d) => {
   return n === 0 ? "today" : n === 1 ? "tomorrow" : "on " + d.toLocaleDateString("en-GB", { weekday: "long" });
 };
 
-/* ---------- one or two sentences: what matters now and does not stand out by itself ---------- */
+/* ---------- the line below the head: the situation in two or three facts, each with its way to the place ----------
+   No long names and no groceries: those stand where the click leads. [{t, act}] */
 function hmBrief(now) {
-  if (!lfCalReady() || calErr) return "";
+  if (!lfCalReady() || calErr) return [];
   const { list, spans } = hmDay(today()),
     acts = hmActs(now),
     left = acts.filter((x) => x.e > now && !x.done),
     out = [];
   const pair = left.flatMap((x) => x.clash.filter((y) => y.s >= x.s && y.e > now).map((y) => [x, y]))[0];
-  if (pair) out.push(`<b>${esc(pair[1].name)}</b> begins ${hmT(hmBoth(...pair))} before <b>${esc(pair[0].name)}</b> ends.`);
-  const buy = lfHasView("meals") ? hmMissing(lfToday()).buy : [];
-  if (buy.length) out.push(`You still need <b>${esc(hmAnd(buy.length > 3 ? [...buy.slice(0, 2).map((i) => i.n.toLowerCase()), `${buy.length - 2} more things`] : buy.map((i) => i.n.toLowerCase())))}</b> for today’s cooking.`);
+  if (pair) out.push({ t: `${hmMinT(hmBoth(...pair))} overlap at ${hmMs(pair[1].s)}`, act: { lf: "hmPlan", d: lfToday() } });
+  const { buy } = lfHasView("meals") ? hmMissing(lfToday()) : { buy: [] },
+    meal = buy.length && hmMissFor();
+  if (buy.length) out.push({ t: `${lfCount(buy.length, "ingredients")} missing for ${meal ? (LMV_MEAL_NAMES[meal] || "snack").toLowerCase() : "today"}`, act: { lf: "hmBuy" } });
   const next = left.find((x) => x.s > now);
-  if (out.length < 2 && next && next.s - now <= 60 * 6e4 && !pair) out.push(`<b>${esc(next.name)}</b> starts in ${hmT((next.s - now) / 6e4)}.`);
+  if (next && next.s - now <= 60 * 6e4 && !pair) out.push({ t: `Next appointment in ${hmMinT((next.s - now) / 6e4)}` });
   const days = [1, 2, 3, 4, 5, 6, 7].map((i) => ({ d: addDays(today(), i), ...hmDay(addDays(today(), i)) })),
     names = new Set(spans.map(hmName)),
     trip = !spans.length && days.find((x) => x.spans.some((y) => !names.has(hmName(y))));
-  if (out.length < 2 && trip) {
-    const name = esc(hmName(trip.spans[0])),
-      work = lfSum([{ d: today(), list }, ...days].filter((x) => x.d < trip.d).map((x) => hmMin(x.list.filter((y) => hmWork(y) && y.end > now), Math.max(x.d, now), addDays(x.d, 1))));
-    out.push(work >= 60 ? `<b>${hmHours(work)} of work</b> planned before ${name} ${hmWhen(trip.d)}.` : `${name} starts ${hmWhen(trip.d)}.`);
+  if (out.length < 3 && trip) {
+    const work = lfSum([{ d: today(), list }, ...days].filter((x) => x.d < trip.d).map((x) => hmMin(x.list.filter((y) => hmWork(y) && y.end > now), Math.max(x.d, now), addDays(x.d, 1)))),
+      when = hmWhen(trip.d).replace(/^on /, "");
+    out.push({ t: work >= 60 ? `${hmHours(work)} of work before ${when}` : `Away from ${when}`, act: { lf: "hmPlan", d: ymd(trip.d) } });
   }
-  if (out.length < 2 && !trip) {
+  if (out.length < 3 && !trip) {
     const [top] = days.map((x) => ({ d: x.d, min: hmMin(x.list.filter(hmWork), x.d, addDays(x.d, 1)) })).sort((a, b) => b.min - a.min);
-    if (top.min >= 480) out.push(`${top.d.toLocaleDateString("en-GB", { weekday: "long" })} is the fullest day ahead, with <b>${hmHours(top.min)} of work</b>.`);
+    if (top.min >= 480) out.push({ t: `${hmHours(top.min)} of work ${hmWhen(top.d)}`, act: { lf: "hmPlan", d: ymd(top.d) } });
   }
-  if (!out.length) out.push(left.length ? `Your day ends at ${hmMs(Math.max(...left.map((x) => x.e)))}.` : "Nothing else is planned for today.");
-  return out.slice(0, 2).join(" ");
+  if (!out.length) out.push({ t: left.length ? `Your day ends at ${hmMs(Math.max(...left.map((x) => x.e)))}` : "Nothing else is planned for today" });
+  return out;
 }
 
 /* ---------- the day: every activity once ----------
@@ -57735,11 +57855,19 @@ function hmActs(now) {
   for (const x of acts) x.clash = x.free ? [] : acts.filter((y) => y !== x && !y.free && y.s < x.e && y.e > x.s);
   return acts;
 }
-/* the time to plan in that is left today, inside the planning hours */
-function hmLeft(acts, now) {
+/* the free times left today inside the planning hours, from 20 minutes on: [{s, e}]. The timeline shows exactly these,
+   so they add up to what the head of the card calls free */
+const HM_GAP = 20 * 6e4;
+function hmFree(acts, now) {
   const w = dayWindow(today()),
-    from = Math.max(+now, +w.a);
-  return Math.max(0, (w.b - from) / 6e4 - lfUnion(acts.filter((x) => !x.free).map((x) => [x.s, x.e]), from, +w.b));
+    out = [];
+  let to = Math.max(+now, +w.a);
+  for (const x of [...acts.filter((y) => !y.free && y.e > now), { s: +w.b, e: +w.b }].sort((a, b) => a.s - b.s)) {
+    const s = Math.min(x.s, +w.b);
+    if (s - to >= HM_GAP) out.push({ s: to, e: s });
+    to = Math.max(to, x.e);
+  }
+  return out;
 }
 const hmOpenAct = (x) => (x.taskId ? `data-lf="wsTask" data-id="${esc(x.taskId)}"` : `data-lf="wsEvent" data-cat="${esc(x.cat)}" data-id="${esc(x.evId)}"`);
 const hmTick = (id, name, done) =>
@@ -57800,7 +57928,6 @@ LF_ACT.hmDo = async (b) => {
 };
 
 /* ---------- the timeline ---------- */
-const HM_GAP = 20 * 6e4;
 function hmRow(x, i, now) {
   const past = x.e <= now,
     task = items.get(x.taskId),
@@ -57817,17 +57944,16 @@ function hmTimeline(acts, now) {
   const open = past.filter((x) => x.taskId && !x.done).length,
     min = lfUnion(past.map((x) => [x.s, x.e]), +today(), +now);
   const fold = past.length ? `<li class="foldB"><time></time><span class="rail"><span class="tlD ok">${hmI("check", 11)}</span></span><button type="button" class="nm" data-lf="hmPast">${past.length} earlier</button><small>${open ? `<span class="red">${open} still open</span> · ` : ""}${hmT(min)}</small></li>` : "";
-  let to = Math.max(+now, cur?.e || 0),
-    i = 0;
-  const rows = [];
+  const gaps = hmFree(acts, now),
+    rows = [];
+  const gap = (g, text) => rows.push(`<li class="gap" data-q data-h="${300 + rows.length}"><time></time><span class="rail"></span><span>${hmT((g.e - g.s) / 6e4)} free${text}</span></li>`);
   /* right after a free moment "Free for 2h" says it already */
-  let said = !cur;
-  for (const x of rest) {
-    if (x.s - to >= HM_GAP && !said) rows.push(`<li class="gap" data-q data-h="${300 + i}"><time></time><span class="rail"></span><span>${hmT((x.s - to) / 6e4)} free</span></li>`);
-    said = false;
-    if (!x.free) to = Math.max(to, x.e);
-    rows.push(hmRow(x, i++, now));
-  }
+  if (!cur && gaps[0]?.s <= +now + 6e4) gaps.shift();
+  rest.forEach((x, i) => {
+    while (gaps.length && gaps[0].s < x.s) gap(gaps.shift(), "");
+    rows.push(hmRow(x, i, now));
+  });
+  for (const g of gaps) gap(g, rest.length || cur ? ` until ${hmMs(g.e)}` : "");
   return `<ol class="hmTl">${fold}${past.map((x, j) => hmRow(x, j, now)).join("")}${hmNowHtml(cur, acts, now)}${rows.join("")}</ol>`;
 }
 LF_ACT.hmPast = (b) => {
@@ -57913,8 +58039,11 @@ wsAddCard({
     if ((note && !known) || (!note && !lfCalReady())) return hmCard("wsAgenda", { ...base, body: `${note || `<p class="hmQuiet">Reading your calendar …</p>`}${wait}${ahead}` });
     const acts = hmActs(now),
       all = lfUnion(acts.map((x) => [x.s, x.e]), +today(), +addDays(today(), 1)),
-      left = hmLeft(acts, now);
-    const sub = acts.length ? `${`${acts.length} ${acts.length > 1 ? "entries" : "entry"}`} · ${hmT(all)} planned${left >= 15 ? ` · ${hmT(left)} free` : ""}` : "";
+      done = lfSum([...tlMap.values()].filter((e) => e.startMs >= +today()).map((e) => tlNetMs({ ...e, pausedAt: e.endMs }, e.endMs) / 6e4)) + (tlTimer?.startMs >= +today() ? tlNetMs(tlTimer, +now) / 6e4 : 0),
+      left = lfSum(hmFree(acts, now).map((x) => (x.e - x.s) / 6e4));
+    const sub = acts.length
+      ? `<span title="Appointments and tasks with a time; what overlaps counts once">${hmT(all)} planned</span>${done >= 1 ? ` · <span title="Time recorded with the timer today">${hmT(done)} tracked</span>` : ""}${left ? ` · <span title="The free times from now to ${hmMs(+dayWindow(today()).b)}">${hmT(left)} free</span>` : ""}`
+      : "";
     return hmCard("wsAgenda", {
       ...{ ...base, sub },
       body: `${note}${hmSpans(spans)}${hmTimeline(acts, now)}${wait}${ahead}`,
@@ -57959,7 +58088,7 @@ function hmGroup(list, all) {
 /* without what only says more about another one */
 const hmShort = (l) => l.filter((x) => !l.some((y) => y !== x && x.startsWith(y + " ")));
 const lfList = (l) => (l.length < 3 ? l.join(" & ") : l.slice(0, -1).join(", ") + " & " + l.at(-1));
-/* a day counts as full when this share of its planning hours is taken */
+/* a day with work counts as full when this share of its planning hours is taken */
 const HM_FULL = 0.8;
 function hmAhead() {
   const goals = new Set(lfSessions().map((x) => x.id)),
@@ -57971,73 +58100,59 @@ function hmAhead() {
       sessions = own.filter((x) => goals.has(x.ev.id)),
       busy = own.filter((x) => x.ev.transparency !== "transparent"),
       pairs = busy.flatMap((x, i) => busy.slice(i + 1).filter((y) => y.s < x.end && y.end > x.s).map((y) => [x, y])),
-      /* a task that is done on its last day needs no flag there */
-      due = [...items.values()].filter((it) => !it.done && !isPart(it) && it.due === ymd(d) && hmPlaced(it).slice(0, 10) !== it.due),
-      acts = hmGroup(own.filter((x) => !goals.has(x.ev.id)), all),
+      jobs = own.filter((x) => !goals.has(x.ev.id)),
+      /* work first, then the longest */
+      acts = [jobs.filter(hmWork), jobs.filter((x) => !hmWork(x))].flatMap((l) => hmGroup(l, all).sort((x, y) => y.min - x.min)),
+      work = hmMin(list.filter(hmWork), d, addDays(d, 1)),
       w = dayWindow(d),
       min = hmMin(busy, d, addDays(d, 1)),
       room = (w.b - w.a) / 6e4,
       away = spans.length > 0 || lfModeOn(lfModes(), ymd(d)) === "holiday";
-    return { ...{ d, spans, own, sessions, pairs, clash: [...new Set(pairs.flat())], due, acts, min, room, away }, work: hmMin(list.filter(hmWork), d, addDays(d, 1)), full: !away && min >= room * HM_FULL };
+    return { ...{ d, spans, own, sessions, pairs, acts, min, room, away }, work, full: !away && work >= 60 && min >= room * HM_FULL };
   });
 }
-/* the longest activities, as many as one line holds; at least one */
-function hmFew(acts, room) {
-  const out = [];
-  for (const a of [...acts].sort((x, y) => y.min - x.min)) {
-    if (out.length && room < a.text.length) continue;
-    room -= a.text.length + 3;
-    out.push(a);
+/* the days people call by a name, and what makes a day of a trip one of travel */
+const HM_FEAST = /new year[’']s eve|christmas eve|silvester|heiligabend/i;
+const HM_TRAVEL = /\b(travel|drive|train to|flight|fly|anreise|abreise|fahrt|zug|flug)\b/i;
+/* ONE line for the whole day: a trip or feast by its name, else the main activity and a second one if both are short.
+   The rest stands in the calendar, one click away */
+function hmDayText(x) {
+  const names = x.own.map(hmName),
+    [span] = x.spans,
+    [first, second] = x.acts.map((a) => a.text);
+  if (span) {
+    const trip = hmName(span),
+      feast = names.map((n) => HM_FEAST.exec(n)?.[0]).find(Boolean),
+      stay = hmPart(span)[2] > 1 || span.end - span.s > 36 * 36e5;
+    if (x.work >= 15) return `${trip} · ${first}`;
+    if (feast) return feast;
+    if (!stay) return first && trip.length + first.length <= 22 ? `${trip} · ${first}` : trip;
+    return trip.length > 18 ? trip : `${trip} · ${names.some((n) => HM_TRAVEL.test(n)) ? "Travel" : "Holiday"}`;
   }
-  return out;
+  if (!first) return names[0] || (x.away ? "Holiday" : "");
+  return second && first.length + second.length <= 22 ? `${first} · ${second}` : first;
 }
-const hmMark = (icon, n, cls, title) => (n ? `<i class="${cls}" title="${esc(title)}" aria-label="${esc(title)}">${hmI(icon, 13)}${n > 1 ? n : ""}</i>` : "");
 function hmAheadRow(x, i, all) {
-  /* the name of a trip stands at its first day */
-  const was = new Set((i ? all[i - 1].spans : hmDay(today()).spans).map(hmName)),
-    trip = x.spans.filter((s) => !was.has(hmName(s))).map((s) => `<b class="hmTrip">${esc(hmName(s))}</b>`).join(" "),
-    main = hmFew(x.acts, trip ? 24 : 42).sort((a, b) => a.s - b.s),
-    more = x.acts.length - main.length;
-  const names = main.map((a) => esc(a.text)).join(' <span class="sep">·</span> ') + (more > 0 ? ` <span class="sep">+${more}</span>` : ""),
-    sessions = !x.acts.length && x.sessions.length ? esc([...new Set(x.sessions.map(hmName))].join(" · ")) : "";
-  const marks =
-    hmMark("warn", x.pairs.length, "mClash", x.pairs.map(([a, b]) => `${hmName(a)} and ${hmName(b)} overlap`).join("; ")) +
-    hmMark("flag", x.due.length, "mDue", "Due: " + x.due.map((t) => t.title).join(", ")) +
-    hmMark("goal", x.sessions.length, "mGoal", "For your goals: " + x.sessions.map(hmName).join(", "));
-  const span = x.own.length ? `${hm(new Date(Math.min(...x.own.map((e) => +e.s))))}–${hm(new Date(Math.max(...x.own.map((e) => +e.end))))}` : "";
-  /* one scale for the week, so that the days can be compared; the mark is the end of the planning hours */
-  const scale = Math.max(...all.map((y) => Math.max(y.room, y.min))),
-    other = Math.max(0, x.min - x.work),
-    load = x.away ? "Holiday" : x.work >= 15 ? hmHours(x.work) : x.own.length ? "no work" : "free",
-    label = `${dshort(x.d)}, ${x.own.length ? `${x.own.length} ${x.own.length > 1 ? "entries" : "entry"}` : "nothing planned"}${x.work ? `, ${hmHours(x.work)} of work` : ""}${x.full ? ", full" : ""}. Show the day`;
-  const tip = `${hmT(x.work)} work, ${hmT(other)} private, ${hmT(Math.max(0, x.room - x.min))} of ${hmT(x.room)} left`;
-  return `<li><button type="button" class="hmDay${[0, 6].includes(x.d.getDay()) ? " we" : ""}${x.full ? " full" : ""}${x.away ? " away" : ""}" data-lf="hmDay" data-d="${ymd(x.d)}" aria-label="${esc(label)}"><span class="hmDn">${WD[x.d.getDay()]}<b>${x.d.getDate()}</b></span><span class="hmTx"><span>${trip}${trip && names ? " " : ""}${names || sessions || (trip ? "" : '<span class="sep">Nothing planned</span>')}</span>${span || marks ? `<small>${span && `<span>${span}</span>`}${marks}</small>` : ""}</span><span class="ld" data-tip="${esc(tip)}"><span>${x.full ? "<em>full</em>" : ""}${load}</span><u style="--room:${lfPct(x.room / scale)}%"><s style="width:${lfPct(x.work / scale)}%"></s><s class="own" style="width:${lfPct(other / scale)}%"></s></u></span></button></li>`;
+  /* one scale for the week, so that the days can be compared */
+  const scale = Math.max(480, ...all.map((y) => y.work)),
+    text = hmDayText(x),
+    work = x.work >= 15 ? hmHours(x.work) : "",
+    all_ = [...x.spans, ...x.own].map((e) => (hmIsSpan(e) ? "" : hm(e.s) + " ") + hmName(e)).join("\n");
+  return `<li><button type="button" class="hmDay${x.full ? " full" : ""}" data-lf="hmPlan" data-d="${ymd(x.d)}" title="${esc(all_)}" aria-label="${esc(`${dshort(x.d)}: ${text || "nothing planned"}, ${work ? work + " of work" : "no work"}${x.full ? ", a full day" : ""}. Open in the calendar`)}"><span class="hmDn">${WD[x.d.getDay()]}<b>${x.d.getDate()}</b></span><span class="hmTx${text ? "" : " none"}">${esc(text || "Nothing planned")}</span><span class="ld">${work || "—"}</span><u><s style="width:${lfPct(x.work / scale)}%"></s></u></button></li>`;
 }
-LF_ACT.hmDay = (b) => {
-  const x = hmAhead().find((y) => ymd(y.d) === b.dataset.d);
-  if (!x) return;
-  const row = (e) => `<li class="c-${esc(e.cat)}"><time>${hm(e.s)}</time><span class="rail"><span class="tlD"></span></span>${wsEvButton(e)}${x.clash.includes(e) ? '<em>overlap</em>' : ""}<small>${hmT((e.end - e.s) / 6e4)}</small></li>`,
-    due = x.due.map((it) => `<li><time>due</time><span class="rail">${hmI("flag", 14)}</span><button type="button" class="nm" data-lf="wsTask" data-id="${esc(it.id)}">${esc(it.title)}</button><small>${esc(it.time || "")}</small></li>`);
-  const rows = x.own.map(row).concat(due).join("");
-  lfPop(
-    b,
-    `<h4>${x.d.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" })}</h4>${hmSpans(x.spans)}${rows ? `<ol class="hmTl hmPopL">${rows}</ol>` : `<p class="lfAskT">Nothing planned.</p>`}<div class="lfPopA"><button type="button" class="tb" data-lf="hmPlan" data-d="${ymd(x.d)}">Open in Plan</button></div>`,
-    "The day",
-  );
-};
+/* the calendar with this day */
 LF_ACT.hmPlan = (b) => {
-  lfPopClose();
   anchor = parse(b.dataset.d);
   setTab("plan");
 };
 wsAddCard({
   ...{ id: "ahead", label: "Next 7 days", order: 40 },
   render() {
-    const base = { title: "Next 7 days", act: { lf: "wsGo", to: "week" }, cls: "hmAhead" };
+    const base = { title: "Next 7 days", act: { lf: "wsGo", to: "calendar" }, cls: "hmAhead" };
     if (!lfCalReady()) return hmCard("hmAhead", { ...base, body: `<p class="hmQuiet">${calErr ? "Your calendar cannot be read at the moment." : "Reading your calendar …"}</p>` });
     const all = hmAhead(),
       work = lfSum(all.map((x) => x.work));
-    return hmCard("hmAhead", { ...base, sub: work ? `${hmHours(work)} of work` : "", right: `<span class="hmKey" aria-hidden="true"><i></i>work<i class="own"></i>private</span>`, body: `<ul class="hmDays">${all.map(hmAheadRow).join("")}</ul>` });
+    return hmCard("hmAhead", { ...base, sub: work ? `${hmHours(work)} of work` : "", body: `<ul class="hmDays">${all.map(hmAheadRow).join("")}</ul>` });
   },
 });
 
@@ -58114,7 +58229,7 @@ wsAddCard({
       name = { "-1": "Last week", 0: "This week", 1: "Next week" }[hmWeekAt] || `${hmDM(week)}–${hmDM(end)}`;
     const step = (n, sign, label, off) => `<button type="button" data-lf="hmWeek" data-n="${n}" aria-label="${label}"${off ? " disabled" : ""}>${sign}</button>`;
     return hmCard("hmGoals", {
-      ...{ ...base, sub: list.length ? `${good} of ${list.length} ${word}` : "" },
+      ...{ ...base, sub: list.length ? `${good}/${list.length} ${word}` : "" },
       right: `<span class="hmWk">${step(-1, "‹", "Week before", hmWeekAt <= -8)}<button type="button" data-lf="hmWeek" data-n="0" title="${hmDM(week)} to ${hmDM(end)}">${name}</button>${step(1, "›", "Week after", hmWeekAt >= 1)}</span>`,
       body: list.length ? `<div class="hmGoals"><div class="hmGr hd"><span></span>${head.join("")}<span></span></div>${list.map((x, i) => hmGoalRow(x, week, i)).join("")}</div>` : `<p class="hmQuiet">${first > end ? `Your first weekly goal starts on ${lfDayText(first)}` : "No weekly goal runs in this week."}</p>`,
     });
@@ -58134,6 +58249,16 @@ function hmDeadline(it) {
 /* kinds of insights that already have a place on this page; a weekly goal at risk stands in the matrix */
 const HM_SAID = new Set(["shop", "capacity", "deadline", "confirm", "freed"]);
 /* [{icon, cls, t, sub, act, go, h}]; what already stands under "Today" or in the matrix of the goals is left out */
+/* a name as short as a heading needs it: "Seminar Paper – First draft" → "Seminar Paper" */
+const hmBrevity = (name) => (name.length > 24 && name.split(/\s+[–-]\s+|:\s+/)[0]) || name;
+const hmMinT = (min) => (min < 60 ? `${Math.round(min)} min` : hmT(min));
+/* what two titles begin with ("New Year's Eve party" and "… preparations"), else the shorter one */
+function hmPairName(a, b) {
+  const [x, y] = [a, b].map((n) => n.split(/\s+/));
+  let n = 0;
+  while (n < x.length && x[n] === y[n]) n++;
+  return n > 1 ? x.slice(0, n).join(" ") : hmBrevity(a.length <= b.length ? a : b);
+}
 function hmNeeds() {
   const out = [];
   if (lfCalReady()) {
@@ -58142,9 +58267,11 @@ function hmNeeds() {
       day = (x) => x.d.toLocaleDateString("en-GB", { weekday: "long" });
     for (const x of days_)
       for (const [a, b] of x.pairs.slice(0, 2))
-        out.push({ icon: "warn", cls: "bad", t: `${hmName(b)} overlaps ${hmName(a)}`, sub: `${day(x)}, ${hmT((Math.min(a.end, b.end) - Math.max(a.s, b.s)) / 6e4)}`, act: { lf: "hmDay", d: ymd(x.d) }, go: "Look" });
-    if (full.length) out.push({ icon: "full", cls: "bad", t: `${hmAnd(full.map(day))} ${full.length > 1 ? "are" : "is"} full`, sub: `${hmAnd(full.map((x) => hmHours(x.work)))} of work`, act: { lf: "nwReplan" }, go: "Replan" });
+        out.push({ icon: "warn", cls: "bad", t: `${hmPairName(hmName(a), hmName(b))} conflict`, more: `${hmName(b)} overlaps ${hmName(a)}`, sub: `${hmMinT((Math.min(a.end, b.end) - Math.max(a.s, b.s)) / 6e4)} overlap on ${day(x)}`, act: { lf: "hmPlan", d: ymd(x.d) }, go: "Review" });
+    if (full.length) out.push({ icon: "full", cls: "bad", t: "Heavy workload", sub: `${hmHours(lfSum(full.map((x) => x.work)))} ${full.length > 2 ? `across ${full.length} days` : full.length > 1 ? `across ${hmAnd(full.map(day))}` : `on ${day(full[0])}`}`, act: { lf: "nwReplan" }, go: "Replan" });
   }
+  const thaw = lfHasView("meals") ? hmThaw() : [];
+  if (thaw.length) out.push({ icon: "bowl", cls: "", t: "Thaw for tomorrow", sub: hmAnd(thaw), act: { lf: "wsGo", to: "meals" }, go: "Open" });
   const t0 = lfToday(),
     dues = new Map();
   for (const it of items.values()) {
@@ -58152,31 +58279,30 @@ function hmNeeds() {
     if (!x) continue;
     const { at, has, need } = x;
     if (x.open)
-      out.push({ icon: "flag", cls: "bad", t: it.title, sub: `due ${lfDayText(it.due)}, ${has ? `${hmT(has)} of ${hmT(need)} planned` : `${need ? hmT(need) + ", " : ""}nothing planned`}`, act: { lf: "hmDo", do: "plan", id: it.id }, go: "Plan" });
+      out.push({ icon: "flag", cls: "bad", t: hmBrevity(it.title), more: `${it.title}, due ${lfDayText(it.due)}`, sub: need > has ? `${hmMinT(need - has)} still unplanned` : `Due ${lfDayText(it.due)}, nothing planned`, act: { lf: "hmDo", do: "plan", id: it.id }, go: "Plan" });
     /* carried out on its last day: an appointment, no deadline */
     else if (at !== it.due) dues.set(it.due, [...(dues.get(it.due) || []), it]);
   }
   for (const g of lfGoals().filter((x) => x.kind === "steps"))
     for (const s of lfOpenSteps(g).filter((x) => x.due && days(x.due) <= 21))
-      out.push({ icon: "flag", cls: s.due < t0 ? "bad" : "", t: s.t || "Step", sub: `${s.due < t0 ? "was due" : "due"} ${lfDayText(s.due)}, ${g.name}`, act: { lf: "openGoal", id: g.id }, go: "Open" });
+      out.push({ icon: "flag", cls: s.due < t0 ? "bad" : "", t: s.t || "Step", sub: `${s.due < t0 ? "Was due" : "Due"} ${lfDayText(s.due)}, ${g.name}`, act: { lf: "openGoal", id: g.id }, go: "Open" });
   if (lfNiGoals().length)
     for (const i of lfNiNow().list.filter((x) => !HM_SAID.has(x.type) && !(x.type === "warning" && lfRhythm(lfGoal(x.goalId) || {}))).slice(0, 3)) {
       lfNiShown.add(i.key);
-      out.push({ icon: "spark", cls: lfNiBad(i) ? "bad" : "", t: lfMask(i.title), sub: "", act: { lf: "hmHint", key: i.key }, go: "Look" });
+      out.push({ icon: "spark", cls: lfNiBad(i) ? "bad" : "", t: lfMask(i.title), sub: i.text && i.text.length <= 44 ? lfMask(i.text) : "A suggestion", act: { lf: "hmHint", key: i.key }, go: "Look" });
     }
   for (const [d, list] of [...dues].sort())
-    out.push({ icon: "flag", cls: "calm", t: list.length > 1 ? `${list.length} deadlines on ${lfDayText(d)}` : list[0].title, sub: list.length > 1 ? "all planned" : `due ${lfDayText(d)}, planned`, act: list.length > 1 ? { lf: "wsGo", to: "aufgaben" } : { lf: "wsTask", id: list[0].id }, go: "" });
+    out.push({ icon: "flag", cls: "calm", t: list.length > 1 ? `${list.length} deadlines on ${lfDayText(d)}` : list[0].title, sub: list.length > 1 ? "All planned" : `Due ${lfDayText(d)}, planned`, act: list.length > 1 ? { lf: "wsGo", to: "aufgaben" } : { lf: "wsTask", id: list[0].id }, go: "Open" });
   return out;
 }
 wsAddCard({
   ...{ id: "due", label: "Needs attention", order: 60 },
   render() {
-    const all = hmNeeds(),
-      bad = all.filter((x) => x.cls === "bad").length;
-    const row = ({ icon, cls, t, sub, act: { lf, ...data }, go }, i) =>
-      `<li data-h="${70 + i}"><button type="button" class="hmNd ${cls}" data-lf="${lf}"${lfData(data)}><span class="ic">${hmI(icon, 15)}</span><span class="t"><b title="${esc(t)}">${esc(t)}</b>${sub ? `<small>${esc(sub)}</small>` : ""}</span><span class="go">${go || "›"}</span></button></li>`;
+    const all = hmNeeds();
+    const row = ({ icon, cls, t, sub, more = t, act: { lf, ...data }, go }, i) =>
+      `<li data-h="${70 + i}"><button type="button" class="hmNd ${cls}" data-lf="${lf}"${lfData(data)}><span class="ic">${hmI(icon, 15)}</span><span class="t"><b title="${esc(more)}">${esc(t)}</b><small title="${esc(sub)}">${esc(sub)}</small></span><span class="go">${go}</span></button></li>`;
     return hmCard("hmDue", {
-      ...{ title: "Needs attention", sub: bad ? `${bad} to decide` : "", cls: "hmDue" },
+      ...{ title: "Needs attention", sub: all.length ? lfCount(all.length, "items") : "", cls: "hmDue" },
       body: all.length ? `<ul class="hmNds">${all.map(row).join("")}</ul>` : `<p class="hmOk">${hmI("check", 16)}Everything is under control.</p>`,
     });
   },
@@ -58192,23 +58318,24 @@ function hmCook(d) {
   for (const w of lmvWeeks()) for (const [id, b] of Object.entries(w.batches || {})) if (b && !b.done && b.d === d) out.set(id, { ...b, week: w });
   return out;
 }
-/* what is missing for a day, after what the days before it take from the pantry */
-function hmMissing(d, before = []) {
+/* what is missing for a day; got: something for it was bought */
+function hmMissing(d) {
   const recipes = lmvRecipes(),
     own = [...hmCook(d).values()],
-    pantry = before.length ? lmReserve(lmvPantry(), before.map((b) => ({ batches: Object.fromEntries([...hmCook(b)]) })), recipes) : lmvPantry();
+    pantry = lmvPantry();
   const known = own.filter((b) => recipes.some((r) => r.id === b.recipe && r.ing?.length));
-  if (!known.length) return { cook: own.length, known: 0, buy: [], check: [] };
+  if (!known.length) return { cook: own.length, known: 0, buy: [], check: [], got: false };
   const { week } = known[0],
     items_ = lmShopping({ batches: Object.fromEntries(known.map((b, i) => [i, b])), extra: [], have: week.have, bought: week.bought }, recipes, pantry, lfToday()).flatMap((g) => g.items);
-  return { cook: own.length, known: known.length, buy: items_.filter((i) => i.buy.length && !i.bought), check: items_.filter((i) => !i.buy.length && i.uncertain) };
+  return { cook: own.length, known: known.length, buy: items_.filter((i) => i.buy.length && !i.bought), check: items_.filter((i) => !i.buy.length && i.uncertain), got: items_.some((i) => i.bought) };
 }
 const hmBuyText = (i) => {
   const a = i.buy.find((x) => x.q !== null);
   return `${esc(i.n)}${a ? ` <small>${esc(wfAmount(a))}</small>` : ""}`;
 };
 /* the meals of today: [{meal, name, state: "ok" eaten | "over" its time is past | "", slot, batch, t}]. A snack stands
-   there only when one is planned (slot "<day>.snack") */
+   there only when one is planned (slot "<day>.snack"). In the order of the day; at: the hour a meal counts from */
+const HM_AT = { breakfast: 8, lunch: 12.5, snack: 16, dinner: 19 };
 function hmMeals(now) {
   const d = lfToday(),
     { slots } = lmvWeek(lmvWeekId(d)),
@@ -58217,16 +58344,19 @@ function hmMeals(now) {
     h = now.getHours() + now.getMinutes() / 60;
   const out = [...LM_MEALS, "snack"].flatMap((meal) => {
     const key = `${d}.${meal}`,
-      slot = slots[key];
+      slot = slots[key],
+      [hh, mm] = (slot?.t || "").split(":").map(Number),
+      at = slot?.t ? hh + (mm || 0) / 60 : HM_AT[meal];
     if (!slot && meal === "snack") return [];
-    const over = h >= (HM_OVER[meal] ?? 22),
+    const over = h >= Math.max(HM_OVER[meal] ?? 22, slot?.t ? at + 1 : 0),
       label = LMV_MEAL_NAMES[meal] || "Snack";
-    if (!slot) return [{ meal, label, state: over ? "over" : "", none: true }];
+    if (!slot) return [{ meal, label, at, state: over ? "over" : "", none: true }];
     const batch = batches.get(slot.batch),
       text = lmvSlotText(key, slot, batches);
-    return [{ meal, label, name: text.name, kind: text.kind, slot, batch, state: slot.ok ? "ok" : over ? "over" : "", t: slot.t || "", min: batch && !batch.done ? lmvMinutes(recipes.find((r) => r.id === batch.recipe)) : null }];
+    return [{ meal, label, at, name: text.name, kind: text.kind, slot, batch, state: slot.ok ? "ok" : over ? "over" : "", t: slot.t || "", min: batch && !batch.done ? lmvMinutes(recipes.find((r) => r.id === batch.recipe)) : null }];
   });
-  return { all: out, next: out.find((x) => !x.none && !x.state && x.meal !== "snack") || out.find((x) => !x.none && !x.state) || null };
+  out.sort((a, b) => a.at - b.at);
+  return { all: out, next: out.find((x) => !x.none && !x.state) || null };
 }
 /* pictures of recipes lie in this browser (Morrow Table keeps them); read once */
 let hmPics = null;
@@ -58244,16 +58374,36 @@ function hmPic(recipe) {
   const src = hmPics.get(lmvTid(recipe));
   return src ? `<img src="${esc(src)}" alt="" decoding="async">` : hmI("bowl", 30);
 }
-function hmNextMeal(x, missing) {
-  const facts = [x.min && `${x.min} min to cook`, x.batch && !x.batch.done && x.batch.portions > 1 && `${x.batch.portions} portions`, x.batch?.done && "already cooked", !x.batch && x.kind].filter(Boolean),
-    buy = missing?.buy || [];
-  const ready = buy.length
-    ? `<button type="button" class="hmMiss" data-lf="hmBuy">${hmI("cart", 14)}<span><b>${buy.length} missing:</b> ${esc(hmAnd(buy.map((i) => i.n)))}</span></button>`
-    : missing?.known
-      ? `<p class="hmOk">${hmI("check", 14)}Everything is at home</p>`
-      : `<p class="hmFacts"></p>`;
-  const name = x.batch ? `<button type="button" class="nm" data-lf="hmRecipe" data-id="${esc(x.batch.recipe)}" title="Open the recipe">${esc(x.name)}</button>` : `<span class="nm">${esc(x.name)}</span>`;
-  return `<div class="hmNext"><span class="hmPicB">${x.batch ? hmPic(x.batch.recipe) : hmI("bowl", 30)}</span><div><p class="hmFacts"><b>${esc(x.label)}${x.t ? `, ${esc(x.t)}` : ""}</b>${facts.length ? ` · ${esc(facts.join(" · "))}` : ""}</p>${name}${ready}</div></div>`;
+/* "Greek yoghurt, blueberries and granola" → "Greek yoghurt" in a row; the whole name is in the title */
+const hmDish = (name) => (name.length > 24 ? name.split(",")[0] : name);
+function hmNextMeal(x) {
+  const facts = [x.t && x.label, x.min && `${x.min} min to cook`, x.batch?.done && "already cooked", !x.batch && x.kind].filter(Boolean),
+    name = x.batch ? `<button type="button" class="nm" data-lf="hmRecipe" data-id="${esc(x.batch.recipe)}" title="${esc(x.name)}: open the recipe">${esc(x.name)}</button>` : `<span class="nm" title="${esc(x.name)}">${esc(x.name)}</span>`;
+  return `<div class="hmNext"><span class="hmPicB">${x.batch ? hmPic(x.batch.recipe) : hmI("bowl", 30)}</span><div><p class="hmFacts"><b>Up next · ${esc(x.t || x.label)}</b></p>${name}<p class="hmFacts">${esc(facts.join(" · "))}</p></div></div>`;
+}
+/* the meal of today that the missing things belong to; "" when there are several */
+function hmMissFor() {
+  const d = lfToday(),
+    { slots } = lmvWeek(lmvWeekId(d)),
+    cook = hmCook(d),
+    meals = [...LM_MEALS, "snack"].filter((m) => cook.has(slots[`${d}.${m}`]?.batch));
+  return meals.length === 1 ? meals[0] : "";
+}
+/* one line: is everything there for what is cooked today? No groceries by name, they stand in Morrow Table */
+function hmShopState(all, { buy, check, known, cook, got }) {
+  const left = all.filter((x) => x.state !== "ok" && !(x.none && x.state));
+  if (left.length && left.every((x) => x.none)) return { text: "Plan today’s meals", lf: "wsGo", to: "meals" };
+  if (buy.length) return { text: `${lfCount(buy.length, "items")} missing`, cls: "warn", lf: "hmBuy" };
+  if (cook > known) return { text: "Some ingredients unknown", lf: "wtTab", page: "shopping" };
+  if (check.length) return { text: `${lfCount(check.length, "amounts")} to check`, lf: "wtTab", page: "pantry" };
+  return { text: got ? "Shopping done" : "Everything ready", cls: "ok", lf: "wtTab", page: "shopping" };
+}
+function hmPantryState(s) {
+  const open = { lf: "wtTab", page: "pantry/dates" };
+  if (!s) return { text: "Nothing stored yet", lf: "wtTab", page: "pantry" };
+  const late = [...s.blocked, ...s.check].length;
+  if (!late && !s.soon.length) return { ...open, text: "All good", cls: "ok" };
+  return { ...open, cls: "warn", text: [late && `${late} expired`, s.soon.length && `${s.soon.length} expiring soon`].filter(Boolean).join(" · ") };
 }
 /* what is missing for today, with the way to the whole list */
 LF_ACT.hmBuy = (b) => {
@@ -58265,48 +58415,36 @@ LF_ACT.hmBuy = (b) => {
   );
 };
 LF_ACT.hmRecipe = (b) => lmvOpenRecipe(b.dataset.id);
-/* what has to be thought of for tomorrow: portions to thaw, a cooking session, things to buy */
-function hmTomorrow() {
+/* cooked portions for tomorrow that are still frozen */
+function hmThaw() {
   const d = lfAdd(lfToday(), 1),
     { slots } = lmvWeek(lmvWeekId(d)),
-    batches = lmvBatches(),
-    thaw = [...new Set(LM_MEALS.map((m) => batches.get(slots[`${d}.${m}`]?.batch)).filter((b) => b?.frozen && b.done).map((b) => b.name))],
-    { buy } = hmMissing(d, [lfToday()]),
-    prep = wtNextPrep();
-  return [
-    thaw.length && `Thaw ${esc(thaw.join(", "))}`,
-    buy.length && `${lfCount(buy.length, "things")} to buy: ${buy.slice(0, 3).map((i) => esc(i.n)).join(", ")}${buy.length > 3 ? " …" : ""}`,
-    prep?.d === d && `Cook ahead ${prep.from}`,
-  ].filter(Boolean);
+    batches = lmvBatches();
+  return [...new Set(LM_MEALS.map((m) => batches.get(slots[`${d}.${m}`]?.batch)).filter((b) => b?.frozen && b.done).map((b) => b.name))];
 }
 wsAddCard({
   ...{ id: "food", label: "Morrow Table", order: 70 },
   render(now) {
     const food = wtFood(),
       plan = lfHasView("meals"),
-      { all, next } = plan ? hmMeals(now) : { all: [], next: null },
-      missing = plan ? hmMissing(lfToday()) : null,
-      s = food && wfStock(food, lfToday()),
-      list = food ? food.shop.filter((x) => !x.checked).length : 0;
-    const rows = all.filter((x) => x !== next && !(x.none && x.state === "over")),
-      open = rows.filter((x) => x.none);
-    const row = (x) => `<li class="${x.state ? "past" : ""}"><span class="rail">${x.state === "ok" ? hmI("check", 13) : ""}</span><span class="tm">${x.label}</span>${x.batch ? `<button type="button" class="nm" data-lf="hmRecipe" data-id="${esc(x.batch.recipe)}" title="${esc(x.name)}">${esc(x.name)}</button>` : `<span class="nm" title="${esc(x.name)}">${esc(x.name)}</span>`}<small>${x.state === "ok" ? "" : esc(x.t)}</small></li>`;
-    const meals = rows.filter((x) => !x.none).map(row).join(""),
-      toPlan = plan && open.length ? `<div class="hmOpenM"><span>${esc(hmAnd(open.map((x) => x.label)))} not planned</span><button type="button" class="hmGo" data-lf="wsGo" data-to="meals">Plan meals</button></div>` : "";
-    const soon = s ? [...s.blocked.map((x) => [x, "do not use"]), ...[...s.check, ...s.soon].map((x) => [x, x.date.d < lfToday() ? "check it" : lfInDays(x.date.d)])] : [],
-      lines = [];
-    if (soon.length) lines.push(["Use soon", soon.slice(0, 2).map(([x, t]) => `${esc(x.name)} <small>${t}</small>`).join(", ") + (soon.length > 2 ? ` +${soon.length - 2}` : ""), "pantry/dates", "soon"]);
-    const after = plan ? hmTomorrow() : [];
-    if (after.length) lines.push(["Tomorrow", after.join(" · "), "today", ""]);
-    if (s?.portions.length) lines.push(["Ready", s.portions.slice(0, 3).map((x) => esc(x.name)).join(", "), "pantry", ""]);
-    if (missing?.check.length) lines.push(["Check", missing.check.map((i) => esc(i.n)).join(", "), "pantry", ""]);
-    if (list) lines.push(["To buy", food.shop.filter((x) => !x.checked).slice(0, 8).map((x) => esc(x.name)).join(", "), "shopping", ""]);
-    if (!food) lines.push(["At home", "Nothing in Morrow Table yet", "pantry", ""]);
-    const none = next || meals || toPlan || lines.length ? "" : `<p class="hmQuiet">No more meals planned for today. <button type="button" class="hmGo" data-lf="wsGo" data-to="meals">Plan meals</button></p>`;
+      { all, next } = plan ? hmMeals(now) : { all: [], next: null };
+    const name = (x) =>
+      x.none
+        ? `<span class="nm none">Not planned</span>`
+        : x.batch
+          ? `<button type="button" class="nm" data-lf="hmRecipe" data-id="${esc(x.batch.recipe)}" title="${esc(x.name)}: open the recipe">${esc(hmDish(x.name))}</button>`
+          : `<span class="nm" title="${esc(x.name)}">${esc(hmDish(x.name))}</span>`;
+    const end = (x) => (x.none ? `<button type="button" class="hmGo" data-lf="wsGo" data-to="meals" aria-label="Plan ${esc(x.label)}">Plan</button>` : x.state === "ok" ? `<small class="ok">Completed</small>` : `<small>${esc(x.t)}</small>`);
+    const row = (x) => `<li class="${x.state ? "past" : ""}"><span class="tm">${x.label}</span>${name(x)}${end(x)}</li>`,
+      meals = all.filter((x) => x !== next && !(x.none && x.state)).map(row).join("");
+    const line = (label, { text, cls = "", ...act }, i) => {
+      const { lf, ...data } = act;
+      return `<li class="${cls}" data-h="${330 + i}"><button type="button" data-lf="${lf}"${lfData(data)}><b>${label}</b><span>${cls ? hmI(cls === "ok" ? "check" : "warn", 14) : ""}${esc(text)}</span><i aria-hidden="true">›</i></button></li>`;
+    };
+    const lines = [plan && ["Shopping", hmShopState(all, hmMissing(lfToday()))], ["Pantry", hmPantryState(food && wfStock(food, lfToday()))]].filter(Boolean);
     return hmCard("wsFood", {
       ...{ title: "Table", product: "table", act: { lf: "wsGo", to: "food" }, cls: "pTable hmFood" },
-      right: list ? `<button type="button" class="hmGo" data-lf="wtTab" data-page="shopping" title="The whole shopping list">${hmI("cart", 15)}${list}<span class="vh"> on the shopping list</span></button>` : "",
-      body: `${none}${next ? hmNextMeal(next, missing) : ""}${meals ? `<ul class="hmL hmMeals">${meals}</ul>` : ""}${toPlan}${lines.length ? `<ul class="hmLines">${lines.map(([k, v, page, cls], i) => `<li class="${cls}" data-h="${330 + i}"><button type="button" data-lf="wtTab" data-page="${page}"><b>${k}</b><span>${v}</span></button></li>`).join("")}</ul>` : ""}`,
+      body: `${next ? hmNextMeal(next) : ""}${meals ? `<ul class="hmL hmMeals">${meals}</ul>` : ""}${next || meals || !plan ? "" : `<p class="hmQuiet">No more meals today.</p>`}<ul class="hmLines">${lines.map(([k, x], i) => line(k, x, i)).join("")}</ul>`,
       foot: hwFootHtml(),
     });
   },

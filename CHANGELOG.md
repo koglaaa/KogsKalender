@@ -2,6 +2,27 @@
 
 Versions follow the pattern major.minor.patch. The new features are explained in [FEATURES.md](FEATURES.md).
 
+## 3.5.0-beta.13 (2026-12-25, experimental)
+
+**Overviews fit the window, and Today says only what matters.**
+
+### Added
+- Goals share the height of their panel: up to about 12 fit a laptop window, more scroll below the fixed head.
+- [LAYOUT.md](LAYOUT.md): how pages use the window, density, development phases. `tests/preview/` builds a test copy with a made-up day; the app itself has no sample data.
+
+### Changed
+- **Today:** the middle and the right column are equally wide, and Next 7 days ends on one line with Table.
+- **Next 7 days:** one line a day with the main activity, the hours of work and their load. A click opens the calendar on that day.
+- **Table on Today:** the next meal with its time, what was eaten, and one line each for shopping and the pantry.
+- The line below the date, and **Needs attention**, name the problem in a few words. Each leads to where it is solved.
+- **Today** counts planned, tracked and free time; the free times in the list add up to the last figure.
+- **Goals** says a common start once in the head and no longer repeats "standard" in every row.
+- In low windows Goals, Your next week and Ledger use closer spacing.
+
+### Fixed
+- **Water** reacts at once, also to quick clicks. The bar no longer jumps back, and no message covers the page.
+- The timer bar no longer covers the last rows, and it no longer makes pages scroll.
+
 ## 3.5.0-beta.12 (2026-12-25, experimental)
 
 ### Removed

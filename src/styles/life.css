@@ -1788,15 +1788,6 @@ span.lfMode {
   color: var(--mute);
 }
 
-/* the floating timer bar covers the lower left corner: lists there can be scrolled past it */
-@media (min-width: 1001px) {
-  body.tlOn #lfGoalsP .pnb::after,
-  body.tlOn #lfListP .pnb::after {
-    content: "";
-    display: block;
-    height: 56px;
-  }
-}
 @media (max-width: 1350px) {
   .lfDash {
     grid-template-columns: minmax(0, 60fr) minmax(0, 40fr);

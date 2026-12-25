@@ -284,21 +284,38 @@ LF_ACT.log = async (b) => {
 };
 
 /* ---------- panel: goals ---------- */
+/* what the row and the head of the panel say already is not said again: "standard" is the rule, a goal that waits has its
+   whole target in the line under the name, and only a gentler start is worth a figure */
+const lfRowRule = (goal, s) => lfRule(goal, s).replace(/, standard$/, "");
+function lfRowFigures(goal, s) {
+  const g = lfNowGoal(goal);
+  if (s.state !== "waiting") {
+    const all = lfFigures(goal, s);
+    /* the unit stands in the rule under the name */
+    return lfRhythm(g) && all[0].endsWith(" this week") ? [`${lfNum(s.week.done || 0)} of ${lfNum(s.week.target)}${g.unit === "h" ? " h" : ""} this week`, all[1]] : all;
+  }
+  if (!lfRhythm(g)) return g.kind === "total" && (g.balance || g.start) ? ["", "from " + lfQty(g, lfN(g.start))] : g.kind === "steps" ? lfFigures(goal, s) : ["", ""];
+  const first = lfWeekTarget(g, lfWeekStart(lfAdd(g.from || lfToday(), 6)), lfModes()).target,
+    level = lfRamping(g, lfToday()) ? "min" : g.level || "std";
+  return ["", first < lfAmount(g, level) ? "starts with " + lfQty(g, first) : ""];
+}
 function lfGoalRow(goal, i, list) {
   const s = lfStatsOf(goal.id),
-    [main, sub] = lfFigures(goal, s),
+    [main, sub] = lfRowFigures(goal, s),
     first = !i || list[i - 1].area !== goal.area,
     name = goal.name || "Goal";
-  return `<tr class="${first ? "first" : ""}" tabindex="0" data-lf="openGoal" data-id="${esc(goal.id)}"><td class="lfTa">${first ? lfAreaTag(goal.area) : ""}</td><td class="lfTn"><b title="${esc(name)}">${esc(name)}</b><small>${esc(lfRule(goal, s))}</small></td><td class="lfTp">${lfBarHtml(goal, s)}</td><td class="lfTf"><b>${esc(main)}</b><small>${esc(sub)}</small></td><td class="lfTs">${lfStateHtml(goal, s)}</td><td class="lfTq">${lfQuickHtml(goal, s)}</td></tr>`;
+  return `<tr class="${first ? "first" : ""}" tabindex="0" data-lf="openGoal" data-id="${esc(goal.id)}"><td class="lfTa">${first ? lfAreaTag(goal.area) : ""}</td><td class="lfTn"><b title="${esc(name)}">${esc(name)}</b><small>${esc(lfRowRule(goal, s))}</small></td><td class="lfTp">${lfBarHtml(goal, s)}</td><td class="lfTf"${main ? ` title="${esc(main + (sub ? ", " + sub : ""))}"` : ""}>${main ? `<b>${esc(main)}</b>` : ""}${sub ? `<small>${esc(sub)}</small>` : ""}</td><td class="lfTs">${lfStateHtml(goal, s)}</td><td class="lfTq">${lfQuickHtml(goal, s)}</td></tr>`;
 }
 const lfNeedsYou = (s) => ["behind", "risk", "nodata"].includes(s.state);
 function lfGoalsPanel(goals) {
   const off = goals.filter((g) => lfNeedsYou(lfStatsOf(g.id))).length,
-    waiting = goals.every((g) => lfStatsOf(g.id).state === "waiting");
-  const sub = `${goals.length} ${waiting ? "ready" : "active"}${waiting ? "" : off ? `, ${off} need attention` : ", all on track"}`;
+    waiting = goals.every((g) => lfStatsOf(g.id).state === "waiting"),
+    /* one start for all stands here once instead of in every row */
+    starts = waiting ? [...new Set(goals.map((g) => g.from || lfYear() + "-01-01"))] : [];
+  const sub = `${goals.length} ${waiting ? "ready" : "active"}${waiting ? (starts.length === 1 ? `, ${goals.length > 1 ? "all start" : "starts"} on ${lfDM(starts[0])}` : "") : off ? `, ${off} need attention` : ", all on track"}`;
   const key = waiting ? "" : `<span class="lfKey"><i></i>should be here</span>`;
   const body = goals.length
-    ? `<table class="lfT"><colgroup><col class="a"><col class="n"><col class="p"><col class="f"><col class="s"><col class="q"></colgroup><tbody>${goals.map(lfGoalRow).join("")}</tbody></table>`
+    ? `<table class="lfT${starts.length === 1 ? " soon" : ""}" style="--n:${goals.length}"><colgroup><col class="a"><col class="n"><col class="p"><col class="f"><col class="s"><col class="q"></colgroup><tbody>${goals.map(lfGoalRow).join("")}</tbody></table>`
     : `<div class="lfNone"><p>No goals for ${lfYear()} yet.</p><button type="button" class="tb pri" data-lf="newGoal">Add a goal</button></div>`;
   const add = goals.length ? `<button type="button" class="tb" data-lf="newGoal">+ Add goal</button>` : "";
   return lfPanel("lfGoalsP", {
@@ -600,10 +617,10 @@ function lfTimePanel(goals) {
 /* ---------- panel: consistency ---------- */
 let lfHeatGoal = "";
 const LF_HEAT = { x: 34, y: 17, w: 13.7, h: 13.7, c: 11 };
-function lfHeatCell(d, hit, state) {
+function lfHeatCell(d, hit, state, from) {
   const [, m, day] = d.split("-").map(Number),
     x = LF_HEAT.x + (day - 1) * LF_HEAT.w,
-    y = LF_HEAT.y + (m - 1) * LF_HEAT.h,
+    y = LF_HEAT.y + (m - from) * LF_HEAT.h,
     c = LF_HEAT.c;
   if (state === "off")
     return `<rect class="off" x="${lfRound(x + c / 2 - 1.2)}" y="${lfRound(y + c / 2 - 1.2)}" width="2.4" height="2.4" rx="1.2"/>`;
@@ -620,16 +637,18 @@ function lfHeatSvg(goals, year) {
   let cells = "",
     known = 0;
   const until = String(year) === today.slice(0, 4) ? lfYmd(new Date(year, +today.slice(5, 7), 0)) : year + "-12-31";
-  for (let d = year + "-01-01"; d <= until; d = lfAdd(d, 1)) {
+  /* the months before the first goal and the ones to come would only be empty rows */
+  const from = Math.min(+first.slice(5, 7), ...[...heat.keys()].map((d) => +d.slice(5, 7))),
+    last = String(year) === today.slice(0, 4) ? +today.slice(5, 7) : 12,
+    rows = Math.max(1, last - from + 1);
+  for (let d = `${year}-${String(from).padStart(2, "0")}-01`; d <= until; d = lfAdd(d, 1)) {
     const h = heat.get(d),
       off = d > today || (d < first && !h);
     if (!off) known++;
     const names = h && goals.filter((g) => byGoal.get(g.id).some((e) => e.d === d && e.v > 0)).map((g) => g.name);
-    cells += lfHeatCell(d, h && { level: goals.length === 1 ? 3 : h.level, text: names.join(", ") }, off ? "off" : "");
+    cells += lfHeatCell(d, h && { level: goals.length === 1 ? 3 : h.level, text: names.join(", ") }, off ? "off" : "", from);
   }
-  /* the months to come would only be empty rows */
-  const rows = String(year) === today.slice(0, 4) ? +today.slice(5, 7) : 12;
-  const months = MON.slice(0, rows).map((m, i) => `<text x="0" y="${lfRound(LF_HEAT.y + i * LF_HEAT.h + 9)}">${m}</text>`).join(""),
+  const months = MON.slice(from - 1, from - 1 + rows).map((m, i) => `<text x="0" y="${lfRound(LF_HEAT.y + i * LF_HEAT.h + 9)}">${m}</text>`).join(""),
     marks = [1, 5, 10, 15, 20, 25, 30]
       .map((n) => `<text class="d" x="${lfRound(LF_HEAT.x + (n - 1) * LF_HEAT.w + LF_HEAT.c / 2)}" y="9">${n}</text>`)
       .join("");

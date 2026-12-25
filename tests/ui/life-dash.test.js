@@ -47,11 +47,11 @@ const logging = () => open(spring, async ({ page, go, T, text, click, undo, toas
   await click(row('gym') + ' [data-lf="quick"]');
   assert.equal((await entries('gym')).length, before + 1);
   assert.match(await toast(), /Go to the gym: \+1 session/);
-  assert.match(await text(row('gym')), /2 of 3 sessions this week/);
+  assert.match(await text(row('gym')), /2 of 3 this week/);
   assert.deepStrictEqual(await page.locator(row('run')).boundingBox(), box, 'nothing moved');
   await undo();
   assert.equal((await entries('gym')).length, before);
-  assert.match(await text(row('gym')), /1 of 3 sessions this week/);
+  assert.match(await text(row('gym')), /1 of 3 this week/);
 
   // another amount and day; a wrong number and a day to come are refused
   await click(row('savings') + ' [data-lf="logPop"]');
@@ -84,7 +84,7 @@ const logging = () => open(spring, async ({ page, go, T, text, click, undo, toas
   await page.evaluate(() => { window.__dbFail = () => true; });
   await click(row('gym') + ' [data-lf="quick"]');
   assert.match(await toast(), /Saving failed/);
-  assert.match(await text(row('gym')), /1 of 3 sessions this week/);
+  assert.match(await text(row('gym')), /1 of 3 this week/);
   await T('1');
 });
 

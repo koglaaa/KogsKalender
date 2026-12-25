@@ -178,7 +178,8 @@
 }
 /* a page as high as the window has room for the timer already */
 @media (min-width: 1001px) {
-  :root.wsPage body.tlOn:has(#ws [data-fit]) {
+  :root.wsPage body.tlOn:has(#ws [data-fit]),
+  :root.wsOn body.tlOn:has(#plan:not([hidden]) .pwrap.ov) {
     padding-bottom: 0;
   }
 }
@@ -522,6 +523,8 @@
   .wsHead {
     flex-wrap: wrap;
   }
+}
+@media (max-width: 1000px) {
   #ws {
     padding-bottom: 80px;
   }
