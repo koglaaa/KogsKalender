@@ -382,18 +382,24 @@ async function logSaveNew(data, cand, next) {
   if (next) logPrepareNext(cand.endMs);
   else $("logdlg").close();
 }
+let logBusy = false;
 $("lf").addEventListener("submit", async (e) => {
   e.preventDefault();
+  /* a second click or Enter while the first is being stored would log the time twice */
+  if (logBusy) return;
   const next = lNext;
   lNext = false;
   const cand = logCandidate();
   if (!cand || logOverlapAsked(cand)) return;
   const data = logFormData(cand);
+  logBusy = true;
   try {
     if (logEdit) await logSaveEdit(data, cand);
     else await logSaveNew(data, cand, next);
   } catch (x) {
     logWarn("Not saved: " + (x.message || x));
+  } finally {
+    logBusy = false;
   }
 });
 $("tLog").addEventListener("click", () => {

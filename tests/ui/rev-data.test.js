@@ -191,6 +191,18 @@ tests.dst = async () => {
     }, { now });
 };
 
+/* D11: a double click on "Save" logs the time once */
+tests.twice = () => winter(async ({ page, T, go, docs }) => {
+  await go(500);
+  const logs = async () => Object.keys(await docs()).filter(k => k.startsWith('_tl_')).length, before = await logs();
+  await T('openLog("a",null,{start:"2026-12-22T08:00",minutes:30})'); await go(200);
+  await page.locator('#lf button[type=submit]').last().dblclick(); await go(500);
+  assert.equal(await logs(), before + 1);
+  await T('openLog("a",null,{start:"2026-12-21T08:00",minutes:30})'); await go(200);
+  await page.locator('#lf button[type=submit]').last().click(); await go(500);
+  assert.equal(await logs(), before + 2, 'the next one is stored again');
+});
+
 (async () => {
   const only = process.argv[2];
   for (const [name, fn] of Object.entries(tests)) {
