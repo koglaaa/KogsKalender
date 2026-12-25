@@ -32,7 +32,7 @@
      lfConfirmSession(eventId, happened) → R        true = done, false = missed, null = back to planned
      lfSaveReview(key, data) → R
      lfInsightState(fn) → R                fn(state) changes the copy or returns a new {hide,acted,off,shown}
-     lfSaveDoc(id, fields | null) → R      _lw_, _mr_, _mw_, _mp: top-level fields; null deletes the document
+     lfSaveDoc(id, fields | null) → R      _lw_, _mr_, _mw_, _mp, _mp_: top-level fields; null deletes the document
    Writes run one after the other. lfImport() is called by the app itself after each snapshot.
    Never store a field "title": older versions would show the document as a task. */
 
@@ -442,7 +442,7 @@ const lfInsightState = (fn) =>
   }).then(lfResult);
 const lfSaveDoc = (id, fields) =>
   lfCommit(() => {
-    if (!/^_(lw_|mr_|mw_|mp$)/.test(id)) return null;
+    if (!/^_(lw_|mr_|mw_|mp$|mp_)/.test(id)) return null;
     if (!fields) return { changes: { [id]: null } };
     const next = { ...fields };
     delete next.id;

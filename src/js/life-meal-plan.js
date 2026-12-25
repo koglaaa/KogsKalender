@@ -141,7 +141,7 @@ const mpNeedsOven = (r) => mpHasTag(r, /^(oven|ofen|backofen)$/) || /\b(oven|bac
 const MP_PASSIVE = /simmer|köchel|koch.* lassen|bake|backen|oven|ofen|roast|rest\b|ruhen|ziehen|marinat|chill|kühl|boil/i;
 function mpTimes(r, prefs, kind = "fresh") {
   const eat = lfN(r?.eat, prefs.eat);
-  if (kind === "left") return { total: lfN(r?.reheat, prefs.reheat), active: 5, clean: 5, eat, known: true };
+  if (kind === "left") return { total: lfN(r?.reheat, prefs.reheat), active: 5, clean: 5, eat, known: true, left: true };
   const total = lmNumber(r.total) ?? lmNumber(r.active),
     known = total !== null;
   const all = known ? Math.max(total, lfN(r.active, 0)) : MP_UNSURE;
@@ -237,7 +237,7 @@ function mpFit(day, t, prefs, occ = "dinner") {
     /* as early as the preferred time allows; before it only when nothing else is left, for example before training */
     const serve = Math.min(Math.max(first, a), last);
     if (serve < a - mpMin(occ === "dinner" ? 90 : 0)) continue;
-    const tier = serve >= a && serve <= b ? 0 : serve < a || t.total <= prefs.quick ? 1 : 2,
+    const tier = serve >= a && serve <= b ? 0 : serve < a || t.left || t.total <= prefs.quick ? 1 : 2,
       hit = { start: serve - mpMin(t.total), serve, end: serve + mpMin(t.eat + t.clean), tier };
     if (!best || tier < best.tier) best = hit;
   }
@@ -409,7 +409,11 @@ function mpBuild(ctx, { strat, cover = [], ses = null, variety = "auto", label, 
     early = mpPool(ctx.recipes, prefs, "breakfast").ok;
   mornings.forEach((key, i) => {
     const day = days.get(mpDayOf(key));
-    if (!["full", "reheat"].includes(day.kitchen)) return;
+    if (!["full", "reheat"].includes(day?.kitchen) || input.rest === "open") {
+      open.push({ key, why: input.rest === "open" ? "left open" : mpWhyOpen(ctx, day, 0) });
+      todo.splice(todo.indexOf(key), 1);
+      return;
+    }
     const own = early.find((r) => r.id === prefs.breakfast) || (input.rest !== "rotate" && early.length === 1 ? early[0] : null),
       r = input.rest === "rotate" ? mpRank(early, { ...ctx.rank, used: [] })[i % Math.max(1, early.length)]?.r : own;
     if (r) put(key, { kind: "fresh", recipe: r.id, name: r.name, batch: mpId(ctx, "f", key), start: null, serve: null, tier: 0 });
@@ -476,10 +480,11 @@ function mpBuild(ctx, { strat, cover = [], ses = null, variety = "auto", label, 
       .map((r) => ({ r, fit: mpFit(days.get(mpDayOf(key)), mpTimes(r, prefs), prefs, mpOccOf(key)) }))
       .filter((x) => x.fit && ctx.buyable(x.r, x.fit.start));
   const count = (r) => used.filter((u) => u.id === r.id).length;
+  const meant = (m) => Object.values(meals).filter((x) => x.batch === m.batch).length;
   const extraFor = (key) => {
     const d = mpDayOf(key);
     const from = Object.entries(meals)
-      .filter(([k, m]) => m.kind === "fresh" && mpOccOf(k) === "dinner" && mpDayOf(k) < d && !m.lock && byId.has(m.recipe) && mpReach(byId.get(m.recipe), prefs, mpDayOf(k), d))
+      .filter(([k, m]) => m.kind === "fresh" && mpOccOf(k) === "dinner" && mpDayOf(k) < d && meant(m) < prefs.repeat && !m.lock && byId.has(m.recipe) && mpReach(byId.get(m.recipe), prefs, mpDayOf(k), d))
       .sort((a, b) => mpByDay(b[0], a[0]))[0];
     const fit = from && mpFit(days.get(d), left(byId.get(from[1].recipe)), prefs, mpOccOf(key));
     return fit ? { kind: "extra", recipe: from[1].recipe, name: from[1].name, batch: from[1].batch, from: from[0], ...fit } : null;
@@ -551,11 +556,13 @@ function mpFigures(ctx, o) {
   const waste = lfSum(o.sessions.flatMap((s) => s.dishes.map((x) => Math.max(0, x.portions - prefs.people * s.slots.filter((k) => o.meals[k]?.batch === x.batch).length))));
   const names = dinners.map(([, m]) => m.recipe || m.name),
     quick = dinners.filter(([, m]) => m.tier === 1 && m.serve > mpHour(new Date(m.serve), prefs.to)).length;
+  /* a prepared meal on an evening with time to cook is a loss: what is fresh stays fresh */
+  const needless = dinners.filter(([k, x]) => x.kind === "prep" && mpEvening(ctx.days.get(mpDayOf(k)), ctx.dinner, prefs, mpOccOf(k)).level === "easy").length;
   const m = {
     ...{ open: o.open.filter((x) => mpOccOf(x.key) !== "breakfast").length, late: dinners.filter(([, x]) => x.tier === 2).length, quick },
     ...{ week, ahead, session: total, weekend, dishes: new Set(names).size, buy: shop.size, waste, n: dinners.length },
   };
-  m.cost = m.week + m.ahead + m.weekend * 0.5 + m.quick * 12 + m.waste * 20 + (m.n - m.dishes) * 8;
+  m.cost = m.week + m.ahead + m.weekend * 0.5 + m.quick * 12 + m.waste * 20 + (m.n - m.dishes) * 8 + needless * 20;
   return { ...o, m };
 }
 const mpSign = (o) => JSON.stringify([Object.entries(o.meals).map(([k, m]) => [k, m.kind, m.recipe, m.batch]).sort(), o.sessions.map((s) => [s.d, s.s, s.min])]);
@@ -585,9 +592,9 @@ function mpPlan(input) {
     const list = input.cover ? cover : cover.filter((k) => mpDayOf(k) > all[0].d);
     const o = mpBuild(ctx, { id, strat: "prep", cover: list, ses: all, variety: input.variety || "auto", label });
     if (o.sessions.length) options.push(o);
-    else if (ctx.dinner.length) asks.push("keeps");
-    /* a dish that would do, if it were known how long it keeps */
-    if (ctx.dinner.some((r) => mpKeeps(r, prefs).days === null)) asks.push("keeps");
+    else if (ctx.dinner.some((r) => mpKeeps(r, prefs).days === null)) asks.push("keeps");
+    /* dishes that would do, if it were known how long they keep: worth a question when it is most of them */
+    if (ctx.dinner.filter((r) => mpKeeps(r, prefs).days === null).length * 2 > ctx.dinner.length) asks.push("keeps");
   };
   if (input.cover) ahead(input.cover.filter((k) => dinners.includes(k)), "prep", "Prepare the dinners you chose");
   else {
@@ -601,7 +608,10 @@ function mpPlan(input) {
       .sort((a, b) => (by ? by.includes(b.id) - by.includes(a.id) : 0) || order(a, b))
       .filter((o) => !(input.declined && o.sessions.length && !by?.includes(o.id)))
       .filter((o) => !seen.has(mpSign(o)) && !seen.has(mpShape(o)) && seen.add(mpSign(o)) && seen.add(mpShape(o)));
-  return { options: list.slice(0, 3), evenings, asks: [...new Set(asks)], hard };
+  /* one of each kind, so that there is something to compare */
+  const kinds = new Set(),
+    three = list.filter((o) => !kinds.has(o.strat) && kinds.add(o.strat));
+  return { options: three, evenings, asks: [...new Set(asks)], hard };
 }
 
 /* ---------- shopping ---------- */

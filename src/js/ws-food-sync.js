@@ -128,4 +128,3 @@ function wfLiveRecipes(stored) {
   const diff = wfRecipeDiff(wfLink.recipes || [], new Map(stored.map((r) => [r.id, r])));
   return [...diff.fresh, ...diff.changed];
 }
-const wfIsLive = (id) => (wfLink.recipes || []).some((r) => r.id === id);

@@ -100,10 +100,14 @@ async function nwLinkMoved({ mv, goalId }, s, e) {
   return (await lfSessionSet(mv.eventId, { ...fields, s, e })) && ok;
 }
 async function nwBatch(s, op, eventId) {
-  const id = "_mw_" + s.key,
-    batches = lfDoc(id)?.batches;
-  if (!batches?.[op.batchId]) return true;
-  return lfSaveDoc(id, { batches: { ...batches, [op.batchId]: { ...batches[op.batchId], eventId } } });
+  /* cooked on the Sunday before, a dish stands with the week it is for. All dishes of one session share the block */
+  const id = lmvBatches().get(op.batchId)?.doc || "_mw_" + s.key,
+    week = lmvWeek(id),
+    own = week.batches[op.batchId];
+  if (!own) return true;
+  const batches = { ...week.batches };
+  for (const [k, b] of Object.entries(batches)) if (b && (k === op.batchId || (own.ses && b.ses === own.ses))) batches[k] = { ...b, eventId };
+  return lfSaveDoc(id, { batches });
 }
 /* what belongs to the new event inside the app: the session, the task, the batch */
 async function nwLink(s, op) {

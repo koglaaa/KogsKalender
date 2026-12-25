@@ -19,7 +19,7 @@
    lmParseIng(line) → {n,q,u} | null
    lmQty({q,u}) → "1.2 kg", "½", "3", "some"
    lmAisle(name) → one of LM_AISLES
-   lmPortions(weeks) → [{id,recipe,name,d,done,made,planned,eaten,left,over,slots:[slotKey]}]
+   lmPortions(weeks) → [{id,recipe,name,d,done,ses,frozen,made,planned,eaten,left,over,slots:[slotKey]}]
        planned = cook/left slots using the batch (eaten ones included), left = portions not assigned,
        over = slots beyond the portions made. A slot changed to another kind, or removed, frees its portion.
    lmShopping(week,recipes,pantry,today) → [{aisle, items:[item]}] in LM_AISLES order
@@ -248,18 +248,23 @@ function lmPortions(weeks) {
     for (const [id, b] of Object.entries(week?.batches || {})) if (b) batches.set(id, b);
   return [...batches].map(([id, b]) => {
     const mine = slots.filter(([, s]) => s.batch === id);
-    const made = lmNumber(b.portions) || 0;
+    const made = lmNumber(b.portions) || 0,
+      /* n: portions of one meal, when more than one person eats */
+      count = (list) => list.reduce((m, [, s]) => m + (s.n || 1), 0),
+      planned = count(mine);
     return {
       id,
       recipe: b.recipe,
       name: b.name,
       d: b.d,
       done: !!b.done,
+      ses: b.ses || null,
+      frozen: !!b.frozen,
       made,
-      planned: mine.length,
-      eaten: mine.filter(([, s]) => s.ok).length,
-      left: Math.max(0, made - mine.length),
-      over: Math.max(0, mine.length - made),
+      planned,
+      eaten: count(mine.filter(([, s]) => s.ok)),
+      left: Math.max(0, made - planned),
+      over: Math.max(0, planned - made),
       slots: mine.map(([key]) => key),
     };
   });
