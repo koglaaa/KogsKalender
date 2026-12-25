@@ -51,12 +51,14 @@ function wlGoalPanel(goal) {
     lfManual(g) && s.state !== "waiting"
       ? `<button type="button" class="tb pri" data-lf="logPop" data-id="${id}">${g.balance ? "Enter new balance" : g.kind === "limit" ? "Add spending" : "Add contribution"}</button>`
       : "";
-  return lfPanel("wl_" + goal.id.replace(/\W/g, "_"), {
+  const panel = lfPanel("wl_" + goal.id.replace(/\W/g, "_"), {
     title: goal.name || "Money goal",
     mark: lfStateHtml(goal, s),
     body: `${lead}${bar}<div class="kpis lfKp wlK" style="--n:${list.length}">${facts}</div><p class="wlAct">${add}<button type="button" class="tb" data-lf="openGoal" data-id="${id}">Open goal with history</button></p>`,
     cls: "pLedger",
   });
+  /* the state and the tips of the bar name amounts too */
+  return lfMask(panel);
 }
 
 /* the last entries of all money goals together */
