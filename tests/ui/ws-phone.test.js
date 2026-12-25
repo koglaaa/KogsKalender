@@ -6,7 +6,7 @@ const open = (test, size) => app(structuredClone(spring.docs), async kit => {
   const { page, go } = kit;
   const see = async () => { await page.waitForTimeout(80); await go(700); };
   const tap = async sel => { await page.locator(sel).first().tap(); await see(); };
-  await test({ ...kit, see, tap, at: () => page.locator('#wsNav [aria-current]').innerText(), shown: sel => page.locator(sel).first().isVisible() });
+  await test({ ...kit, see, tap, at: () => page.locator('#wsNav [aria-current] > span:not(.lfBdg)').innerText(), shown: sel => page.locator(sel).first().isVisible() });
 }, { now: spring.now, events: structuredClone(spring.events), phone: true, ...(size && { viewport: size }) });
 
 const barAndMore = () => open(async ({ page, T, tap, see, at, shown, docs }) => {
@@ -17,7 +17,7 @@ const barAndMore = () => open(async ({ page, T, tap, see, at, shown, docs }) => 
     assert.deepEqual([await T('tab'), await at()], [tab, name]);
   }
   assert.ok(!(await shown('#tabs')) && !(await shown('.wsLogo')));
-  for (const to of ['assistant', 'week', 'insights', 'time', 'food', 'meals', 'ledger', 'train']) {
+  for (const to of ['assistant', 'week', 'time', 'food', 'meals', 'ledger', 'train']) {
     await page.locator('.wsBi', { hasText: 'More' }).tap(); await see();
     await tap(`#wsMoreDlg [data-to="${to}"]`);
     assert.ok(!(await shown('#wsMoreDlg')), to);

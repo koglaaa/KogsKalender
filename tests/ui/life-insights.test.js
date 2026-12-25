@@ -51,8 +51,6 @@ const noCalendar = () => open(spring, async ({ T, page, go, view }) => {
   await T('calErr = new Error("offline"); lfNiNow(true)');
   assert.equal(await T('lfCtx().free'), null, 'unknown is not free');
   assert.equal(await T('lfNiNow().list.some(i => i.action?.kind === "schedule")'), false);
-  await view('insights');
-  assert.match(await page.locator('#ivBrf').innerText(), /Not available right now/);
 });
 /* an appointment that goes away while the page is open leaves an offer for its time, until the page is closed */
 const freed = () => open(spring, async ({ page, go, find }) => {
@@ -215,12 +213,14 @@ const badge = () => open(spring, async ({ page, text, T, go }) => {
 const escaping = () => open({ ...spring, docs: { ...spring.docs, _lg_run: { ...goals.run, name: '<img src=x onerror=window.__x=1>' } } }, async ({ page, view, click }) => {
   for (const v of ['dash', 'insights']) await view(v);
   await click('#ivBox .lfTx');
-  assert.equal(await page.evaluate(() => window.__x), undefined); assert.equal(await page.locator('#life img').count(), 0);
+  assert.equal(await page.evaluate(() => window.__x), undefined); assert.equal(await page.locator('#life img, #ws img').count(), 0);
 });
 
-/* ---------- patterns and briefing ---------- */
+/* ---------- patterns ---------- */
 const patterns = () => open(december, async ({ page, view, go, text, T }) => {
   await view('insights'); await go(500);
+  assert.equal(await page.locator('#ivPat').count(), 0, 'no card on Today before there is a pattern');
+  await T('document.getElementById("ws").insertAdjacentHTML("beforeend", lfNiPatternPanel())');
   assert.match(await text('#ivPat'), /from 0 weeks and 0 planned blocks/);
   await page.click('#ivPat summary'); await go(300);
   assert.match(await text('#ivPat'), /8 more weeks/);
@@ -240,14 +240,6 @@ const found = () => {
     assert.ok(list.some(([t]) => /before 12:00 are worked more often/.test(t)), JSON.stringify(list));
   });
 };
-const briefing = () => open(spring, async ({ view, click, text }) => {
-  await view('insights');
-  const day = await text('#ivBrf');
-  assert.match(day, /09:00–13:00\s+Writing time/); assert.match(day, /17:30–18:30\s+Go to the gym/); assert.match(day, /Overdue\s+Write the outline/);
-  await click('[data-lf="insBrief"][data-v="week"]');
-  assert.match(await text('#ivBrf'), /Fri 2\.4\.\s+Sample lesson 16:00, Dinner with friends 19:00/);
-});
-
 /* ---------- notifications ---------- */
 /* the installed app: what it was asked, and what it shows */
 const desktop = state => `window.__sys = []; window.__asked = 0; window.__managed = 0; window.__state = ${JSON.stringify(state)};
@@ -359,7 +351,7 @@ const settings = () => open(spring, async ({ page, T, go, view, click, docs }) =
 (async () => {
   const only = process.argv[2];
   for (const test of [context, noCalendar, freed, confirming, scheduling, schedulingFails, places, levelAndRecovery, outdated, snoozing,
-    dismissing, badge, escaping, patterns, found, briefing, toasts, dialogOpen, quietHours, privacy, twoWindows, browserOnly, permission, settings]) {
+    dismissing, badge, escaping, patterns, found, toasts, dialogOpen, quietHours, privacy, twoWindows, browserOnly, permission, settings]) {
     if (only && test.name !== only) continue;
     if (process.env.KEEP) { try { await test(); console.log('ok ' + test.name); } catch (e) { console.log('FAIL ' + test.name + '\n' + String(e.stack).slice(0, 900)); } }
     else { await test(); console.log('ok ' + test.name); }

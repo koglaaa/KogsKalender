@@ -285,12 +285,12 @@ $("views").addEventListener("click", (e) => {
   }
 });
 $("q").addEventListener("input", (e) => {
+  if (pbPage() !== "aufgaben") return pbType();
   st.q = e.target.value;
   if (isPhone()) {
     if (st.q && tab === "kalender") setTab("plan");
     else render();
-  } else if (st.q && tab !== "aufgaben") setTab("aufgaben");
-  else render();
+  } else render();
 });
 addEventListener("resize", () => {
   if (isPhone() && tab === "aufgaben") setTab("plan");

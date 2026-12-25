@@ -9,7 +9,7 @@ const at = ({ T, page }) => async () => [await T('tab === "life" ? "life/" + lfC
 const addresses = () => open(async ctx => {
   const { page, go } = ctx, where = at(ctx);
   const to = async h => { await page.evaluate(x => { location.hash = x; }, h); await go(500); };
-  const map = { today: 'today', 'next-week': 'life/week', guide: 'assistant', insights: 'life/insights', calendar: 'plan', tasks: 'aufgaben', projects: 'aufgaben', time: 'time',
+  const map = { today: 'today', 'next-week': 'life/week', guide: 'assistant', calendar: 'plan', tasks: 'aufgaben', projects: 'aufgaben', time: 'time',
     goals: 'life/dash', 'goals/list': 'life/goals', 'goals/what-if': 'life/sim', 'goals/reviews': 'life/review', 'table/meals': 'life/meals', table: 'food', train: 'train', ledger: 'ledger', utility: 'utility' };
   for (const [h, page_] of Object.entries(map)) {
     await to(h);
@@ -18,7 +18,7 @@ const addresses = () => open(async ctx => {
     assert.doesNotMatch(await page.locator('body').innerText(), /\bLife\b/, h);
   }
   // addresses from before 3.5
-  for (const [h, page_] of Object.entries({ life: 'life/dash', overview: 'plan', gym: 'train', assistant: 'assistant', food: 'food' })) {
+  for (const [h, page_] of Object.entries({ life: 'life/dash', overview: 'plan', gym: 'train', assistant: 'assistant', food: 'food', insights: 'today' })) {
     await to(h);
     assert.strictEqual((await where())[0], page_, h);
   }
@@ -34,7 +34,7 @@ const addresses = () => open(async ctx => {
 const palette = () => open(async ctx => {
   const { page, go, T } = ctx, where = at(ctx);
   const rows = () => page.locator('#ckl [role="option"]').allInnerTexts();
-  await page.keyboard.press('Control+k'); await go(200);
+  await page.keyboard.press('Control+f'); await go(200);
   assert.ok((await rows()).length > 2, 'something to choose from before typing');
   await page.keyboard.type('gym go'); await go(200);
   assert.match((await rows())[0], /Go to the gym/, 'words in any order');
@@ -63,7 +63,7 @@ const settings = () => open(async ({ page, go, T, docs }) => {
   // amounts: hidden in every summary until switched on
   for (const v of ['dash', 'goals', 'insights', 'review']) {
     await T(`lfGo("${v}")`); await go(500);
-    assert.doesNotMatch(await page.locator('#life').innerHTML(), /(?<!\+)€\d/, v);
+    assert.doesNotMatch(await page.locator(v === 'insights' ? '#ws' : '#life').innerHTML(), /(?<!\+)€\d/, v);
   }
   await T('wsChange({ money: true })'); await T('lfGo("dash")'); await go(500);
   assert.match(await page.locator('#lfGoalsP').innerText(), /€\d/);

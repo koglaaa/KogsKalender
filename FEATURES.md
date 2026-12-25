@@ -133,9 +133,9 @@ You get a card to check before anything is logged. Only times you mentioned are 
 
 ## 12. Goals and the week: overview
 
-The Life tab of version 3.0 is gone. Its parts are places of their own now, with all goals, entries and addresses kept: **Morrow Goals** for the goals, **Your next week** for planning, **Insights** for what needs a decision, and **Meal planning** in Morrow Table. Together they connect what you want from a year with what you do each week. It uses what the app already knows: logged time, finished tasks, and sessions from your calendar.
+The Life tab of version 3.0 is gone. Its parts are places of their own now, with all goals, entries and addresses kept: **Morrow Goals** for the goals, **Your next week** for planning, **Insights** on Today for what needs a decision, and **Meal planning** in Morrow Table. Together they connect what you want from a year with what you do each week. It uses what the app already knows: logged time, finished tasks, and sessions from your calendar.
 
-A normal week looks like this: on Thursday or later, open **Your next week** and accept or change the proposals. During the week, answer "Did it happen?" under Insights. On Sunday, spend two minutes on the review.
+A normal week looks like this: on Thursday or later, open **Your next week** and accept or change the proposals. During the week, answer "Did it happen?" under Insights on Today. On Sunday, spend two minutes on the review.
 
 ## 13. Goals
 
@@ -190,7 +190,7 @@ Open **Morrow Table → Meal planning**. Plan breakfast, lunch and dinner, cook 
 
 ## 19. Insights and notifications
 
-**Insights** lists what needs you: sessions to confirm, goals at risk, free times, reviews. **Why?** explains each one, **Later** hides it for a while, and what you keep dismissing moves down. **Patterns** appear only with at least eight weeks of data and say what happens together, not why.
+**Insights** is a panel of Today and lists what needs you: sessions to confirm, goals at risk, free times, reviews. **Why?** explains each one, **Later** hides it for a while, and what you keep dismissing moves down. **Patterns** appear below, only with at least eight weeks of data and say what happens together, not why.
 
 System notifications work in the **installed desktop app while it is open**. In the browser and when the app is closed, there are none; Insights keeps everything until you look. You choose how many a day (three at most by default), quiet hours and topics.
 
@@ -203,13 +203,13 @@ System notifications work in the **installed desktop app while it is open**. In 
 
 ## 21. Workspace: sidebar and Today
 
-The **sidebar** leads to Today, Your next week, Guide and Insights, and to the products: Morrow Plan (all tabs as before, formerly KogsKalender), Morrow Table (formerly KogsNutrition), Morrow Train (sessions and training goals; there is no app for workouts yet), Morrow Ledger (savings goals and spending limits with what remains, the plan and the latest entries) and Morrow Utility (its one tool so far, the Markdown converter, formerly KogsKonverter, opens from there in the installed app on Windows). The arrow folds it. **Connections** shows what is linked and how old it is, can save a daily backup to your Google Drive, and can switch the sidebar off on this computer; **⚙ > Sidebar** brings it back.
+The **sidebar** leads to Today, Your next week and Guide, and to the products: Morrow Plan (all tabs as before, formerly KogsKalender), Morrow Table (formerly KogsNutrition), Morrow Train (sessions and training goals; there is no app for workouts yet), Morrow Ledger (savings goals and spending limits with what remains, the plan and the latest entries) and Morrow Utility (its one tool so far, the Markdown converter, formerly KogsKonverter, opens from there in the installed app on Windows). The arrow folds it. **Connections** shows what is linked and how old it is, can save a daily backup to your Google Drive, and can switch the sidebar off on this computer; **⚙ > Sidebar** brings it back.
 
-**Search** (`Ctrl+K`) finds pages, commands, tasks (finished ones too), goals, appointments, settings and ingredients. The words can be typed in any order, a typing mistake is forgiven, and each result says why it was found.
+**Search** (`Ctrl+F`) finds pages, commands, tasks (finished ones too), goals, appointments, settings and ingredients. The words can be typed in any order, a typing mistake is forgiven, and each result says why it was found.
 
 **Settings** holds the text size, the spacing (compact, standard or comfortable; it never changes the text), the appearance, the cards of Today, money and working hours.
 
-**Today** (key `0`) starts with one line: what is next, what to do first and what needs a decision. Below it shows three days of appointments, tasks that are late or due soon, open decisions, the goals of the week, the next training, food and money goals. **Settings** hides or reorders the cards. Money goals (Morrow Ledger) show what remains and how far they are ahead or behind. Amounts of money are masked in every summary until you press **Show**; the page of a single goal and its entries show them.
+**Today** (key `0`) starts with one line: what is next and what to do first. Below it shows three days of appointments, tasks that are late or due soon, the insights, the goals of the week, the next training, food and money goals. **Settings** hides or reorders the cards. Money goals (Morrow Ledger) show what remains and how far they are ahead or behind. Amounts of money are masked in every summary until you press **Show**; the page of a single goal and its entries show them.
 
 ## 22. Guide
 
@@ -232,7 +232,7 @@ Today, Guide and Meal planning use the recipes, the stock and the shopping list 
 Open the same page on a phone (up to 700 px wide). It shows the same data; nothing has to be moved or set up.
 
 - **Bar at the bottom:** Today, Calendar (three days at a time), Tasks, Goals. A second tap on the open place goes to its top.
-- **More:** Guide, Your next week, Insights, Time, Meals, Morrow Table, Morrow Ledger, Morrow Train, Connections and Settings. The number shows what waits for a decision.
+- **More:** Guide, Your next week, Time, Meals, Morrow Table, Morrow Ledger, Morrow Train, Connections and Settings. The number shows what waits for a decision.
 - **Goals and reviews:** first the list, then one of them. "All goals" leads back.
 - **Direct addresses:** `#today`, `#next-week`, `#guide`, `#insights`, `#calendar`, `#tasks`, `#time`, `#goals`, `#table`, `#table/meals`, `#train` and `#ledger` open a page. Addresses from before 3.5, such as `#life`, still work.
 - **Not on the phone:** Morrow Utility runs only on Windows; the feature tour is made for the computer.

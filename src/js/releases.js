@@ -73,9 +73,66 @@ const TOUR_ART = {
     '<div class="trBox"><b>Did Run outside happen?</b><span>Planned Tue 18:00 to 18:45</span>' +
     '<div class="trEnd"><span class="trBtn">No</span><span class="trBtn on">Yes</span></div></div>',
 };
-const lfHeadBtn = (view) => (["week", "insights"].includes(view) ? wsNavBtn(view) : [`#life .lfTop [data-view="${view}"]`]);
+const lfHeadBtn = (view) => (view === "week" ? wsNavBtn(view) : [`#life .lfTop [data-view="${view}"]`]);
 const wsNavBtn = (to) => [`#wsNav [data-to="${to}"]`];
 const RELEASES = [
+  {
+    id: "2027-01-f",
+    title: "What's new: one toolbar, one search",
+    steps: [
+      {
+        targets: ["#wsNav"],
+        title: "Short names",
+        text: "Each product stands here with its logo and one word: Plan, Goals, Table, Train, Ledger, Utility.",
+      },
+      {
+        tab: "today",
+        targets: wsNavBtn("today"),
+        art: "lifeInsight",
+        title: "Insights are part of Today",
+        text: "The whole list stands there: decide, ask why, or put it off. The number shows how many are urgent.",
+      },
+      {
+        tab: "plan",
+        targets: [".filters"],
+        title: "The same toolbar on every page of Plan",
+        text: "A choice, a button and the search. They keep their place and size when you change the page.",
+      },
+      {
+        tab: "plan",
+        targets: ["#q"],
+        title: "Search the calendar",
+        text: "Finds events from three months back to a year ahead. Enter opens the week and the event.",
+      },
+      {
+        tab: "time",
+        targets: ["#tvw", "#repB"],
+        title: "Day, Archive and Week report",
+        text: "They moved up into the toolbar. The search beside them finds logged sessions, old ones too.",
+      },
+      {
+        tab: "life",
+        targets: ["#life .wsTabs"],
+        title: "One line for all tabs",
+        text: "Flat in every product, and it glides to the tab you open.",
+      },
+      {
+        targets: ['#wsNav [data-lf="ckOpen"]'],
+        title: "Ctrl+F searches everything",
+        text: "Tasks, events, goals, pages and settings. It replaces the old shortcut.",
+      },
+    ],
+    changes: {
+      new: [
+        "Search for events on Calendar and for logged time on Time",
+        "Insights as a panel of Today, with Why, Later and the snoozed ones",
+        "One flat line under the tabs of every product, which glides to the next tab",
+        "Short names in the sidebar",
+        "Ctrl+F for the search",
+      ],
+      fixed: ["The tabs of Goals and Table began a little further right than those of Plan"],
+    },
+  },
   {
     id: "2027-01-e",
     title: "What's new: Morrow 3.5, reviewed",
@@ -83,7 +140,7 @@ const RELEASES = [
       {
         tab: "today",
         targets: ["#ws .wsLead"],
-        title: "Now, first, decide",
+        title: "Now and first",
         text:
           "Long names are written out. The running task is not offered a second time, and a rest from “Continue later” " +
           "counts as planned.",
@@ -104,7 +161,7 @@ const RELEASES = [
         targets: ['#wsNav [data-lf="ckOpen"]'],
         title: "Search finds more",
         text:
-          "Ctrl+K also finds finished tasks, appointments, settings and ingredients, forgives a typing mistake and says " +
+          "Ctrl+F also finds finished tasks, appointments, settings and ingredients, forgives a typing mistake and says " +
           "why something was found.",
       },
       {
@@ -155,7 +212,7 @@ const RELEASES = [
         targets: ["#wsNav"],
         title: "A new order",
         text:
-          "Today, Your next week, Guide and Insights stand on top, your products below. " +
+          "Today, Your next week and Guide stand on top, your products below. " +
           "Life is gone as a page; everything in it has a place here, with all entries.",
       },
       {
@@ -193,7 +250,7 @@ const RELEASES = [
         tab: "today",
         targets: ['#wsNav [data-lf="ckOpen"]'],
         title: "Search everything",
-        text: "Ctrl+K finds tasks, goals and pages, and starts a task or a check-in. The best match stands on top.",
+        text: "Ctrl+F finds tasks, goals and pages, and starts a task or a check-in. The best match stands on top.",
       },
       {
         tab: "today",
@@ -208,7 +265,7 @@ const RELEASES = [
       new: [
         "Morrow Goals with its own logo, colour and address.",
         "Your next week shows each day as a line with free hours; the full grid is one click away under Hours.",
-        "Search and commands with Ctrl+K for tasks, goals, pages and actions.",
+        "Search and commands with Ctrl+F for tasks, goals, pages and actions.",
         "Spacing in three steps, and cards on Today that move up and down.",
         "Training this week in one table: target, scheduled, done.",
         "Connections say in words what is linked, what is off and what needs you.",
@@ -458,8 +515,8 @@ const RELEASES = [
           "It appears once you have a goal.",
       },
       {
-        tab: "life",
-        targets: lfHeadBtn("insights"),
+        tab: "today",
+        targets: wsNavBtn("today"),
         art: "lifeInsight",
         title: "Insights",
         text:
@@ -484,7 +541,7 @@ const RELEASES = [
         "Special periods for exams, holidays and recovery change the weekly targets of those days.",
         "“What if” shows forecasts and the weekly capacity before you change a goal.",
         "Meals has recipes, portions, leftovers and a shopping list.",
-        "Insights shows what needs a decision, a daily briefing and patterns with enough data.",
+        "Insights shows what needs a decision, and patterns with enough data.",
         "Reviews for week, month and quarter, and a page for the whole year.",
         "Goal data can be exported as CSV or JSON, and deleted.",
         "Other apps can hand over workouts through a documented format.",
@@ -593,7 +650,7 @@ const RELEASES = [
       },
       {
         tab: "time",
-        targets: ['#time [data-tlgo="view"][data-v="archive"]'],
+        targets: ['#tvw [data-v="archive"]'],
         art: "filter",
         title: "Filter the Archive by course",
         text:

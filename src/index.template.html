@@ -29,8 +29,10 @@
 <div class="filters">
 <div class="segc" id="cats"></div>
 <div class="segc" id="views"></div>
+<div class="segc" id="tvw" role="group" aria-label="Day or archive" hidden></div>
 <details class="fmenu" id="fMenu"><summary class="chip" id="fBtn" aria-label="Filter tasks"><svg width="14" height="14" viewBox="0 0 16 16" aria-hidden="true"><path d="M2 3.5h12M4.5 8h7M7 12.5h2" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none"/></svg><span>Filter</span><b id="fCnt" hidden></b></summary><div class="fpanel" id="fPanel"></div></details>
-<input id="q" type="search" placeholder="Search tasks …" aria-label="Search tasks">
+<button type="button" class="chip" id="repB" title="Hours of the week, to print or save" hidden>Week report</button>
+<div class="qBox"><input id="q" type="search" placeholder="Search tasks …" aria-label="Search tasks" autocomplete="off" aria-controls="qhL" aria-expanded="false" role="combobox" aria-autocomplete="list"><div id="qHits" hidden><p id="qhN" hidden></p><ul id="qhL" role="listbox" aria-label="Results"></ul><p id="qhS" class="trSr" role="status"></p></div></div>
 </div>
 <div id="status">Loading tasks …</div>
 </div></div></header>
@@ -49,7 +51,7 @@
 <main><div class="wrap" id="list"></div><div class="wrap" id="cal" hidden></div><div class="wrap" id="plan" hidden></div><div class="wrap" id="time" hidden></div><div class="wrap" id="life" hidden></div><div class="wrap" id="ws" hidden></div><div class="wrap" id="wtBox" hidden></div></main>
 <button class="add fab" id="addFab" type="button">+ New task</button>
 
-<dialog id="cmdk" class="cmdk" aria-label="Search and commands"><div class="ckw"><input id="ckq" placeholder="Find a task, event, goal or page, or start something" autocomplete="off" spellcheck="false" aria-label="Search and commands" aria-autocomplete="list" role="combobox" aria-controls="ckl" aria-expanded="true"><kbd>Esc</kbd></div><p id="ckE" hidden></p><ul id="ckl" role="listbox" aria-label="Results"></ul><p id="ckS" class="trSr" role="status"></p><div class="ckf"><span><kbd>↑</kbd><kbd>↓</kbd> move</span><span><kbd>Enter</kbd> open</span><span><kbd>Ctrl</kbd><kbd>K</kbd> close</span><span id="ckN"></span></div></dialog>
+<dialog id="cmdk" class="cmdk" aria-label="Search and commands"><div class="ckw"><input id="ckq" placeholder="Find a task, event, goal or page, or start something" autocomplete="off" spellcheck="false" aria-label="Search and commands" aria-autocomplete="list" role="combobox" aria-controls="ckl" aria-expanded="true"><kbd>Esc</kbd></div><p id="ckE" hidden></p><ul id="ckl" role="listbox" aria-label="Results"></ul><p id="ckS" class="trSr" role="status"></p><div class="ckf"><span><kbd>↑</kbd><kbd>↓</kbd> move</span><span><kbd>Enter</kbd> open</span><span><kbd>Ctrl</kbd><kbd>F</kbd> close</span><span id="ckN"></span></div></dialog>
 <dialog id="dlg" aria-labelledby="fh">
 <form id="f" novalidate>
 <h3 id="fh">New task</h3>

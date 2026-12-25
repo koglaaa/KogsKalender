@@ -25,7 +25,8 @@ function wsColumns(cards, n) {
 }
 const wsShown = () => {
   const hidden = wsSet().cards;
-  return wsCardList().filter((c) => hidden[c.id] !== false && c.need());
+  /* a link to the insights shows them also when their card is switched off */
+  return wsCardList().filter((c) => (hidden[c.id] !== false || (c.id === "decide" && lfNiFull)) && c.need());
 };
 function wsTodayHtml() {
   const now = new Date(),
@@ -56,7 +57,7 @@ setInterval(() => {
   if (tab === "today" && !typingIn() && !document.hidden) wsDraw();
 }, 60000);
 
-/* ---------- the line on top: what is next, what to do, one suggestion ---------- */
+/* ---------- the line on top: what is next and what to do ---------- */
 /* {on, next}: the running event and the next one of today; null while the calendar is not known */
 function wsNowNext(now) {
   if (!lfCalReady()) return null;
@@ -105,14 +106,8 @@ function wsLeadTask() {
 }
 LF_ACT.wsStart = (b) => tlStart(b.dataset.id);
 LF_ACT.wsPlan = (b) => openPlan(b.dataset.id);
-/* the most pressing decision, in the same words as under Insights; the card below shows the ones after it */
-const wsFirstDecision = () => (wsSet().cards.decide === false || !lfNiGoals().length ? null : wsDecisions()[0] || null);
 function wsLeadHtml(now) {
-  const first = wsFirstDecision();
-  return `<section class="wsLead${first ? "" : " two"}" aria-label="Now">${[wsLeadNow(now), wsLeadTask(), first && `<h3 aria-level="2">To decide</h3>${lfMask(lfNiCard(first))}`]
-    .filter(Boolean)
-    .map((html) => `<div>${html}</div>`)
-    .join("")}</section>`;
+  return `<section class="wsLead" aria-label="Now"><div>${wsLeadNow(now)}</div><div>${wsLeadTask()}</div></section>`;
 }
 
 /* ---------- agenda ---------- */
@@ -213,23 +208,17 @@ wsAddCard({
   },
 });
 
-/* ---------- decisions, goals, training, money: read from Life ---------- */
-/* while amounts are hidden, the insights about money stay under Insights: their text names amounts */
-const wsDecisions = () => lfNiNow().list.filter((i) => wsSet().money || i.area !== "finance");
+/* ---------- insights, goals, training, money: read from Goals ---------- */
+/* "decide" is the name of the card in stored settings */
 wsAddCard({
-  ...{ id: "decide", label: "To decide", order: 30 },
-  need: () => lfNiGoals().length > 0 && wsDecisions().length > 1,
-  render() {
-    const list = wsDecisions().slice(1, 4);
-    return {
-      rows: list.length * 4,
-      html: lfPanel("wsDecide", {
-        title: "Then to decide",
-        body: `<div class="wsIns">${list.map(lfNiCard).join("")}</div>`,
-        actions: `<button type="button" class="tb" data-lf="wsGo" data-to="insights">All ${lfNiNow().list.length}</button>`,
-      }),
-    };
-  },
+  ...{ id: "decide", label: "Insights", order: 30 },
+  need: () => lfNiGoals().length > 0 || lfNiFull,
+  render: () => ({ rows: Math.max(lfNiRowsNow().length, 1) * 3 + 2, html: lfNiInbox() }),
+});
+wsAddCard({
+  ...{ id: "patterns", label: "Patterns", order: 90 },
+  need: () => lfNiGoals().length > 0 && !!lfNiPatterns()?.list.length,
+  render: () => ({ rows: lfNiPatterns().list.length * 3 + 2, html: lfNiPatternPanel() }),
 });
 wsAddCard({
   ...{ id: "goals", label: "Goals this week", order: 40 },

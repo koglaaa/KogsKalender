@@ -363,14 +363,11 @@
 /* the line on top of Today: no boxes, only columns */
 .wsLead {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0 28px;
   margin: 4px 0 20px;
   padding: 0 0 20px;
   border-bottom: 1px solid var(--line);
-}
-.wsLead.two {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
 }
 .wsLead > div + div {
   padding-left: 28px;
@@ -445,10 +442,6 @@
 }
 .wsBig span {
   color: var(--mute);
-}
-.wsIns {
-  display: grid;
-  gap: 8px;
 }
 .wsMny .nm {
   flex: 1;

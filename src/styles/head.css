@@ -5,6 +5,10 @@
   --hdTop: 12px;
   --hdRow: 44px;
   --hdGap: 10px;
+  /* the three fields of the toolbar of Morrow Plan, the same on all its pages (plan-bar.js) */
+  --barSeg: 272px;
+  --barBtn: 112px;
+  --barQ: 280px;
 }
 .wsHt {
   white-space: nowrap;
@@ -108,10 +112,7 @@
     color: var(--mute);
     font-size: 15px;
     font-weight: 500;
-    box-shadow: inset 0 -3px transparent;
-    transition:
-      color 0.15s,
-      box-shadow 0.15s;
+    transition: color 0.2s;
   }
   .wsTabs .lfVs.dkgrp .chip:hover,
   body.deskchrome .filters #tabs .chip:hover {
@@ -123,24 +124,96 @@
   body.deskchrome .filters #tabs .chip[aria-pressed="true"] {
     background: none !important;
     color: var(--ink) !important;
-    box-shadow: inset 0 -3px var(--acc);
+    box-shadow: none;
   }
-  body.deskchrome .filters #tabs .ind {
+  /* the flat line under the open tab: one for all products, moved by wsTabLine() */
+  .wsTabs .lfVs,
+  body.deskchrome .filters #tabs {
+    position: relative;
+  }
+  .tabLn {
+    position: absolute;
+    left: 0;
+    bottom: 0;
+    width: 100px;
+    height: 3px;
+    background: var(--acc);
+    transform-origin: 0 0;
+    pointer-events: none;
+  }
+  /* the numbers stand on Today */
+  body.deskchrome .filters .sum {
     display: none;
   }
-  /* the calendar shows its own days; numbers and search belong to the task list, the type is in its filter too */
-  body.deskchrome .filters .sum,
-  body.deskchrome:not([data-tab="aufgaben"]) .filters #q,
-  body.deskchrome[data-tab="aufgaben"] .filters #cats,
-  body.deskchrome[data-tab="time"] .filters :is(#cats, .fmenu) {
-    display: none;
+  body.deskchrome .filters {
+    flex-wrap: nowrap;
   }
-  body.deskchrome .filters #cats,
-  body.deskchrome[data-tab="aufgaben"] .filters #views {
+  body.deskchrome .filters :is(#cats, #views, #tvw) {
+    flex: 0 0 var(--barSeg);
+    box-sizing: border-box;
+    height: 34px;
+    flex-wrap: nowrap;
     margin-left: auto;
   }
+  body.deskchrome .filters :is(#cats, #views, #tvw) .chip {
+    flex: 1 0 auto;
+    justify-content: center;
+    padding-inline: 6px;
+  }
+  body.deskchrome .filters :is(.fmenu, #repB) {
+    flex: 0 0 var(--barBtn);
+  }
+  body.deskchrome .filters :is(.fmenu > summary, #repB) {
+    width: 100%;
+    justify-content: center;
+    box-sizing: border-box;
+    padding-inline: 8px;
+    white-space: nowrap;
+  }
+  body.deskchrome .filters #repB {
+    border: 1px solid var(--line);
+    border-radius: var(--r-ctl);
+    background: var(--bg);
+  }
+  /* the panel ends where the page ends */
+  body.deskchrome .fpanel {
+    left: auto;
+    right: calc(-8px - var(--barQ));
+    transform-origin: top;
+  }
+  body.deskchrome .filters .qBox {
+    display: block;
+    position: relative;
+    flex: 0 0 var(--barQ);
+  }
   body.deskchrome .filters #q {
-    flex: 0 1 280px;
+    display: block;
+    width: 100%;
+    box-sizing: border-box;
+    margin: 0;
+  }
+  #qHits {
+    position: absolute;
+    z-index: 60;
+    top: calc(100% + 6px);
+    right: 0;
+    width: 420px;
+    border: 1px solid var(--line);
+    border-radius: 12px;
+    background: var(--bg);
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.16);
+  }
+  #qhN {
+    margin: 0;
+    padding: 12px 16px;
+    font-size: 13.5px;
+    color: var(--mute);
+  }
+  #qhN + #qhL:empty {
+    display: none;
+  }
+  #qhN:not([hidden]) + #qhL {
+    padding-top: 0;
   }
   html.wsOn .calslot #wPlan {
     display: none;
@@ -158,19 +231,43 @@
     margin-left: auto;
     flex-direction: row-reverse;
   }
-  body.deskchrome .filters > :is(#cats, #views, .fmenu, #q) {
+  body.deskchrome .filters > :is(#cats, #views, #tvw, .fmenu, #repB, .qBox) {
     margin-bottom: 4px;
   }
-  body.deskchrome .filters :is(#cats, #views) {
+  body.deskchrome .filters :is(#cats, #views, #tvw) {
     padding: 2px;
   }
-  body.deskchrome .filters :is(#cats, #views) .chip {
+  body.deskchrome .filters :is(#cats, #views, #tvw) .chip {
     min-height: 28px;
   }
-  body.deskchrome .filters #q,
-  body.deskchrome .filters .fmenu > summary {
+  body.deskchrome .filters :is(#q, #repB, .fmenu > summary) {
     height: 34px;
     min-height: 0;
+  }
+}
+@media (min-width: 701px) and (max-width: 1100px) {
+  :root {
+    --barSeg: 256px;
+    --barQ: 236px;
+  }
+}
+/* the three fields take a row of their own when the tabs need the first one */
+@media (min-width: 701px) and (max-width: 960px) {
+  body.deskchrome .filters {
+    flex-wrap: wrap;
+  }
+  body.deskchrome .filters #tabs {
+    flex: 1 0 100%;
+  }
+  body.deskchrome .filters :is(#cats, #views, #tvw) {
+    margin-left: 0;
+  }
+  body.deskchrome .filters .qBox {
+    flex: 1 1 var(--barQ);
+  }
+  body.deskchrome .fpanel {
+    left: 0;
+    right: auto;
   }
 }
 /* the row above the calendar stays one row in a small window */

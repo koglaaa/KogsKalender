@@ -5,7 +5,7 @@ const assert = require('assert'), fs = require('fs'), path = require('path');
 
 const src = fs.readFileSync(path.join(__dirname, '..', 'src', 'js', 'life-core.js'), 'utf8');
 const names = 'lfYmd,lfAdd,lfDiff,lfWeekStart,lfWeekKey,lfWeeks,lfModeOn,lfLevel,lfRampLevel,lfWeekTarget,lfExpected,' +
-  'lfStats,lfSimulate,lfCapacity,lfHeat,lfRandom,lfFisher,lfSpearman,lfPatterns,lfPatternNeeds,lfCandidates,lfInsights,lfPush,lfBriefing,' +
+  'lfStats,lfSimulate,lfCapacity,lfHeat,lfRandom,lfFisher,lfSpearman,lfPatterns,lfPatternNeeds,lfCandidates,lfInsights,lfPush,' +
   'lfWrapped,lfQty,lfDayText,lfDeltas,lfAsOf,lfChange,LF_SOURCES,LF_AREAS';
 const L = new Function(src + ';return {' + names + '}')();
 
@@ -421,17 +421,6 @@ eq(push(quiet, at('2027-03-04', 6, 59)), []);
 eq(push(quiet, at('2027-03-04', 7)).length, 3);
 eq(push(quiet, at('2027-03-04', 21, 59)).length, 3);
 
-// briefing
-const brief = ctx(thu, [gym, save], { ...full, save: paid }, { sessions: [session(at('2027-03-04', 18))] });
-let b = L.lfBriefing(brief, 'day');
-finite(b);
-eq(b.title, 'Today, Thu 4.3.');
-eq(b.lines.slice(0, 2), [{ label: '18:00', text: 'Gym' }, { label: 'Gym', text: '0 of 3 sessions this week.' }]);
-b = L.lfBriefing(brief, 'week');
-eq(b.title, 'Week 9');
-assert.ok(b.lines.some(l => l.text === '€3,050 of €10,000. Ahead.'));
-eq(L.lfBriefing(ctx(at('2027-03-10'), []), 'day').lines, [{ label: 'Planned', text: 'Nothing today.' }]);
-
 // wrapped: original against final targets
 const w = L.lfWrapped(ctx(at('2027-12-31'), [{ ...gym, hist: [{ at: '2027-01-01', std: 4 }] },
   { ...save, target: 3000, hist: [{ at: '2027-01-01', target: 2000 }] }, trip], { ...full, save: paid }));
@@ -466,7 +455,6 @@ const spent = ctx(at('2027-04-08'), [spend], { spend: ent('spend', [['2027-04-02
 i = of(spent, 'warning');
 eq([i.key, i.title, i.why], ['warning:spend:2027-04', 'Takeaway is over the limit', '€320 of €300 this month.']);
 assert.ok(!/\d/.test(i.private));
-eq(L.lfBriefing(spent, 'day').lines[1], { label: 'Takeaway', text: '€320 of €300 this month. Over the limit.' });
 eq(L.lfWrapped(spent).goals[0].kept, { hit: 0, of: 0 });
 
 // distinct: a day counts once
@@ -512,6 +500,5 @@ eq(L.lfStats(spend, [], at('2027-03-02'), []).state, 'nodata');
 eq(L.lfStats(trip, [], at('2027-03-02'), []).state, 'on', 'steps are ticked, not logged');
 const silent = ctx(at('2027-03-04'), [gym]);
 eq(run(silent).filter(x => x.goalId).map(x => [x.type, x.score, x.action.kind]), [['nodata', 50, 'goal']]);
-eq(L.lfBriefing(silent, 'week').lines[1].text, 'No entries yet.');
 
 console.log('life tests passed');

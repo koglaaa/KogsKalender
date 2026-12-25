@@ -200,7 +200,7 @@ function renderArchiveView(el) {
   const filtered = !!tlArchNeedle();
   tlArchAutoOpen();
   const folders = tlFoldersHtml(all, tlArchTree(weeks));
-  el.innerHTML = `<div class="tlTop">${tlViewSeg()}<h2>Archive</h2><span class="muted">Weekly files save automatically. Save logs cleans up and copies the sessions into the monthly, quarterly and yearly files.</span><span class="pnr"><button type="button" class="tb pri" data-tlgo="save">Save logs</button></span></div>${tlDiskBar()}
+  el.innerHTML = `<div class="tlTop">${isPhone() ? tlViewSeg() : ""}<h2>Archive</h2><span class="muted">Weeks are saved by themselves. Save logs also writes the months, quarters and years.</span><span class="pnr"><button type="button" class="tb pri" data-tlgo="save">Save logs</button></span></div>${tlDiskBar()}
  <div class="arGrid"><section class="pn" data-fit><div class="pnh">Folders<small>net hours${filtered ? " · filtered" : ""}</small></div><div class="pnb arList">${folders}</div></section>
  ${tlReportHtml(all, filtered)}</div>`;
   fitPanes(el);

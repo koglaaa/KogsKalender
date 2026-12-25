@@ -14,10 +14,10 @@ function wsBarAt() {
 }
 function wsBarHtml() {
   const at = wsBarAt(),
-    waiting = wsOpenProposals() + lfBadge();
+    waiting = wsOpenProposals();
   const item = (act, icon, text, on, more = "") =>
     `<li><button type="button" class="wsBi" ${act}${on ? ' aria-current="page"' : ""}>${wsIcon(WS_ICONS[icon])}<span>${text}</span>${more}</button></li>`;
-  return `<ul class="wsBar">${WS_BAR.map(([to, icon, text]) => item(`data-lf="wsTabTo" data-to="${to}"`, icon, text, at === to)).join("")}${item(
+  return `<ul class="wsBar">${WS_BAR.map(([to, icon, text]) => item(`data-lf="wsTabTo" data-to="${to}"`, icon, text, at === to, to === "today" ? lfBadgeHtml(lfBadge()) : "")).join("")}${item(
     'data-lf="wsMore" aria-haspopup="dialog"',
     "more",
     "More",
@@ -52,7 +52,6 @@ function wsMoreHtml() {
   const own = [
     ["assistant", "ask", "Guide", "Ask about your week, goals or food", lfBadgeHtml(wsOpenProposals())],
     ...(lfHasView("week") ? [["week", "week", "Your next week", "In a few steps"]] : []),
-    ["insights", "bell", "Insights", "What needs a decision", lfBadgeHtml(lfBadge())],
     ["time", "clock", "Time", "Timer, today’s log and hours"],
     ["food", "food", PRODUCTS.table.name, "Stock, portions and shopping"],
     ...(lfHasView("meals") ? [["meals", "food", "Meal planning", "What you cook this week"]] : []),

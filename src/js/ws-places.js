@@ -12,10 +12,9 @@
      wsHeadHtml({title, note, mid, acts, tabs}) → HTML. The logo of the product, or the title of a shared place, always
      has the same size and place; mid is HTML in the middle, acts are the buttons on the right, tabs the second row. */
 const WS_PLACES = [
-  { id: "today", at: ["today"], product: "morrow", shared: true, icon: "today", text: "Today", tip: "What comes next and what to do first" },
+  { id: "today", at: ["today"], product: "morrow", shared: true, icon: "today", text: "Today", tip: "What comes next, what to do first and what needs a decision", badge: () => lfBadge(), badgeText: "urgent insights" },
   { id: "week", at: ["life/week"], product: "morrow", shared: true, icon: "week", text: "Your next week", tip: "A few questions, then a draft to check" },
   { id: "assistant", at: ["assistant"], product: "guide", shared: true, icon: "ask", text: "Guide", tip: "Ask about your week, goals or food", badge: () => wsOpenProposals() },
-  { id: "insights", at: ["life/insights"], product: "morrow", shared: true, icon: "bell", text: "Insights", tip: "What needs a decision", badge: () => lfBadge(), badgeText: "should not wait" },
   { id: "calendar", at: ["plan", "kalender", "aufgaben", "time"], product: "plan", icon: "cal", tip: "Calendar, tasks, time and projects" },
   { id: "goals", at: ["life"], product: "goals", icon: "goal", tip: "Goals, forecasts and reviews" },
   { id: "food", at: ["food", "life/meals"], product: "table", icon: "food", tip: "Meals, recipes, pantry and shopping" },
@@ -86,7 +85,8 @@ function wsGo(to) {
   if (to === "goals" || to === "life") return lfGo("dash");
   if (to === "food") return wsPlace()?.id === "food" ? wtGo("#today") : setTab("food");
   if (to === "projects") return wsOpen("#projects");
-  if (["week", "insights", "meals"].includes(to)) return lfGo(lfHasView(to) ? to : "dash");
+  if (to === "insights") return LF_ACT.insAll();
+  if (["week", "meals"].includes(to)) return lfGo(lfHasView(to) ? to : "dash");
   return setTab(to);
 }
 

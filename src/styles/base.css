@@ -82,6 +82,9 @@ header .wrap {
   gap: 8px;
   margin-top: 12px;
 }
+.qBox {
+  display: contents;
+}
 .filters #q {
   flex: 1 1 160px;
   background: var(--bg);

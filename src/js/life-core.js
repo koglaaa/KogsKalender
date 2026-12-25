@@ -1320,55 +1320,6 @@ function lfPush(insights, plan, state, now) {
     .filter((i) => i.score >= least && (n.areas || {})[i.area] !== false && !shown.includes(i.key))
     .slice(0, Math.max(0, lfN(n.max, 3) - shown.length));
 }
-function lfLimitLine(goal, stats) {
-  if (stats.state === "waiting") return "Not started.";
-  const span = goal.period === "week" ? " this week. " : " this month. ";
-  const word =
-    stats.value > stats.target ? "Over the limit." : stats.state === "behind" ? "Heading over." : "Within the limit.";
-  return lfQty(goal, stats.value) + " of " + lfQty(goal, stats.target) + span + word;
-}
-/* one short line on where a goal stands */
-function lfGoalLine(goal, stats, kind) {
-  if (stats.state === "paused") return "Paused this week.";
-  if (stats.state === "nodata") return "No entries yet.";
-  if (goal.kind === "limit") return lfLimitLine(goal, stats);
-  if (kind === "day" && goal.kind === "rhythm")
-    return lfNum(stats.week.done) + " of " + lfQty(goal, stats.week.target) + " this week.";
-  const words = {
-    waiting: "Not started.",
-    done: "Done.",
-    ahead: "Ahead.",
-    on: "On track.",
-    behind: "Behind.",
-    risk: "At risk.",
-  };
-  return lfQty(goal, stats.value) + " of " + lfQty(goal, stats.target) + ". " + words[stats.state];
-}
-/* kind "day" | "week" → {title, lines:[{label,text}]} */
-function lfBriefing(ctx, kind) {
-  const today = lfYmd(ctx.now),
-    day = kind !== "week";
-  const goals = (ctx.goals || []).filter((g) => !g.archived && ctx.stats.get(g.id));
-  const lines = [];
-  const planned = (ctx.sessions || [])
-    .filter((b) => b.state === "planned")
-    .filter((b) => (day ? lfYmd(b.s) === today : lfWeekStart(lfYmd(b.s)) === lfWeekStart(today)))
-    .sort((a, b) => a.s - b.s);
-  for (const b of planned) {
-    const goal = goals.find((g) => g.id === b.g);
-    if (goal) lines.push({ label: (day ? "" : lfDayText(lfYmd(b.s)) + " ") + lfTime(b.s), text: lfName(goal) });
-  }
-  if (!lines.length) lines.push({ label: "Planned", text: day ? "Nothing today." : "Nothing this week." });
-  for (const g of goals) {
-    /* a day lists routines, and limits that need care */
-    if (day && ctx.stats.get(g.id).state === "waiting") continue;
-    if (day && g.kind !== "rhythm" && !(g.kind === "limit" && ctx.stats.get(g.id).state === "behind")) continue;
-    lines.push({ label: lfName(g), text: lfGoalLine(g, ctx.stats.get(g.id), day ? "day" : "week") });
-  }
-  for (const i of lfInsights(ctx).slice(0, 3)) lines.push({ label: "Note", text: i.title });
-  const title = day ? "Today, " + lfDayText(today) : "Week " + +lfWeekKey(today).slice(6);
-  return { title, lines };
-}
 /* the year's figures, with the first resolution next to the final one */
 function lfWrapped(ctx) {
   const goals = (ctx.goals || [])

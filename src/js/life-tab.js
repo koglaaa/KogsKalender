@@ -68,6 +68,8 @@ const lfHasView = (id) => LF_VIEWS.some((v) => v.id === id && v.show());
 const lfCurrentView = () => LF_VIEWS.find((v) => v.id === lfViewId && v.show()) || LF_VIEWS[0];
 const lfArg = (view) => lfArgs.get(view);
 function lfGo(view, arg) {
+  /* insights are a panel of Today */
+  if (view === "insights" && wsOn()) return lfNiOpen();
   lfViewId = view;
   if (arg !== undefined) lfArgs.set(view, arg);
   wsPhoneOpen(arg !== undefined);
@@ -137,7 +139,7 @@ const lfHtml = (el, html) => {
    opened, What if and Morrow Ledger show or hide their own. "+€50" on a button is no amount of yours; a gain that
    is one is masked where its "+" is added.
    Names and notes can hold amounts too, also written "50 €" or "50 EUR". */
-const LF_SUMS = new Set(["lfGoalsP", "lfListP", "lfInsP", "lfWeekP", "ivBox", "ivPat", "ivBrf", "rvP", "rvLst", "wsDecide", "wsGoals"]);
+const LF_SUMS = new Set(["lfGoalsP", "lfListP", "lfInsP", "lfWeekP", "ivBox", "ivPat", "rvP", "rvLst", "wsGoals"]);
 const lfMask = (text) => (wsSet().money ? text : String(text).replace(/(?<!\+)-?€\s?\d+(?:[.,]\d+)*|(?<![+\d.,])-?\d+(?:[.,]\d+)*\s?(?:€|EUR\b)/g, "••••"));
 function lfPanel(id, { title, mark = "", sub = "", actions = "", body = "", foot = "", cls = "", flush = false, scroll = false }) {
   /* scroll: nothing inside takes the focus, so the keyboard needs the list itself to scroll it */
@@ -210,11 +212,10 @@ function lfHeadHtml() {
     acts = `${pill}${LF_SLOTS.head?.() || ""}${check}`;
   /* on a phone the bar above already names the page; the row holds only what belongs to it */
   if (isPhone() && at === "meals") return `<div class="lfHead">${wtTabsHtml("meals")}</div>`;
-  if (isPhone() && (at === "week" || at === "insights")) return `<div class="lfHead"><span class="lfHr">${at === "week" ? pill : LF_SLOTS.insightActs?.() || ""}</span></div>`;
+  if (isPhone() && at === "week") return `<div class="lfHead"><span class="lfHr">${pill}</span></div>`;
   if (isPhone() || !wsOn()) return `<div class="lfHead">${chips}${line}<span class="lfHr">${acts}</span></div>`;
-  /* three views stand elsewhere in the map of places */
+  /* two views stand elsewhere in the map of places */
   if (at === "week") return wsHeadHtml({ title: "Your next week", note: "Answer, adjust the draft, then put it into your calendar", acts: pill });
-  if (at === "insights") return wsHeadHtml({ title: "Insights", note: "What needs a decision", acts: LF_SLOTS.insightActs?.() || "" });
   if (at === "meals") return wtHeadHtml("meals");
   return wsHeadHtml({ acts, tabs: chips + line });
 }
@@ -264,6 +265,7 @@ function renderLife() {
   setH1(!isPhone());
   view.render(body);
   wsPhoneChipAt(el);
+  if (!isPhone()) wsTabLine(el.querySelector(".wsTabs .lfVs"), wsProduct());
   lfRestoreState(el, kept);
   fitPanes(el);
 }

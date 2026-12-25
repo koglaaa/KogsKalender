@@ -9,7 +9,6 @@ const WS_ICONS = {
   food: '<path d="M7 3v7a2.5 2.5 0 0 0 5 0V3M9.500 3v18M17 3c-2 1.500-2.500 4-2.500 6.500S15.500 13 17 13zM17 3v18"/>',
   gym: '<path d="M3 12h18M6 7v10M18 7v10M3.500 9.500v5M20.500 9.500v5M9 9v6M15 9v6"/>',
   file: '<path d="M6 3h8l4 4v14H6z"/><path d="M14 3v4h4M9 13h6M12.500 10.500 15 13l-2.500 2.500"/>',
-  bell: '<path d="M6 16V11a6 6 0 0 1 12 0v5l1.500 2h-15zM10 20.500h4"/>',
   find: '<circle cx="10.5" cy="10.5" r="6"/><path d="M15 15l5 5"/>',
   link: '<path d="M9.500 14.500l5-5M8 11l-2.500 2.500a3.900 3.900 0 0 0 5.500 5.500L13.500 16.500M10.500 7.500 13 5a3.900 3.900 0 0 1 5.500 5.500L16 13"/>',
   set: '<circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.600 5.600l2.100 2.100M16.300 16.300l2.100 2.100M18.400 5.600l-2.100 2.100M7.700 16.300l-2.100 2.100"/>',
@@ -26,7 +25,8 @@ const wsIsFolded = () => wsFolded || wsNarrow();
 function wsBrandHtml(folded) {
   return `<button type="button" class="wsLogo" data-lf="wsGo" data-to="today" title="Today">${brandLogo("morrow", { mark: folded })}</button>`;
 }
-/* a product shows its own mark, white on a tile in its colour; the other places have a line icon */
+/* a product shows its own mark, white on a tile in its colour, and its short name: "Plan", not "Morrow Plan", because the
+   logo above already says Morrow. The other places have a line icon */
 const wsTile = (id) => `<i class="wsTile" data-p="${id}" aria-hidden="true">${brandLogo(id, { mark: true })}</i>`;
 function wsItem({ to, product, icon, text, on, badge = "", tip: more = "" }) {
   const body = `${product ? wsTile(product) : wsIcon(WS_ICONS[icon])}<span>${esc(text)}</span>${badge}`,
@@ -43,7 +43,7 @@ function wsNavHtml() {
   const items = (shared) =>
     WS_PLACES.filter((p) => !!p.shared === shared).map((p) =>
       wsItem({
-        ...{ to: p.id, product: p.shared ? "" : p.product, icon: p.icon, text: wsPlaceText(p) },
+        ...{ to: p.id, product: p.shared ? "" : p.product, icon: p.icon, text: p.shared ? wsPlaceText(p) : wsPlaceText(p).replace(/^Morrow /, "") },
         ...{ tip: p.tip, on: p === here, badge: p.badge ? lfBadgeHtml(p.badge(), p.badgeText) : "" },
       }),
     );
@@ -96,6 +96,7 @@ function renderWs() {
   }
   lfTipHide();
   page.render(el);
+  if (!isPhone()) wsTabLine(el.querySelector(".wsTabs .lfVs"), wsProduct());
   lfRestoreState(el, kept);
   fitPanes(el);
 }

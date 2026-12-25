@@ -366,9 +366,7 @@ function lfPlainCards(goals) {
 function lfInsightsPanel(goals) {
   const cards = LF_SLOTS.insights ? LF_SLOTS.insights() : lfPlainCards(goals),
     n = LF_SLOTS.insightCount?.() || 0;
-  const all = lfHasView("insights")
-    ? `<button type="button" class="tb" data-lf="view" data-view="insights">All insights${n > 3 ? ` (${n})` : ""}</button>`
-    : "";
+  const all = `<button type="button" class="tb" data-lf="insAll">All insights${n > 3 ? ` (${n})` : ""}</button>`;
   const quiet = goals.length
     ? "Nothing to decide. Your goals are on track."
     : "Suggestions appear here once you have goals.";

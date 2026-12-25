@@ -10,11 +10,11 @@
   :is(.tb, .ghost, .fmenu > summary.chip, .wsHead input) {
     border-radius: var(--r-ctl) !important;
   }
-  :is(.dkgrp, .segc:not(#tabs), .tlVs) {
+  :is(.dkgrp:not(.wsTabs *), .segc:not(#tabs), .tlVs) {
     padding: 2px;
     border-radius: var(--r-ctl) !important;
   }
-  :is(.dkgrp, .segc:not(#tabs), .tlVs) :is(.chip, .ind) {
+  :is(.dkgrp:not(.wsTabs *), .segc:not(#tabs), .tlVs) :is(.chip, .ind) {
     border-radius: var(--r-in) !important;
   }
   .calslot #calCtl > .chip,
@@ -154,9 +154,6 @@
 }
 .pnh:has(> .pnr > .lfQ) > :not(.lfPt) {
   flex: none;
-}
-.ivDl dt {
-  white-space: normal;
 }
 #life td > small {
   white-space: normal;

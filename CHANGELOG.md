@@ -2,6 +2,20 @@
 
 Versions follow the pattern major.minor.patch. The new features are explained in [FEATURES.md](FEATURES.md).
 
+## 3.5.0-beta.4 (2026-12-25, experimental)
+
+### Changed
+- The sidebar shows each product with its logo and short name: Plan, Goals, Table, Train, Ledger, Utility.
+- **One toolbar in Morrow Plan:** Calendar, Tasks, Time and Projects have the same three fields in the same place and size, and the search is always one of them. On Calendar it finds events from three months back to a year ahead, on Time logged sessions. Day, Archive and Week report of Time moved up into it.
+- **One flat line under the tabs** of Plan, Goals and Table, which glides to the next tab.
+- **Insights is a panel of Today** and left the sidebar. Old links to it open Today. Patterns are a card of Today as soon as one is found.
+- **Ctrl+F** opens the search for everything.
+
+### Removed
+- Ctrl+K, and the briefing on the Insights page: Today shows the same appointments, tasks and goals.
+
+---
+
 ## 3.5.0-beta.3 (2026-12-25, experimental)
 
 ### Fixed

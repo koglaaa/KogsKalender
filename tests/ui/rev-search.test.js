@@ -92,7 +92,7 @@ const palette = () => {
   for (let i = 0; i < 12; i++) docs['g' + i] = task('Grade exam paper ' + i, 'Uni', '2027-04-12');
   return inSpring(async ({ page, T, go, calls }) => {
     const rows = () => page.locator('#ckl [role="option"]').allInnerTexts(), press = async k => { await page.keyboard.press(k); await go(300); };
-    const find = async q => { if (!await page.locator('#cmdk[open]').count()) await press('Control+k'); await page.fill('#ckq', q); await go(100); return rows(); };
+    const find = async q => { if (!await page.locator('#cmdk[open]').count()) await press('Control+f'); await page.fill('#ckq', q); await go(100); return rows(); };
     const any = (list, re) => assert.ok(list.some(t => re.test(t)), re + ' in ' + JSON.stringify(list));
     // S01: a hit shows why it is one
     const goa = (await find('goa')).slice(0, -2);
@@ -132,7 +132,7 @@ const palette = () => {
     await find('literature'); await press('Enter'); assert.match(await page.locator('.dkdet h3').innerText(), /Thesis chapter/, 'a part opens its task');
     await find('old gym'); await press('Enter'); assert.strictEqual(await page.inputValue('#fTitle'), 'Old gym contract');
     // S05: a form that is open is not replaced
-    await page.fill('#fTitle', 'typed'); await press('Control+k');
+    await page.fill('#fTitle', 'typed'); await press('Control+f');
     assert.strictEqual(await page.locator('#cmdk[open]').count(), 0); assert.strictEqual(await page.inputValue('#fTitle'), 'typed');
     await press('Escape'); await press('Escape'); // typed text: the first Escape only asks
     await find('show amounts'); await press('Enter'); assert.strictEqual(await T('document.activeElement.id'), 'wsMoney'); await press('Escape');
@@ -145,7 +145,7 @@ const palette = () => {
     await page.locator('#ckl [role="option"]', { hasText: 'Ask Guide: <b>x</b>' }).click(); await go(500);
     assert.strictEqual(await T('tab'), 'assistant'); assert.strictEqual(await page.inputValue('#waQ'), '<b>x</b>', 'without Claude the question is kept');
     // used last, without the texts of new tasks
-    await press('Control+k'); const last = await rows();
+    await press('Control+f'); const last = await rows();
     assert.match(last[0], /Go to the gym[^]*Event/); assert.match(last[1], /Show amounts of money/); assert.ok(last.length <= 8);
     // the calendar cannot be read: said, not hidden
     await T('calErr = "Google Calendar is not reachable right now."'); await find('gym');
@@ -179,7 +179,7 @@ const note = () => inSpring(async ({ page, T, go }) => {
   const shown = await page.locator('#rvP').innerText(); assert.doesNotMatch(shown, /€\d/, 'hidden where it is only shown');
 }, {}, { now: '2027-04-05T09:00:00+02:00' });
 
-const PAGES = ['#today', '#next-week', '#guide', '#insights', '#calendar', '#tasks', '#time', '#projects', '#goals', '#goals/list', '#goals/what-if', '#goals/reviews', '#table/meals', '#train', '#ledger', '#utility'];
+const PAGES = ['#today', '#next-week', '#guide', '#calendar', '#tasks', '#time', '#projects', '#goals', '#goals/list', '#goals/what-if', '#goals/reviews', '#table/meals', '#train', '#ledger', '#utility'];
 /* on every page, light and dark: one first heading, no skipped level, every control and dialog has a name, no id twice,
    nothing under 24 px without room around it, text at 4.5:1 */
 const names = async () => {

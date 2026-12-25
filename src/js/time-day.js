@@ -326,8 +326,8 @@ function workLogHtml(ents) {
 
 /* ----- the whole day ----- */
 const tlDayTopHtml = (m) =>
-  `<div class="tlTop">${tlViewSeg()}<div class="segc"><button type="button" class="chip" data-tlday="-1" aria-label="Previous day">‹</button><button type="button" class="chip" data-tlday="0">Today</button><button type="button" class="chip" data-tlday="1" aria-label="Next day">›</button></div><h2>${esc(dshort(m.day))} ${m.day.getFullYear()}${m.isToday ? " <small>today</small>" : ""}</h2>
-  <span class="pnr"><button type="button" class="tb" data-tlgo="report">Week report</button><button type="button" class="tb" data-tlgo="save" title="Check, clean up and save the weekly, monthly, quarterly and yearly files">Save logs</button><button type="button" class="tb pri" data-tlgo="log">+ Add time</button></span></div>`;
+  `<div class="tlTop">${isPhone() ? tlViewSeg() : ""}<div class="segc"><button type="button" class="chip" data-tlday="-1" aria-label="Previous day">‹</button><button type="button" class="chip" data-tlday="0">Today</button><button type="button" class="chip" data-tlday="1" aria-label="Next day">›</button></div><h2>${esc(dshort(m.day))} ${m.day.getFullYear()}${m.isToday ? " <small>today</small>" : ""}</h2>
+  <span class="pnr">${isPhone() ? '<button type="button" class="tb" data-tlgo="report">Week report</button>' : ""}<button type="button" class="tb" data-tlgo="save" title="Check, clean up and save the weekly, monthly, quarterly and yearly files">Save logs</button><button type="button" class="tb pri" data-tlgo="log">+ Add time</button></span></div>`;
 function dayHtml(m, review) {
   return `${tlDayTopHtml(m)}${tlDisk.state === "ready" ? "" : tlDiskBar()}
  ${kpiHtml(m)}

@@ -96,6 +96,7 @@ const PARTS = {
       "command-palette.js",
       "calendar-add.js",
       "calendar-event.js",
+      "plan-bar.js",
       "planner-slots.js",
       "planner-parts.js",
       "planner.js",

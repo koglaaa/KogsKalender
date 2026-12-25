@@ -1,4 +1,4 @@
-/* ---- Search and commands (Ctrl+K, or the button in the sidebar) ----
+/* ---- Search and commands (Ctrl+F, or the button in the sidebar) ----
    One list for everything Morrow can open or start: pages, tasks (finished ones too), events of the days that are read,
    goals, recipes, settings and actions. An action that writes only opens its form. It is apart from the filter of the
    task table; "Show all" leads there.
@@ -294,7 +294,7 @@ $("cmdk").addEventListener("click", (e) => {
 document.addEventListener(
   "keydown",
   (e) => {
-    if ((e.ctrlKey || e.metaKey) && (e.key === "k" || e.key === "K")) {
+    if ((e.ctrlKey || e.metaKey) && !e.altKey && !e.shiftKey && e.key.toLowerCase() === "f") {
       e.preventDefault();
       ckOpen();
     }

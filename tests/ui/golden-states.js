@@ -117,7 +117,7 @@ async function timeActions(s) {
   await s.click('#time .tlA[data-tledit]', 'edit from bar');
   await s.close();
   await s.click('#time [data-tlgo="report"]', 'week report');
-  await s.click('#time [data-tlgo="view"][data-v="day"]');
+  await s.click('#tvw [data-v="day"]');
   await s.click('#time [data-tlgo="rno"]');
   await s.click('#tUndo', 'undo skip');
   await s.click('#time [data-tlgo="rlog"]');
@@ -160,7 +160,7 @@ const arsel = async (s, v) => {
 };
 async function archive(s) {
   await tab(s, 'time');
-  await s.click('#time [data-tlgo="view"][data-v="archive"]', 'archive', 0, 1500);
+  await s.click('#tvw [data-v="archive"]', 'archive', 0, 1500);
   const folders = await s.page.$$eval('#time .arI', l => l.map(e => e.dataset.v));
   await s.click('#time [data-tlgo="atog"][data-v="q:2026-Q4"]', 'fold quarter');
   await s.click('#time [data-tlgo="atog"][data-v="q:2026-Q4"]', 'open quarter');
@@ -192,7 +192,7 @@ async function archive(s) {
   await arsel(s, weeks[1]);
   await arsel(s, 'm:2026-12');
   await s.click('#time [data-tlgo="arestore"]', 'restore', 0, 4500);
-  await s.click('#time [data-tlgo="view"][data-v="day"]', 'back to day');
+  await s.click('#tvw [data-v="day"]', 'back to day');
   await out(s, 'folders', folders.join(','));
 }
 /* a value that is not on screen */
@@ -263,7 +263,7 @@ async function narrow(s) {
   await s.snap('overview');
   await tab(s, 'aufgaben');
   await tab(s, 'time');
-  await s.click('#time [data-tlgo="view"][data-v="archive"]', 'archive', 0, 1500);
+  await s.click('#tvw [data-v="archive"]', 'archive', 0, 1500);
 }
 async function calTrouble(s) {
   await s.snap('calendar down');
@@ -279,7 +279,7 @@ async function empty(s) {
   await s.snap('overview');
   await tab(s, 'aufgaben');
   await tab(s, 'time');
-  await s.click('#time [data-tlgo="view"][data-v="archive"]', 'archive', 0, 1500);
+  await s.click('#tvw [data-v="archive"]', 'archive', 0, 1500);
 }
 
 module.exports = {

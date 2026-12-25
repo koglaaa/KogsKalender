@@ -10,7 +10,7 @@ const run = colorScheme => app(seed, async ({ page, go }) => {
   assert.match(await text('#list'), /Prepare sample worksheet/, 'Tasks lists an open task');
   await tab('time');
   assert.match(await text('#time'), /Read chapter three/, 'Time day view shows a logged session');
-  await page.click('#time [data-tlgo="view"][data-v="archive"]');
+  await page.click('#tvw [data-v="archive"]');
   await go(1000);
   assert.match(await text('#time h2'), /Archive/, 'Time archive view opens');
   assert.match(await text('#time'), /2026/, 'Time archive view lists periods');

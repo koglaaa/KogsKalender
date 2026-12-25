@@ -327,45 +327,45 @@
   font-size: 17px;
   min-height: 52px;
 }
-#ckl {
+:is(#ckl, #qhL) {
   list-style: none;
   margin: 0;
   padding: 6px;
   max-height: min(52vh, 420px);
   overflow: auto;
 }
-#ckl li {
+:is(#ckl, #qhL) li {
   display: flex;
   align-items: center;
   gap: 10px;
   padding: 6px 10px;
   border-radius: 10px;
 }
-#ckl .cko {
+:is(#ckl, #qhL) .cko {
   min-height: 40px;
   cursor: pointer;
   font-size: 14.5px;
 }
-#ckl .cko:hover {
+:is(#ckl, #qhL) .cko:hover {
   background: color-mix(in srgb, var(--ink) 5%, transparent);
 }
-#ckl .cko[aria-selected="true"] {
+:is(#ckl, #qhL) .cko[aria-selected="true"] {
   background: color-mix(in srgb, var(--acc) 10%, var(--bg));
   outline: 1px solid color-mix(in srgb, var(--acc) 60%, transparent);
   outline-offset: -1px;
 }
 /* what can be done with the text itself stands apart from what was found */
-#ckl .ckown:not(:first-child) {
+:is(#ckl, #qhL) .ckown:not(:first-child) {
   position: relative;
   margin-top: 13px;
 }
-#ckl .ckown:not(:first-child)::before {
+:is(#ckl, #qhL) .ckown:not(:first-child)::before {
   content: "";
   position: absolute;
   inset: -7px 10px auto;
   border-top: 1px solid var(--line);
 }
-#ckl .ckt {
+:is(#ckl, #qhL) .ckt {
   flex: 1;
   min-width: 0;
   font-weight: 400;
@@ -373,7 +373,7 @@
   overflow: hidden;
   text-overflow: ellipsis;
 }
-#ckl .ckt small {
+:is(#ckl, #qhL) .ckt small {
   display: block;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -381,32 +381,32 @@
   line-height: 17px;
   color: var(--mute);
 }
-#ckl .sx {
+:is(#ckl, #qhL) .sx {
   font-weight: 650;
 }
-#ckl .ckh {
+:is(#ckl, #qhL) .ckh {
   padding: 8px 10px 4px;
   font-size: 12px;
   font-weight: 600;
   color: var(--mute);
 }
 /* one column for dots, line icons and product marks */
-#ckl .cki {
+:is(#ckl, #qhL) .cki {
   flex: none;
   display: grid;
   place-items: center;
   width: 24px;
   color: var(--mute);
 }
-#ckl .cki .wsTile {
+:is(#ckl, #qhL) .cki .wsTile {
   margin: 0;
   width: 24px;
   height: 24px;
 }
-#ckl .cki .dot {
+:is(#ckl, #qhL) .cki .dot {
   margin: 0;
 }
-#ckl .ckk {
+:is(#ckl, #qhL) .ckk {
   flex: none;
   max-width: 50%;
   overflow: hidden;

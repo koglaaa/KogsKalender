@@ -1,4 +1,4 @@
-/* ---- Life insights: the facts the engine needs, the inbox, patterns and briefing ----
+/* ---- Life insights: the facts the engine needs, the list on Today, and patterns ----
      lfCtx()       context of lfInsights: stats, sessions, free slots of today and the next 7 days, next week, meals
      lfNiNow(on)   {ctx, all, list}: list = open insights, all = also hidden ones. Kept until the data changes, for five
                    minutes at most; on = true works it out again
@@ -484,7 +484,11 @@ LF_ACT.insWhy = (b) => {
 };
 
 /* ---------- panel: inbox ---------- */
-let lfNiTab = "open";
+const LF_NI_FIRST = 4;
+let lfNiTab = "open",
+  /* false: only the first ones, the rest after a click */
+  lfNiFull = false;
+const lfNiRowsNow = () => (lfNiTab === "open" ? lfNiNow().list : lfNiSnoozed()).slice(0, lfNiFull ? 99 : LF_NI_FIRST);
 function lfNiSince(i) {
   const d = lfYmd(lfNiFirst[i.key] || Date.now());
   return d === lfToday() ? "new today" : "since " + lfDayText(d);
@@ -508,10 +512,10 @@ function lfNiRow(i) {
   const area = i.goalId || i.area === "food" ? lfAreaTag(i.area) : `<span class="lfAr">Plan</span>`;
   return `<li class="ivR${lfNiBad(i) ? " ivBad" : ""}${snoozed ? " ivZ" : ""}">${area}<div class="ivT"><b title="${name}">${name}</b><span title="${esc(i.text)}">${esc(i.text)}</span></div><small>${snoozed ? "back " + lfDayText(lfYmd(i.until)) : lfNiSince(i)}</small><button type="button" class="lfTx" data-lf="insWhy"${key} aria-label="Why: ${name}">Why?</button><span class="ivA"><span>${act}</span>${end}</span></li>`;
 }
-/* the number in the sidebar counts only what should not wait; the list says so, or the two would seem to disagree */
+/* the number in the sidebar counts only the urgent ones; the list says so, or the two would seem to disagree */
 function lfNiInboxNote() {
   const n = lfNiLoud().length;
-  return n ? `${n} should not wait, these come first` : "most important first";
+  return n ? `${n} urgent` : "";
 }
 function lfNiInbox() {
   const { list } = lfNiNow(),
@@ -519,20 +523,25 @@ function lfNiInbox() {
   const open = [...list].sort(
     (a, b) => Math.round(b.score) - Math.round(a.score) || lfNiFirst[b.key] - lfNiFirst[a.key],
   );
-  const rows = lfNiTab === "open" ? open : later;
+  const all = lfNiTab === "open" ? open : later,
+    rows = lfNiFull || !wsOn() ? all : all.slice(0, LF_NI_FIRST);
   const chip = (id, text, n) =>
     `<button type="button" class="chip" data-lf="insTab" data-v="${id}" aria-pressed="${lfNiTab === id}">${text}${n ? " " + n : ""}</button>`;
   const none =
     lfNiTab === "open"
       ? "Nothing to decide. New suggestions appear here when a goal, your calendar or a deadline asks for one."
       : "Nothing is snoozed. With “Later” a suggestion goes away until tomorrow or next Monday.";
+  const more =
+    all.length > LF_NI_FIRST && wsOn()
+      ? `<button type="button" class="tb" data-lf="insMore" aria-expanded="${lfNiFull}">${lfNiFull ? "Show fewer" : `Show all ${all.length}`}</button>`
+      : "";
   return lfPanel("ivBox", {
-    title: "Inbox",
+    title: "Insights",
     sub: lfNiTab === "open" && open.length ? lfNiInboxNote() : "",
     actions: `<span class="dkgrp">${chip("open", "Open", open.length)}${chip("later", "Snoozed", later.length)}</span>`,
     body: rows.length ? `<ul class="ivU">${rows.map(lfNiRow).join("")}</ul>` : `<p class="lfQuiet ivNo">${none}</p>`,
+    foot: more + (LF_SLOTS.insightActs?.() || ""),
     flush: true,
-    cls: rows.length ? "lfGrow" : "",
   });
 }
 LF_ACT.insTab = (b) => {
@@ -577,7 +586,7 @@ function lfNiPatterns() {
   setTimeout(() => {
     const data = lfNiPatternData();
     lfNiFound = { signs, data, list: lfPatterns(data), needs: lfPatternNeeds(data) };
-    if (tab === "life" && lfCurrentView().id === "insights" && !typingIn()) lfDraw();
+    if (((tab === "life" && lfCurrentView().id === "insights") || tab === "today") && !typingIn()) lfDraw();
   }, 30);
   return lfNiFound;
 }
@@ -628,67 +637,32 @@ function lfNiPatternPanel() {
   });
 }
 
-/* ---------- panel: briefing ---------- */
-let lfNiBrief = "day";
-const lfNiMany = (list, max) =>
-  list.slice(0, max).join(", ") + (list.length > max ? ` and ${list.length - max} more` : "");
-/* appointments and planned sessions: one line each for a day, one line per day for a week */
-function lfNiBriefPlan(ctx) {
-  const today = lfYmd(ctx.now),
-    names = new Map(ctx.sessions.map((s) => [s.id, ctx.goals.find((g) => g.id === s.g)?.name]));
-  const of = (d) => (lfNiDay(d, ctx.now) || []).filter((x) => lfYmd(x.s) === d).sort((a, b) => a.s - b.s),
-    name = (x) => names.get(x.id) || x.name || "Without a title";
-  if (!lfNiDay(today, ctx.now)) return [["Calendar", "Not available right now."]];
-  if (lfNiBrief === "day") {
-    const list = of(today).map((x) => [`${lfTime(x.s)}–${lfTime(x.e)}`, name(x)]);
-    return list.length ? list : [["Calendar", "Nothing today."]];
+/* ---------- where they stand ---------- */
+/* A card of Today, see ws-today.js. Its link (#insights) and "All insights" open Today with the whole list. The view below
+   is only for a computer without the sidebar, where Today does not exist. */
+function lfNiOpen() {
+  lfNiFull = true;
+  lfNiTab = "open";
+  if (tab !== "today") setTab("today");
+  else wsDraw();
+  const box = $("ivBox");
+  if (isPhone()) box?.scrollIntoView({ block: "start" });
+  else if (box) {
+    const list = box.closest(".wsScroll");
+    list.scrollTop += box.getBoundingClientRect().top - list.getBoundingClientRect().top - 4;
   }
-  const out = [];
-  for (let d = today; d <= lfAdd(lfWeekStart(today), 6); d = lfAdd(d, 1)) {
-    const list = of(d).map((x) => `${name(x)} ${lfTime(x.s)}`);
-    out.push([lfDayText(d), lfNiMany(list, 3) || "free"]);
-  }
-  return out;
 }
-function lfNiBriefDue(ctx) {
-  const today = lfYmd(ctx.now),
-    last = lfNiBrief === "day" ? today : lfAdd(lfWeekStart(today), 6);
-  const steps = ctx.goals.flatMap((g) => lfOpenSteps(g).map((s) => ({ t: s.t || "Step", due: s.due }))),
-    tasks = [...items.values()].filter((t) => !t.done).map((t) => ({ t: t.title, due: t.due }));
-  return [...tasks, ...steps]
-    .filter((x) => x.due && x.due <= last)
-    .sort((a, b) => a.due.localeCompare(b.due))
-    .map((x) => [x.due < today ? "Overdue" : lfDayText(x.due), x.t]);
-}
-function lfNiBriefPanel() {
-  const { ctx } = lfNiNow(),
-    b = lfBriefing(ctx, lfNiBrief),
-    names = new Set(ctx.goals.map((g) => g.name)),
-    due = lfNiBriefDue(ctx);
-  const goals = b.lines.filter((l) => names.has(l.label)).map((l) => [l.label, l.text]);
-  const part = (title, lines) =>
-    lines.length
-      ? `<h5 aria-level="3">${title}</h5><dl class="ivDl">${lines.map(([k, v]) => `<dt title="${esc(k)}">${esc(k)}</dt><dd>${esc(v)}</dd>`).join("")}</dl>`
-      : "";
-  const chip = (id, text) =>
-    `<button type="button" class="chip" data-lf="insBrief" data-v="${id}" aria-pressed="${lfNiBrief === id}">${text}</button>`;
-  return lfPanel("ivBrf", {
-    scroll: true,
-    title: "Briefing",
-    sub: b.title,
-    actions: `<span class="dkgrp">${chip("day", "Today")}${chip("week", "This week")}</span>`,
-    body: part(lfNiBrief === "day" ? "Appointments" : "Days", lfNiBriefPlan(ctx)) + part("Due", due) + part("Goals", goals),
-  });
-}
-LF_ACT.insBrief = (b) => {
-  lfNiBrief = b.dataset.v;
+LF_ACT.insAll = () => {
+  if (wsOn()) lfNiOpen();
+  else lfGo("insights");
+};
+LF_ACT.insMore = () => {
+  lfNiFull = !lfNiFull;
   lfDraw();
 };
-
-/* ---------- the view ---------- */
 function lfNiHtml() {
   if (!lfNiGoals().length)
     return `<section class="pn lfWel"><div><h3>Insights</h3><p>As soon as you have goals, this page tells you when one needs a decision, where a free hour fits, and what your weeks have in common.</p><div class="lfWelA"><button type="button" class="tb pri" data-lf="newGoal">Add a goal</button></div></div></section>`;
-  return `<div class="lfDash ivV"><div class="lfCol">${lfNiInbox()}${lfNiPatternPanel()}</div><div class="lfCol side" data-keep="ivSide">${lfNiBriefPanel()}</div></div>`;
+  return `<div class="lfDash ivV"><div class="lfCol">${lfNiInbox()}${lfNiPatternPanel()}</div></div>`;
 }
-lfAddView({ id: "insights", label: "Insights", order: 60, render: (el) => lfHtml(el, lfNiHtml()) });
+lfAddView({ id: "insights", label: "Insights", order: 60, show: () => !wsOn(), render: (el) => lfHtml(el, lfNiHtml()) });

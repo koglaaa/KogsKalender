@@ -136,12 +136,12 @@ tests.money = () => inSpring(async ({ page, T, go }) => {
   assert.equal(await amounts(), null);
   await T('wsSave({money:true})'); await go(300);
   assert.ok((await amounts()).length > 3, 'they are there when switched on');
-  /* the card that leads Today, for a goal in € outside Finance */
+  /* the first insight on Today, for a goal in € outside Finance */
   await elsewhere(page, '_lg_savings', { area: 'travel' });
   await T('wsSave({money:false})'); await go(300);
   await T('{const l=lfNiNow(true).list;l.unshift(...l.splice(l.findIndex(i=>i.goalId==="savings"),1))}');
-  assert.match(await T('lfNiCard(wsDecisions()[0])'), /€\d/);
-  assert.match(await T('wsLeadHtml(new Date())'), /••••/); assert.doesNotMatch(await T('wsLeadHtml(new Date())'), /€\d/);
+  assert.match(await T('lfNiCard(lfNiNow().list[0])'), /€\d/);
+  assert.match(await T('lfNiInbox()'), /••••/); assert.doesNotMatch(await T('lfNiInbox()'), /€\d/);
 });
 
 /* D08: the assistant sees an insight only when every area it tells about is on, also when one is switched off meanwhile */

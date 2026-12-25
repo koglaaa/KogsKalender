@@ -22,7 +22,7 @@ const KEYS = {
   n: () => openForm(),
   "/": () => $("aiq").focus(),
   f: () => {
-    if (!isPhone() && tab !== "aufgaben") wsOpen("#tasks");
+    if (!isPhone() && (wsIsPage() || tab === "life")) wsOpen("#tasks");
     $("q").focus();
   },
   1: () => setTab("plan"),
@@ -382,7 +382,7 @@ function renderTabs() {
         `<button class="chip tab" type="button" data-tab="${k}" aria-pressed="${k === "projects" ? tab === "aufgaben" && dkProjects : k === "aufgaben" ? tab === k && !dkProjects : tab === k || (!isPhone() && k === "plan" && tab === "kalender")}">${l}${k === "life" ? lfBadgeHtml(lfBadge()) : ""}</button>`,
     )
     .join("");
-  slideInd($("tabs"));
+  if (isPhone()) slideInd($("tabs"));
   $("views").hidden = tab !== "aufgaben";
   $("list").hidden = tab !== "aufgaben";
   $("addFab").hidden = tab === "kalender";
@@ -411,6 +411,8 @@ function renderTabs() {
     .join("");
   if (!$("calMode").hidden) slideInd($("calMode"));
   placeChrome();
+  pbDraw();
+  if (!isPhone()) wsTabLine($("tabs"), "plan");
 }
 function setTab(t) {
   tab = TABMAP[t] || t;

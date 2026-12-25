@@ -225,8 +225,7 @@
   .wsCols.n2 {
     grid-template-columns: minmax(0, 1fr);
   }
-  .wsLead,
-  .wsLead.two {
+  .wsLead {
     grid-template-columns: minmax(0, 1fr);
     gap: 0;
     margin: 0 0 16px;

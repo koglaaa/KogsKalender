@@ -212,7 +212,7 @@ const waDraw = () => {
 const waGoBtn = (to, text) => `<button type="button" class="tb" data-lf="wsGo" data-to="${to}">${text}</button>`;
 /* what works without Claude */
 const waShortcuts = () =>
-  `<div class="waSh">${waGoBtn("today", "Today")}${waGoBtn("week", "Your next week")}${waGoBtn("insights", "Insights")}${waGoBtn("calendar", "Calendar")}</div>`;
+  `<div class="waSh">${waGoBtn("today", "Today")}${waGoBtn("week", "Your next week")}${waGoBtn("calendar", "Calendar")}</div>`;
 function waStarters() {
   const { goals, food } = waScopes(),
     sport = lfNiGoals().find((g) => g.area === "fitness" && lfBookable(g) && !g.archived);
