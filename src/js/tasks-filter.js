@@ -103,17 +103,18 @@ document.addEventListener("keydown", (e) => {
   }
 });
 function visible() {
-  return [...items.values()].filter((it) => {
-    if (st.cat !== "all" && it.cat !== st.cat) return false;
-    if (!it.done && !fOK(it)) return false;
-    if (!tqRank(it, st.q)) return false;
-    const b = bucket(it);
-    if (isPhone() && st.q.trim()) return true;
-    if (st.view === "open") return b !== "done";
-    if (st.view === "done") return b === "done";
-    if (st.view === "week") return ["over", "today", "week"].includes(b);
-    return true;
-  });
+  return tqSearch([...items.values()].filter(shownBy));
+}
+/* the category, the filters and the view, without the search */
+function shownBy(it) {
+  if (st.cat !== "all" && it.cat !== st.cat) return false;
+  if (!it.done && !fOK(it)) return false;
+  const b = bucket(it);
+  if (isPhone() && st.q.trim()) return true;
+  if (st.view === "open") return b !== "done";
+  if (st.view === "done") return b === "done";
+  if (st.view === "week") return ["over", "today", "week"].includes(b);
+  return true;
 }
 function cmp(a, b) {
   if (a.done && b.done) return (b.doneAt || 0) - (a.doneAt || 0);

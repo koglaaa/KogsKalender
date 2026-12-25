@@ -211,7 +211,7 @@ function dkRows() {
   const q = st.q.trim();
   let rows = visible()
     .filter((it) => !isPart(it) && !it.done && (!dkProjects || liveSubs(it).length))
-    .map((it) => ({ it, w: workOf(it), rank: tqRank(it, q) }));
+    .map((it) => ({ it, w: workOf(it), rank: tqRank(it, tqAs) }));
   if (dkWeek) {
     const kb = ymd(addDays(parse(dkWeek), 7));
     rows = rows.filter((r) => r.it.due && r.it.due >= dkWeek && r.it.due < kb);
@@ -263,10 +263,10 @@ function dkNextCell(it, w) {
   return `<button type="button" class="pact" data-${what}="${esc(it.id)}">Schedule</button>`;
 }
 function dkRowHtml({ it, w }, shown) {
-  const snippet = tqSnippet(it, st.q);
+  const snippet = tqSnippet(it, tqAs);
   return `<tr class="${shown === it.id ? "on" : ""}" data-dsel="${esc(it.id)}" tabindex="0" aria-selected="${shown === it.id}">
   <td class="dkpk"><input type="checkbox" data-dkpick="${esc(it.id)}" aria-label="Select ${esc(it.title)}" ${dkPick.has(it.id) ? "checked" : ""}></td>
-  <td class="dkt"><span class="dkti"><span class="dot d-${esc(it.cat)}"></span><span class="dktt">${sxMarkHtml(st.q, it.title)}${snippet ? `<small>${snippet}</small>` : ""}</span>${progHtml(it)}</span></td>
+  <td class="dkt"><span class="dkti"><span class="dot d-${esc(it.cat)}"></span><span class="dktt">${sxMarkHtml(tqAs, it.title)}${snippet ? `<small>${snippet}</small>` : ""}</span>${progHtml(it)}</span></td>
   <td>${dkDueCell(it)}</td>
   <td class="num">${dkEffortCell(it)}</td><td class="num">${w.pl ? esc(effTxt(w.pl)) : DK_DASH}</td>
   <td class="num ${w.un ? "warn" : ""}">${dkUnplannedCell(w)}</td>
@@ -348,7 +348,7 @@ function renderDesk() {
       ? ""
       : `<div class="dkgrip" role="separator" tabindex="0" aria-orientation="vertical" aria-label="Width of the details" aria-valuemin="${DK_WIDE.min}" aria-valuemax="${DK_WIDE.max}" aria-valuenow="${dkWidth}"></div><aside class="dkdet" data-fit aria-label="Details">${dkInspectorHtml(shown)}</aside>`;
   L.innerHTML = `${top}<div class="dkmain${shut ? " shut" : ""}" style="--dkw:${dkWidth}px"><section class="dkl" data-fit><div class="dkbar">${
-    st.q.trim() ? `<span class="dkcnt" role="status">${dkCountText(rows, open)}, best match first</span>` : `<span>Group by</span><div class="segc dkgrp">${dkGroupChips()}</div><span class="dkcnt">${dkCountText(rows, open)}</span>`
+    st.q.trim() ? `<span class="dkcnt" role="status">${dkCountText(rows, open)}${esc(tqNearText() && rows.length ? ". " + tqNearText() : ", best match first")}</span>` : `<span>Group by</span><div class="segc dkgrp">${dkGroupChips()}</div><span class="dkcnt">${dkCountText(rows, open)}</span>`
   }<button type="button" class="ghost sm" data-dktpls aria-expanded="${dkTplShow}">New from template</button>${dkShut ? `<button type="button" class="ghost sm" data-dkshut>Show details</button>` : ""}</div>${dkTplShow ? dkTplHtml() : ""}${dkBulkBar(rows)}
   ${rows.length ? dkTableHtml(rows, shown) : dkEmptyHtml()}</section>${side}</div>`;
   fitPanes(L);

@@ -7,15 +7,17 @@ let lmvQ = "",
   lmvForm = null;
 
 /* ---------- list ---------- */
+/* what finds a recipe beside its name */
+const lmvFoundBy = (r) => [...(r.tags || []), ...(r.ing || []).map((i) => i.n)].filter(Boolean);
 function lmvFiltered(recipes) {
-  const q = lmvQ.trim().toLowerCase();
+  const q = lmvQ.trim();
   return recipes
     .filter((r) => !lmvFav || r.fav)
     .filter((r) => !lmvMax || (lmvMinutes(r) !== null && lmvMinutes(r) <= lmvMax))
     .filter(
-      (r) => !q || [r.name, ...(r.tags || []), ...(r.ing || []).map((i) => i.n)].join(" ").toLowerCase().includes(q),
+      (r) => !q || sxRank(q, [r.name, ...lmvFoundBy(r)].join(" ")),
     )
-    .sort((a, b) => !!b.fav - !!a.fav || String(a.name).localeCompare(String(b.name)));
+    .sort((a, b) => (q && sxRank(q, b.name) - sxRank(q, a.name)) || !!b.fav - !!a.fav || String(a.name).localeCompare(String(b.name)));
 }
 function lmvRecipeRow(r) {
   const id = esc(r.id),
@@ -25,7 +27,9 @@ function lmvRecipeRow(r) {
     r.serves ? "serves " + lfNum(r.serves) : "",
     (r.tags || []).join(", "),
   ];
-  return `<li class="lmvRec" draggable="true" data-lmvdrag="r:${id}"><button type="button" class="lmvStar${r.fav ? " on" : ""}" data-lf="lmvStar" data-id="${id}" aria-pressed="${!!r.fav}" aria-label="Favourite: ${esc(r.name)}">${r.fav ? "★" : "☆"}</button><span class="lmvName" tabindex="0" role="button" data-lf="lmvEdit" data-id="${id}"><b>${esc(r.name)}</b><small>${esc(facts.filter(Boolean).join(" · "))}</small></span><button type="button" class="tb lmvMini" data-once data-lf="lmvAddCook" data-id="${id}" title="Add to cooking this week">Cook</button></li>`;
+  /* found by an ingredient: it is named, because the row would not show why */
+  const by = lmvQ.trim() ? sxSnippet(r.name, (r.ing || []).map((i) => i.n), lmvQ) : "";
+  return `<li class="lmvRec" draggable="true" data-lmvdrag="r:${id}"><button type="button" class="lmvStar${r.fav ? " on" : ""}" data-lf="lmvStar" data-id="${id}" aria-pressed="${!!r.fav}" aria-label="Favourite: ${esc(r.name)}">${r.fav ? "★" : "☆"}</button><span class="lmvName" tabindex="0" role="button" data-lf="lmvEdit" data-id="${id}"><b>${esc(r.name)}</b><small>${by ? "with " + by + " · " : ""}${esc(facts.filter(Boolean).join(" · "))}</small></span><button type="button" class="tb lmvMini" data-once data-lf="lmvAddCook" data-id="${id}" title="Add to cooking this week">Cook</button></li>`;
 }
 function lmvListHtml(recipes) {
   const list = lmvFiltered(recipes);
