@@ -122,6 +122,34 @@ function doneListHtml() {
   if (!list.length) return "";
   return `<details class="donet"><summary>${all ? "Completed" : "Done today"} (${list.length})</summary><ul>${list.map(rowHtml).join("")}</ul></details>`;
 }
+/* the side panel can be put away, remembered on this device */
+let sideOff = false;
+try {
+  sideOff = localStorage.getItem("todo-side") === "0";
+} catch {
+  /* no stored state of the panel (storage blocked or not readable): it stays open */
+}
+document.addEventListener("click", (e) => {
+  if (!e.target.closest?.("[data-side]")) return;
+  sideOff = !sideOff;
+  try {
+    localStorage.setItem("todo-side", sideOff ? "0" : "1");
+  } catch {
+    /* not remembered on this device: nothing else is lost */
+  }
+  render();
+  document.querySelector("#plan [data-side]")?.focus();
+});
+const sideBtn = (label, mark) =>
+  `<button type="button" class="sidex" data-side aria-expanded="${!sideOff}" aria-label="${label}" title="${label}">${mark}</button>`;
+/* what is left of the panel when it is put away: the way back, and that something waits there */
+function sideRailHtml(m) {
+  const waiting = m.open.filter(dueWithoutBlock).length + m.due.length;
+  return `<section class="oside rail">${sideBtn("Show the today panel", "‹")}${waiting ? `<span class="sidew" title="${waiting} due or without a block">${waiting}</span>` : ""}</section>`;
+}
+/* "1h 30m", as on the Today page */
+const hmLbl = (min) =>
+  [Math.floor(min / 60) ? Math.floor(min / 60) + "h" : "", min % 60 ? (min % 60) + "m" : ""].filter(Boolean).join(" ");
 function todayBoxHtml(m) {
   const count = m.due.length + m.scheduled.length;
   const tasks = count
@@ -130,7 +158,7 @@ function todayBoxHtml(m) {
       listHtml("Scheduled", m.scheduled) +
       `</div>`
     : `<p class="calnote" style="padding:6px 0 2px">No tasks due or scheduled today.</p>`;
-  return `<div class="todaybox"><div class="tbh"><b>Today</b>${todayRingHtml(count)}<span>${esc(dshort(m.tt))}${m.load ? " · " + esc(hTxt(m.load)) + " booked" : ""}</span></div>${nextUpHtml(m)}${tasks}${doneListHtml()}</div>`;
+  return `<div class="todaybox"><div class="tbh"><b>Today</b>${todayRingHtml(count)}<span>${esc(dshort(m.tt))}${m.load ? " · " + hmLbl(Math.round(m.load)) + " planned" : ""}</span>${isPhone() ? "" : sideBtn("Hide the today panel", "›")}</div>${nextUpHtml(m)}${tasks}${doneListHtml()}</div>`;
 }
 /* "View ▾": how each list is drawn */
 function viewMenuHtml() {
@@ -155,9 +183,13 @@ function overviewSideHtml(m, top) {
     : "";
   return `<section class="oside">${top}${todayBoxHtml(m)}${viewMenuHtml()}<div class="${vwCls("soon")}">${viewListHtml("Next 7 days", m.soon, "soon")}</div><div class="${vwCls("later")} laterw${laterOpen ? "" : " shut"}">${viewListHtml("Later", m.later, "later")}</div>${all}${fActive() && !m.openF.length ? noMatchHtml() : ""}<p class="hint">Drag a task onto the calendar or press Schedule to see free slots.</p></section>`;
 }
-const overviewWrap = (m, side) => `<div class="pwrap ov">${gridHtml(gridDays(m.s), m.sel, m.open, m.all)}${side}</div>`;
+const overviewWrap = (m, side, cls = "") => `<div class="pwrap ov${cls}">${gridHtml(gridDays(m.s), m.sel, m.open, m.all)}${side}</div>`;
 /* desktop: the warning belongs to the side column */
-const overviewDesktopHtml = (m) => calTop() + overviewWrap(m, overviewSideHtml(m, alertHtml(m.open)));
+const overviewDesktopHtml = (m) =>
+  calTop() +
+  (sideOff
+    ? overviewWrap(m, sideRailHtml(m), " sideoff")
+    : overviewWrap(m, overviewSideHtml(m, alertHtml(m.open))));
 const overviewPhoneHtml = (m) => calTop() + briefHtml(m) + alertHtml(m.open) + overviewWrap(m, overviewSideHtml(m, ""));
 
 /* ----- around the drawing: what has to survive it ----- */

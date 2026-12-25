@@ -56,12 +56,41 @@ function gridLanes(timed) {
   }
   return lane;
 }
+/* A short overlap (a quarter of an hour at the end of a long block) does not halve the long one: the
+   short entry lies on top of it, on the right. At most 30 minutes and a third of the longer one. */
+const gridDur = (x) => x.end - x.s;
+const gridShared = (a, b) => Math.min(+a.end, +b.end) - Math.max(+a.s, +b.s);
+const gridLight = (x, o) => gridDur(o) > gridDur(x) && gridShared(x, o) <= Math.min(18e5, gridDur(o) / 3);
+function gridLayout(timed) {
+  const top = new Map();
+  for (const x of [...timed].sort((p, q) => gridDur(q) - gridDur(p))) {
+    const over = timed.filter((o) => o !== x && gridShared(x, o) > 0);
+    if (over.length && over.every((o) => gridLight(x, o) && !top.has(o))) top.set(x, over);
+  }
+  const lane = gridLanes(timed.filter((x) => !top.has(x)));
+  for (const [x, under] of top) {
+    const base = under[0],
+      L = lane.get(base),
+      busy = under.some((o) => gridClash(x, o));
+    lane.set(x, { i: L.i, n: L.n, top: true, ov: busy });
+    for (const o of under) {
+      const b = lane.get(o);
+      b.under = true;
+      b.ov ||= gridClash(o, x);
+      /* lies over the start of the long one: its name begins below */
+      if (x.s <= o.s) b.from = Math.max(b.from || 0, (x.end - o.s) / 36e5);
+    }
+  }
+  return lane;
+}
 /* share of the column's width to the right of a lane, in percent */
 const gridRight = (L) => (((L.n - L.i - 1) / L.n) * 100).toFixed(3);
+/* where an entry on top begins: a third into the lane it lies on */
+const TOP_AT = 0.22;
 const gridLanePos = (L) =>
-  !L || L.n < 2
+  !L || (L.n < 2 && !L.top)
     ? ""
-    : `left:calc(var(--bo,0px) + ${((L.i / L.n) * 100).toFixed(3)}% + 2px);right:calc(${gridRight(L)}% + 2px);`;
+    : `left:calc(var(--bo,0px) + ${(((L.i + (L.top ? TOP_AT : 0)) / L.n) * 100).toFixed(3)}% + 2px);right:calc(${gridRight(L)}% + 2px);`;
 /* distance of a time from the top of the grid */
 const gridY = (col, t) => (t.getHours() + t.getMinutes() / 60 - PH0) * col.px;
 /* the part of an event inside the shown hours of the column's day; null when nothing is */
@@ -95,6 +124,7 @@ function gridEventClass(x, L, height, mine, linked) {
     x.dld && "dld",
     x.ev.transparency === "transparent" && "tr",
     L?.ov && "ovl",
+    L?.top && "ontop",
     L?.n > 1 && "lane",
     height < 34 && "sm",
     mine && "mine",
@@ -114,18 +144,20 @@ const gridEventName = (x) =>
     ? `<span class="dlck" aria-label="done">✓</span> ` +
       esc(String(x.ev.summary || "").replace(/^\s*(?:deadline|frist|abgabe)\s*[:\-–]\s*/i, ""))
     : esc(x.ev.summary || "Event");
-function gridEventText(x, height, linked) {
+function gridEventText(x, height, linked, L) {
   const place = height > 60 && x.ev.location ? `<small>${esc(x.ev.location)}</small>` : "";
   const grips =
     x.ev.id && endsSameDay(x) && height > 26 ? `<i class="eg t" data-eg="s"></i><i class="eg b" data-eg="e"></i>` : "";
   /* two lines of room: the name on top, the time below it. Less: one line, the time first, as it lies on the scale */
   const time = `<b class="pt">${hm(x.s)}${height > 40 ? `<span class="pe">–${hm(x.end)}</span>` : ""}</b>`,
     name = `<span class="pn1">${gridEventName(x)}</span>`;
-  return `${height > 40 ? name + time : time + " " + name}${place}${linked ? `<i class="tk">task</i>` : ""}${grips}`;
+  /* the tag only where it has a line of its own: never half hidden */
+  const tag = linked && height > 70 && !(L?.n > 1) && !L?.top && !L?.under ? `<i class="tk">task</i>` : "";
+  return `${height > 40 ? name + time : time + " " + name}${place}${tag}${grips}`;
 }
 function gridEditBtn(x, L, top) {
   if (!x.ev.id) return "";
-  const side = L?.n > 1 ? `right:calc(${gridRight(L)}% + 4px)` : "";
+  const side = L?.n > 1 || L?.top ? `right:calc(${gridRight(L)}% + 4px)` : "";
   return `<button type="button" class="pedit pe2" style="top:${top + 2}px;${side}" data-editev="${esc(x.ev.id)}" data-editcat="${esc(x.cat)}" aria-label="Edit ${esc(x.ev.summary || "event")}" title="Edit">✎</button>`;
 }
 function gridEventHtml(col, x) {
@@ -138,7 +170,10 @@ function gridEventHtml(col, x) {
   const cls = gridEventClass(x, L, height, mine, linked),
     draggable =
       x.ev.id && endsSameDay(x) ? `data-evid="${esc(x.ev.id)}" data-evcat="${esc(x.cat)}" draggable="false"` : "";
-  return `<a data-e1="${esc(x.ev.id || "")}" data-c1="${esc(x.cat)}" class="${cls}" ${linked ? `data-evtask="${esc(linked.id)}"` : ""} ${draggable} role="button" tabindex="0" title="${gridEventTip(x, L)}" style="top:${top}px;height:${Math.max(18, height - 2)}px;${gridLanePos(L)}">${gridEventText(x, height, linked)}</a>${gridEditBtn(x, L, top)}`;
+  /* the name takes as many whole lines as fit above the time */
+  const lines = Math.max(1, Math.floor((height - 22 - (L?.from || 0) * col.px) / 15)),
+    shift = L?.from ? `padding-top:${Math.round(L.from * col.px) + 2}px;` : "";
+  return `<a data-e1="${esc(x.ev.id || "")}" data-c1="${esc(x.cat)}" class="${cls}" ${linked ? `data-evtask="${esc(linked.id)}"` : ""} ${draggable} role="button" tabindex="0" title="${gridEventTip(x, L)}" style="--l:${lines};${shift}top:${top}px;height:${Math.max(18, height - 2)}px;${gridLanePos(L)}">${gridEventText(x, height, linked, L)}</a>${gridEditBtn(x, L, top)}`;
 }
 /* a multi-day entry is a narrow bar at the side: the day stays free to plan */
 function gridMultiHtml(col, x, j) {
@@ -198,7 +233,7 @@ function gridColHtml(d, { px, sel, open, all }) {
     px,
     sel,
     timed,
-    lane: gridLanes(timed),
+    lane: gridLayout(timed),
   };
   const { a: ws, b: we } = dayWindow(d);
   const evh = gridSkeleton(col) + timed.map((x) => gridEventHtml(col, x)).join(""),

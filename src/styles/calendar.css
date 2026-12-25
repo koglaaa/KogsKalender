@@ -316,3 +316,12 @@
 .mc .e.ad.c-Privat {
   background: color-mix(in srgb, var(--pri) 20%, var(--bg));
 }
+@media (min-width: 1001px) {
+  /* a fitted month ends above the timer bar already: no room for it below */
+  :root body.tlOn:has(#cal:not([hidden]) .month.fit) {
+    padding-bottom: 0;
+  }
+  body.deskchrome[data-tab="kalender"] main .wrap {
+    padding-bottom: 8px;
+  }
+}

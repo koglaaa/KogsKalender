@@ -162,3 +162,215 @@
   display: block;
   opacity: 0.85;
 }
+/* a short overlap: the shorter entry lies on the longer one, with a clear edge */
+.pbody > .pev.ontop {
+  z-index: 3;
+  box-shadow: 0 0 0 2px var(--bg), 0 0 0 3px var(--line), 0 2px 8px rgb(0 0 0 / 22%);
+}
+.pbody > .pev.ontop.ovl {
+  box-shadow: inset 0 -2px 0 #d99a1e, 0 0 0 2px var(--bg), 0 0 0 3px var(--line), 0 2px 8px rgb(0 0 0 / 22%);
+}
+.pbody > .pev.lane,
+.pbody > .pev.ontop {
+  font-size: 12px;
+  padding-inline: 3px;
+}
+.pev > .pn1 {
+  overflow-wrap: anywhere;
+  hyphens: auto;
+}
+.pev:not(.sm) > .pn1 {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: var(--l, 3);
+  line-height: 15px;
+  overflow: hidden;
+}
+.pev.sm {
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+body .pev .tk {
+  font-size: 12px;
+}
+/* ---- the Overview on a desktop: the toolbar in one row over both columns, the calendar wide, the side panel
+   compact (name, due, one action) and put away on request ---- */
+.sidex {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--ink);
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
+@media (min-width: 1001px) {
+  body .pwrap.ov {
+    grid-template-columns: minmax(0, 1fr) clamp(272px, 26%, 380px);
+    column-gap: 16px;
+  }
+  body .pwrap.ov.sideoff {
+    grid-template-columns: minmax(0, 1fr) 36px;
+  }
+  body .pwrap.ov > .calslot {
+    grid-column: 1 / -1;
+  }
+  body .pwrap.ov > .oside {
+    grid-row: 2;
+  }
+  body .pwrap.ov .calslot #calCtl {
+    flex-wrap: nowrap;
+  }
+  body .pwrap.ov .calslot #wLbl {
+    white-space: nowrap;
+  }
+  .oside.rail {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+  }
+  .oside.rail .sidex {
+    width: 34px;
+    height: 34px;
+  }
+  .sidew {
+    min-width: 24px;
+    padding: 2px 4px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    text-align: center;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--warn, #a15c00);
+  }
+  body .oside .todaybox {
+    padding: 10px 10px 4px;
+    margin-bottom: 10px;
+  }
+  body .oside .todaybox .tbh {
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    align-items: center;
+    gap: 2px 8px;
+  }
+  body .oside .todaybox .tbh .sidex {
+    margin-left: auto;
+    order: 1;
+  }
+  body .oside .todaybox .tbh > span:not(.tring) {
+    order: 2;
+    flex: 1 0 100%;
+    font-size: 13px;
+  }
+  body .oside .todaybox h2 {
+    margin: 10px 0 2px;
+  }
+  /* one row: tick, name over its facts, the one action */
+  body .oside li.item {
+    position: relative;
+    grid-template-columns: 28px minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: 8px;
+    padding: 6px 2px;
+  }
+  body .oside li.item > .ck {
+    min-height: 28px;
+    width: 28px;
+    margin: 0;
+    padding: 0;
+  }
+  body .oside li.item > .ck span {
+    width: 22px;
+    height: 22px;
+    min-width: 0;
+    padding: 0;
+    border-radius: 50%;
+  }
+  body .oside li.item > .ck span b {
+    font-size: 0;
+  }
+  body .oside li.item > .ck:hover span b::after,
+  body .oside li.item > .ck[aria-checked="true"] span b::after {
+    content: "✓";
+    font-size: 13px;
+  }
+  body .oside li.item > .ck[aria-checked="true"] span::after {
+    content: none;
+  }
+  body .oside li.item .body .t {
+    font-size: 14px;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+  }
+  body .oside li.item .body .meta {
+    margin-top: 1px;
+    gap: 2px 5px;
+    font-size: 12px;
+  }
+  /* the category is its dot; the estimate is summed in the head of the list */
+  body .oside li.item .meta .cat {
+    font-size: 0;
+    gap: 0;
+  }
+  body .oside li.item .meta > .ef {
+    display: none;
+  }
+  body .oside li.item > .acts2 {
+    position: static;
+    margin: 0;
+    padding: 0;
+  }
+  body .oside li.item > .acts2 .plan {
+    min-height: 28px;
+    height: 28px;
+    padding: 0 8px;
+    font-size: 12px;
+  }
+  /* a click on the name already opens the task: "Edit" is there for the keyboard, over the row, moving nothing */
+  body .oside li.item > .acts2 .edit {
+    position: absolute;
+    top: 0;
+    right: 2px;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    opacity: 0;
+  }
+  body .oside li.item > .acts2 .edit:focus-visible {
+    width: auto;
+    height: 28px;
+    padding: 0 8px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--bg);
+    opacity: 1;
+    z-index: 2;
+  }
+  body .oside h2 {
+    font-size: 14px;
+  }
+  body .oside h2 > span + span {
+    font-size: 12px;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  /* the name over its time: beside it the name had four lines */
+  body .oside .nextup {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: baseline;
+    column-gap: 8px;
+    padding: 6px 10px;
+    margin-bottom: 4px;
+  }
+  body .oside .nextup > .tm {
+    grid-column: 2;
+    justify-self: start;
+    margin: 0;
+    font-size: 12px;
+  }
+}
