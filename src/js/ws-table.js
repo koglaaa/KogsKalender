@@ -13,7 +13,8 @@
      save, copy, search
      at        which of its pages is open; the tabs above the frame (wtHeadHtml) and the address follow
      added     how many things came onto the shopping list
-   And it is told: plan (what Meal planning has from yesterday to next week), go (open a page), theme, tabs (its own row of sections is not needed), stored, sheet, add.
+     cooked    a recipe was cooked: {recipeId, portions}
+   And it is told: plan (what Meal planning has from yesterday to next week), go (open a page), theme, tabs (its own row of sections is not needed), stored, sheet, add, recipe (keep this recipe).
    wtShow() is called by the page, wtPlace() with every redraw of the shell. */
 const WT_KEY = /^kogsnutrition-[a-z0-9-]{1,60}$/;
 const WT_FILES = { barcode: ["barcode-1", "barcode-2"], pdf: ["pdf-1", "pdf-2"] };
@@ -180,6 +181,7 @@ const WT_OPS = {
   copy: (text) => navigator.clipboard.writeText(String(text)),
   search: () => ckOpen(),
   at: wtNow,
+  cooked: (x) => mgCookedThere(x || {}),
   added: (n) => toast(`${lfCount(n, "items")} added to Shopping in Morrow Table`),
 };
 const wtSay = (m) => wtApp.frame?.contentWindow?.postMessage({ table: 1, ...m }, "*");

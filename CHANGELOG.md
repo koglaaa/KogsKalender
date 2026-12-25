@@ -2,6 +2,31 @@
 
 Versions follow the pattern major.minor.patch. The new features are explained in [FEATURES.md](FEATURES.md).
 
+## 3.5.0-beta.7 (2026-12-25, experimental)
+
+**Morrow Table plans your meals around your calendar.** *Plan my meals* replaces *Suggest a week*.
+
+### Added
+- **Three ways, one draft:** *Plan for me*, *Plan with me* (up to nine short questions) and *I'll plan myself*. The draft saves itself, with undo and redo. Calendar, week and shopping list change only when you press *Save the plan*.
+- **Your evenings:** from the calendar, the way home, shopping, training and trips the app works out when you are home and which recipes fit. Every guess can be opened and corrected; places are remembered.
+- **Cook fresh, cook extra or cook ahead:** a cooking session is suggested only when several evenings are too short. It can be on the Sunday before, also across the turn of the year. Its time can be changed or dragged. *Don't cook ahead* holds for the whole week. *Compare plans* shows the differences.
+- **How long dishes keep** is asked, never guessed. Without an answer a dish is planned for the next day at most.
+- **Breakfast** is a routine with one usual recipe, whose ingredients should always be at home. Lunch and weekend are left out until you choose them.
+- **Prep:** the session step by step, the missing ingredients, and portions that were not eaten: eat them another day, freeze them, or mark them as gone.
+- **Shopping:** shops are closed on Sundays and Austrian holidays. The usual shopping day is learned from receipts.
+- **Learning:** the plans you save move suggestions forward or back. It is shown in the preferences and can be switched off or forgotten.
+- **Protein and kcal per portion** where every ingredient has values, and an optional reminder on Thursday before a busy week.
+- A dish cooked in Morrow Table is marked as cooked in the week, with the portions that were made.
+
+### Changed
+- Recipes, guide and preparation share the right side of Meal planning.
+- Your next week counts a cooking session once, in the week it is cooked in, and leaves breakfast out.
+
+### Fixed
+- Recipes and shopping list in Meal planning were almost invisible on the phone and in narrow windows.
+
+---
+
 ## 3.5.0-beta.6 (2026-12-25, experimental)
 
 ### Added

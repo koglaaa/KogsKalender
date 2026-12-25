@@ -77,6 +77,67 @@ const lfHeadBtn = (view) => (view === "week" ? wsNavBtn(view) : [`#life .lfTop [
 const wsNavBtn = (to) => [`#wsNav [data-to="${to}"]`];
 const RELEASES = [
   {
+    id: "2027-01-h",
+    title: "What's new: Plan my meals",
+    steps: [
+      {
+        tab: "meals",
+        targets: ['[data-lf="mgOpen"]', "#lmvGridP"],
+        title: "Plan my meals",
+        text: "Your calendar says when you are home. Dinners are chosen to fit: fresh on free evenings, cooked ahead when several evenings are short.",
+      },
+      {
+        tab: "meals",
+        targets: [".lmvDh", "#lmvGridP"],
+        title: "When you are home",
+        text: "Under each day stands when you are home. Click it to see why, or to correct it. Days without a plan stay flexible.",
+      },
+      {
+        tab: "meals",
+        targets: ["#mgGuideP"],
+        title: "Three ways, one draft",
+        text: "Plan for me, Plan with me, or I'll plan myself. You can switch at any time. Nothing is saved before you check it.",
+      },
+      {
+        tab: "meals",
+        targets: ["#lmvGridP"],
+        title: "Move anything",
+        text: "Drag a dinner to another day, or a cooking session to another time. Click a meal to lock it, or to have another one suggested.",
+      },
+      {
+        tab: "meals",
+        targets: ['[data-lf="mgTab"][data-tab="recipes"]', "#lmvGridP"],
+        title: "Recipes that fit",
+        text: "Pick an empty meal while you plan: the recipes that fit your time that evening come first, the others say why they don't.",
+      },
+      {
+        tab: "meals",
+        targets: ['[data-lf="mgTab"][data-tab="prep"]', "#lmvGridP"],
+        title: "Cooking ahead, step by step",
+        text: "Prep shows what to cook when, and what is still missing. A portion you did not eat can move to another evening or into the freezer.",
+      },
+      {
+        tab: "meals",
+        targets: ['[data-lf="lmvPrefs"]', "#lmvGridP"],
+        title: "Made for you",
+        text: "Dinner time, way home, training and your usual breakfast. What was learned from your plans stands there too, and can be switched off or forgotten.",
+      },
+    ],
+    changes: {
+      new: [
+        "Meal plans that follow your calendar, with way home, shopping and training",
+        "Cooking sessions for several days, in your calendar after your yes",
+        "Up to three plans to compare",
+        "The usual breakfast, always at home",
+        "Closed shops on Sundays and holidays, and your usual shopping day",
+        "Portions that were not eaten can be used later",
+        "Protein per portion, where all values are known",
+        "A reminder on Thursday before a busy week, if you want it",
+      ],
+      fixed: ["On the phone the recipes of Meal planning are visible again"],
+    },
+  },
+  {
     id: "2027-01-g",
     title: "What's new: Your next week",
     steps: [

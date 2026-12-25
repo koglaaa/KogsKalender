@@ -1,0 +1,689 @@
+/* ---- Plan my meals: tabs, guide, drafts in the week, Prep ---- */
+.mgTabs {
+  flex: none;
+  align-self: start;
+}
+.mgU {
+  min-width: 32px;
+  padding: 0 6px;
+}
+.mgGuide > .pnb {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+.mgGuide > .pnb > * {
+  flex: none;
+}
+.mgWays {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+.mgWays .chip {
+  justify-content: center;
+  text-align: center;
+  padding-inline: 4px;
+  white-space: nowrap;
+}
+.mgC h4,
+.mgDays h4 {
+  margin: 16px 0 8px;
+  font-size: 13px;
+  font-weight: 650;
+}
+.mgDays h4 {
+  margin-top: 0;
+}
+.mgC p,
+.mgDays p {
+  margin: 8px 0 0;
+}
+.mgC > p {
+  margin: 0;
+  line-height: 1.5;
+}
+.mgC .nwAs {
+  margin-top: 12px;
+}
+.mgW {
+  display: block;
+}
+.mgW b,
+.mgW small {
+  display: block;
+  max-width: none;
+  text-align: left;
+}
+.mgStep {
+  margin: 0 0 -8px;
+  font-size: 12.5px;
+  color: var(--mute);
+}
+.mgNav {
+  display: flex;
+  gap: 8px;
+}
+/* a long check: its buttons stay in sight */
+.mgNav.stay {
+  position: sticky;
+  bottom: -16px;
+  margin: 0 -16px -16px;
+  padding: 10px 16px;
+  border-top: 1px solid var(--line);
+  background: var(--bg);
+}
+.mgSes + .mgNote {
+  margin-top: 12px;
+}
+.mgNote {
+  font-size: 13px;
+  line-height: 1.45;
+  color: var(--mute);
+}
+.mgNote.warn {
+  color: var(--warn);
+}
+.mgHint {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: var(--tint);
+  font-size: 13.5px;
+  line-height: 1.4;
+}
+.mgHint > span {
+  flex: 1 1 200px;
+}
+.mgHint.warn {
+  background: color-mix(in srgb, var(--warn) 12%, var(--bg));
+}
+
+.mgC.nwC {
+  padding: 0;
+}
+
+/* the evenings, and what is open */
+.mgDays ul {
+  border-top: 1px solid var(--line);
+}
+.mgDay {
+  display: grid;
+  grid-template-columns: 82px minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 8px;
+  width: 100%;
+  min-height: 34px;
+  padding: 7px 4px;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  background: none;
+  font: inherit;
+  font-size: 13.5px;
+  text-align: left;
+  color: var(--ink);
+  cursor: pointer;
+}
+.mgDay:hover {
+  background: var(--card);
+}
+.mgDay b {
+  font-weight: 600;
+}
+.mgDay span {
+  color: var(--mute);
+}
+.mgDay em {
+  font-style: normal;
+  font-size: 13px;
+}
+.mgDay em.l-easy {
+  color: var(--ok);
+}
+.mgDay em:is(.l-tight, .l-busy, .l-impossible) {
+  color: var(--warn);
+}
+
+/* a cooking session */
+.mgSes {
+  display: grid;
+  gap: 2px;
+  margin-top: 12px;
+  padding: 10px 12px;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--acc);
+  border-radius: 8px;
+}
+.mgSes b {
+  font-size: 14px;
+  font-weight: 600;
+}
+.mgSes span {
+  font-size: 13.5px;
+}
+.mgSes small {
+  font-size: 12.5px;
+  color: var(--mute);
+}
+.mgSa {
+  display: flex;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+/* questions */
+.mgRow {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 10px;
+}
+/* a week in one row: the days are pressed or not, without a box */
+.mgRow.days {
+  display: grid;
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+.mgRow.days .mgCh {
+  padding: 5px 4px;
+  text-align: center;
+}
+.mgRow.days .mgCh::before {
+  display: none;
+}
+.mgRow.days .mgCh[aria-pressed="true"] {
+  background: color-mix(in srgb, var(--acc) 12%, var(--bg));
+  color: var(--acc);
+}
+.mgRow.days.dates {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.mgNav .lfSp {
+  flex: 1;
+}
+.mgRow + .lfQuiet,
+.mgC p + .mgHint {
+  margin-top: 10px;
+}
+.mgCh {
+  min-height: 34px;
+  padding-block: 5px;
+}
+.mgCh:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.mgGrid {
+  display: grid;
+  grid-template-columns: auto repeat(3, minmax(0, 1fr));
+  align-items: center;
+  gap: 6px;
+  margin-top: 12px;
+  font-size: 13px;
+}
+.mgGrid b {
+  font-weight: 600;
+  white-space: nowrap;
+}
+.mgGrid .lfSel {
+  width: 100%;
+  min-width: 0;
+  padding: 0 20px 0 8px;
+  background-position-x: calc(100% - 4px);
+  font-size: 12.5px;
+}
+.mgLines li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--line);
+}
+.mgLines li > span {
+  flex: 1;
+  min-width: 0;
+}
+.mgLines b,
+.mgLines small {
+  display: block;
+}
+.mgLines b {
+  font-size: 13.5px;
+  font-weight: 600;
+}
+.mgLines small {
+  font-size: 12.5px;
+  line-height: 1.4;
+  color: var(--mute);
+}
+.mgLines .lfSel {
+  flex: none;
+  max-width: 170px;
+}
+.mgBy {
+  margin-top: 8px;
+  font-size: 13px;
+}
+.mgBy summary,
+.mgTrain summary {
+  cursor: pointer;
+  color: var(--mute);
+}
+.mgPl {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  font-size: 13.5px;
+}
+.mgC .mgPl {
+  margin-top: 12px;
+}
+.mgPl > span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.mgPl .lfSel {
+  flex: none;
+  max-width: 190px;
+}
+
+/* comparing */
+.mgCmpW {
+  overflow-x: auto;
+}
+.mgCmp {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 13px;
+}
+.mgCmp :is(th, td) {
+  padding: 7px 6px;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+  font-variant-numeric: tabular-nums;
+}
+.mgCmp th {
+  font-weight: 600;
+}
+.mgCmp tbody th {
+  padding-left: 0;
+  font-weight: 400;
+  color: var(--mute);
+}
+.mgCmp tr:last-child td {
+  border: 0;
+}
+.mgCmp .tb {
+  padding: 0 8px;
+  white-space: nowrap;
+}
+.mgIn {
+  font-size: 12.5px;
+  color: var(--ok);
+}
+.mgKinds {
+  display: grid;
+  gap: 6px;
+  margin-top: 12px;
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+/* the check */
+.mgSum {
+  border-top: 1px solid var(--line);
+}
+.mgSum li {
+  display: grid;
+  grid-template-columns: 38px minmax(0, 1fr);
+  gap: 8px;
+  padding: 6px 0;
+  border-bottom: 1px solid var(--line);
+  font-size: 13.5px;
+}
+.mgSum b {
+  font-weight: 600;
+}
+.mgSum small {
+  display: block;
+  font-size: 12.5px;
+  color: var(--mute);
+}
+.mgWarn {
+  margin-top: 12px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--warn) 12%, var(--bg));
+  font-size: 13.5px;
+  line-height: 1.45;
+}
+.mgWarn + .tb {
+  margin-top: 8px;
+}
+.mgBoxes {
+  display: grid;
+  gap: 2px;
+}
+.mgBox {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr);
+  gap: 10px;
+  padding: 6px 0;
+  cursor: pointer;
+}
+.mgBox input {
+  margin-top: 3px;
+}
+.mgBox :is(b, small) {
+  display: block;
+}
+.mgBox b {
+  font-size: 13.5px;
+  font-weight: 600;
+}
+.mgBox small {
+  font-size: 12.5px;
+  color: var(--mute);
+}
+.mgTrain {
+  margin-top: 14px;
+  font-size: 13px;
+}
+.mgTrain ul {
+  display: grid;
+  gap: 4px;
+  margin: 8px 0;
+}
+
+/* the week: with nothing below it the rows are taller, so that names can be read */
+.lmvGrid {
+  align-content: start;
+}
+.lmvCell {
+  height: auto;
+  min-height: 100px;
+}
+.lmvWeekP:last-child .lmvCell {
+  min-height: 132px;
+}
+.lmvCell b {
+  -webkit-line-clamp: 4;
+}
+.mgAt {
+  max-width: 100%;
+  min-height: 24px;
+  padding: 0 2px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  font: inherit;
+  font-size: 12px;
+  color: var(--mute);
+  text-overflow: ellipsis;
+  overflow: hidden;
+  cursor: pointer;
+}
+.mgAt:hover {
+  background: var(--tint);
+  color: var(--ink);
+}
+.mgAt.est {
+  font-style: italic;
+}
+.lmvDh.flex b {
+  color: var(--mute);
+  font-weight: 500;
+}
+.lmvCell.empty.flex {
+  background: color-mix(in srgb, var(--card) 55%, var(--bg));
+}
+.lmvCell.empty:not(.flex) {
+  color: var(--mute);
+  font-size: 12.5px;
+}
+.lmvCell.empty:not(.flex) > span {
+  padding: 2px 10px;
+  border: 1px dashed var(--line);
+  border-radius: 7px;
+}
+.lmvCell.pick {
+  outline: 2px solid var(--acc);
+  outline-offset: -2px;
+}
+.lmvCell.draft {
+  background: repeating-linear-gradient(135deg, transparent 0 7px, color-mix(in srgb, var(--acc) 5%, transparent) 7px 14px);
+  cursor: grab;
+}
+.lmvCell.draft.k-cook {
+  box-shadow: inset 3px 0 0 var(--acc);
+}
+.lmvCell.draft.k-left {
+  box-shadow: inset 3px 0 0 color-mix(in srgb, var(--acc) 45%, var(--bg));
+}
+.lmvCell.lit {
+  background: color-mix(in srgb, var(--acc) 16%, var(--bg));
+}
+.lmvCell .mgLock {
+  margin-left: auto;
+}
+.mgBefore {
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--line);
+}
+.mgBars {
+  display: grid;
+  gap: 8px;
+  padding: 10px 12px;
+}
+.mgBar {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 10px 0 0;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--acc);
+  border-radius: 8px;
+  background: var(--bg);
+}
+.mgBar.draft {
+  border-style: dashed;
+  border-left-style: solid;
+  cursor: grab;
+}
+.mgBar.lit {
+  background: color-mix(in srgb, var(--acc) 12%, var(--bg));
+}
+.mgBar > button:first-child {
+  flex: 1;
+  align-content: center;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 12px;
+  min-height: 38px;
+  padding: 6px 0 6px 10px;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 13px;
+  text-align: left;
+  color: var(--ink);
+  cursor: pointer;
+}
+.mgBar b {
+  font-weight: 600;
+}
+.mgBar span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.mgBar small {
+  font-size: 12.5px;
+  color: var(--mute);
+}
+.lmvRec.no {
+  color: var(--mute);
+}
+
+/* Prep */
+.mgPs {
+  padding: 4px 14px 12px;
+}
+.mgPs + .mgPs {
+  border-top: 1px solid var(--line);
+}
+.mgPs h4 {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 10px 0 2px;
+  font-size: 13.5px;
+  font-weight: 650;
+}
+.mgPs h4 small {
+  font-size: 12.5px;
+  font-weight: 400;
+  color: var(--mute);
+}
+.mgLines .mgMiss {
+  flex-wrap: wrap;
+}
+.mgMiss > span {
+  flex-basis: 180px;
+}
+.mgSeq {
+  margin: 10px 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+}
+.mgSeq li {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  gap: 8px;
+  padding: 3px 0;
+}
+.mgSeq time {
+  color: var(--mute);
+  font-variant-numeric: tabular-nums;
+}
+.mgSeq .wait {
+  color: var(--mute);
+}
+.lmvShop .mgHint {
+  margin: 10px 14px;
+}
+.lmvView .lfCol > .mgPrep {
+  flex: 0 1 auto;
+  max-height: 60%;
+}
+
+/* preferences */
+.lfDlg.mgPrefs {
+  width: min(860px, calc(100vw - 32px));
+}
+.mgSets {
+  columns: 2;
+  column-gap: 28px;
+}
+.mgSet {
+  display: grid;
+  gap: 10px;
+  margin: 0 0 20px;
+  padding: 0;
+  border: 0;
+  break-inside: avoid;
+}
+.mgSet legend {
+  margin-bottom: 8px;
+  padding: 0;
+  font-size: 14px;
+  font-weight: 650;
+}
+.mgTwo {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: end;
+  gap: 10px;
+}
+.mgSet .lfNi input {
+  flex: 1;
+  width: 0;
+  border: 0;
+}
+.mgWds {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+}
+.mgSet .lfChk {
+  margin: 0;
+}
+.mgSet .lfChk input {
+  flex: none;
+}
+.mgLbl {
+  font-size: 13px;
+}
+.mgSet .lmvHint {
+  margin: 0;
+}
+.mgLearn {
+  display: grid;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 13px;
+  line-height: 1.45;
+}
+.mgSet > .tb {
+  justify-self: start;
+}
+@media (max-width: 1340px) {
+  .mgBar > button:first-child {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .mgBar small {
+    grid-column: 2;
+  }
+}
+@media (max-width: 760px) {
+  .lmvView .lfCol > .mgTabs {
+    flex: none;
+  }
+  .mgBar > button:first-child {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 2px;
+  }
+  .mgBar small {
+    grid-column: 1;
+  }
+  .mgSets {
+    columns: 1;
+  }
+}
+/* the button for a past day keeps the height of the times beside it */
+.lmvDh .tb.lmvMini {
+  height: 20px;
+  min-height: 0;
+  padding: 0 5px;
+  font-size: 11.5px;
+  white-space: nowrap;
+}
+@media (max-width: 1070px) {
+  .lmvCell b {
+    font-size: 12px;
+  }
+}
+/* one column: every panel shows all it has */
+@media (max-width: 900px) {
+  .lmvView .lfCol > .lfGrow:is(.lmvShop, .lmvRecipes, .mgGuide) {
+    flex: none;
+  }
+}

@@ -970,7 +970,8 @@ function lfFreed(ctx) {
     action: { kind: "schedule", label: "Schedule", goalId: cur.id, s: slot.s, e: slot.e },
   });
 }
-/* ctx.meals = {tomorrow, empty: ["dinner"], left: [{name, n}], shop: null | {week, d, n}} */
+/* ctx.meals = {tomorrow, empty: ["dinner"], left: [{name, n}], shop: null | {week, d, n},
+                nextWeek: null | {monday, days: [d]} a busy week without meals, only when the user asked to be told} */
 function lfMealInsights(ctx) {
   const m = ctx.meals,
     today = lfYmd(ctx.now),
@@ -984,6 +985,16 @@ function lfMealInsights(ctx) {
         text: lfCount(portion.n, "portions") + " of " + portion.name + (portion.n === 1 ? " is" : " are") + " left.",
         why: "No meal is planned for it, and the portion is not assigned to any other meal.",
         action: { kind: "meals", label: "Plan the meal" },
+      }),
+      area: "food",
+    });
+  if (m.nextWeek)
+    out.push({
+      ...lfInsight("mealweek", null, [m.nextWeek.monday], 55, {
+        title: "Next week's dinners are not planned",
+        text: lfCount(m.nextWeek.days.length, "evenings") + " leave little time to cook.",
+        why: m.nextWeek.days.map(lfDayText).join(", ") + ": your calendar is full until late. You can switch this reminder off in the meal preferences.",
+        action: { kind: "meals", label: "Plan my meals", monday: m.nextWeek.monday },
       }),
       area: "food",
     });

@@ -758,7 +758,7 @@
   }
 
   /* ---------- meals: shopping and recipes show all they have ---------- */
-  .lmvView .lfCol > :is(.lmvShop, .lmvRecipes) {
+  .lmvView .lfCol > .lfGrow:is(.lmvShop, .lmvRecipes, .mgGuide) {
     flex: none;
   }
 

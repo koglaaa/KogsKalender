@@ -25,7 +25,7 @@ function lfNiEvents() {
   return allEvents(false)
     .filter((x) => !x.allDay && !x.dld && x.ev.transparency !== "transparent" && !isBlk(x.ev) && x.end > x.s)
     .map((x) => ({
-      ...{ id: x.ev.id, s: +x.s, e: +x.end, cat: x.cat, name: x.ev.summary || "" },
+      ...{ id: x.ev.id, s: +x.s, e: +x.end, cat: x.cat, name: x.ev.summary || "", loc: String(x.ev.location || "") },
       own: own.has(x.ev.id) || String(x.ev.description || "").includes(APPMARK),
     }));
 }
@@ -170,7 +170,9 @@ function lfNiMeals(now) {
     tomorrow = lfAdd(today, 1),
     weeks = lfDocs("_mw_"),
     week = weeks.find((w) => w.id === "_mw_" + lfWeekKey(tomorrow));
-  if (!lfHasView("meals") || !weeks.length) return null;
+  if (!lfHasView("meals")) return null;
+  const nextWeek = mgBusyNext(now);
+  if (!weeks.length) return nextWeek && { nextWeek };
   const planned = Object.values(week?.slots || {}).some(Boolean),
     events = (lfNiDay(tomorrow, now) || []).map((x) => ({ ...x, kind: "event" }));
   const out = planned ? lmCovered(lfWeekStart(tomorrow), events, week).map((x) => x.slot) : [];
@@ -181,7 +183,7 @@ function lfNiMeals(now) {
     .filter((x) => x.cooked && x.free > 0 && !x.past)
     .map((x) => ({ name: x.name, n: x.free }));
   const near = weeks.filter((w) => w.id >= "_mw_" + lfWeekKey(today));
-  return { tomorrow, empty: planned ? empty : [], left, shop: lfNiShop(near, today) };
+  return { tomorrow, empty: planned ? empty : [], left, shop: lfNiShop(near, today), nextWeek };
 }
 function lfNiBuild(now) {
   lfNiLook(now);
@@ -387,7 +389,7 @@ const LF_NI_DO = {
   mode: lfNiRecovery,
   goal: (i) => (lfNiActed(i), lfGo("goals", i.action.goalId)),
   planweek: (i) => (lfNiActed(i), lfGo("week")),
-  meals: (i) => (lfNiActed(i), lfGo("meals")),
+  meals: (i) => (lfNiActed(i), lfGo("meals", i.action.monday)),
   reviewNow: (i) => (lfNiActed(i), lfGo("review", { key: i.action.review, go: true })),
 };
 /* data-key names the insight. It is looked up again: what it says has to be true now */

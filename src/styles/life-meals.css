@@ -258,6 +258,14 @@
 }
 
 /* shopping */
+/* two columns where there is room: under the week */
+.lmvCols {
+  columns: 280px;
+  column-gap: 0;
+}
+.lmvCols > section {
+  break-inside: avoid;
+}
 .lmvShop h5 {
   margin: 0;
   padding: 9px 14px 2px;

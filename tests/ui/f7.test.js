@@ -30,7 +30,7 @@ const settled = () => app(seed, async ({ page, go, docs }) => {
 const onceAfterUpdate = base => run(async ({ page, T, go }) => {
   await go(3000);
   assert.ok(await open(page), 'the tour appears after the update');
-  assert.strictEqual(await title(page), "What's new: Your next week");
+  assert.strictEqual(await title(page), "What's new: Plan my meals");
   const n = await T(STEPS);
   for (const k of await T('RELEASES.map(r => r.steps.length)')) assert.ok(k >= 7 && k <= 12, 'short tour: ' + k);
   await press(page, go, 'Start tour');
@@ -46,7 +46,7 @@ const onceAfterUpdate = base => run(async ({ page, T, go }) => {
   assert.deepStrictEqual(await wrote(page), ['_tour']);
   assert.deepStrictEqual(await calWrites(page), []);
   const after = await docsOf(page);
-  assert.deepStrictEqual(after._tour, { seen: ['2027-01-g', '2027-01-f', '2027-01-e', '2027-01-d', '2027-01-c', '2027-01-b', '2027-01-a', '2026-12-a'] });
+  assert.deepStrictEqual(after._tour, { seen: ['2027-01-h', '2027-01-g', '2027-01-f', '2027-01-e', '2027-01-d', '2027-01-c', '2027-01-b', '2027-01-a', '2026-12-a'] });
   delete after._tour;
   assert.deepStrictEqual(after, base, 'no other document changed');
   assert.strictEqual(await T('items.has("_tour")'), false, 'the loader ignores the document');
@@ -70,7 +70,7 @@ const notNowBackSkip = () => run(async ({ page, T, go }) => {
   assert.deepStrictEqual((await wrote(page)).filter(id => id === '_tour'), []);
   await reload(page, go);
   assert.ok(await open(page), 'comes back at the next opening');
-  assert.strictEqual(await title(page), "What's new: Your next week");
+  assert.strictEqual(await title(page), "What's new: Plan my meals");
   await press(page, go, 'Start tour');
   await press(page, go, 'Next');
   const second = await title(page);
@@ -79,10 +79,10 @@ const notNowBackSkip = () => run(async ({ page, T, go }) => {
   assert.strictEqual(await title(page), second, 'Back');
   await press(page, go, 'Back');
   await press(page, go, 'Back');
-  assert.strictEqual(await title(page), "What's new: Your next week", 'Back leads to the start card');
+  assert.strictEqual(await title(page), "What's new: Plan my meals", 'Back leads to the start card');
   await press(page, go, 'Skip');
   assert.ok(!(await open(page)));
-  assert.deepStrictEqual((await docsOf(page))._tour, { seen: ['2027-01-g', '2027-01-f', '2027-01-e', '2027-01-d', '2027-01-c', '2027-01-b', '2027-01-a', '2026-12-a'] });
+  assert.deepStrictEqual((await docsOf(page))._tour, { seen: ['2027-01-h', '2027-01-g', '2027-01-f', '2027-01-e', '2027-01-d', '2027-01-c', '2027-01-b', '2027-01-a', '2026-12-a'] });
   await reload(page, go);
   assert.ok(!(await open(page)), 'skipped counts as seen');
 });
@@ -106,7 +106,7 @@ const writeFails = () => run(async ({ page, go }) => {
   await press(page, go, 'Skip');
   await go(1000);
   assert.strictEqual((await docsOf(page))._tour, undefined);
-  assert.deepStrictEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('todo-tour-seen'))), ['2027-01-g', '2027-01-f', '2027-01-e', '2027-01-d', '2027-01-c', '2027-01-b', '2027-01-a', '2026-12-a']);
+  assert.deepStrictEqual(await page.evaluate(() => JSON.parse(localStorage.getItem('todo-tour-seen'))), ['2027-01-h', '2027-01-g', '2027-01-f', '2027-01-e', '2027-01-d', '2027-01-c', '2027-01-b', '2027-01-a', '2026-12-a']);
   await reload(page, go);
   assert.ok(!(await open(page)), 'this device remembers');
 });
@@ -164,7 +164,7 @@ const severalReleases = () => run(async ({ page, T, go }) => {
   for (let i = 0; i < n; i++) await key(page, go, 'ArrowRight');
   assert.ok((await text(page, 'tourList')).indexOf('A newer thing.') < (await text(page, 'tourList')).indexOf('slot'));
   await press(page, go, 'Done');
-  assert.deepStrictEqual((await docsOf(page))._tour.seen.sort(), ['2026-12-a', '2027-01-a', '2027-01-b', '2027-01-c', '2027-01-d', '2027-01-e', '2027-01-f', '2027-01-g', '2027-02-a']);
+  assert.deepStrictEqual((await docsOf(page))._tour.seen.sort(), ['2026-12-a', '2027-01-a', '2027-01-b', '2027-01-c', '2027-01-d', '2027-01-e', '2027-01-f', '2027-01-g', '2027-01-h', '2027-02-a']);
 }, { dbHold: true });
 
 /* highlight on the target, card inside the window and beside the target when there is room */
@@ -259,7 +259,7 @@ const keyboard = () => run(async ({ page, T, go }) => {
   assert.ok((await text(page, 'tourN')).startsWith('1 of'));
   await key(page, go, 'Escape');
   assert.ok(!(await open(page)), 'Esc skips');
-  assert.deepStrictEqual((await docsOf(page))._tour, { seen: ['2027-01-g', '2027-01-f', '2027-01-e', '2027-01-d', '2027-01-c', '2027-01-b', '2027-01-a', '2026-12-a'] });
+  assert.deepStrictEqual((await docsOf(page))._tour, { seen: ['2027-01-h', '2027-01-g', '2027-01-f', '2027-01-e', '2027-01-d', '2027-01-c', '2027-01-b', '2027-01-a', '2026-12-a'] });
 });
 
 const reducedMotion = () => run(async ({ page, go }) => {

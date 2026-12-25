@@ -118,7 +118,7 @@ const tourPlace = () => ({
 });
 function tourGo(t, view, life = "dash") {
   /* a page of its own inside "life" */
-  const place = t === "week" ? "week" : t === "life" ? life : "";
+  const place = ["week", "meals"].includes(t) ? t : t === "life" ? life : "";
   if (place) t = "life";
   const viewChanged = (t === "time" && tlView !== view) || (place && lfViewId !== place);
   if (t === tab && !viewChanged) return;

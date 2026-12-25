@@ -46,10 +46,12 @@ const open = (docs, fn, extra = {}) => app(docs, async ctx => {
     doc: async id => (await ctx.docs())[id],
     toast: () => page.locator('#tMsg').innerText(),
     undo: async () => { await page.click('#tUndo'); await go(600); },
+    tab: async t => { await page.click(`[data-lf="mgTab"][data-tab="${t}"]`); await go(500); },
     cell: k => `.lmvCell[data-slot="${k}"]` });
 }, { now: spring.now, events, hash: '#life', ...extra });
 
-const starters = () => open({ _life_2027: { year: 2027, meals: true }, _mr_soup: recipes._mr_soup, _mr_pasta: recipes._mr_pasta }, async ({ page, go, click, text, doc, docs, cell, toast }) => {
+const starters = () => open({ _life_2027: { year: 2027, meals: true }, _mr_soup: recipes._mr_soup, _mr_pasta: recipes._mr_pasta }, async ({ page, go, click, text, doc, docs, cell, tab }) => {
+  await tab('prep');
   assert.match(await text('#lmvShopP'), /Pick a dish for a day/);
   assert.match(await text('#lmvCookP'), /Nothing to cook yet/);
 
@@ -87,16 +89,19 @@ const starters = () => open({ _life_2027: { year: 2027, meals: true }, _mr_soup:
   for (let i = 0; i < 60 && await page.locator('[data-lf="lmvSend"]').count(); i++) { await page.waitForTimeout(100); await go(300); }
   assert.equal(await page.locator('[data-lf="lmvSend"]').count(), 0, 'not a second time');
 });
-const none = () => open({ _life_2027: { year: 2027, meals: true } }, async ({ click, text, cell }) => {
+const none = () => open({ _life_2027: { year: 2027, meals: true } }, async ({ click, text, cell, tab }) => {
+  assert.match(await text('#mgGuideP'), /Add a few recipes/);
+  await tab('recipes');
   assert.match(await text('.lmvRecipes'), /No recipes yet/);
   await click(cell('2027-04-03.dinner'));
   assert.match(await text('#lfPop'), /No recipes yet/);
 });
 
-const portions = () => open(meals, async ({ page, go, click, text, doc, cell, toast, undo }) => {
+const portions = () => open(meals, async ({ page, go, click, text, doc, cell, toast, undo, tab }) => {
+  await tab('recipes');
   // the earlier week's leftovers are offered first; taking and cancelling gives the portion back
   await click(cell('2027-04-01.lunch'));
-  assert.match(await text('#lfPop'), /Leftovers and open portions[\s\S]*Chili with beans\s+1 portion free/);
+  assert.match(await text('#lfPop'), /Portions still free[\s\S]*Chili with beans\s+1 portion free/);
   await click('#lfPop [data-batch="soup1"]');
   assert.deepStrictEqual((await doc(W13)).slots['2027-04-01.lunch'], { kind: 'left', batch: 'soup1' });
   assert.match(await text('#lmvCookP'), /3 of 4 assigned/);
@@ -174,33 +179,24 @@ const goals = () => open(meals, async ({ page, go, click, text, doc, cell, T }) 
   assert.ok(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight + 1), 'no page scroll');
 });
 
-const pantryAndSuggest = () => open(meals, async ({ page, go, click, text, doc, docs, T }) => {
+const pantryAndPlanner = () => open(meals, async ({ go, text, doc, T, tab }) => {
   // old stock is asked again
+  await tab('prep');
   assert.match(await text('#lmvShopP'), /Check: 500 g from 1\.3\./);
-
-  // a preview, nothing saved before it is accepted
-  const before = JSON.stringify(await doc(W13));
-  await click('[data-lf="lmvSuggest"]');
-  assert.match(await text('#lmvSugDlg'), /Nothing is saved until you add it[\s\S]*portions:/);
-  assert.equal(JSON.stringify(await doc(W13)), before);
-  await click('#lmvSugDlg [data-lf="lmvAccept"]');
-  const w = await doc(W13);
-  assert.ok(Object.keys(w.batches).length > 2);
-  assert.equal(w.slots['2027-04-01.dinner'], undefined, 'the calendar dinner stays free');
-  assert.equal(w.slots['2027-03-31.dinner'].batch, 'pasta1', 'filled slots stay');
 
   // planner functions
   const plan = await T('lfWeekMeals("2027-W13")');
-  assert.ok(plan.cook.length >= 2 && plan.cook.every(c => c.batchId && c.recipeId && c.name && c.minutes > 0));
+  assert.deepStrictEqual(plan.cook, [{ batchId: 'pasta1', recipeId: 'pasta', name: 'Tomato pasta', minutes: 25, day: '2027-03-31' }]);
   assert.equal(plan.shop.minutes, 45);
   assert.equal(typeof plan.open, 'number');
   await T('lfMealCooked("2027-W13", "pasta1", true)'); await go(600);
   assert.equal((await doc(W13)).batches.pasta1.done, true);
-  assert.ok(!(await T('lfWeekMeals("2027-W13")')).cook.some(c => c.batchId === 'pasta1'));
-  assert.deepStrictEqual(await T('lfWeekMeals("2027-W40")'), { cook: [], shop: null, open: 14 });
+  assert.deepStrictEqual((await T('lfWeekMeals("2027-W13")')).cook, []);
+  assert.deepStrictEqual(await T('lfWeekMeals("2027-W40")'), { cook: [], shop: null, open: 8 }, 'breakfast and dinner, Monday to Thursday');
 });
 
-const recipeDialog = () => open(meals, async ({ page, go, click, text, doc, docs, undo }) => {
+const recipeDialog = () => open(meals, async ({ page, go, click, text, doc, docs, undo, tab }) => {
+  await tab('recipes');
   // new recipes are written in Morrow Table; one that only exists here can still be changed here
   await click('.lmvName[data-id="soup"]');
   await page.fill('#lmvName', '');
@@ -228,12 +224,13 @@ const recipeDialog = () => open(meals, async ({ page, go, click, text, doc, docs
   assert.ok((await page.locator('.lmvRec').count()) < 6);
 
   await click('[data-lf="lmvPrefs"]');
-  assert.match(await text('#lmvPrefDlg'), /word filter[\s\S]*not an allergy check/);
+  assert.match(await text('#lmvPrefDlg'), /looks for words[\s\S]*not an allergy check/);
   await page.fill('#lmvAvoid', 'coconut, beef'); await page.fill('#lmvMaxMin', '30');
   await click('[data-lf="lmvSavePrefs"]');
   assert.deepStrictEqual((await doc('_life_2027')).mealPrefs, { avoid: ['coconut', 'beef'], tags: [], maxMin: 30 });
-  await click('[data-lf="lmvSuggest"]');
-  assert.ok(!/coconut|Chili/.test(await text('#lmvSugDlg')));
+  await tab('guide'); await click('[data-lf="lmvShift"][data-by="7"]'); await go(900); await click('[data-lf="mgWay"][data-way="auto"]');
+  const plan = Object.values((await doc('_mp_2027-W14')).plan);
+  assert.ok(plan.length && !plan.some(m => /coconut|Chili|soup/.test(m.name)), JSON.stringify(plan.map(m => m.name)));
 });
 
 const evil = '<img src=x onerror="window.__pwn=1">"\'&';
@@ -241,11 +238,14 @@ const hostile = () => open({ ...meals, _mr_evil: { ...rec(evil, 10, 2, '1 - x'),
   [W13]: { slots: { '2027-03-29.lunch': { kind: 'out', note: evil }, '2027-03-29.dinner': { kind: 'cook', batch: 'e' } },
     batches: { e: { recipe: 'evil', name: evil, portions: 2, d: '2027-03-29' } }, extra: [{ n: evil, q: 1, u: evil }] },
   _mp: { items: { x: { n: evil, q: 1, u: evil, at: '2027-01-01' } } } },
-  async ({ page, go, click, cell }) => {
+  async ({ page, go, click, cell, tab }) => {
+    await tab('recipes');
     await click(cell('2027-03-29.dinner')); await page.keyboard.press('Escape');
     await click(cell('2027-04-03.dinner')); await page.keyboard.press('Escape');
     await click('.lmvName[data-id="evil"]'); await page.keyboard.press('Escape');
-    await click('[data-lf="lmvSuggest"]'); await page.keyboard.press('Escape');
+    await tab('prep'); await tab('guide');
+    for (const way of ['self', 'guided', 'auto']) await click(`[data-lf="mgWay"][data-way="${way}"]`);
+    await click('[data-lf="mgCheck"]');
     assert.equal(await page.evaluate(() => window.__pwn), undefined);
     assert.equal(await page.locator('#life img, dialog img, #lfPop img').count(), 0);
   }, { events: { p: [{ id: 'h', summary: 'Dinner ' + evil, start: { dateTime: iso('2027-04-02', 19) }, end: { dateTime: iso('2027-04-02', 20) } }] } });
@@ -264,24 +264,22 @@ const hidden = () => app({ _life_2027: { year: 2027 } }, async ({ page, go, T })
   assert.equal(await T('lfHasView("meals")'), true, 'a tab of Morrow Table, whatever the questionnaire said');
 }, { now: spring.now, hash: '#life' });
 
-/* the new year has no preferences of its own yet: the words to avoid still hold. Leftovers end when the recipe does */
+/* the new year has no preferences of its own yet: the words to avoid still hold */
 const prefsStay = () => { const docs = structuredClone(meals); docs._life_2027.mealPrefs = { avoid: ['coconut'], tags: [], maxMin: null };
   docs._life_2028 = { year: 2028 };
   return open(docs, async ({ T }) => {
     await T('(lfSetYear(2028), 1)');
     assert.deepStrictEqual(await T('lmvPrefs().avoid'), ['coconut']);
-    const plan = await T('lmvProposeWeek("2027-04-12")');
-    assert.ok(plan.length && !plan.some(p => /coconut/.test(p.name)));
-    const soup = plan.find(p => p.recipe === 'soup');
-    if (soup) assert.ok(soup.slots.every(k => k.slice(0, 10) <= new Date(Date.parse(soup.slots[0].slice(0, 10)) + 3 * 864e5).toISOString().slice(0, 10)), soup.slots.join());
+    const [ok, out] = await T('(() => { const p = mpPool(mgRecipes(), mgPrefs()); return [p.ok.map(r => r.name), p.out.map(x => x.recipe.name)]; })()');
+    assert.ok(ok.length && !ok.some(n => /coconut/.test(n)) && out.some(n => /coconut/.test(n)));
   }); };
-const dark = () => open(meals, async ({ click, page }) => {
-  await click('[data-lf="lmvSuggest"]'); await page.keyboard.press('Escape');
+const dark = () => open(meals, async ({ click, tab }) => {
+  await click('[data-lf="mgWay"][data-way="auto"]'); await tab('recipes'); await tab('prep');
 }, { colorScheme: 'dark', viewport: { width: 1280, height: 720 } });
 
 if (require.main === module) (async () => {
   const only = process.argv[2];
-  for (const t of [starters, none, portions, goals, pantryAndSuggest, recipeDialog, hostile, failing, prefsStay, hidden, dark]) {
+  for (const t of [starters, none, portions, goals, pantryAndPlanner, recipeDialog, hostile, failing, prefsStay, hidden, dark]) {
     if (only && t.name !== only) continue;
     await t();
     console.log('ok ' + t.name);

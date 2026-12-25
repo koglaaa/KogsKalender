@@ -24,11 +24,11 @@ const all = async ({ page, go, shot, T }) => {
   await shot('view');
   await page.click('[data-slot="2027-04-03.dinner"]'); await shot('pop-empty'); await page.keyboard.press('Escape');
   await page.click('[data-slot="2027-03-29.dinner"]'); await shot('pop-full'); await page.keyboard.press('Escape');
-  await page.click('[data-lf="lmvSuggest"]'); await shot('suggest'); await page.keyboard.press('Escape');
-  await page.click('.lmvName'); await shot('recipe'); await page.keyboard.press('Escape');
+  await page.click('[data-tab="recipes"]'); await page.click('.lmvName'); await shot('recipe'); await page.keyboard.press('Escape');
   await page.click('[data-lf="lmvPrefs"]'); await shot('prefs'); await page.keyboard.press('Escape');
-  await page.click('.lmvPantry summary'); await page.locator('.lmvPantry').scrollIntoViewIfNeeded(); await shot('pantry');
+  await page.click('[data-tab="prep"]'); await page.click('.lmvPantry summary'); await page.locator('.lmvPantry').scrollIntoViewIfNeeded(); await shot('pantry');
   await page.click('[data-lf="lmvFold"]'); await shot('folded');
+  await page.click('[data-tab="guide"]'); await page.click('[data-way="auto"]'); await shot('plan');
 };
 
 (async () => {

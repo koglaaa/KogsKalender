@@ -196,7 +196,13 @@ Choose a goal, move the amount, target or end date, and the chart shows where yo
 
 Open **Morrow Table → Meal planning**. Plan breakfast, lunch and dinner, cook once and use the portions for several meals.
 
-- **Suggest a week** proposes up to three dishes that fit your time, preferences and what is at home.
+- **Plan my meals** makes a plan for the week that fits your calendar. *Plan for me* makes all of it, *Plan with me* asks a few questions, *I'll plan myself* shows the recipes that fit when you click a meal. All three work on the same draft.
+- The time under each day says when you are home: the last appointment plus your way home. Click it to see why, or to correct it.
+- When several evenings are too short, a **cooking session** before them is suggested. Drag it or press *Change the time*; *Don't cook ahead* turns it off for this week.
+- **Click a planned meal** to lock it, move it, choose another recipe or remove it. Dragging works too.
+- **Check the plan** shows what will be saved: the meals, the session in your calendar, the shopping list. Until *Save the plan* nothing outside the draft changes. *Take the plan back* removes all of it again.
+- **Prep** lists the session step by step and portions that were not eaten.
+- **Preferences** hold your dinner time, ways, training, usual breakfast and what was learned from earlier plans.
 - **Shopping list** adds up the ingredients by aisle. Stock you confirmed in the last 14 days is taken off, older stock is marked "please check".
 - The words to avoid only filter recipe texts. They are **not an allergy check**, and the app makes no statements about nutrition or how long food is safe.
 

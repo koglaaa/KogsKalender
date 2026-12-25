@@ -389,6 +389,10 @@ eq(of(ctx(thu, [], {}, { meals: { ...food, left: [] } }), 'meal'), undefined);
 eq(of(ctx(thu, [], {}, { meals: food }), 'shop').title, 'Shopping before Sat 6.3.');
 eq(of(ctx(thu, [], {}, { meals: { ...food, shop: { ...food.shop, n: 0 } } }), 'shop'), undefined);
 eq(of(ctx(at('2027-03-01'), [], {}, { meals: food }), 'shop'), undefined, 'too early');
+// a busy next week without meals, only when it was asked for
+i = of(ctx(thu, [], {}, { meals: { nextWeek: { monday: '2027-03-08', days: ['2027-03-09', '2027-03-10'] } } }), 'mealweek');
+eq([i.title, i.text, i.action], ["Next week's dinners are not planned", '2 evenings leave little time to cook.', { kind: 'meals', label: 'Plan my meals', monday: '2027-03-08' }]);
+eq(of(ctx(thu, [], {}, { meals: { ...food, nextWeek: null } }), 'mealweek'), undefined);
 
 // solved, over or already agreed: no reminder any more
 const poor = { gym: weekly('gym', '2027-01-04', 8, 1) };

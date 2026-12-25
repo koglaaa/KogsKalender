@@ -61,6 +61,7 @@ const lists = async () => {
   });
   const recipe = (name, ...ing) => ({ name, serves: 2, tags: ['soup'], ing: ing.map(n => ({ n, q: 1, u: 'pc' })) });
   await inSpring(async ({ page, go }) => {
+    await page.click('[data-lf="mgTab"][data-tab="recipes"]'); await go(300);
     const search = async q => { await page.fill('#lmvQ', q); await go(200); return page.locator('#lmvList').innerText(); };
     assert.match(await search('suppe kuerbis'), /Kürbissuppe/);
     const s = await search('spinach'); assert.match(s, /Big bowl[^]*with Baby spinach/, 'the ingredient is named: ' + s);

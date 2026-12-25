@@ -78,6 +78,10 @@ Four kinds of documents. The functions that read them are described at the top o
 - `eventId` is the cooking block in Google Calendar, written by the week planner.
 - The keys of `have` and `bought` come from `lmKey(name)`, for example "Tomatoes" becomes `tomato`.
 
+- Optional: `sessions` `{id: {s, e, dishes: [batch ids], slots: [slot keys], eventId, calId}}` for dishes cooked together (`s` and `e` in ms). Their batches carry `ses`, the id of the session.
+
+**Drafts and planning preferences**: `_mp_<yyyy>-W<ww>` is the draft of "Plan my meals" for a week, `_mp_prefs` holds its preferences and the log of saved plans. Other apps only read them.
+
 **Pantry**, `_mp`
 
 ```json

@@ -1,6 +1,5 @@
-/* ---- Meals view: what a slot can hold (popover, drag and drop) and "Suggest a week" ---- */
-let lmvDrag = null,
-  lmvPlan = [];
+/* ---- Meals view: what a slot can hold (popover, drag and drop) ---- */
+let lmvDrag = null;
 
 /* ---------- changes to slots ---------- */
 const lmvSlotName = (key) => `${LMV_MEAL_NAMES[key.slice(11)]} ${lfDayText(key.slice(0, 10))}`;
@@ -102,7 +101,7 @@ function lmvFillHtml(key) {
     free = lmvFreeFor(key),
     recipes = lmvRecipes().sort((a, b) => !!b.fav - !!a.fav || String(a.name).localeCompare(String(b.name)));
   const left = free.length
-    ? `<div class="lmvSec">Leftovers and open portions</div><div class="lmvOpts">${free
+    ? `<div class="lmvSec">Portions still free</div><div class="lmvOpts">${free
         .map(
           (b) =>
             `<button type="button" class="lmvOpt" data-lf="lmvTake" data-slot="${esc(key)}" data-batch="${esc(b.id)}"><b>${esc(b.name)}</b><small>${lfCount(b.left, "portions")} free · ${esc(lmvWhen(b, day))}</small></button>`,
@@ -114,7 +113,7 @@ function lmvFillHtml(key) {
         recipes.map((r) => [r.id, r.name]),
         recipes[0].id,
       )}</select><div class="lmvCookRow">${lfStepper("lmvPort", "Portions", recipes[0].serves || 2)}<button type="button" class="tb pri" data-once data-enter data-lf="lmvCookHere" data-slot="${esc(key)}">Cook</button></div>`
-    : `<p class="lfQuiet">No recipes yet. Add one in the list on the right.</p>`;
+    : `<p class="lfQuiet">No recipes yet. Add one under Recipes on the right.</p>`;
   const other = Object.entries(LMV_KINDS)
     .map(
       ([k, t]) =>
@@ -122,6 +121,14 @@ function lmvFillHtml(key) {
     )
     .join("");
   return `<h4>${esc(lmvSlotName(key))}</h4>${left}${cook}<div class="lmvSec">Something else</div><div class="lmvKinds">${other}</div>`;
+}
+/* cooking and the diary are in Morrow Table; ticking "Eaten" here logs nothing there */
+function lmvNowHtml(key, slot) {
+  const b = lmvBatches().get(slot.batch);
+  if (!b || Math.abs(lfDiff(lfToday(), key.slice(0, 10))) > 1) return "";
+  const cook = b.done ? "" : mgCookLink(b.recipe),
+    log = key.slice(0, 10) <= lfToday() ? '<button type="button" class="tb lmvMini" data-lf="wtTab" data-page="today">Log it in the diary</button>' : "";
+  return cook || log ? `<div class="lmvKinds">${cook}${log}</div>` : "";
 }
 function lmvFullHtml(key) {
   const slot = lmvWeek(lmvWeekId(key.slice(0, 10))).slots[key];
@@ -137,12 +144,14 @@ function lmvFullHtml(key) {
       : `<div class="lmvKinds">${chip("ok", "Eaten ✓", later && !slot.ok)}${chip("bal", "Balanced ✓")}</div><p class="lmvHint">${
           later ? "Eaten can be ticked on the day. " : ""
         }Balanced means what you call balanced; it counts once the meal is eaten.</p>`;
-  return `<h4>${esc(t.name)}</h4><p class="lmvHint">${esc(lmvSlotName(key))}${t.kind ? " · " + esc(t.kind) : ""}</p>${marks}<div class="lfPopA"><button type="button" class="tb" data-lf="lmvSwap" data-slot="${k}">Change</button><button type="button" class="tb dng" data-once data-lf="lmvClear" data-slot="${k}">Clear</button></div>`;
+  return `<h4>${esc(t.name)}</h4><p class="lmvHint">${esc(lmvSlotName(key))}${t.kind ? " · " + esc(t.kind) : ""}</p>${marks}${lmvNowHtml(key, slot)}<div class="lfPopA"><button type="button" class="tb" data-lf="lmvSwap" data-slot="${k}">Change</button><button type="button" class="tb dng" data-once data-lf="lmvClear" data-slot="${k}">Clear</button></div>`;
 }
 LF_ACT.lmvSlot = (cell) => {
   const key = cell.dataset.slot,
     full = lmvWeek(lmvWeekId(key.slice(0, 10))).slots[key];
-  lfPop(cell, full ? lmvFullHtml(key) : lmvFillHtml(key), lmvSlotName(key));
+  /* while a plan is open, an empty meal asks for its recipe on the right */
+  if (!full && mgOn() && key.slice(0, 10) >= lfToday()) return mgPickSlot(key);
+  return lfPop(cell, full ? lmvFullHtml(key) : lmvFillHtml(key), lmvSlotName(key));
 };
 LF_ACT.lmvServes = (select) => {
   const r = lmvRecipes().find((x) => x.id === select.value);
@@ -233,11 +242,14 @@ document.addEventListener("drop", (e) => {
   lmvDrag = null;
   cell.classList.remove("lmvOver");
   const key = cell.dataset.lmvdrop;
-  if (kind === "b") lmvAssign(id, key);
+  if (kind === "s") mgSesDrop(id, mpDayOf(key));
+  else if (kind === "m") id !== key && mgMove(id, key);
+  else if (kind === "b") lmvAssign(id, key);
+  else if (mgOn() && !lmvWeek(lmvWeekId(mpDayOf(key))).slots[key]) mgDo((d) => mgPut(d, key, mgRecipes().find((r) => r.id === id)));
   else lmvCook(id, lmvRecipes().find((r) => r.id === id)?.serves || 2, key);
 });
 
-/* ---------- suggest a week ---------- */
+/* ---------- what was cooked lately ---------- */
 /* recipes cooked in the two weeks before the shown one, or already in it */
 function lmvRecent(mon) {
   return [-14, -7, 0].flatMap((n) =>
@@ -246,83 +258,3 @@ function lmvRecent(mon) {
       .map((b) => b.recipe),
   );
 }
-/* up to 3 recipes over the open lunches and dinners (never one tagged as breakfast): cooked for a dinner, the other portions for the meals after it */
-function lmvProposeWeek(mon) {
-  const prefs = lmvPrefs(),
-    free = lmvOpenSlots(mon),
-    recent = lmvRecent(mon),
-    ranked = lmSuggest(lmvRecipes(), { ...prefs, recent, pantry: lmvPantry() }).filter(
-      (s) => !(s.recipe.tags || []).some((t) => /^(breakfast|frühstück)$/i.test(t)),
-    ),
-    want = Math.min(3, Math.ceil(free.length / 3)),
-    out = [];
-  for (const s of ranked) {
-    if (out.length >= want || !free.length) break;
-    const spread = lfAdd(free[0].slice(0, 10), out.length ? 1 : 0),
-      cook =
-        free.find((k) => k.endsWith("dinner") && k.slice(0, 10) >= spread) ||
-        free.find((k) => k.endsWith("dinner")) ||
-        free[0],
-      portions = lmNumber(s.recipe.serves) || 2;
-    /* leftovers only as long as the recipe keeps, when the user has set that */
-    const keeps = lmNumber(s.recipe.keeps),
-      last = keeps === null ? "9" : lfAdd(cook.slice(0, 10), keeps);
-    const rest = free
-      .filter((k) => k.slice(0, 10) > cook.slice(0, 10) && k.slice(0, 10) <= last)
-      .slice(0, Math.max(0, Math.floor(portions) - 1));
-    const slots = [cook, ...rest];
-    for (const k of slots) free.splice(free.indexOf(k), 1);
-    const min = lmvMinutes(s.recipe),
-      reasons = s.reasons.length ? s.reasons : min === null ? [] : [min + " min"];
-    out.push({ recipe: s.id, name: s.name, reasons, portions, slots });
-  }
-  return out;
-}
-LF_ACT.lmvSuggest = () => {
-  const mon = lmvMonday();
-  lmvPlan = lmvProposeWeek(mon);
-  const why = lmvRecipes().length
-    ? lfAdd(mon, 6) < lfToday()
-      ? "This week is over."
-      : lmvOpenSlots(mon).length
-        ? "No recipe passes your preferences."
-        : "Every lunch and dinner from today on is filled."
-    : "Add recipes in Morrow Table first.";
-  const rows = lmvPlan
-    .map(
-      (p, i) =>
-        `<label class="lmvProp"><input type="checkbox" data-lmvpick="${i}" checked><span><b>${esc(p.name)}</b><small>${esc(p.reasons.join(" · "))}</small><small>${lfCount(p.portions, "portions")}: ${esc(p.slots.map(lmvSlotName).join(", "))}</small></span></label>`,
-    )
-    .join("");
-  lfDlg("lmvSugDlg", {
-    title: "Suggest a week",
-    sub: "A preview. Nothing is saved until you add it.",
-    cls: "small",
-    body: rows || `<p class="lfAskT">${why}</p>`,
-    foot: `<span class="lfSp"></span><button type="button" class="tb" data-lf="close">Cancel</button>${rows ? '<button type="button" class="tb pri" data-once data-lf="lmvAccept">Add to week</button>' : ""}`,
-  });
-};
-/* only into slots that are still empty */
-LF_ACT.lmvAccept = async () => {
-  const d = $("lmvSugDlg"),
-    picked = [...d.querySelectorAll("[data-lmvpick]:checked")].map((x) => lmvPlan[+x.dataset.lmvpick]),
-    mon = lmvMonday(),
-    ids = picked.map(() => lfNewId());
-  d.close();
-  if (!picked.length) return;
-  await lmvDo(
-    () => ({
-      ...Object.assign({}, ...picked.map((p) => lmvKeepRecipe(p.recipe))),
-      ...lmvChange(lmvWeekId(mon), (w) => {
-        picked.forEach((p, i) => {
-          const slots = p.slots.filter((k) => !w.slots[k]);
-          if (!slots.length) return;
-          w.batches[ids[i]] = { recipe: p.recipe, name: p.name, portions: p.portions, d: slots[0].slice(0, 10) };
-          slots.forEach((k, n) => (w.slots[k] = { kind: n ? "left" : "cook", batch: ids[i] }));
-        });
-        return ["slots", "batches"];
-      }),
-    }),
-    `${lfCount(picked.length, "recipes")} added to the week`,
-  );
-};

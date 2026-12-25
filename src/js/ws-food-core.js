@@ -10,7 +10,7 @@
 /*WF-CORE-START*/
 const WF_MAX = { text: 8 * 1024 * 1024, stock: 400, shop: 200, recipes: 300, ing: 100 };
 /* raise it when wfSummary changes: a stored summary is then made again from the same file */
-const WF_V = 2;
+const WF_V = 3;
 const WF_LOCS = ["pantry", "fridge", "freezer"];
 const WF_DATES = ["best_before", "use_by"];
 /* departments of Morrow Table, today's and those before 24.12.2026 → aisle here. "" = the name of the product decides */
@@ -114,9 +114,12 @@ function wfSummary(state, atMs, todayYmd) {
       );
     logged = { from, to: todayYmd, days: days.size };
   }
+  /* days on which something was bought, for the usual shopping day */
+  const since = lfAdd(todayYmd, -84),
+    bought = [...new Set(wfList(state.buys).map((b) => b.d).filter((d) => wfIsDay(d) && d >= since && d <= todayYmd))].sort();
   const recipes = Math.min(wfList(state.recipes).filter((r) => wfStr(r.name)).length, WF_MAX.recipes);
   /* cut after sorting: what has to be used first is never the part that falls away */
-  return { v: WF_V, at: atMs, stock: stock.sort(wfByDate).slice(0, WF_MAX.stock), shop, logged, recipes };
+  return { v: WF_V, at: atMs, stock: stock.sort(wfByDate).slice(0, WF_MAX.stock), shop, logged, recipes, bought };
 }
 
 /* the same rules as lotState in Morrow Table */
@@ -164,6 +167,30 @@ function wfRecipe(r) {
     steps: wfStr(steps, 10000),
   };
 }
+/* kcal and protein of one portion, only when every ingredient with an amount is known: a sum with gaps would mislead */
+const WF_UNITS = { g: ["g", 1], dag: ["g", 10], kg: ["g", 1000], ml: ["ml", 1], cl: ["ml", 10], dl: ["ml", 100], l: ["ml", 1000], tsp: ["ml", 5], tbsp: ["ml", 15] };
+function wfBase(food, q, u) {
+  const known = Object.hasOwn(WF_UNITS, u) ? WF_UNITS[u] : null;
+  if (known) return { q: q * known[1], u: known[0] };
+  const size = { pc: food.piece, pack: food.pack, portion: food.serving }[u];
+  if (!wfObj(size) || !(size.q > 0) || size.u === "pack" || size.u === "portion" || (size.u === "pc" && u === "pc")) return null;
+  return wfBase(food, q * size.q, size.u);
+}
+function wfNutrients(state, r) {
+  const list = (Array.isArray(r.ing) ? r.ing : []).filter((i) => wfObj(i) && wfNum(i.q)),
+    sum = { kcal: 0, protein: 0 };
+  if (!list.length || !(wfNum(r.serves) > 0)) return null;
+  for (const i of list) {
+    const food = wfObj(state.foods) && typeof i.foodId === "string" && Object.hasOwn(state.foods, i.foodId) ? state.foods[i.foodId] : null,
+      base = wfObj(food) && wfObj(food.n) ? wfBase(food, i.q, i.u) : null;
+    if (!base || base.u !== food.per) return null;
+    for (const k of ["kcal", "protein"]) {
+      if (wfNum(food.n[k]) === null) return null;
+      sum[k] += (food.n[k] * base.q) / 100;
+    }
+  }
+  return { kcal: Math.round(sum.kcal / r.serves), protein: Math.round(sum.protein / r.serves) };
+}
 function wfRecipeId(key) {
   if (/^[A-Za-z0-9-]{1,80}$/.test(key)) return "_mr_kn-" + key;
   let h = 0;
@@ -176,6 +203,9 @@ function wfRecipes(state) {
     .slice(0, WF_MAX.recipes)
     .map(([key, r]) => ({
       id: wfRecipeId(typeof r.id === "string" && r.id ? r.id : key),
+      /* what this app reads but does not store: the id over there, and the nutrients of a portion */
+      tid: typeof r.id === "string" && r.id ? r.id : key,
+      n: wfNutrients(state, r),
       data: { ...wfRecipe(r), fav: r.fav === true, note: wfStr(r.note, 1000) },
     }));
 }

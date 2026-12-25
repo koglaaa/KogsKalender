@@ -26,7 +26,7 @@ assert.match(error(undefined), /could not be read/);
 /* the summary */
 const r = F.wfParse(JSON.stringify(file())), s = r.summary;
 assert.ok(r.ok);
-eq([r.at, s.v, s.at, s.recipes], [at, 2, at, 2]);
+eq([r.at, s.v, s.at, s.recipes], [at, 3, at, 2]);
 eq(s.stock.find((x) => x.name === 'Milk'),
   { name: 'Milk', q: 750, u: 'ml', loc: 'fridge', kind: 'food', date: { kind: 'use_by', d: '2026-12-23' } });
 assert.ok(!names(s.stock).includes('Empty jar'), 'used up stock is left out');
@@ -68,6 +68,19 @@ eq(aisles([['Fruit & vegetables', 'X'], ['Bread & bakery', 'X'], ['Dairy & eggs'
 eq(aisles([['', 'Milch'], ['Meat & fish', 'Lachs'], ['My shelf', 'Bananen'], [null, 'Xyz'], ['constructor', 'Xyz']]),
   ['dairy', 'meat & fish', 'produce', 'other', 'other']);
 
+/* the days something was bought on, twelve weeks back, each once */
+const buys = (...days) => F.wfSummary({ lots: {}, moves: {}, buys: Object.fromEntries(days.map((d, i) => ['b' + i, { d }])) }, at, '2026-12-22').bought;
+eq(buys('2026-12-19', '2026-12-12', '2026-12-19', '2026-01-03', '2026-12-30', 'x', null), ['2026-12-12', '2026-12-19']);
+eq(s.bought, []);
+
+/* nutrients of a portion, only when every amount is known */
+const foods = { f1: { per: 'g', n: { kcal: 26, protein: 1 } }, f2: { per: 'g', n: { kcal: 40, protein: 1.1 }, piece: { q: 100, u: 'g' } } };
+const portion = (ing, more = {}) => F.wfRecipes({ foods: { ...foods, ...more }, recipes: { r: { name: 'R', serves: 2, ing } } })[0].n;
+eq(portion([{ n: 'pumpkin', q: 1, u: 'kg', foodId: 'f1' }, { n: 'onion', q: 1, u: 'pc', foodId: 'f2' }]), { kcal: 150, protein: 6 });
+eq(portion([{ n: 'pumpkin', q: 800, u: 'g', foodId: 'f1' }, { n: 'salt', q: null, u: '', foodId: '' }]), { kcal: 104, protein: 4 }, 'salt to taste does not count');
+for (const bad of [{ n: 'onion', q: 1, u: 'pc' }, { n: 'pumpkin', q: 1, u: 'pc', foodId: 'f1' }, { n: 'x', q: 1, u: 'ml', foodId: 'f1' }, { n: 'x', q: 5, u: 'g', foodId: 'constructor' }, { n: 'x', q: 5, u: 'g', foodId: 'loop' }])
+  eq(portion([{ n: 'pumpkin', q: 800, u: 'g', foodId: 'f1' }, bad], { loop: { per: 'g', n: { kcal: null } } }), null);
+
 /* groups are judged on the day they are shown */
 const g = F.wfStock(s, '2026-12-22');
 eq(names(g.soon), ['Milk', 'Yoghurt', 'Chili']);
@@ -82,6 +95,7 @@ eq(names(later.portions), ['Chili']);
 
 /* recipes */
 const [soup, toast] = r.recipes;
+eq([soup.tid, soup.n, toast.tid], ['r1', null, 'r 2']);
 eq([soup.id, soup.data.steps, soup.data.ing[1], soup.data.ing[0].aisle],
   ['_mr_kn-r1', 'Fry.\nSimmer.', { n: 'onion', q: 1, u: 'pcs', aisle: 'produce' }, 'produce']);
 assert.match(toast.id, /^_mr_kn-r-2-[a-z0-9]+$/);
