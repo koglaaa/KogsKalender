@@ -293,9 +293,12 @@ function plSuggestions(len) {
 const plLen = () => pl.st.v.d || pl.minutes || 60;
 
 /* ----- drawing ----- */
+/* what the clock shows at ms on day d, in minutes; on a day with a clock change that is not the time since midnight */
+const plMin = (d, ms) =>
+  ms <= +d ? 0 : ms >= +addDays(d, 1) ? 1440 : new Date(ms).getHours() * 60 + new Date(ms).getMinutes();
 const plPct = (d, ms) => {
   const [p0, p1] = plScale(),
-    h = (ms - d) / 36e5;
+    h = plMin(new Date(d), ms) / 60;
   return Math.max(0, Math.min(100, ((h - p0) / (p1 - p0)) * 100));
 };
 const plSpan = (d, a, b) => {
@@ -799,7 +802,7 @@ function plAt(bar, clientX) {
   return (p0 + ((clientX - r.left) / r.width) * (p1 - p0)) * 60;
 }
 const plSnap = (m) => Math.max(0, Math.min(1425, Math.round(m / 15) * 15));
-const plTime = (k, min) => +parse(k) + min * 6e4;
+const plTime = (k, min) => parse(k).setHours(0, min);
 function plHandMove(id, at) {
   pl.man.set(id, Math.max(at, Math.ceil(Date.now() / 9e5) * 9e5));
   plChanged();
@@ -827,7 +830,7 @@ function plDown(e) {
   if (!pl || !bar || !h || e.button) return;
   const id = h.dataset.ev || "",
     b = id && plDayBlocks(bar.parentElement.dataset.day).find((x) => x.id === id);
-  const startMin = id ? (b.s - +parse(bar.parentElement.dataset.day)) / 6e4 : pl.st.v.s;
+  const startMin = id ? plMin(parse(bar.parentElement.dataset.day), b.s) : pl.st.v.s;
   const size = !id && h.getBoundingClientRect().right - e.clientX < 10;
   pl.drag = {
     id,

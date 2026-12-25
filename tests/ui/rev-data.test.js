@@ -180,6 +180,17 @@ tests.settings = () => inSpring(async ({ page, T, go, docs }) => {
   assert.equal(ws.foodSheet, 'abc'); assert.equal(ws.money, true);
 });
 
+/* D10: on the days the clock changes, the planner puts a block where the scale says */
+tests.dst = async () => {
+  for (const [now, day] of [['2027-03-26T09:00:00Z', '2027-03-28'], ['2027-10-29T08:00:00Z', '2027-10-31']])
+    await app({ a: { title: 'Read', cat: 'Uni', due: '', effort: 60, subs: [], done: false, created: 1 } }, async ({ T, go }) => {
+      await go(300); await T('openPlan("a")'); await go(500);
+      const [ms, left, scale] = await T(`[plTime('${day}',600),plPct(parse('${day}'),+parseDT('${day}T10:00')),plScale()]`);
+      assert.equal(await T(`hmMs(${ms})`), '10:00', day);
+      assert.ok(Math.abs(left - (10 - scale[0]) / (scale[1] - scale[0]) * 100) < 0.01, day + ': 10:00 is drawn at ' + left);
+    }, { now });
+};
+
 (async () => {
   const only = process.argv[2];
   for (const [name, fn] of Object.entries(tests)) {
