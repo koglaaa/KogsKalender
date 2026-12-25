@@ -233,7 +233,7 @@ function waStartHtml() {
 }
 function waMsgHtml(m) {
   if (m.role === "user") return `<div class="waU">${esc(m.text)}</div>`;
-  const used = (m.used || []).map((u) => u.t).join(", "),
+  const used = [...new Set((m.used || []).map((u) => u.t))].join(", "),
     n = (m.actions || []).filter(waIsOpen).length;
   return `<div class="waA">${waFormat(m.text)}${m.err ? `<p class="waEr">${esc(m.err)}</p>` : ""}${
     n ? `<p class="waPn">${lfCount(n, "proposals")} on the right, not added yet.</p>` : ""
