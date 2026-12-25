@@ -228,6 +228,16 @@ function watchRange() {
 const recDone = new Set(),
   recLast = new Map();
 let verified = false;
+/* the plan of each task and the calendar list it was last compared with. A block moved on another device can arrive
+   before the calendar does: a list read before the move says nothing about it and must not move the block back */
+const recSeen = new Map();
+function listOlder(it, list) {
+  const key = it.plan.eventId + it.plan.start + it.plan.end,
+    seen = recSeen.get(it.id);
+  if (seen && seen.key !== key && seen.list === list) return true;
+  recSeen.set(it.id, { key, list });
+  return false;
+}
 function applyLive(it, ev) {
   const p = it.plan;
   if (!p || it.plan.eventId !== ev.id) return;
@@ -295,15 +305,15 @@ function reconcile() {
   const [s, e] = rangeNow(),
     byId = new Map();
   for (const [cat, l] of Object.entries(evs))
-    for (const ev of l || []) if (ev?.id) byId.set(calIds[cat] + "|" + ev.id, ev);
+    for (const ev of l || []) if (ev?.id) byId.set(calIds[cat] + "|" + ev.id, { ev, list: l });
   const ready = Object.keys(calIds).every((k) => evs[k]);
   const toCheck = [];
   for (const it of items.values()) {
     const p = it.plan;
     if (it.done || !p?.eventId || !p.calId) continue;
-    const ev = byId.get(p.calId + "|" + p.eventId);
-    if (ev) {
-      applyLive(it, ev);
+    const live = byId.get(p.calId + "|" + p.eventId);
+    if (live) {
+      if (!listOlder(it, live.list)) applyLive(it, live.ev);
       continue;
     }
     const ps = parseDT(p.start);

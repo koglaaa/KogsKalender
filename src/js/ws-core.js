@@ -42,7 +42,7 @@ function wsRead(id, x) {
 const wsDoc = (id) => (wsDocs.has(id) ? structuredClone(wsDocs.get(id)) : null);
 /* one write after the other, so that an older one never lands last */
 let wsQueue = Promise.resolve();
-function wsPut(id, data) {
+function wsPut(id, data, part) {
   /* before the first read a change would replace what is stored with the defaults */
   if (!col || !loaded) {
     toast(col ? "Still loading. Please try again in a moment." : "No connection to storage.");
@@ -54,7 +54,8 @@ function wsPut(id, data) {
   else wsDocs.delete(id);
   const run = async () => {
     try {
-      await (clean ? col.doc(id).set(clean) : col.doc(id).delete());
+      const ref = col.doc(id);
+      await (!clean ? ref.delete() : part && before ? ref.update(lfClean(part)) : ref.set(clean));
       return true;
     } catch (e) {
       if (wsDocs.get(id) === clean || !clean) {
@@ -69,7 +70,8 @@ function wsPut(id, data) {
   return wsQueue;
 }
 const wsSet = () => ({ cards: {}, order: [], money: false, scopes: {}, ...wsDoc("_ws") });
-const wsSave = (fields) => wsPut("_ws", { ...wsSet(), ...fields });
+/* only the given fields are sent: this device may not know yet what another one has just changed in the others */
+const wsSave = (fields) => wsPut("_ws", { ...wsSet(), ...fields }, fields);
 
 /* ---------- on this device only ---------- */
 function wsLocal(key, value) {

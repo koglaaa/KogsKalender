@@ -108,7 +108,7 @@ LF_ACT.wsPlan = (b) => openPlan(b.dataset.id);
 const wsFirstDecision = () => (wsSet().cards.decide === false || !lfNiGoals().length ? null : wsDecisions()[0] || null);
 function wsLeadHtml(now) {
   const first = wsFirstDecision();
-  return `<section class="wsLead${first ? "" : " two"}" aria-label="Now">${[wsLeadNow(now), wsLeadTask(), first && `<h3>To decide</h3>${lfNiCard(first)}`]
+  return `<section class="wsLead${first ? "" : " two"}" aria-label="Now">${[wsLeadNow(now), wsLeadTask(), first && `<h3>To decide</h3>${lfMask(lfNiCard(first))}`]
     .filter(Boolean)
     .map((html) => `<div>${html}</div>`)
     .join("")}</section>`;
