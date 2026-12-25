@@ -75,6 +75,22 @@ function readDocs(docs) {
   return out;
 }
 
+/* which documents of a snapshot differ from the one before: "" none, "archive" only weeks of the archive, else "all".
+   Each write of the app comes back as a snapshot, the archive writes one per week, and other devices send the same again */
+let docTexts = new Map(),
+  docsFrom = null;
+function docsChanged(docs, fromCache) {
+  const next = new Map(docs.map((d) => [d.id, JSON.stringify(d.data())])),
+    was = docTexts;
+  docTexts = next;
+  if (docsFrom !== fromCache) {
+    docsFrom = fromCache;
+    return "all";
+  }
+  const ids = [...next.keys(), ...was.keys()].filter((id) => next.get(id) !== was.get(id));
+  return !ids.length ? "" : ids.every((id) => id.startsWith("_ar_")) ? "archive" : "all";
+}
+
 renderTabs();
 render();
 if (tab !== "aufgaben") startCal();
@@ -97,7 +113,15 @@ const timer = setTimeout(() => {
   col = db.collection("todos");
   col.onSnapshot(
     (snap) => {
-      const read = readDocs(snap.docs);
+      const docs = snap.docs.map((d) => [d.id, d.data()]).map(([id, x]) => ({ id, data: () => x })),
+        change = docsChanged(docs, !!snap.metadata.fromCache);
+      if (change !== "all") {
+        /* the archive is shown under Time and in the reviews of Goals */
+        if (change) tlArch = readDocs(docs).archive;
+        if (change && (tab === "time" || tab === "life")) refresh();
+        return void lfImport();
+      }
+      const read = readDocs(docs);
       items = read.items;
       tlMap = read.entries;
       tlTimer = read.timer;
