@@ -5,7 +5,7 @@
      hwDay(d) → {ml, list}     hwAdd(ml)     hwDrop(id)     hwTarget()
    A day is a local date, so a new one begins at midnight by itself and the ones before stay as they are.
    Morrow Table has no storage for it: it is told with every plan (wtMore) and asks with the op "water". */
-const HW_TARGET = 2500;
+const HW_TARGET = 2000;
 const HW_MAX = 5000;
 const hwTarget = () => {
   const ml = +wsSet().water;
@@ -46,35 +46,34 @@ async function hwSetTarget(ml) {
   return done;
 }
 
-/* ---------- on Today ---------- */
-function hwCardHtml() {
-  const { ml } = hwDay(),
-    goal = hwTarget(),
-    full = ml >= goal;
-  return `<section class="pn hm hmWater${full ? " full" : ""}" id="hmWater" aria-label="Water"><button type="button" class="hmT" data-lf="hwOpen" title="Amounts, corrections and your target"><b>Water</b><span aria-hidden="true">›</span></button><span class="hwN"><b>${hwL(ml)}</b> / ${hwL(goal)} L</span><span class="hwB" role="progressbar" aria-label="Water today" aria-valuemin="0" aria-valuemax="${goal}" aria-valuenow="${Math.min(ml, goal)}"><i style="width:${lfPct(ml / goal)}%"></i></span><button type="button" class="tb" data-once data-lf="hwAdd" data-ml="250" aria-label="Add 250 millilitres">+250 ml</button></section>`;
-}
-function hwPopHtml() {
-  const { ml, list } = hwDay();
-  const rows = list
-    .map((x) => `<li><span>${lfTime(x.at)}</span><b>${x.ml} ml</b><button type="button" class="lfX" data-once data-lf="hwDrop" data-id="${esc(x.id)}" aria-label="Remove ${x.ml} ml of ${lfTime(x.at)}" title="Remove">×</button></li>`)
-    .reverse()
-    .join("");
-  return `<h4>Water today, ${hwL(ml)} of ${hwL(hwTarget())} L</h4><div class="hwAct"><button type="button" class="tb" data-once data-lf="hwAdd" data-ml="250">+250 ml</button><button type="button" class="tb" data-once data-lf="hwAdd" data-ml="500">+500 ml</button></div><div class="hwAct"><label>Other amount<input type="number" id="hwOwn" min="1" max="${HW_MAX}" step="50" inputmode="numeric" placeholder="ml"></label><button type="button" class="tb" data-enter data-once data-lf="hwOwn">Add</button></div>${rows ? `<ul class="hwLs">${rows}</ul>` : `<p class="lfAskT">Nothing yet today.</p>`}<div class="hwAct"><label>Target a day<input type="number" id="hwGoal" min="250" max="10000" step="250" inputmode="numeric" value="${hwTarget()}"></label><button type="button" class="tb" data-once data-lf="hwGoal">Save</button></div>`;
-}
-LF_ACT.hwOpen = (b) => lfPop(b, hwPopHtml(), "Water");
-/* the popover shows what was just changed in it */
-function hwPopDraw() {
-  const pop = $("lfPop");
-  if (pop?.querySelector("#hwGoal")) pop.innerHTML = hwPopHtml();
-}
-const hwThen = async (work) => {
-  if (await work) hwPopDraw();
+/* ---------- on Today: the foot of the card of Morrow Table ----------
+   Two glasses, a small one and a large one, and a way back. Amounts of one's own and the target are set in Morrow Table */
+const HW_GLASS = { 250: ["Small glass", "M7.500 9h9l-1 11.500h-7z", "M8.150 14h7.700l-.550 6h-6.600z", 28], 500: ["Large glass", "M6 2.500h12l-1.500 18.500h-9z", "M6.700 9.500h10.600l-.950 11h-8.700z", 34] };
+const hwGlass = (ml) => {
+  const [name, glass, water, size] = HW_GLASS[ml];
+  return `<button type="button" class="hwG" data-once data-lf="hwAdd" data-ml="${ml}" title="${name}, ${ml} ml" aria-label="Add a ${name.toLowerCase()}, ${ml} millilitres"><svg viewBox="0 0 24 24" width="${size}" height="${size}" aria-hidden="true"><path class="w" d="${water}"/><path class="g" d="${glass}"/></svg></button>`;
 };
-LF_ACT.hwAdd = (b) => hwThen(hwAdd(b.dataset.ml));
-LF_ACT.hwOwn = () => hwThen(hwAdd($("hwOwn").value));
-LF_ACT.hwDrop = (b) => hwThen(hwDrop(b.dataset.id));
-LF_ACT.hwGoal = async () => {
-  if (await hwSetTarget($("hwGoal").value)) lfPopClose();
+function hwFootHtml() {
+  const { ml, list } = hwDay(),
+    goal = hwTarget(),
+    last = list.at(-1);
+  return `<div class="hwF${ml >= goal ? " full" : ""}" id="hmWater" role="group" aria-label="Water"><div class="hwL"><span class="hwN"><b>${hwL(ml)}</b> / ${hwL(goal)} L</span><span class="hwOkT">${ml >= goal ? hmI("check", 13) + "reached" : ""}</span></div><span class="hwB" role="progressbar" aria-label="Water today" aria-valuemin="0" aria-valuemax="${goal}" aria-valuenow="${Math.min(ml, goal)}"><i style="width:${lfPct(ml / goal)}%"></i></span><span class="hwBs"><button type="button" class="hwU" data-once data-lf="hwUndo"${last ? ` title="Take the last ${last.ml} ml back"` : " disabled"} aria-label="Take the last glass back">${hmI("back", 15)}</button>${hwGlass(250)}${hwGlass(500)}</span></div>`;
+}
+/* the bar runs from where it was, and the glass that was pressed empties once */
+async function hwShow(work, ml) {
+  const was = $("hmWater")?.querySelector(".hwB i")?.style.width;
+  if (!(await work)) return;
+  if (tab === "today") wsDraw();
+  const box = $("hmWater");
+  if (!box || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+  const bar = box.querySelector(".hwB i");
+  if (was && was !== bar.style.width) bar.animate([{ width: was }, { width: bar.style.width }], { duration: 420, easing: "cubic-bezier(.3,.7,.3,1)" });
+  if (ml) box.querySelector(`[data-ml="${ml}"] .w`).animate([{ transform: "scaleY(1)" }, { transform: "scaleY(0)", offset: 0.45 }, { transform: "scaleY(1)" }], { duration: 620, easing: "ease-in-out" });
+}
+LF_ACT.hwAdd = (b) => hwShow(hwAdd(b.dataset.ml), b.dataset.ml);
+LF_ACT.hwUndo = () => {
+  const last = hwDay().list.at(-1);
+  return last && hwShow(hwDrop(last.id));
 };
 
 /* ---------- in Morrow Table ---------- */

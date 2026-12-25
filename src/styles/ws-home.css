@@ -1,299 +1,621 @@
-/* ---- Today: three columns that fill the window and do not scroll (ws-today.js) ---- */
+/* ---- Today: three columns that fill the window and stand still (ws-today.js) ----
+   Three kinds of surface: Today itself (the strongest), the outlook and Table (a fine edge), and what only supports (flat).
+   Sizes step in 4 px; --hx, --hr and --hTrain are the only ones that change with the height of the window. */
+.hmG,
+.hmDlg,
+#lfPop {
+  --c-uni: var(--uni);
+  --c-tut: var(--tut);
+  --c-pri: var(--pri);
+  --water: light-dark(#2b7fae, #6fbbe3);
+  --hair: light-dark(#e4e9ed, #26323d);
+  --hr: 34px;
+}
+.c-Uni {
+  --c: var(--uni);
+}
+.c-Tutoring {
+  --c: var(--tut);
+}
+.c-Privat {
+  --c: var(--pri);
+}
+.pGoals {
+  --acc: light-dark(#923560, #e08fb4);
+  --tint: light-dark(#faeff4, #3a1f2d);
+}
 .hmG {
+  --hx: 18px;
+  --hy: 14px;
+  --gr: 24px;
+  --mr: 28px;
+  --hmTrain: 152px;
+  --hAhead: 42fr;
+  --hGoals: 35fr;
+  --hDue: 23fr;
   display: grid;
-  grid-template-columns: minmax(0, 36fr) minmax(0, 36fr) minmax(0, 28fr);
+  grid-template-columns: var(--cols);
   grid-template-rows: minmax(0, 1fr);
-  gap: 12px;
+  gap: 16px;
   height: 100%;
 }
-.hmG.n2 {
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-.hmG.n1 {
-  grid-template-columns: minmax(0, 1fr);
-}
 .hmCol {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
+  display: grid;
+  gap: 14px;
 }
-.hmCol.over {
-  overflow: auto;
-  scrollbar-width: thin;
+.hmI {
+  flex: none;
+  display: block;
+}
+.vh {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+/* ---- head and the line below it ---- */
+.hmHead h2 small {
+  color: var(--mute);
+}
+#ws .hmHead .hmAsk {
+  padding: 0;
+  position: relative;
+  flex: 0 1 440px;
+  align-items: center;
+  gap: 0;
+  margin-left: auto;
+  color: var(--mute);
+}
+.hmAsk > .hmI {
+  position: absolute;
+  z-index: 1;
+  left: 12px;
+  pointer-events: none;
+}
+#ws .hmAsk input {
+  width: 100%;
+  max-width: none;
+  margin: 0;
+  height: 36px;
+  padding: 0 72px 0 38px;
+  border-color: var(--line);
+  border-radius: 10px;
+  background: var(--bg);
+  color: var(--ink);
+  font-size: 14px;
+}
+.hmAsk input::placeholder {
+  color: var(--mute);
+  opacity: 1;
+}
+.hmAsk kbd {
+  position: absolute;
+  right: 40px;
+  padding: 0 6px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  font: 12px/18px var(--sans);
+}
+.hmAsk input:focus ~ kbd {
+  visibility: hidden;
+}
+#ws .hmAsk button {
+  position: absolute;
+  right: 5px;
+  display: grid;
+  place-items: center;
+  width: 28px;
+  height: 26px;
+  border: 0;
+  border-radius: 7px;
+  background: none;
+  color: var(--mute);
+  cursor: pointer;
+}
+.hmAsk button:hover {
+  background: var(--tint);
+  color: var(--ink);
+}
+.hmHead .hmBell {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0 10px;
+}
+.hmBell i {
+  min-width: 18px;
+  padding: 0 5px;
+  border-radius: 9px;
+  background: var(--ink);
+  color: var(--bg);
+  font: 600 11.5px/18px var(--sans);
+  text-align: center;
 }
 .hmBrief {
-  margin: 0 0 10px;
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  height: 22px;
+  margin: 0 0 14px;
   color: var(--mute);
   font-size: 14px;
 }
-.hmBrief b {
+.hmBrief p {
+  flex: 1;
+  margin: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hmBrief p b {
   color: var(--ink);
   font-weight: 600;
+}
+.hmPv {
+  flex: none;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--mute);
+  font-size: 13px;
+  cursor: pointer;
+}
+.hmPv b {
+  margin-left: 8px;
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 
 /* ---- a card ---- */
 .hm {
-  flex: none;
-  padding: 10px 14px 12px;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  padding: var(--hy) var(--hx);
+  border: 1px solid var(--hair);
+  border-radius: 14px;
   background: var(--bg);
+}
+.hmDayC {
+  border-color: light-dark(#d9e0e6, #35424e);
+  box-shadow: var(--lift);
+}
+:is(.hmAhead, .hmGoalC, .hmFood) {
+  box-shadow: 0 1px 3px light-dark(rgb(23 38 51 / 0.05), rgb(0 0 0 / 0.3));
+}
+:is(.hmDue, .hmTrain, .hmMon) {
+  background: light-dark(#fbfcfd, #121a21);
 }
 .hmH {
   display: flex;
-  align-items: baseline;
+  flex: none;
+  align-items: center;
   gap: 10px;
-  min-height: 28px;
-  margin-bottom: 4px;
+  height: 26px;
+  margin-bottom: 8px;
   white-space: nowrap;
 }
 .hmH > small {
   overflow: hidden;
   color: var(--mute);
-  font-size: 13px;
+  font-size: 12.5px;
   text-overflow: ellipsis;
+  font-variant-numeric: tabular-nums;
 }
 .hmT {
   display: inline-flex;
   flex: none;
-  align-items: baseline;
-  gap: 6px;
+  align-items: center;
+  gap: 8px;
   padding: 0;
   border: 0;
   background: none;
-  font: 600 16px/1.4 var(--sans);
+  font: 600 16px/24px var(--sans);
   text-align: left;
+}
+:is(.pGoals, .pTable, .pTrain, .pLedger) .hmT {
+  color: var(--acc);
+}
+.hmT b {
+  font-weight: 600;
+}
+.hmDayC .hmT {
+  font-size: 18px;
+}
+.hmT .wsTile {
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  border-radius: 6px;
+}
+.hmT .wsTile .brand.mark {
+  --bh: 9px;
+}
+.hmT .wsTile .brand.ph {
+  --bh: 15px;
 }
 button.hmT {
   cursor: pointer;
 }
-.hmT > span {
+.hmT > span:last-child {
   color: var(--mute);
+  font-weight: 400;
+  opacity: 0.7;
   transition: transform 0.2s;
 }
-button.hmT:hover > b {
-  color: var(--acc);
-}
-button.hmT:hover > span {
+button.hmT:hover > span:last-child {
+  opacity: 1;
   transform: translateX(2px);
 }
 .hmR {
   display: flex;
   flex: none;
-  gap: 12px;
+  align-items: center;
+  gap: 10px;
   margin-left: auto;
 }
 .hmGo,
 .hmMore {
   flex: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
   padding: 0;
   border: 0;
   background: none;
   color: var(--acc);
-  font: 600 13px/1.5 var(--sans);
+  font: 600 13px/20px var(--sans);
   white-space: nowrap;
   cursor: pointer;
+  font-variant-numeric: tabular-nums;
 }
 .hmMore {
-  color: var(--mute);
+  padding: 0 7px;
+  border-radius: 10px;
+  background: var(--tint);
+  color: var(--ink);
+  font-size: 12px;
 }
-:is(.hmGo, .hmMore):hover {
+.hmGo:hover {
   text-decoration: underline;
   text-underline-offset: 3px;
 }
-.hmQuiet,
-.hmCalm {
-  margin: 2px 0 0;
+.hmB {
+  position: relative;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+  /* room for the ring of the keyboard focus */
+  margin: 0 -6px;
+  padding: 0 6px;
+}
+.hmB.hmOver {
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.hm [hidden] {
+  display: none !important;
+}
+.hmQuiet {
+  margin: 0;
   color: var(--mute);
   font-size: 14px;
 }
 .hmQuiet + .tb {
   align-self: flex-start;
-  margin-top: 8px;
+  margin-top: 10px;
 }
-.hmDlg .tm {
-  min-width: 84px;
-}
-/* it grows downwards only, so no row moves while the patterns are still worked out */
-#ivDlg {
-  margin-top: 9vh;
-}
-#ivDlg .lfDb > .pn + .pn {
-  margin-top: 12px;
-}
-.hmCalm {
+.hmOk {
   display: flex;
-  flex-direction: column;
   align-items: center;
-  justify-content: center;
-  flex: 1;
-  padding: 14px 0;
+  gap: 6px;
+  margin: 0;
+  color: var(--ok);
+  font-size: 13px;
 }
-.hmCalm .hmGo {
-  font-weight: 500;
-}
-.hmCalm b {
-  color: var(--ink);
-  font: 400 18px/1.5 var(--serif);
-}
-
-/* ---- rows ---- */
-.hmL {
+.hmL,
+.hmDays,
+.hmNds,
+.hmLines,
+.hmTl {
   margin: 0;
   padding: 0;
   list-style: none;
-  font-size: 14px;
 }
-/* rows take up free height, up to a point */
-.hm > .hmL,
-.hmGoals {
-  display: flex;
-  flex: 0 1 auto;
-  flex-direction: column;
-  flex-grow: 1;
-}
-.hm > .hmL > li:not(.gap, .nowL),
-.hmGr:not(.hd) {
-  flex: 1 0 auto;
-  max-height: 42px;
-}
-.hm > .hmDays > li:not(.gap) {
-  max-height: 60px;
-}
-.hmL > li {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-height: 30px;
-  padding: 2px 6px;
-  border-radius: 6px;
-}
-.hm > .hmL {
-  margin: 0 -6px;
-}
-.hm [hidden] {
-  display: none !important;
-}
-.hmL .tm {
-  flex: none;
-  color: var(--mute);
-  font-size: 13px;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-.hmL .dot {
-  flex: none;
-}
-.hmL .nm,
-.hmL .nm0,
-.hmL > li > b {
+.hm .nm,
+#lfPop .nm {
   overflow: hidden;
-  font-weight: 500;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-.hmL .nm,
-.hmGr .nm {
   padding: 0;
   border: 0;
   background: none;
+  color: inherit;
+  font-size: 14px;
+  font-weight: 500;
   text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+:is(.hm, #lfPop) button.nm {
   cursor: pointer;
 }
-:is(.hmL, .hmGr) .nm:hover {
+:is(.hm, #lfPop) button.nm:hover {
   text-decoration: underline;
+  text-decoration-color: var(--line);
   text-underline-offset: 3px;
 }
-.hmL small {
+.hm .red,
+#lfPop .red {
+  color: var(--red);
+}
+#lfPop:has(.hmPopL) {
+  width: 400px;
+}
+#lfPop .hmPopL {
+  max-height: 320px;
+  margin: 8px 0;
+  overflow: auto;
+}
+
+/* ---- Today: the timeline ---- */
+.hmTl {
   flex: none;
+  display: flex;
+  flex-direction: column;
+}
+.hmTl > li:not(.hmNow) {
+  display: grid;
+  grid-template-columns: 40px 18px minmax(0, 1fr) auto auto;
+  align-items: center;
+  gap: 0 10px;
+  height: var(--hr);
+}
+.hmTl time {
+  color: var(--mute);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.hmTl small {
+  grid-column: 5;
+  color: var(--mute);
+  font-size: 12.5px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.rail {
+  position: relative;
+  align-self: stretch;
+  display: grid;
+  place-items: center;
+}
+/* the line of the day runs behind the marks */
+.hmTl .rail::before {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(50% - 0.5px);
+  width: 1px;
+  background: var(--line);
+  content: "";
+}
+.hmTl > li:last-child .rail::before {
+  bottom: 50%;
+}
+.hmTl > li:first-child .rail::before {
+  top: 50%;
+}
+.hmTl .gap .rail::before {
+  background: repeating-linear-gradient(var(--line) 0 3px, transparent 3px 6px);
+}
+.tlD {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 11px;
+  height: 11px;
+  border: 2px solid var(--bg);
+  border-radius: 50%;
+  background: var(--c, var(--mute));
+  box-sizing: content-box;
+}
+.tlD.goal {
+  background: var(--bg);
+  box-shadow: inset 0 0 0 3px var(--c);
+}
+.tlD.ok {
+  width: 14px;
+  height: 14px;
+  background: var(--mute);
+  color: var(--bg);
+}
+.hmTl .past {
+  color: var(--mute);
+}
+.hmTl .past .tlD {
+  background: light-dark(#b9c4cd, #52616f);
+  box-shadow: none;
+}
+.hmTl .past .nm {
+  font-weight: 400;
+}
+.hmTl .foldB,
+.hmTl.fold > [data-past] {
+  display: none !important;
+}
+.hmTl.fold > .foldB {
+  display: grid !important;
+  color: var(--mute);
+}
+.hmTl.fold > .foldB .rail::before {
+  top: 50%;
+}
+.hmTl > .gap {
+  height: 22px !important;
+  color: var(--mute);
+  font-size: 12.5px;
+}
+.hm em,
+#lfPop em {
+  flex: none;
+  font-size: 12.5px;
+  font-style: normal;
+  font-weight: 500;
+}
+.hmTl em {
+  grid-column: 4;
+  color: var(--warn);
+  font-variant-numeric: tabular-nums;
+}
+/* two at the same time are held together at the left */
+.hmTl .clash .rail::after {
+  position: absolute;
+  top: -8px;
+  bottom: 50%;
+  left: -7px;
+  width: 9px;
+  border: solid var(--warn);
+  border-width: 0 0 1.5px 1.5px;
+  border-radius: 0 0 0 6px;
+  content: "";
+}
+
+/* ---- what is on now ---- */
+.hmNow {
+  display: flex;
+  flex-direction: column;
+  margin: 6px 0 10px;
+  padding: 14px 16px 14px 18px;
+  height: 142px;
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--c, var(--ink)) 7%, var(--bg));
+  box-shadow: inset 3px 0 0 var(--c, var(--mute));
+}
+.nowK {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  color: var(--mute);
+  font-size: 13px;
+  line-height: 18px;
+  font-variant-numeric: tabular-nums;
+}
+.nowK b {
+  margin-right: 8px;
+  color: color-mix(in srgb, var(--c, var(--ink)) 80%, var(--ink));
+  font-weight: 650;
+}
+.nowK strong {
+  color: var(--ink);
+  font-size: 14px;
+  font-weight: 600;
+}
+.nowT {
+  overflow: hidden;
+  margin: 3px 0 9px;
+  padding: 0;
+  border: 0;
+  background: none;
+  font: 600 20px/28px var(--sans);
+  letter-spacing: -0.01em;
+  text-align: left;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+button.nowT {
+  cursor: pointer;
+}
+.nowB {
+  position: relative;
+  flex: none;
+  height: 6px;
+  margin-bottom: 14px;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--c, var(--ink)) 18%, var(--bg));
+}
+.nowB i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--c);
+}
+.nowB u {
+  position: absolute;
+  top: -3px;
+  width: 2px;
+  height: 12px;
+  margin-left: -1px;
+  border-radius: 1px;
+  background: var(--ink);
+}
+.nowA {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+}
+.nowA .tb {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-width: 92px;
+  height: 32px;
+  min-height: 0;
+  padding: 0 11px;
+}
+.nowA .tb > span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.nowA > span {
   margin-left: auto;
   color: var(--mute);
   font-size: 13px;
   white-space: nowrap;
+  font-variant-numeric: tabular-nums;
 }
-.hmL em {
-  flex: none;
-  padding: 0 7px;
-  border-radius: 99px;
-  background: var(--tint);
+.nowA > span b {
+  color: var(--ink);
+  font-weight: 600;
+}
+.hmNow.free {
+  background: light-dark(#f4f6f8, #18222b);
+}
+.free .nowT {
+  margin-bottom: 1px;
+  font: 400 21px/28px var(--serif);
+}
+.nowN {
+  overflow: hidden;
+  margin: 0 0 10px;
   color: var(--mute);
-  font-size: 12px;
-  font-style: normal;
-  line-height: 20px;
+  font-size: 13.5px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
-.hmL .red,
-.hmH .red {
-  color: var(--red);
-}
-.hmL .ok,
-.hmOk {
-  color: var(--ok);
-}
-.hmL .past {
-  color: var(--mute);
-}
-.hmL .past .nm {
-  font-weight: 400;
-}
-.hmL .next {
-  background: var(--tint);
-}
-.hmL .next :is(.nm, .nm0) {
-  font-weight: 600;
-}
-.hmL .next small {
-  color: var(--acc);
-  font-weight: 600;
-}
-
-/* ---- the agenda ---- */
-.hmAgenda .tm {
-  width: 88px;
-}
-.hmL .on {
-  background: var(--tint);
-}
-.hmL:has(> .on) > .next {
-  background: none;
-}
-.hmL .on small {
-  color: var(--acc);
-  font-weight: 600;
-}
-.hmL .clash em {
-  background: color-mix(in srgb, var(--warn) 14%, transparent);
-  color: var(--warn);
-}
-.hmL .gap {
-  min-height: 24px;
-  color: var(--mute);
-  font-size: 13px;
-}
-.hmL .nowL {
-  min-height: 16px;
-  padding-block: 0;
-}
-.nowL .tm {
-  width: auto;
-  color: var(--red);
-  font-size: 12px;
-  font-weight: 600;
-}
-.nowL i {
-  flex: 1;
-  height: 1px;
-  background: color-mix(in srgb, var(--red) 55%, transparent);
+.nowN b {
+  font-weight: 500;
+  color: var(--ink);
 }
 .hmSpan {
   display: flex;
-  align-items: baseline;
+  flex: none;
+  align-items: center;
   gap: 10px;
   width: 100%;
-  margin-bottom: 4px;
-  padding: 4px 10px;
+  height: 28px;
+  margin-bottom: 6px;
+  padding: 0 12px;
   border: 0;
-  border-radius: 6px;
-  background: var(--tint);
-  color: var(--ink);
-  font-size: 14px;
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--c) 9%, transparent);
+  font-size: 13.5px;
   text-align: left;
   cursor: pointer;
 }
@@ -303,25 +625,115 @@ button.hmT:hover > span {
 .hmSpan small {
   margin-left: auto;
   color: var(--mute);
-  font-size: 13px;
+  font-size: 12.5px;
 }
 
-/* ---- tasks ---- */
+/* ---- tasks without a time ---- */
+.hmSec {
+  display: flex;
+  flex: none;
+  align-items: baseline;
+  gap: 10px;
+  margin-top: 12px;
+  padding: 11px 0 3px;
+  border-top: 1px solid var(--hair);
+  font-size: 13.5px;
+}
+.hmSec b {
+  font-weight: 600;
+}
+.hmSec small {
+  margin-left: auto;
+  color: var(--mute);
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+}
+.hmL > li {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  height: var(--hr);
+}
+.hmTk {
+  flex: none;
+}
+.hmTk .rail {
+  flex: none;
+  width: 20px;
+}
+.hmTk .nm {
+  flex: 1;
+}
+.hmMeta {
+  flex: none;
+  display: flex;
+  gap: 12px;
+}
+.hmMeta small {
+  color: var(--mute);
+  font-size: 12.5px;
+  font-variant-numeric: tabular-nums;
+}
+.hmMeta .due {
+  width: 96px;
+  text-align: right;
+  white-space: nowrap;
+}
+.t-late .due {
+  color: var(--red);
+}
+.t-today .due {
+  color: var(--ink);
+  font-weight: 500;
+}
+.idea .nm {
+  color: var(--mute);
+  font-weight: 400;
+}
+/* the two actions lie over the figures, so the row keeps its width */
+.hmHov {
+  position: absolute;
+  right: 0;
+  display: flex;
+  gap: 6px;
+  padding-left: 18px;
+  background: linear-gradient(90deg, transparent, var(--bg) 16px);
+  opacity: 0;
+}
+.hmHov .tb,
+.hmNd .go {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+#ws .hmHov .tb {
+  height: 26px;
+  min-height: 0;
+  padding: 0 9px;
+  font-size: 12.5px;
+}
+li:is(:hover, :focus-within) > .hmHov {
+  opacity: 1;
+}
 .hmCk {
   position: relative;
+  display: grid;
   flex: none;
-  width: 18px;
-  height: 18px;
+  place-items: center;
+  width: 17px;
+  height: 17px;
   padding: 0;
-  border: 1.5px solid var(--mute);
+  border: 1.5px solid color-mix(in srgb, var(--c, var(--mute)) 75%, var(--bg));
   border-radius: 5px;
-  background: linear-gradient(var(--acc), var(--acc)) left / 0 100% no-repeat;
+  background: linear-gradient(var(--acc), var(--acc)) left / 0 100% no-repeat var(--bg);
+  color: transparent;
   cursor: pointer;
 }
 /* the finger needs more room than the box shows */
 .hmCk::after {
   position: absolute;
-  inset: -7px;
+  inset: -8px;
   content: "";
 }
 .hmCk:hover {
@@ -331,122 +743,57 @@ button.hmT:hover > span {
   background-size: 100% 100%;
   transition: background-size 0.48s linear;
 }
-.t-late small {
-  color: var(--red);
+.hmCk.is {
+  border-color: transparent;
+  background: light-dark(#8696a4, #657685);
+  color: var(--bg);
 }
-.t-today small {
-  color: var(--ink);
-}
-.t-idea .nm {
+.done > .nm {
   color: var(--mute);
-  font-weight: 400;
+  text-decoration: line-through;
+  text-decoration-color: color-mix(in srgb, var(--mute) 45%, transparent);
 }
-.hmPlay {
-  flex: none;
-  width: 24px;
-  height: 24px;
-  padding: 0;
-  border: 0;
-  border-radius: 6px;
-  background: none;
-  color: var(--mute);
-  font-size: 11px;
-  cursor: pointer;
-}
-.hmPlay:hover {
-  background: var(--tint);
-  color: var(--acc);
-}
-
-/* ---- water, one line ---- */
-.hmWater {
-  flex-direction: row;
-  align-items: center;
-  gap: 12px;
-  padding-block: 8px;
-  --water: light-dark(#2b7fae, #6fbbe3);
-}
-.hwN {
-  flex: none;
-  font-size: 14px;
-  color: var(--mute);
-  font-variant-numeric: tabular-nums;
-}
-.hwN b {
-  color: var(--ink);
-  font-weight: 600;
-}
-.hwB {
-  flex: 1;
-  height: 6px;
-  overflow: hidden;
-  border-radius: 99px;
-  background: color-mix(in srgb, var(--water) 18%, transparent);
-}
-.hwB i {
-  display: block;
-  height: 100%;
-  border-radius: inherit;
-  background: var(--water);
-  transition: width 0.3s;
-}
-.hwAct {
-  display: flex;
-  align-items: end;
-  gap: 8px;
-  margin: 8px 0;
-}
-.hwAct > * {
-  flex: 1;
-}
-.hwAct label {
-  color: var(--mute);
-  font-size: 13px;
-}
-.hwAct label + .tb {
-  flex: none;
-  min-width: 72px;
-}
-.hwAct input {
-  display: block;
-  width: 100%;
-}
-.hwLs {
-  max-height: 150px;
-  margin: 0;
-  padding: 0;
-  overflow: auto;
-  list-style: none;
-  font-size: 14px;
-}
-.hwLs li {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-.hwLs span {
-  color: var(--mute);
-}
-.hwLs button {
-  margin-left: auto;
+.hmTl .done > .nm {
+  text-decoration: none;
 }
 
 /* ---- the next seven days ---- */
-.hmDays > li {
-  padding: 0;
-  border-radius: 0;
+.hmKey {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--mute);
+  font-size: 12px;
+}
+.hmKey i {
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  background: light-dark(#41596e, #9db4c8);
+}
+.hmKey .own {
+  margin-left: 6px;
+  background: light-dark(#bccad6, #475a6a);
+}
+.hmDays {
+  flex: 1 1 0;
+  min-height: 0;
+  display: grid;
+  grid-auto-rows: minmax(0, 1fr);
 }
 .hmDays > li + li {
-  border-top: 1px solid color-mix(in srgb, var(--line) 60%, transparent);
+  border-top: 1px solid var(--hair);
 }
 .hmDay {
   display: grid;
-  grid-template-columns: 52px minmax(0, 1fr) 58px;
-  gap: 8px;
+  grid-template-columns: 52px minmax(0, 1fr) 80px;
   align-items: center;
-  width: 100%;
-  min-height: 34px;
-  padding: 3px 6px;
+  gap: 10px;
+  width: calc(100% + 12px);
+  height: 100%;
+  min-height: 33px;
+  margin: 0 -6px;
+  padding: 0 6px;
   border: 0;
   border-radius: 6px;
   background: none;
@@ -454,135 +801,171 @@ button.hmT:hover > span {
   cursor: pointer;
 }
 .hmDay:hover {
-  background: var(--tint);
+  background: light-dark(#f6f8f9, #17212a);
 }
-.hmDay .dn {
+.hmDn {
   color: var(--mute);
+  font-size: 13px;
+  white-space: nowrap;
   font-variant-numeric: tabular-nums;
 }
-.hmDay .dn b {
+.hmDn b {
   display: inline-block;
-  min-width: 28px;
+  width: 22px;
   color: var(--ink);
+  font-size: 14.5px;
   font-weight: 600;
+  text-align: right;
 }
-.hmDay .tx {
-  line-height: 1.35;
+.hmDay .hmTx > span {
+  display: block;
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 19px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 .hmDay .sep {
   color: var(--mute);
+  font-weight: 400;
 }
-.hmTrip {
-  padding: 0 7px;
-  border-radius: 4px;
-  background: color-mix(in srgb, var(--pri) 12%, transparent);
-  font-weight: 600;
-}
-.hmDay .mk {
-  white-space: nowrap;
-}
-.hmDay .mk i {
-  margin-left: 8px;
+.hmDay small {
+  display: flex;
+  align-items: center;
+  gap: 10px;
   color: var(--mute);
   font-size: 12px;
+  line-height: 15px;
+  font-variant-numeric: tabular-nums;
+}
+.hmDay small i {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
   font-style: normal;
 }
-.hmDay .mk .mDue {
-  color: var(--red);
+.hmDay .mGoal {
+  color: light-dark(#923560, #e08fb4);
 }
-.hmDay .mk .mClash {
+.hmDay :is(.mClash, .mDue) {
   color: var(--warn);
+}
+.hmTrip {
+  margin-right: 4px;
+  font-weight: 600;
+  color: var(--pri);
 }
 .hmDay .ld {
   color: var(--mute);
   font-size: 13px;
+  line-height: 17px;
   text-align: right;
   font-variant-numeric: tabular-nums;
 }
-.hmDay .ld.hi {
+.hmDay .ld em {
+  float: left;
+  color: var(--warn);
+  font-weight: 600;
+}
+.hmDay.full .ld {
   color: var(--ink);
   font-weight: 600;
 }
 .hmDay u {
-  display: block;
-  height: 3px;
-  margin-top: 2px;
-  border-radius: 9px;
-  background: color-mix(in srgb, var(--line) 55%, transparent);
+  position: relative;
+  display: flex;
+  height: 6px;
+  margin-top: 3px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: linear-gradient(light-dark(#e9eef2, #222e38) 0 0) left / var(--room) 100% no-repeat;
 }
 .hmDay s {
-  display: block;
   height: 100%;
-  border-radius: inherit;
-  background: var(--acc);
+  background: light-dark(#41596e, #9db4c8);
+}
+.hmDay s.own {
+  background: light-dark(#bccad6, #475a6a);
+}
+.hmDay.full s:first-child {
+  background: light-dark(#c98a1b, #e0ab4c);
+}
+.hmDay.away s {
   opacity: 0.55;
-}
-.hmDay .hi s {
-  background: var(--warn);
-  opacity: 1;
-}
-.hmPopL {
-  max-height: 300px;
-  margin: 8px 0;
-  overflow: auto;
 }
 
 /* ---- goals ---- */
+.hmWk {
+  display: flex;
+  align-items: center;
+}
+.hmWk button {
+  min-width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 6px;
+  background: none;
+  color: var(--mute);
+  font: 500 13px/1 var(--sans);
+  cursor: pointer;
+}
+.hmWk button:nth-child(2) {
+  width: 78px;
+  font-variant-numeric: tabular-nums;
+}
+.hmWk button:hover:not(:disabled) {
+  background: var(--tint);
+  color: var(--acc);
+}
+.hmWk button:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+.hmGoals {
+  flex: 1 1 0;
+  min-height: 0;
+  display: grid;
+  grid-template-rows: 17px;
+  grid-auto-rows: minmax(var(--gr), 32px);
+  align-content: start;
+}
 .hmGr {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) repeat(7, 24px) 52px;
+  grid-template-columns: minmax(0, 1fr) repeat(7, 23px) 62px;
   align-items: center;
-  min-height: 28px;
-  font-size: 14px;
-}
-.hmGr .nm {
-  overflow: hidden;
-  font-weight: 500;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 .hmGr.hd {
-  min-height: 30px;
+  height: 17px;
+  min-height: 0;
   color: var(--mute);
   font-size: 12px;
-  line-height: 1.15;
 }
 .hmGr .c {
   display: grid;
-  height: 100%;
   place-items: center;
-  text-align: center;
-}
-.hmGr.hd .c {
-  align-content: center;
-}
-.hmGr.hd small {
-  font-size: 11px;
-}
-.hmGr .td {
-  background: var(--tint);
 }
 .hmGr.hd .td {
-  border-radius: 6px 6px 0 0;
-  color: var(--ink);
+  justify-self: center;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--acc);
+  color: var(--bg);
   font-weight: 600;
-}
-.hmGr:last-child .td {
-  border-radius: 0 0 6px 6px;
 }
 .hmGr:not(.hd) .c > * {
   position: relative;
   display: grid;
-  width: 16px;
-  height: 16px;
+  width: 17px;
+  height: 17px;
   padding: 0;
   place-items: center;
-  border: 1px solid color-mix(in srgb, var(--line) 70%, transparent);
-  border-radius: 4px;
-  background: none;
-  font-size: 10px;
-  font-weight: 600;
-  line-height: 1;
+  border: 0;
+  border-radius: 5px;
+  background: light-dark(#edf1f4, #222d37);
+  font: 600 10.5px/1 var(--sans);
 }
 .hmGr .c > button {
   cursor: pointer;
@@ -593,154 +976,618 @@ button.hmT:hover > span {
   content: "";
 }
 .hmGr .c > button:hover {
-  border-color: var(--acc);
-}
-.hmGr .c > .cOff {
-  border-color: transparent;
-  background: color-mix(in srgb, var(--line) 28%, transparent);
+  box-shadow: 0 0 0 2px color-mix(in srgb, var(--acc) 40%, transparent);
 }
 .hmGr .c > .cDone {
-  border-color: var(--acc);
   background: var(--acc);
-  color: var(--accink);
+  color: var(--bg);
 }
+/* planned: pale, with a dot, so that it does not depend on the colour alone */
 .hmGr .c > .cPlan {
-  border-color: color-mix(in srgb, var(--acc) 45%, transparent);
-  background: color-mix(in srgb, var(--acc) 20%, transparent);
+  background: color-mix(in srgb, var(--acc) 22%, var(--bg));
+}
+.hmGr .cPlan::before {
+  width: 5px;
+  height: 5px;
+  border-radius: 50%;
+  background: var(--acc);
+  content: "";
 }
 .hmGr .c > .cAsk {
-  border-color: var(--warn);
-  color: var(--warn);
+  background: color-mix(in srgb, var(--warn) 16%, var(--bg));
+  color: color-mix(in srgb, var(--warn) 65%, var(--ink));
 }
 .hmGr .c > .cMiss {
-  border-color: color-mix(in srgb, var(--warn) 60%, transparent);
-  background: color-mix(in srgb, var(--warn) 28%, transparent);
+  background: linear-gradient(135deg, transparent 45%, var(--warn) 45% 55%, transparent 55%) light-dark(#edf1f4, #222d37);
+}
+.hmGr .c > .cOff {
+  background: light-dark(#f5f7f9, #1a242d);
 }
 .hmGr .sm {
-  padding-left: 10px;
-  color: var(--mute);
-  font-size: 13px;
-  text-align: right;
-  white-space: nowrap;
-  font-variant-numeric: tabular-nums;
-}
-.hmGr .sm b {
-  font-weight: 600;
-}
-.hmGr .sm .hit {
-  color: var(--ok);
-}
-.hmGoalC {
-  --acc: light-dark(#923560, #e08fb4);
-}
-.hmGoalC .td {
-  --tint: light-dark(#f8edf2, #34202a);
-}
-
-/* ---- food, training, money ---- */
-.hmFood .tm {
-  width: 66px;
-}
-.hmDue .tm,
-.hmTrain .tm {
-  width: 56px;
-}
-.hmDue .tm {
-  width: 84px;
-}
-.hmL .none {
-  color: var(--mute);
-}
-.hmL .hmGo {
-  margin-left: auto;
-}
-.hmL small + .hmGo,
-.hmL .hmGo + .hmGo {
-  margin-left: 0;
-}
-.hmBuy {
-  margin: 8px 0 0;
-  line-height: 1.45;
-  padding: 7px 10px;
-  border-radius: 8px;
-  background: color-mix(in srgb, var(--warn) 10%, transparent);
-  font-size: 14px;
-}
-.hmFood :is(.nm, .nm0) {
-  display: -webkit-box;
-  white-space: normal;
-  line-height: 1.3;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-}
-.hmBuy > b {
-  margin-right: 4px;
-  color: var(--warn);
-  font-size: 13px;
-}
-.hmBuy small,
-.hmFl small {
-  color: var(--mute);
-  font-size: 13px;
-}
-.hmFl,
-.hmOk {
-  margin: 7px 0 0;
-  font-size: 14px;
-  line-height: 1.4;
-}
-.hmFl > b {
-  margin-right: 4px;
-  color: var(--mute);
-  font-size: 13px;
-  font-weight: 600;
-}
-.hmFl.soon > b {
-  color: var(--warn);
-}
-.hmMon .fig {
-  margin-left: auto;
-  font-weight: 600;
-  text-align: right;
-  font-variant-numeric: tabular-nums;
-}
-.hmMon .fig small {
-  display: block;
-  font-weight: 400;
-  font-size: 12px;
-}
-
-/* ---- an insight in the card it is about ---- */
-.hmHint {
   display: flex;
   align-items: center;
-  gap: 8px;
-  margin-top: 8px;
-  padding: 5px 10px;
+  justify-content: flex-end;
+  padding: 0;
   border: 0;
-  border-radius: 8px;
-  background: var(--tint);
-  color: var(--ink);
+  background: none;
+  color: var(--mute);
   font-size: 13px;
+  cursor: pointer;
+  font-variant-numeric: tabular-nums;
+}
+.hmGr .sm > span {
+  width: 13px;
+  margin-right: auto;
+  margin-left: 10px;
+}
+.hmGr .sm b {
+  color: var(--ink);
+  font-weight: 600;
+}
+.s-hit .sm,
+.s-hit .sm b {
+  color: var(--ok);
+}
+.s-risk .sm,
+.s-risk .sm b {
+  color: var(--warn);
+}
+.hmGr .sm:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* ---- needs attention ---- */
+.hmNd {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: calc(100% + 12px);
+  height: 36px;
+  margin: 0 -6px;
+  padding: 0 6px;
+  border: 0;
+  border-radius: 6px;
+  background: none;
   text-align: left;
   cursor: pointer;
 }
-.hmHint > span {
-  display: -webkit-box;
-  flex: 1;
-  overflow: hidden;
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
+.hmNd:hover {
+  background: light-dark(#f1f4f6, #1a252e);
 }
-.hmHint > i {
+.hmNd .ic {
   color: var(--mute);
-  font-style: normal;
 }
-.hmHint.bad {
-  background: color-mix(in srgb, var(--warn) 13%, transparent);
+.hmNd.bad .ic {
+  color: var(--warn);
 }
-.hmHint:hover > i {
+.hmNd .t {
+  flex: 1;
+  display: grid;
+}
+.hmNd :is(b, small) {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hmNd b {
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 18px;
+}
+.hmNd.calm b {
+  color: var(--mute);
+  font-weight: 400;
+}
+.hmNd small {
+  color: var(--mute);
+  font-size: 12.5px;
+  line-height: 16px;
+  font-variant-numeric: tabular-nums;
+}
+.hmNd .go {
+  flex: none;
+  color: var(--ink);
+  font-size: 13px;
+  font-weight: 600;
+}
+.hmNd.calm .go {
+  color: var(--mute);
+}
+.hmNd:hover .go {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* ---- Morrow Table ---- */
+.hmNext {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  height: 76px;
+  margin-bottom: 6px;
+}
+.hmNext > div {
+  flex: 1;
+  display: grid;
+}
+.hmPicB {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 64px;
+  height: 64px;
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--tint);
   color: var(--acc);
+}
+.hmPicB img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.hmFacts {
+  overflow: hidden;
+  min-height: 18px;
+  margin: 0;
+  color: var(--mute);
+  font-size: 12.5px;
+  line-height: 18px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hmFacts b {
+  color: var(--acc);
+  font-weight: 600;
+}
+.hm .hmNext .nm {
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 24px;
+}
+.hmMiss {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--warn);
+  font-size: 13px;
+  line-height: 20px;
+  text-align: left;
+  cursor: pointer;
+}
+.hmMiss span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hmMiss:hover {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.hmMeals {
+  flex: none;
+  border-top: 1px solid var(--hair);
+  padding-top: 4px;
+}
+.hmMeals > li {
+  height: var(--mr);
+  gap: 8px;
+}
+.hmMeals .rail {
+  flex: none;
+  width: 14px;
+  color: var(--ok);
+}
+.hmMeals .tm {
+  flex: none;
+  width: 62px;
+  color: var(--mute);
+  font-size: 13px;
+}
+.hmMeals .nm {
+  flex: 1;
+  font-weight: 400;
+}
+.hmMeals .past {
+  color: var(--mute);
+}
+.hmMeals small {
+  color: var(--mute);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.hmOpenM {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  height: 30px;
+  color: var(--mute);
+  font-size: 13.5px;
+}
+.hmLines {
+  margin-top: 4px;
+}
+.hmLines button {
+  display: flex;
+  gap: 10px;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  font-size: 13px;
+  line-height: calc(var(--mr) - 4px);
+  text-align: left;
+  cursor: pointer;
+}
+.hmLines b {
+  flex: none;
+  width: 74px;
+  margin-left: 1px;
+  color: var(--mute);
+  font-weight: 500;
+}
+.hmLines .soon b {
+  color: var(--warn);
+}
+.hmLines span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.hmLines small {
+  color: var(--mute);
+  font-size: 12.5px;
+}
+.hmLines button:hover span {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+/* ---- water, the foot of Morrow Table ---- */
+.hwF {
+  flex: none;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0 18px;
+  height: 58px;
+  margin: 6px calc(-1 * var(--hx)) calc(-1 * var(--hy));
+  padding: 6px 12px 6px var(--hx);
+  border-top: 1px solid var(--hair);
+  background: color-mix(in srgb, var(--water) 5%, var(--bg));
+}
+.hwL {
+  align-self: end;
+  display: flex;
+  justify-content: space-between;
+  color: var(--mute);
+  font-size: 13px;
+  line-height: 20px;
+  font-variant-numeric: tabular-nums;
+}
+.hwL b {
+  color: var(--ink);
+  font-size: 15px;
+  font-weight: 600;
+}
+.hwOkT {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--water);
+}
+.hwB {
+  align-self: start;
+  height: 5px;
+  margin-top: 4px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: color-mix(in srgb, var(--water) 20%, var(--bg));
+}
+.hwB i {
+  display: block;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--water);
+}
+.hwBs {
+  grid-area: 1 / 2 / 3 / 3;
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
+}
+.hwBs button {
+  display: grid;
+  place-items: end center;
+  width: 42px;
+  height: 46px;
+  padding: 0 0 5px;
+  border: 0;
+  border-radius: 10px;
+  background: none;
+  cursor: pointer;
+}
+.hwBs .hwU {
+  place-items: center;
+  width: 32px;
+  padding: 0;
+  color: var(--mute);
+}
+.hwU:disabled {
+  opacity: 0.3;
+  cursor: default;
+}
+.hwBs button:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--water) 14%, transparent);
+}
+.hwG:active svg {
+  transform: translateY(1px);
+}
+.hwG .g {
+  fill: none;
+  stroke: light-dark(#5b7d94, #a9c4d6);
+  stroke-width: 1.3;
+  stroke-linejoin: round;
+}
+.hwG .w {
+  fill: var(--water);
+  opacity: 0.5;
+  transform-box: fill-box;
+  transform-origin: 50% 100%;
+}
+
+/* ---- Morrow Train ---- */
+.hmTrain .hmL > li {
+  height: 28px;
+  gap: 14px;
+}
+.hmTrain .hmDn {
+  flex: none;
+  width: 52px;
+}
+.hmTrain .nm {
+  flex: 1;
+}
+.hmTrain .past :is(.nm, .hmDn b) {
+  color: var(--mute);
+  font-weight: 400;
+}
+.hmTrain .st {
+  color: var(--mute);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.hmTrain .st.ok {
+  color: var(--acc);
+}
+.hmTrain .next .st {
+  color: var(--acc);
+  font-weight: 600;
+}
+
+/* ---- Morrow Ledger ---- */
+.hmEye {
+  color: var(--mute);
+}
+.hmEye.off {
+  opacity: 0.55;
+}
+.hmFig {
+  flex: none;
+  display: flex;
+  justify-content: space-between;
+  color: var(--mute);
+  font-size: 13px;
+  line-height: 28px;
+}
+.hmFig b {
+  margin-right: 6px;
+  color: var(--ink);
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  font-variant-numeric: tabular-nums;
+}
+.hmFig > span + span b {
+  font-size: 17px;
+}
+.hmCh {
+  flex: 1 1 90px;
+  display: flex;
+  flex-direction: column;
+  min-height: 56px;
+  margin-top: 6px;
+}
+.hmCh .pl {
+  position: relative;
+  flex: 1;
+  min-height: 0;
+}
+.hmCh svg:not(.hmI) {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.hmCh path {
+  fill: none;
+  vector-effect: non-scaling-stroke;
+}
+.hmCh .gr {
+  stroke: var(--hair);
+}
+.hmCh .ar {
+  fill: var(--acc);
+  opacity: 0.13;
+}
+.hmCh .ln {
+  stroke: var(--acc);
+  stroke-width: 2;
+  stroke-linejoin: round;
+}
+.hmCh .pc {
+  stroke: light-dark(#8d9ba7, #74838f);
+  stroke-dasharray: 3 4;
+  stroke-width: 1.25;
+}
+.hmCh .pl > em {
+  position: absolute;
+  left: 0;
+  color: var(--mute);
+  font-size: 11px;
+  font-weight: 400;
+  line-height: 14px;
+  font-variant-numeric: tabular-nums;
+}
+.hmCh .pl > b {
+  position: absolute;
+  width: 9px;
+  height: 9px;
+  margin: -4.5px;
+  border: 2px solid var(--bg);
+  border-radius: 50%;
+  background: var(--acc);
+  box-sizing: content-box;
+}
+.hmCh .pl > i {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+}
+.hmCh .pl > i:hover {
+  background: linear-gradient(var(--acc) 0 0) center / 1px 100% no-repeat;
+  opacity: 0.6;
+}
+.hmCh .ax {
+  position: relative;
+  flex: none;
+  height: 16px;
+  color: var(--mute);
+  font-size: 11px;
+  line-height: 18px;
+  font-variant-numeric: tabular-nums;
+}
+.hmCh .ax span {
+  position: absolute;
+  transform: translateX(-50%);
+}
+.hmCh .ax .on {
+  color: var(--ink);
+  font-weight: 600;
+}
+.hmCh.off {
+  align-items: center;
+  justify-content: center;
+  border-radius: 10px;
+  background: var(--tint);
+}
+.hmCh.off p {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  color: var(--mute);
+  font-size: 13px;
+}
+.hmPace {
+  display: flex;
+  flex: none;
+  justify-content: space-between;
+  margin: 4px 0 0;
+  color: var(--mute);
+  font-size: 13px;
+  line-height: 20px;
+}
+.hmPace b {
+  color: var(--ink);
+  font-weight: 600;
+}
+.hmPace.bad b {
+  color: var(--warn);
+}
+.hmPace > span + span {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+}
+.hmPace i {
+  width: 16px;
+  border-top: 1.5px dashed light-dark(#8d9ba7, #74838f);
+}
+.hmPots {
+  flex: none;
+  margin-top: 6px;
+  border-top: 1px solid var(--hair);
+}
+.hmPots > li {
+  height: 30px;
+}
+.hmPots .nm {
+  flex: 1;
+  font-size: 13px;
+}
+.hmPots .br {
+  flex: none;
+  width: 56px;
+  height: 5px;
+  overflow: hidden;
+  border-radius: 3px;
+  background: light-dark(#e9eef2, #222e38);
+}
+.hmPots .br i {
+  display: block;
+  height: 100%;
+  background: var(--acc);
+}
+.hmPots .fig {
+  min-width: 88px;
+  color: var(--mute);
+  font-size: 13px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.hmPots .fig b {
+  color: var(--ink);
+  font-weight: 600;
+}
+.hmNoB {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 10px;
+  color: var(--mute);
+  font-size: 14px;
+}
+.hmNoB p {
+  margin: 0;
+}
+
+/* ---- lists over the page ---- */
+.hmDlg .hm {
+  padding: 0;
+  border: 0;
+  box-shadow: none;
+  background: none;
+}
+.hmDlg .hmB {
+  overflow: visible;
+}
+/* it grows downwards only, so no row moves while the patterns are still worked out */
+#ivDlg {
+  margin-top: 9vh;
+}
+#ivDlg .lfDb > .pn + .pn {
+  margin-top: 12px;
 }
 .hmWhy {
   color: var(--mute);
@@ -758,43 +1605,120 @@ button.hmT:hover > span {
   margin-left: auto;
 }
 
-/* the page ends with its columns */
+/* the page ends with its columns, on a ground of its own */
 @media (min-width: 1001px) {
   :root.wsPage body:has(.hmG),
   :root.wsPage #ws:has(.hmG) {
     padding-bottom: 0;
   }
+  :root.wsPage body:has(#ws:not([hidden]) .hmG) {
+    background: light-dark(#f3f5f7, #0b1015);
+  }
+  /* a message lies over the lower edge and leaves the rows free */
+  :root.wsPage body:has(#ws:not([hidden]) .hmG) #toast {
+    bottom: 10px;
+  }
+}
+
+/* the timer stands in the card of the day */
+@media (min-width: 701px) {
+  :root.wsPage body:has(#ws:not([hidden]) .hmDayC .run) #tlChip {
+    display: none;
+  }
 }
 
 /* ---- a low window: closer rows, before anything has to give way ---- */
-@media (min-width: 1001px) and (max-height: 860px) {
-  .hm {
-    padding: 7px 12px 8px;
-  }
-  .hmCol,
+@media (min-width: 1001px) and (max-height: 830px) {
   .hmG {
-    gap: 10px;
+    --hy: 11px;
+    --hx: 16px;
+    --hr: 31px;
+    --mr: 26px;
+    --hmTrain: 138px;
+    gap: 14px;
   }
-  .hmL > li {
-    min-height: 27px;
-    padding-block: 1px;
-  }
-  .hmDay {
-    min-height: 31px;
-    padding-block: 1px;
+  .hmCol {
+    gap: 12px;
   }
   .hmH {
-    min-height: 26px;
-    margin-bottom: 2px;
-  }
-  .hmGr {
-    min-height: 26px;
+    margin-bottom: 5px;
   }
   .hmBrief {
-    margin-bottom: 6px;
+    margin-bottom: 10px;
   }
-  .hmCalm {
-    padding: 4px 0;
+  .hmNow {
+    height: 132px;
+    margin: 4px 0 8px;
+    padding-block: 11px;
+  }
+  .nowB {
+    margin-bottom: 12px;
+  }
+  .hmSec {
+    margin-top: 8px;
+    padding-top: 8px;
+  }
+}
+
+/* a browser window with all its bars: a day of the week is one line */
+@media (min-width: 1001px) and (max-height: 700px) {
+  .hmG {
+    --gr: 20px;
+    --mr: 25px;
+    --hAhead: 39fr;
+    --hGoals: 39fr;
+    --hDue: 22fr;
+  }
+  .hmDay {
+    min-height: 24px;
+  }
+  .hmDay .hmTx {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .hmDay .hmTx > span {
+    flex: 0 1 auto;
+  }
+  .hmDay .hmTx small {
+    flex: none;
+  }
+  .hmDay .hmTx small span {
+    display: none;
+  }
+  .hmDay u {
+    height: 4px;
+    margin-top: 1px;
+  }
+  .hmNext {
+    height: 64px;
+    margin-bottom: 2px;
+  }
+  .hmPicB {
+    width: 54px;
+    height: 54px;
+  }
+  .hwF {
+    height: 50px;
+    margin-top: 2px;
+    padding-block: 2px;
+  }
+}
+/* a tall one shows the next meal larger */
+@media (min-width: 1001px) and (min-height: 980px) {
+  .hmNext {
+    height: 100px;
+    gap: 16px;
+  }
+  .hmPicB {
+    width: 88px;
+    height: 88px;
+  }
+  .hmNext > div {
+    gap: 3px;
+  }
+  .hm .hmNext .nm {
+    font-size: 16px;
   }
 }
 
@@ -806,17 +1730,38 @@ button.hmT:hover > span {
     height: auto;
     align-items: start;
   }
+  .hmCol {
+    grid-template-rows: none !important;
+  }
+  .hmDay {
+    height: 46px;
+  }
+  .hmCh {
+    height: 130px;
+    flex: none;
+  }
+  .hmGoals,
+  .hmDays {
+    flex: none;
+  }
+  .hmGoals {
+    grid-auto-rows: 32px;
+  }
 }
 @media (max-width: 700px) {
-  .hmG,
-  .hmG.n2 {
+  .hmG {
+    --hr: 42px;
     grid-template-columns: minmax(0, 1fr);
   }
-  .hmL > li,
-  .hmGr {
-    min-height: 40px;
+  .hmBrief,
+  .hmBrief p {
+    height: auto;
+    white-space: normal;
   }
   .hmGr {
-    grid-template-columns: minmax(0, 1fr) repeat(7, 22px) 40px;
+    grid-template-columns: minmax(0, 1fr) repeat(7, 23px) 62px;
+  }
+  .hmAsk kbd {
+    display: none;
   }
 }

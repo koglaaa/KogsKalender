@@ -100,7 +100,7 @@ app({ ...real, _demo: demo }, async ({ page, T, go, docs, calls }) => {
   assert.equal(after._demo, undefined);
   assert.deepEqual(untouched(after), rest);
   const left = await page.locator('#ws').innerText();
-  assert.ok(left.includes('Real event') && !/Holiday walk|Pack the bags|Demo|budget/.test(left));
+  assert.ok(left.includes('Real event') && !/Holiday walk|Pack the bags|Demo|€450/.test(left));
   assert.equal(await page.locator('[data-lf="dmRemove"]').count(), 0);
   assert.equal(await page.evaluate(() => localStorage.getItem('morrow-demo-table')), null);
   assert.deepEqual((await calls()).filter(([tool]) => writes.includes(tool)), []);

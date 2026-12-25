@@ -20,7 +20,7 @@ const unselect = () => {
 /* the keys that always do the same */
 const KEYS = {
   n: () => openForm(),
-  "/": () => $("aiq").focus(),
+  "/": () => (tab === "today" ? $("wsQuickQ") : $("aiq"))?.focus(),
   f: () => {
     if (!isPhone() && (wsIsPage() || tab === "life")) wsOpen("#tasks");
     $("q").focus();

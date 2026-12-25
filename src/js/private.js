@@ -12,6 +12,7 @@
    aiEventExample  one more example of a reference to an event, with its quotes, e.g. '"nach X"'
    icon            picture of the installed app and of the browser tab, a square PNG as data:, at most 1024 px and 256 KB
    converter       folder of the Markdown converter on this computer, written with "/", for the page of Morrow Utility
+   previewWords    { word: word }: other names in the made-up data of preview-data.js
    logos           pictures of the products, see brand.js; empty = an M in the colour of the product */
 const PRIVATE = {
   diskRoot: "",
@@ -23,5 +24,6 @@ const PRIVATE = {
   aiEventExample: "",
   icon: "",
   converter: "",
+  previewWords: {},
   logos: {},
 };

@@ -70,7 +70,7 @@ async function wfWatch() {
     return wfLinkState(link, "error", WF_ERRORS[e?.code] || "The Google Sheet could not be read. It is tried again.");
   };
   try {
-    const m = (await window.claude?.use?.("mcp")) ?? null;
+    const m = await appUse("mcp");
     if (wfLink !== link) return;
     if (!m) throw { code: "not_granted" };
     /* one answer after the other */

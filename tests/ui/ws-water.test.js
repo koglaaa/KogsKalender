@@ -4,26 +4,26 @@ const assert = require('assert'), app = require('./harness.js');
 app({}, async ({ page, go, T, docs }) => {
   await go(1500); await T('setTab("today")'); await go(600);
   const shown = () => page.locator('#hmWater .hwN').innerText(), glasses = async () => Object.values((await docs())['_lh_2027-04'] || {}).filter(Boolean).map(x => x.ml);
-  const add = async () => { await page.click('#hmWater [data-lf="hwAdd"]'); await go(700); };
-  assert.equal(await shown(), '0.00 / 2.50 L');
+  const add = async () => { await page.click('#hmWater [data-ml="250"]'); await go(700); };
+  assert.equal(await shown(), '0.00 / 2.00 L');
   await add(); await add();
-  assert.equal(await shown(), '0.50 / 2.50 L'); assert.deepStrictEqual(await glasses(), [250, 250]);
+  assert.equal(await shown(), '0.50 / 2.00 L'); assert.deepStrictEqual(await glasses(), [250, 250]);
   await page.click('#tUndo'); await go(700);
-  assert.equal(await shown(), '0.25 / 2.50 L', 'undo takes one glass back');
+  assert.equal(await shown(), '0.25 / 2.00 L', 'undo takes one glass back');
 
   // a write that fails: nothing is shown as drunk
   await page.evaluate(() => { window.__dbFail = () => true; }); await add();
-  assert.equal(await shown(), '0.25 / 2.50 L');
+  assert.equal(await shown(), '0.25 / 2.00 L');
   await page.evaluate(() => { window.__dbFail = () => false; });
 
-  // own amount, target and correction
-  await page.click('#hmWater .hmT'); await go(300);
-  await page.fill('#hwOwn', '330'); await page.click('[data-lf="hwOwn"]'); await go(700);
-  assert.equal(await shown(), '0.58 / 2.50 L');
-  await page.fill('#hwOwn', '99999'); await page.click('[data-lf="hwOwn"]'); await go(700);
-  assert.equal(await shown(), '0.58 / 2.50 L', 'an impossible amount is refused');
-  await page.click('.hwLs [aria-label^="Remove 330"]'); await go(700);
-  await page.fill('#hwGoal', '3000'); await page.click('[data-lf="hwGoal"]'); await go(700);
+  // the large glass, the way back, and no field for amounts or the target on this page
+  await page.click('#hmWater [data-ml="500"]'); await go(700);
+  assert.equal(await shown(), '0.75 / 2.00 L');
+  await page.click('#hmWater [data-lf="hwUndo"]'); await go(700);
+  assert.equal(await shown(), '0.25 / 2.00 L'); assert.equal(await page.locator('#hmWater input, #hmWater select').count(), 0);
+  await T('hwAdd(99999)'); await go(700);
+  assert.equal(await shown(), '0.25 / 2.00 L', 'an impossible amount is refused');
+  await T('hwSetTarget(3000)'); await go(700);
   assert.equal(await shown(), '0.25 / 3.00 L'); assert.equal((await docs())._ws.water, 3000);
 
   // Morrow Table shows it and changes it

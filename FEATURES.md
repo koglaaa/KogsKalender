@@ -227,7 +227,9 @@ The **sidebar** leads to Today, Your next week and Guide, and to the products: M
 
 **Settings** holds the text size, the spacing (compact, standard or comfortable; it never changes the text), the appearance, the cards of Today, money and working hours.
 
-**Today** (key `0`) shows the day, the week ahead and your products without scrolling. Left: the agenda with the current time, overlaps and free time, the tasks that wait, and water. Middle: the next seven days (click one to see it), the goals of one calendar week, deadlines. Right: food, the training of this week and money. A short line above appears only when it has something to add. **Settings** hides cards. Money goals (Morrow Ledger) show what remains and how far they are ahead or behind. Amounts of money are masked in every summary until you press **Show**; the page of a single goal and its entries show them.
+**Today** (key `0`) shows the day, the week ahead and your products without scrolling. Left: what is on now, with planned and tracked time, then the rest of the day, the tasks without a time and ideas for a quiet moment. Middle: the next seven days with their load (click one to see it), the goals of one calendar week, and what needs a decision. Right: the next meal and water, the workouts of this week, and the month's spending against its budget. What does not fit stands behind "+3". **Settings** hides cards. Amounts of money, and the line drawn from them, stay hidden until you press the eye.
+
+**Preview data** fills the whole app with a made-up day to judge the design. Nothing real is read or changed. *Exit* at the top of Today ends it, Settings switches it on again.
 
 ## 22. Guide
 

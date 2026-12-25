@@ -2,6 +2,27 @@
 
 Versions follow the pattern major.minor.patch. The new features are explained in [FEATURES.md](FEATURES.md).
 
+## 3.5.0-beta.11 (2026-12-25, experimental)
+
+**Today is one calm page: the day on the left, the outlook in the middle, your products on the right.**
+
+### Added
+- **Preview data:** the app starts with a full made-up day (Friday 25 December 2026, 14:35), kept in memory only. *Exit*, at the top of Today and in the sidebar, brings your own data back; Settings has the switch.
+- **Now:** what is on at the moment, with planned and tracked time, Start, Pause, Complete and Later. A free moment proposes a task that fits.
+- **Next 7 days** compares the load of the days on one scale and marks full days, overlaps and deadlines.
+- **Needs attention** in place of the deadlines: overlaps, full days, deadlines without enough planned time, insights.
+- **Ledger** draws the month against its budget. Hidden amounts hide the line too.
+
+### Changed
+- One timeline holds appointments, planned tasks and sessions. What is over folds into one line when there is little room.
+- **Goals** says for each goal whether it is reached, on track or at risk, and goes back week by week.
+- **Table** shows the next meal first. Water is its last line, with a small and a large glass; the target (now 2 litres) and other amounts are set in Morrow Table.
+- **Train** shows the workouts by name; walks stay with the goals.
+- No click, tick, week or reveal moves anything on the page.
+
+### Fixed
+- A weekly goal with enough sessions planned is no longer reported as at risk.
+
 ## 3.5.0-beta.10 (2026-12-25, experimental)
 
 **Today fits the window, and Morrow Table stands still while you scroll.**

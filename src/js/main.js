@@ -169,7 +169,7 @@ const timer = setTimeout(() => {
 }, 10000);
 (async () => {
   try {
-    db = await window.claude?.use?.("db");
+    db = await appUse("db");
   } catch {
     db = null;
   }
@@ -230,7 +230,7 @@ async function noteApp(icon) {
 // ---- desktop app: own icon on the taskbar, install button
 (async () => {
   try {
-    const dk = await window.claude?.use?.("desktop");
+    const dk = await appUse("desktop");
     if (!dk) return;
     tlDiskInit(dk).catch((e) => console.error(e));
     lfNotifyInit(dk).catch((e) => console.error(e));

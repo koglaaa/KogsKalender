@@ -17,8 +17,9 @@ function loadPlaywright() {
 const { chromium } = loadPlaywright();
 
 /* Runs inside the page before the app. Everything it exposes starts with __ . */
-const mock = ({ seed, events, calendars, pageSize, dbHold, persist, tourDone }) => {
+const mock = ({ seed, events, calendars, pageSize, dbHold, persist, tourDone, preview }) => {
   if (window !== top) return;         // not in the frame of Morrow Table
+  if (!preview) localStorage.setItem('morrow-preview', 'off');   // real data, not the made-up day of src/js/preview.js
   if (tourDone) localStorage.setItem('todo-tour-seen', JSON.stringify(tourDone));
   /* persist: documents survive page.reload(), as they do on the server */
   const kept = persist && sessionStorage.getItem('mock-db');
@@ -137,7 +138,7 @@ async function launch() {
    Fails when the page throws an uncaught error. */
 async function app(seed, fn, {
   events = {}, now = '2026-12-22T14:00:00+01:00', tz = 'Europe/Vienna',
-  viewport = { width: 1440, height: 900 }, colorScheme = 'light', hash = '', calendars, pageSize, dbHold, edit, tour = false, persist = false,
+  viewport = { width: 1440, height: 900 }, colorScheme = 'light', hash = '', calendars, pageSize, dbHold, edit, tour = false, persist = false, preview = false,
   phone = false   // an iPhone: touch, no hover, no scrollbar
 } = {}) {
   const { dir, file } = appCopy(edit);
@@ -161,7 +162,7 @@ async function app(seed, fn, {
     await page.clock.pauseAt(new Date(now));
     const done = tour ? null : releaseIds();
     const docsAtStart = done ? { _tour: { seen: done }, ...seed } : seed;
-    await page.addInitScript(mock, { seed: docsAtStart, events, calendars, pageSize, dbHold, persist, tourDone: done });
+    await page.addInitScript(mock, { seed: docsAtStart, events, calendars, pageSize, dbHold, persist, tourDone: done, preview });
     const go = (ms = 300) => page.clock.runFor(ms);
     await page.goto(url + hash);
     await go(500);

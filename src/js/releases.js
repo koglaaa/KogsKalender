@@ -487,7 +487,7 @@ const RELEASES = [
       },
       {
         tab: "today",
-        targets: ["#ws .wsBody .pn"],
+        targets: ["#wsAgenda .hmTl", "#wsAgenda"],
         title: "Appointments open here",
         text:
           "Click an appointment to see or change it. " +
