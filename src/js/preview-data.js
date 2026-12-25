@@ -63,8 +63,16 @@ const PV_GOALS = [
   ["uni", "University work", "study", "h", 4, 60, { 21: 1, 23: 2 }],
   ["weekly", "Weekly review", "career", "times", 1, 20, { 21: 1 }],
 ];
-/* the week before, so that going back shows something */
-const PV_BEFORE = { training: { 14: 1, 16: 1, 18: 1 }, reading: { 14: 1, 15: 1, 16: 1, 17: 1, 19: 1 }, walking: { 15: 1, 19: 1 }, meals: { 14: 1, 15: 1, 16: 1, 17: 1, 20: 1 }, study: { 14: 2, 16: 2, 17: 3 }, uni: { 15: 2, 18: 2 }, weekly: { 14: 1 } };
+/* the weeks before, from the day the goals begin: a week without entries would read as a week missed */
+const PV_BEFORE = {
+  training: { 7: 1, 9: 1, 11: 1, 14: 1, 16: 1, 18: 1 },
+  reading: { 7: 1, 8: 1, 10: 1, 11: 1, 13: 1, 14: 1, 15: 1, 16: 1, 17: 1, 19: 1 },
+  walking: { 8: 1, 10: 1, 13: 1, 15: 1, 19: 1 },
+  meals: { 7: 1, 8: 1, 9: 1, 11: 1, 13: 1, 14: 1, 15: 1, 16: 1, 17: 1, 20: 1 },
+  study: { 7: 2, 9: 2, 10: 2, 14: 2, 16: 2, 17: 3 },
+  uni: { 8: 2, 10: 2, 15: 2, 18: 2 },
+  weekly: { 13: 1, 14: 1 },
+};
 /* December: [day, amount, what for]. The sum is 984 */
 const PV_SPENT = [[1, 84, "Transport pass"], [2, 23, "Groceries"], [4, 41, "Dinner"], [5, 67, "Groceries"], [8, 12, "Lunch"], [9, 38, "Books"], [11, 54, "Groceries"], [12, 129, "Winter shoes"], [14, 9, "Coffee"], [16, 46, "Groceries"], [18, 88, "Presents"], [19, 142, "Presents"], [21, 31, "Pharmacy"], [22, 73, "Groceries"], [23, 118, "Train tickets"], [24, 29, "Bakery"]];
 const PV_TRIP = [[10, 150, "Accommodation"], [20, 77, "Ski rental"], [22, 35, "Fuel"]];
