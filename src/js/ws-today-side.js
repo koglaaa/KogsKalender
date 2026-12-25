@@ -50,14 +50,13 @@ let hmPics = null;
 function hmPic(recipe) {
   if (!hmPics) {
     hmPics = new Map();
-    if (!pvOn)
-      wtPicWork("readonly", (s) => s.getAll()).then(
-        (list) => {
-          for (const r of list || []) if (/^data:image\/(jpeg|png|webp);base64,/.test(r.data || "")) hmPics.set(r.id, r.data);
-          if (hmPics.size && tab === "today") wsDraw();
-        },
-        (e) => console.warn("pictures", e),
-      );
+    wtPicWork("readonly", (s) => s.getAll()).then(
+      (list) => {
+        for (const r of list || []) if (/^data:image\/(jpeg|png|webp);base64,/.test(r.data || "")) hmPics.set(r.id, r.data);
+        if (hmPics.size && tab === "today") wsDraw();
+      },
+      (e) => console.warn("pictures", e),
+    );
   }
   const src = hmPics.get(lmvTid(recipe));
   return src ? `<img src="${esc(src)}" alt="" decoding="async">` : hmI("bowl", 30);
@@ -120,10 +119,11 @@ wsAddCard({
     if (missing?.check.length) lines.push(["Check", missing.check.map((i) => esc(i.n)).join(", "), "pantry", ""]);
     if (list) lines.push(["To buy", food.shop.filter((x) => !x.checked).slice(0, 8).map((x) => esc(x.name)).join(", "), "shopping", ""]);
     if (!food) lines.push(["At home", "Nothing in Morrow Table yet", "pantry", ""]);
+    const none = next || meals || toPlan || lines.length ? "" : `<p class="hmQuiet">No more meals planned for today. <button type="button" class="hmGo" data-lf="wsGo" data-to="meals">Plan meals</button></p>`;
     return hmCard("wsFood", {
       ...{ title: "Table", product: "table", act: { lf: "wsGo", to: "food" }, cls: "pTable hmFood" },
       right: list ? `<button type="button" class="hmGo" data-lf="wtTab" data-page="shopping" title="The whole shopping list">${hmI("cart", 15)}${list}<span class="vh"> on the shopping list</span></button>` : "",
-      body: `${next ? hmNextMeal(next, missing) : ""}${meals ? `<ul class="hmL hmMeals">${meals}</ul>` : ""}${toPlan}${lines.length ? `<ul class="hmLines">${lines.map(([k, v, page, cls], i) => `<li class="${cls}" data-h="${330 + i}"><button type="button" data-lf="wtTab" data-page="${page}"><b>${k}</b><span>${v}</span></button></li>`).join("")}</ul>` : ""}`,
+      body: `${none}${next ? hmNextMeal(next, missing) : ""}${meals ? `<ul class="hmL hmMeals">${meals}</ul>` : ""}${toPlan}${lines.length ? `<ul class="hmLines">${lines.map(([k, v, page, cls], i) => `<li class="${cls}" data-h="${330 + i}"><button type="button" data-lf="wtTab" data-page="${page}"><b>${k}</b><span>${v}</span></button></li>`).join("")}</ul>` : ""}`,
       foot: hwFootHtml(),
     });
   },

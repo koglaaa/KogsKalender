@@ -73,7 +73,7 @@ const WT_PHOTO_ERRORS = {
 };
 async function wtPhotos(blobs) {
   const bad = (code) => ({ code, text: WT_PHOTO_ERRORS[code] || "The connection to Claude broke off. Your photos stay here, so try again." });
-  const sample = await appUse("sample"),
+  const sample = (await window.claude?.use?.("sample")) ?? null,
     limits = sample ? await sample.limits().catch(() => null) : null;
   if (!limits?.images) throw bad("unavailable");
   let answer;

@@ -107,7 +107,7 @@ async function wsAsk(text) {
   waJump = true;
   waDraw();
   try {
-    const sample = await appUse("sample");
+    const sample = (await window.claude?.use?.("sample")) ?? null;
     if (waRun !== run) return;
     waNone = !sample;
     if (!sample) throw { code: "none" };

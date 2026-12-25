@@ -166,7 +166,7 @@ Sentence: """${text.slice(0, 500)}"""`;
 /* → checked commands, or null when the answer cannot be used */
 async function nwAskAi(text, ctx) {
   const { goals } = ctx;
-  const sample = await appUse("sample");
+  const sample = await (window.claude?.use?.("sample") ?? null);
   if (!sample) throw { code: "not_granted" };
   const out = await sample.json(nwPrompt(text, goals));
   const cmds = Array.isArray(out?.cmds)

@@ -48,7 +48,6 @@ const PARTS = {
   app: {
     folder: "js",
     files: [
-      "preview.js",
       "private.js",
       "brand.js",
       "app-state.js",
@@ -114,7 +113,6 @@ const PARTS = {
       "settings.js",
       "life-tab.js",
       "demo.js",
-      "preview-data.js",
       "life-chart.js",
       "life-dash.js",
       "life-goal.js",

@@ -2,6 +2,11 @@
 
 Versions follow the pattern major.minor.patch. The new features are explained in [FEATURES.md](FEATURES.md).
 
+## 3.5.0-beta.12 (2026-12-25, experimental)
+
+### Removed
+- The preview data of beta.11. The app shows your own data only.
+
 ## 3.5.0-beta.11 (2026-12-25, experimental)
 
 **Today is one calm page: the day on the left, the outlook in the middle, your products on the right.**

@@ -31,7 +31,7 @@ $("ai").addEventListener("submit", async (e) => {
   btn.disabled = true;
   btn.textContent = "Thinking …";
   try {
-    const sample = await appUse("sample");
+    const sample = await (window.claude?.use?.("sample") ?? null);
     if (!sample) throw { code: "not_granted" };
     const prompt = aiRules(await ctxEvents()) + `Eingabe: """${text.slice(0, 2000)}"""`;
     const out = await sample.json(prompt);
@@ -76,7 +76,7 @@ async function refine(i) {
   p.rfErr = "";
   renderPending();
   try {
-    const sample = await appUse("sample");
+    const sample = await (window.claude?.use?.("sample") ?? null);
     if (!sample) throw { code: "not_granted" };
     const cur = { ...p };
     [

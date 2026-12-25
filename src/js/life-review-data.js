@@ -54,7 +54,7 @@ const LF_RV_FILES = {
 };
 LF_ACT.rvExport = async (b) => {
   const [name, ext, make] = LF_RV_FILES[b.dataset.v],
-    dl = await appUse("downloads");
+    dl = await (window.claude?.use?.("downloads") ?? null);
   if (!dl) return toast("Export is not available in this view");
   try {
     await dl.save({ filename: `${name}-${lfToday()}.${ext}`, data: make() });

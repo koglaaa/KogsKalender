@@ -65,12 +65,12 @@ function wtStore({ k, v: said }) {
   }
 }
 addEventListener("storage", (e) => {
-  if (!pvOn && e.key && WT_KEY.test(e.key)) wtSay({ say: "stored", k: e.key, v: e.key === WT_DATA ? dmTableIn(e.newValue) : e.newValue });
+  if (e.key && WT_KEY.test(e.key)) wtSay({ say: "stored", k: e.key, v: e.key === WT_DATA ? dmTableIn(e.newValue) : e.newValue });
 });
 let wtDb = null;
 const wtPics = () =>
   (wtDb ||= new Promise((yes, no) => {
-    const r = indexedDB.open(pvOn ? "morrow-preview-pictures" : "morrow-table-pictures", 1);
+    const r = indexedDB.open("morrow-table-pictures", 1);
     r.onupgradeneeded = () => r.result.createObjectStore("p", { keyPath: "id" });
     r.onsuccess = () => yes(r.result);
     r.onerror = () => no(wtFail("blocked"));
@@ -93,7 +93,7 @@ async function wtSheet(q) {
   const rows = WT_TABS[q.app],
     spreadsheetId = wtApp.sheet;
   if (!rows || !spreadsheetId) throw wtFail("bad");
-  const m = await appUse("mcp");
+  const m = (await window.claude?.use?.("mcp")) ?? null;
   if (!m) return { ok: false, code: "connector" };
   let noTab = false;
   const read = async (to) => {
@@ -167,7 +167,7 @@ async function wtFiles(name) {
   );
 }
 async function wtSaveFile({ name, text }) {
-  const dl = await appUse("downloads");
+  const dl = (await window.claude?.use?.("downloads")) ?? null;
   if (!dl) throw wtFail("unavailable");
   await dl.save({ filename: String(name).replace(/[^\w.-]/g, "-"), data: dmTableOut(text) });
 }
@@ -370,7 +370,7 @@ function wtMake(sheet) {
   frame.addEventListener("load", () => frame.classList.remove("new"));
   frame.setAttribute("sandbox", "allow-scripts allow-forms");
   const text = JSON.parse($("tableApp").textContent);
-  frame.srcdoc = text.replace("<!--morrow-->", () => `<script>${pvOn ? `Date=class extends Date{constructor(...a){a.length?super(...a):super(Date.now())}static now(){return super.now()+${pvShift}}};` : ""}window.MORROW=${JSON.stringify(boot).replace(/</g, "\\u003c")}</` + "script>");
+  frame.srcdoc = text.replace("<!--morrow-->", () => `<script>window.MORROW=${JSON.stringify(boot).replace(/</g, "\\u003c")}</` + "script>");
   wtApp = { frame, sheet, hash: "", ready: false, later: wtApp.later };
   box.replaceChildren(frame);
 }

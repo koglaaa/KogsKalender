@@ -44,7 +44,7 @@ async function wbRun() {
   wbState = { busy: true, tried: Date.now(), error: "" };
   wbDraw();
   try {
-    const m = await appUse("mcp");
+    const m = (await window.claude?.use?.("mcp")) ?? null;
     if (!m) throw { code: "not_granted" };
     const day = lfToday(),
       documents = await wbDocuments();

@@ -20,7 +20,7 @@ const WS_PAGES = [];
 const WS_CARDS = [];
 const WS_TABS = ["today", "assistant", "food", "train", "ledger", "utility"];
 /* the same as in package.json (tests/build.test.js); shown under Settings */
-const APP_VERSION = "3.5.0-beta.11";
+const APP_VERSION = "3.5.0-beta.12";
 const WS_FOLD_KEY = "todo-ws-fold";
 const WS_OFF_KEY = "todo-ws-off";
 const wsDocs = new Map();

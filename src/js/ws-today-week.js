@@ -193,7 +193,7 @@ wsAddCard({
     return hmCard("hmGoals", {
       ...{ ...base, sub: list.length ? `${good} of ${list.length} ${word}` : "" },
       right: `<span class="hmWk">${step(-1, "‹", "Week before", hmWeekAt <= -8)}<button type="button" data-lf="hmWeek" data-n="0" title="${hmDM(week)} to ${hmDM(end)}">${name}</button>${step(1, "›", "Week after", hmWeekAt >= 1)}</span>`,
-      body: list.length ? `<div class="hmGoals"><div class="hmGr hd"><span></span>${head.join("")}<span></span></div>${list.map((x, i) => hmGoalRow(x, week, i)).join("")}</div>` : `<p class="hmQuiet">${first > end ? `Your first weekly goal starts on ${lfDM(first)}.` : "No weekly goal runs in this week."}</p>`,
+      body: list.length ? `<div class="hmGoals"><div class="hmGr hd"><span></span>${head.join("")}<span></span></div>${list.map((x, i) => hmGoalRow(x, week, i)).join("")}</div>` : `<p class="hmQuiet">${first > end ? `Your first weekly goal starts on ${lfDayText(first)}` : "No weekly goal runs in this week."}</p>`,
     });
   },
 });

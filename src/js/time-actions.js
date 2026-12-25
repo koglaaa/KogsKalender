@@ -83,7 +83,7 @@ async function tlRestoreEntry(id) {
 }
 async function tlDownloadCsv() {
   const data = tlArchCsv(tlSelRange(tlArchSel)),
-    dl = await appUse("downloads");
+    dl = await (window.claude?.use?.("downloads") ?? null);
   if (!dl) return toast("Export is not available in this view");
   const name = "work-log-" + tlArchSel.replace(":", "-") + (tlArchNeedle() ? "-filtered" : "") + ".csv";
   try {

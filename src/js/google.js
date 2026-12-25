@@ -71,7 +71,7 @@ function errText(e) {
 }
 async function getCalIds() {
   if (calIds) return calIds;
-  mcp = mcp || (await dmMcp(appUse("mcp")));
+  mcp = mcp || (await dmMcp(window.claude?.use?.("mcp") ?? null));
   if (!mcp) throw { code: "not_granted" };
   const r = await mcp.callTool(GC, "list_calendars", {}, { cache: { staleTime: 300000, gcTime: 600000 } });
   const ids = {};
