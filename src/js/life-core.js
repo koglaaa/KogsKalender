@@ -135,7 +135,7 @@ function lfModeOn(modes, d) {
 }
 /* level name for a day in this mode, or 0 when the goal is paused */
 function lfLevel(goal, mode) {
-  if (mode === "holiday") return 0;
+  if (mode === "holiday" && !goal.demo) return 0;
   if (mode === "recovery") return "min";
   if (mode === "exam") return goal.area !== "study" ? "min" : goal.stretch > 0 ? "stretch" : "std";
   return goal.level || "std";
@@ -204,7 +204,7 @@ function lfOwn(goal, entries) {
 }
 const lfTotalV = (list) => lfSum(list.map((e) => lfN(e.v)));
 /* savings go on during holidays */
-const lfCounts = (goal, modes, d) => goal.area === "finance" || lfModeOn(modes, d) !== "holiday";
+const lfCounts = (goal, modes, d) => goal.area === "finance" || !!goal.demo || lfModeOn(modes, d) !== "holiday";
 /* days from a to b (both included) that are not holiday */
 function lfDays(goal, modes, a, b) {
   let n = 0;

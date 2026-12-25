@@ -141,7 +141,8 @@ function lmvShopData(week) {
 /* missing and not yet on the list of Morrow Table */
 function lmvToSend(week) {
   const listed = lmvListed();
-  return lmvShopData(week).flatMap((g) => g.items.filter((x) => lmvMissing(x) && !listed.has(x.key)).map((x) => ({ ...x, aisle: g.aisle })));
+  /* what a demo dish needs stays here: Shopping is shared with other devices */
+  return lmvShopData(dmStrip(week)).flatMap((g) => g.items.filter((x) => lmvMissing(x) && !listed.has(x.key)).map((x) => ({ ...x, aisle: g.aisle })));
 }
 function lmvShopPanel(ctx) {
   const groups = lmvShopData(ctx.week),
@@ -149,7 +150,7 @@ function lmvShopPanel(ctx) {
     all = groups.flatMap((g) => g.items),
     missing = all.filter(lmvMissing),
     rest = all.filter((x) => !lmvMissing(x)),
-    send = missing.filter((x) => !listed.has(x.key)).length;
+    send = lmvToSend(ctx.week).length;
   const list = groups
     .map((g) => [g.aisle, g.items.filter(lmvMissing)])
     .filter(([, items]) => items.length)

@@ -111,6 +111,7 @@ const PARTS = {
       "ai-save.js",
       "settings.js",
       "life-tab.js",
+      "demo.js",
       "life-chart.js",
       "life-dash.js",
       "life-goal.js",

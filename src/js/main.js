@@ -177,10 +177,10 @@ const timer = setTimeout(() => {
     $("status").textContent = "Storage not available. Please open while signed in to Claude.";
     return;
   }
-  col = db.collection("todos");
+  col = dmCol(db.collection("todos"));
   col.onSnapshot(
     (snap) => {
-      const docs = snap.docs.map((d) => [d.id, d.data()]).map(([id, x]) => ({ id, data: () => x })),
+      const docs = dmTake(snap.docs.map((d) => [d.id, d.data()])).map(([id, x]) => ({ id, data: () => x })),
         change = docsChanged(docs, !!snap.metadata.fromCache);
       if (change !== "all") {
         /* the archive is shown under Time and in the reviews of Goals */

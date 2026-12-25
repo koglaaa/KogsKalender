@@ -71,7 +71,7 @@ function errText(e) {
 }
 async function getCalIds() {
   if (calIds) return calIds;
-  mcp = mcp || (await (window.claude?.use?.("mcp") ?? null));
+  mcp = mcp || (await dmMcp(window.claude?.use?.("mcp") ?? null));
   if (!mcp) throw { code: "not_granted" };
   const r = await mcp.callTool(GC, "list_calendars", {}, { cache: { staleTime: 300000, gcTime: 600000 } });
   const ids = {};
@@ -101,7 +101,7 @@ async function readEvents(args, first, opts) {
     page = await read({ ...args, pageToken: page.nextPageToken });
     out.push(...(page?.events || []));
   }
-  return out;
+  return dmEvents(args, out);
 }
 async function startCal() {
   if (calStarted && !calErr) {

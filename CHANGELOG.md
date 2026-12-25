@@ -2,6 +2,14 @@
 
 Versions follow the pattern major.minor.patch. The new features are explained in [FEATURES.md](FEATURES.md).
 
+## 3.5.0-beta.8 (2026-12-25, experimental)
+
+**A temporary layer for demo data.** No feature or design changes.
+
+### Added
+- Demo data is kept in one document of its own (`_demo`) and is only joined to the real data on screen. It is never sent to Google Calendar, Google Sheets or the Drive backup.
+- **Remove demo data** at the foot of the sidebar (on the phone in Settings) deletes all of it after one question. The button is only there while demo data exists.
+
 ## 3.5.0-beta.7 (2026-12-25, experimental)
 
 **Morrow Table plans your meals around your calendar.** *Plan my meals* replaces *Suggest a week*.

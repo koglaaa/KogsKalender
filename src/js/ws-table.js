@@ -17,6 +17,7 @@
    And it is told: plan (what Meal planning has from yesterday to next week), go (open a page), theme, tabs (its own row of sections is not needed), stored, sheet, add, recipe (keep this recipe).
    wtShow() is called by the page, wtPlace() with every redraw of the shell. */
 const WT_KEY = /^kogsnutrition-[a-z0-9-]{1,60}$/;
+const WT_DATA = "kogsnutrition-v1";
 const WT_FILES = { barcode: ["barcode-1", "barcode-2"], pdf: ["pdf-1", "pdf-2"] };
 const WT_LOOK = /^https:\/\/(world|search)\.openfoodfacts\.org\/[\w./?=&%,:+*-]+$/;
 const WT_TABS = { nutrition: 400, "recipe-pictures": 900 };
@@ -36,10 +37,13 @@ function wtStored() {
   } catch (e) {
     console.warn("storage", e);
   }
+  if (dm?.table) all[WT_DATA] = dmTableIn(all[WT_DATA]);
   return all;
 }
-function wtStore({ k, v }) {
+function wtStore({ k, v: said }) {
   if (!WT_KEY.test(k)) return;
+  if (k === WT_DATA && said) dmTableKeep(said);
+  const v = k === WT_DATA ? dmTableOut(said) : said;
   try {
     if (v === null) localStorage.removeItem(k);
     else localStorage.setItem(k, v);
@@ -51,7 +55,7 @@ function wtStore({ k, v }) {
   }
 }
 addEventListener("storage", (e) => {
-  if (e.key && WT_KEY.test(e.key)) wtSay({ say: "stored", k: e.key, v: e.newValue });
+  if (e.key && WT_KEY.test(e.key)) wtSay({ say: "stored", k: e.key, v: e.key === WT_DATA ? dmTableIn(e.newValue) : e.newValue });
 });
 let wtDb = null;
 const wtPics = () =>
@@ -97,7 +101,7 @@ async function wtSheet(q) {
   const whole = async (extra) => {
     const got = wfDecode(await read(rows));
     if (got && !got.ok) return { ok: false, code: "damaged" };
-    return { ...extra, rev: got ? got.rev : 0, data: got ? got.text : null };
+    return { ...extra, rev: got ? got.rev : 0, data: got ? (q.app === "nutrition" ? dmTableIn(got.text) : got.text) : null };
   };
   try {
     const first = (await read(1))?.[0]?.[0],
@@ -105,11 +109,12 @@ async function wtSheet(q) {
     if (q.op === "get") return q.rev === meta.rev ? { ok: true, rev: meta.rev, same: true } : await whole({ ok: true });
     if (q.op !== "put" || typeof q.data !== "string") throw wtFail("bad");
     if (q.base !== meta.rev) return await whole({ ok: false, code: "conflict" });
-    const parts = [];
-    for (let i = 0; i < q.data.length; i += WT_CHUNK) parts.push(["~" + q.data.slice(i, i + WT_CHUNK)]);
+    const parts = [],
+      data = q.app === "nutrition" ? dmTableOut(q.data) : q.data;
+    for (let i = 0; i < data.length; i += WT_CHUNK) parts.push(["~" + data.slice(i, i + WT_CHUNK)]);
     if (parts.length >= rows) return { ok: false, code: "full" };
     const rev = meta.rev + 1000 + Math.floor(Math.random() * 1000),
-      values = [[JSON.stringify({ rev, at: q.at, len: q.data.length, parts: parts.length })], ...parts];
+      values = [[JSON.stringify({ rev, at: q.at, len: data.length, parts: parts.length })], ...parts];
     while (values.length < meta.parts + 1) values.push([""]);
     /* Google makes a new tab only through the script of the sheet, so the iPhone has to come first */
     if (noTab) return { ok: false, code: "notab" };
@@ -154,12 +159,12 @@ async function wtFiles(name) {
 async function wtSaveFile({ name, text }) {
   const dl = (await window.claude?.use?.("downloads")) ?? null;
   if (!dl) throw wtFail("unavailable");
-  await dl.save({ filename: String(name).replace(/[^\w.-]/g, "-"), data: text });
+  await dl.save({ filename: String(name).replace(/[^\w.-]/g, "-"), data: dmTableOut(text) });
 }
 /* Today shows what Morrow Table has. With a sheet that comes from the sheet, without one straight from here */
 async function wtSummary({ first, text }) {
   if (wtApp.sheet) return;
-  const read = wfParse(text);
+  const read = wfParse(dmTableOut(text));
   if (!read.ok) return;
   wfLink.recipes = read.recipes;
   /* opening the app changes nothing, and another device may have told more */
