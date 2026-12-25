@@ -81,7 +81,7 @@ function mgStartHtml(d) {
     : !slots.length
       ? "Every meal of the chosen days is planned."
       : `${lfCount(slots.length, "meals")} to plan on ${mgDaysOf(slots)}. ${
-          hard.length ? `${mgDaysOf(hard.map((x) => x.key))} ${hard.length === 1 ? "leaves" : "leave"} little time to cook.` : "There is time to cook every evening."
+          hard.length ? `${mgDaysOf(hard.map((x) => x.key))} ${hard.length === 1 ? "leaves" : "leave"} little time to cook.` : dinners.length ? "There is time to cook every evening." : ""
         }`;
   const ways = MG_WAYS.map(([v, label, does], i) => mgBtn("mgWay", label, does, { way: v }, i ? "mgW" : "mgW pri")).join("");
   const add = `<button type="button" class="nwA pri" data-lf="wtTab" data-page="cook"><b>Open Recipes</b></button>`;
@@ -181,7 +181,7 @@ function mgPlanHtml(d) {
     n = Object.keys(d.plan).length,
     other = mgResult().options.length > 1;
   const ses = d.sessions.map((s) => mgSesHtml(s, mgSesActs(s))).join("");
-  const shop = mgShopLine(d);
+  const shop = n ? mgShopLine(d) : "";
   const acts = [
     n ? mgBtn("mgCheck", "Check the plan", "then save it", {}, "pri") : "",
     d.sessions.length ? mgBtn("mgFresh", "Don't cook ahead", "cook fresh this week", {}) : !d.declined ? "" : mgBtn("mgAhead", "Cook ahead after all", "", {}),
