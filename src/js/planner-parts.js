@@ -552,7 +552,7 @@ async function unbook(pid, before, placed, made, conv) {
       console.error(x);
     }
   }
-  if (conv && !(await put(pid, before))) return;
+  if (conv && !(await putBack(pid, conv, before))) return;
   await delDocs(made);
   await refreshCalendar();
 }
@@ -577,8 +577,8 @@ async function bookParts(pid, list, obj, memo) {
       if (/not found in Google/.test(err?.message)) warn.push(err.message);
     }
   }
-  const conv = made.length > 0;
-  const linked = !conv || (await put(pid, { ...before, subs, effort: 0 }));
+  const conv = made.length > 0 && { ...before, subs, effort: 0 };
+  const linked = !conv || (await put(pid, conv));
   if (memo) memo.linked = linked;
   if (!linked && !memo) {
     await unbook(pid, before, placed, made, false);

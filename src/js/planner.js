@@ -692,7 +692,7 @@ async function plBook(it, a, b) {
   delete data.planGone;
   delete data.lastPlan;
   if (!(await put(it.id, data))) throw { message: await dropBlock(plan, it.plan), said: true };
-  return { it, before, old, plan, warn };
+  return { it, before, after: data, old, plan, warn };
 }
 async function plMoveEvent(m, at) {
   const a = new Date(at),
@@ -717,12 +717,12 @@ async function plMoveAll(moves) {
   }
   return { done, said };
 }
-async function plUnbook({ it, before, old, plan }) {
+async function plUnbook({ it, before, after, old, plan }) {
   if (old) {
     const np = await placeBlock({ ...it, plan }, parseDT(old.start), parseDT(old.end));
-    return put(it.id, { ...before, plan: np });
+    return putBack(it.id, after, { ...before, plan: np });
   }
-  if (!(await put(it.id, before))) return false;
+  if (!(await putBack(it.id, after, before))) return false;
   await mcp.callTool(GC, "delete_event", { eventId: plan.eventId, calendarId: plan.calId, notificationLevel: "NONE" });
   return true;
 }

@@ -13,6 +13,9 @@ function fail(e) {
   console.error(e);
   toast("Saving failed. Please try again.");
 }
+/* bare(it) remembers the state it was taken from. Between reading a task and storing it Google may have been asked, and
+   another device may have changed the task: put() then stores only what was changed here. */
+const FROM = Symbol("from");
 /* true when stored or nothing to change; false (after saying so) when it could not be stored */
 async function put(id, data) {
   if (!col) {
@@ -20,9 +23,11 @@ async function put(id, data) {
     return false;
   }
   try {
-    const prev = items.get(id),
+    const now = items.get(id),
+      prev = now && data[FROM]?.id === id ? data[FROM] : now,
       clean = { ...data };
     delete clean.id;
+    delete clean[FROM];
     /* the stored day of month belongs to the deadline and repeat it was taken from */
     if (
       prev?.repeatDom &&
@@ -45,10 +50,12 @@ async function put(id, data) {
   }
 }
 const bare = (it) => {
-  const d = { ...it };
+  const d = { ...it, [FROM]: it };
   delete d.id;
   return d;
 };
+/* back to the fields of before; whatever else has changed in the task since then stays */
+const putBack = (id, after, before) => patch(id, changedFields(after, before));
 /* only the fields of next that differ from prev; a removed field is written as null */
 function changedFields(prev, next) {
   const ch = {},
@@ -62,7 +69,11 @@ function changedFields(prev, next) {
 async function stepWrite({ id, prev, next }) {
   try {
     if (!next) await col.doc(id).delete();
-    else if (!prev) await col.doc(id).set(next);
+    else if (!prev) {
+      const doc = { ...next };
+      delete doc[FROM];
+      await col.doc(id).set(doc);
+    }
     else {
       const ch = changedFields(prev, next);
       if (Object.keys(ch).length) await col.doc(id).update(ch);

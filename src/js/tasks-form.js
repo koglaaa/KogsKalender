@@ -61,6 +61,7 @@ function openForm(id) {
   fFill(it);
   fButtons(id, it);
   fBlockState(it);
+  fStart = readTaskForm();
   dlgErr("dlg", "");
   $("dlg").showModal();
   setTimeout(() => $("fTitle").focus(), 30);
@@ -69,6 +70,18 @@ const fErr = (msg) => {
   toast(msg);
   dlgErr("dlg", msg);
 };
+/* the fields as they were when the form was opened; what was not touched keeps what is stored now */
+let fStart = null;
+const F_FIELDS = ["title", "cat", "due", "time", "effort", "repeat", "flexible", "note"];
+const fBlockSig = (form) => [form.wantBlock, form.block.startMs, form.block.endMs].join("|");
+function fUntouched(form, old) {
+  for (const k of F_FIELDS) if (form[k] === fStart[k]) form[k] = old[k] ?? form[k];
+  form.sameSubs = form.subs === fStart.subs;
+  if (fBlockSig(form) !== fBlockSig(fStart)) return;
+  const plan = old.plan?.start && old.plan.end ? old.plan : null;
+  form.wantBlock = !!plan;
+  if (plan) form.block = { ...form.block, startMs: +parseDT(plan.start), endMs: +parseDT(plan.end) };
+}
 let fBusy = false;
 const fLock = (on) => {
   fBusy = on;
@@ -152,7 +165,7 @@ function formSubs(text, old, warn) {
 }
 /* the task document for what the form holds; old is the task being edited. A ticked block is added later. */
 function taskDoc(form, old, warn) {
-  const subs = formSubs(form.subs, old, warn);
+  const subs = form.sameSubs ? liveSubs(old) : formSubs(form.subs, old, warn);
   const doc = {
     ...(old ? bare(old) : {}),
     title: form.title,
@@ -225,8 +238,9 @@ async function fSubmit() {
     [problem] = taskProblems(form);
   if (problem) return fShowProblem(problem);
   if (form.eventOnly) return fSaveEvent(form);
-  const old = editId ? items.get(editId) : null,
-    warn = [],
+  const old = editId ? items.get(editId) : null;
+  if (old) fUntouched(form, old);
+  const warn = [],
     data = taskDoc(form, old, warn),
     id = editId || col?.doc().id;
   if (!id) return fErr("No connection to storage.");
@@ -333,7 +347,7 @@ $("fSplit").addEventListener("click", async () => {
       it.title +
       ".",
     async () => {
-      if (await put(it.id, bare(it))) await delDocs(made);
+      if (await putBack(it.id, pd, bare(it))) await delDocs(made);
     },
     10000,
   );
