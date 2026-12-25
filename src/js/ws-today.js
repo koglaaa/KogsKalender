@@ -159,7 +159,7 @@ wsAddCard({
       rows,
       html: lfPanel("wsAgenda", {
         ...{ title: "Agenda", body: wsAgendaBody(new Date()) },
-        actions: `<button type="button" class="tb" data-lf="wsGo" data-to="calendar">Calendar</button>`,
+        actions: `<button type="button" class="tb" data-lf="nwReplan" title="Something came up: move planned blocks to other times">Replan</button><button type="button" class="tb" data-lf="wsGo" data-to="calendar">Calendar</button>`,
       }),
     };
   },

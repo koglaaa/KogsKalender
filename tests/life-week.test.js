@@ -137,7 +137,7 @@ eq(L.lwPropose({ goals, tasks, busy: bigWeek, windows, ops: res.ops }), { ops: [
 const many = { goals: [{ ...gym, left: 14, minutes: 90 }], windows, caps: { opMin: 100 } };
 let r = L.lwPropose(many);
 eq(r.ops.length, 7);
-eq(r.unplaced, [{ goalId: 'gym', name: 'Gym', why: 'daily limit reached on every day with room', n: 7 }]);
+eq(r.unplaced, [{ goalId: 'gym', name: 'Gym', why: 'the days with room are full enough', n: 7 }]);
 r = L.lwPropose({ goals: [{ ...gym, left: 20, minutes: 30 }], windows });
 eq(r.ops.length, 20);
 for (const w of windows) ok(r.ops.filter((o) => L.lfYmd(o.s) === w.d).length <= 3);

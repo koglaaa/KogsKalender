@@ -111,14 +111,19 @@ function tourOpen(releases, replay) {
 const tourPlace = () => ({
   tab,
   view: tlView,
+  life: lfViewId,
   y: scrollY,
   grid: document.querySelector("#plan .pwrap.ov>.pgrid")?.scrollTop,
   line: document.querySelector("#time .tlScroll")?.scrollLeft,
 });
-function tourGo(t, view) {
-  const viewChanged = t === "time" && tlView !== view;
+function tourGo(t, view, life = "dash") {
+  /* a page of its own inside "life" */
+  const place = t === "week" ? "week" : t === "life" ? life : "";
+  if (place) t = "life";
+  const viewChanged = (t === "time" && tlView !== view) || (place && lfViewId !== place);
   if (t === tab && !viewChanged) return;
-  if (viewChanged) tlView = view;
+  if (t === "time") tlView = view;
+  if (place) lfViewId = place;
   tab = t;
   wsShell();
   renderTabs();
@@ -128,7 +133,8 @@ function tourGo(t, view) {
 }
 function tourReturn(back) {
   tlView = back.view;
-  tourGo(back.tab, back.view);
+  tourGo(back.tab, back.view, back.life);
+  lfViewId = back.life;
   if (tab === "time") renderTime();
   const settle = () => {
     scrollTo(0, back.y);

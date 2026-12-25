@@ -166,14 +166,26 @@ A normal week looks like this: on Thursday or later, open **Your next week** and
 
 ## 16. Your next week and week modes
 
-**Your next week** is the third entry of the sidebar. It shows one question at a time on the left and the coming week on the right, as **Days** (what stands on each day and how much is free) or **Hours** (a grid to drag in). It asks what kind of week it is, which tasks, meals, routines and rest. Each question has a proposal in your free times. A started plan is kept: come back later and go on where you were.
+**Your next week** is the second entry of the sidebar. The left side holds the questions or your list, the right side the week as **Days**, **Hours** (a grid to drag in) or **Changes** (what would be added). A started plan is kept: come back later and go on where you were.
 
-For a **travel week** the first question is which days you are away. Only these days pause and stay without proposals; the other days run at the minimum of each routine. The evening before can be kept free for packing.
+There are three ways, all on the same draft. Change between them whenever you like.
 
-- Proposals are drafts with a dashed frame. Drag them, or change their length at the lower edge.
-- Type special wishes, for example "Keep Friday free" or "Gym on Tuesday at 18". Common sentences are understood directly; for others the app asks Claude and shows the change before it applies.
-- **Review** lists everything. Overlaps are shown in red and have to be solved or allowed.
+| Way | What happens |
+|---|---|
+| **Plan for me** | The whole week is planned at once. You are only asked about days away, and see what could not be decided or placed. *Compare plans* shows other plans, *Adjust* leads to a single question. |
+| **Plan with me** | Five to eight questions, each with a proposal that is already drawn into the week. |
+| **I'll plan myself** | Drag an item into the week, or click it and then a time, or click a time and then an item. Free times are marked green, the best ones are named. *Place the rest for me* fills in what is left. |
+
+- **Special days.** An entry over several days is asked about once: *I am away*, *it takes part of the time*, *completely free*, *it changes nothing* or *decide later*. Then each activity gets *Plan*, *Flexible* (possible, without an appointment), *Ask* or *Pause*. This counts for this time only. Without an answer nothing is planned there. The entry itself is never changed.
+- **Tasks.** Plan, next week or leave, with the length beside it. A long task gets several sessions before its deadline; when they are written, they become parts of the task.
+- **How full.** Relaxed, balanced and productive use 40, 65 and 80 % of the open time, or choose your own share. Single days can be rest, light, normal or intensive. Deadlines and the minimum of a goal may go beyond the limit, and the page says so.
+- **Goals.** How often and at which part of the day. On fewer days the number shrinks instead of being squeezed together. Yearly targets stay.
+- **Sentences.** Type a wish at the bottom, for example "Keep Friday free", "Gym on Tuesday at 18", "Make it less intensive" or "No tutoring after Wednesday". Common sentences are understood directly; for others the app asks Claude and checks the answer before anything changes. Everything also works without AI.
+- **Your own blocks stay.** What you placed or moved has a lock and is left alone when the week is planned again.
+- **Review** lists everything by day. Leave out single blocks, days or groups. Overlaps are named and have to be solved or allowed.
 - **Add to Google Calendar** is the only step that writes. The calendar is read again right before it, one Undo removes the new blocks, and if some fail, only those are tried again.
+- **Something came up?** *Replan* on Today and on the calendar takes blocks out of the rest of today, tomorrow or the week and finds new times for them. Only blocks of the app move, never your appointments.
+- **Preferences** hold what is planned automatically, the usual limit, profiles for days away and confirmed habits.
 - **Week modes** (exams, holidays, recovery) change the weekly targets of some days. Yearly targets stay.
 
 ## 17. What if

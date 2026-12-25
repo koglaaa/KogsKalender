@@ -2,6 +2,30 @@
 
 Versions follow the pattern major.minor.patch. The new features are explained in [FEATURES.md](FEATURES.md).
 
+## 3.5.0-beta.5 (2026-12-25, experimental)
+
+**Your next week is new.** It starts with what is fixed, then plans tasks, then goals.
+
+### Added
+- **Three ways to plan, one draft:** *Plan for me* makes the whole plan, *Plan with me* asks five to eight questions, *I'll plan myself* has your list on the left and the week on the right. You can change between them at any time, nothing is lost.
+- **Days that are different.** Several days with the same entry, such as a trip, are asked about once: away, partly busy, completely free, or as usual. Then you say for each activity whether it is planned there, only possible, open or paused. Leaving, coming back, travel and packing count too. Answers can be kept as a profile.
+- **Tasks:** length and "plan, next week, leave" in one list. Long tasks are split into sessions before the deadline and become parts of the task.
+- **How full the week gets:** relaxed, balanced, productive or your own share of the open time, and for single days rest, light, normal or intensive. Every hour counts once.
+- **Goals** in one table with number and part of the day. Fewer days mean fewer sessions; yearly targets never change.
+- **To prepare:** gifts, packing, groceries and more before Christmas, New Year and trips, without what is already planned.
+- **Something came up:** *Replan* on Today, on the calendar and here moves blocks of the app out of a time that does not work any more. Appointments stay.
+- **Compare plans** shows up to three plans that really differ. **Changes** lists what would be added and what has no room, with the reason.
+- **Preferences:** what is planned automatically, asked, placed by hand, flexible or ignored; profiles; habits, which are only suggested after several weeks and never applied without your yes.
+- More sentences: "Make it less intensive", "No tutoring after Wednesday", "Finish all corrections before Wednesday", "I can't go to the gym while I'm away".
+
+### Changed
+- What you place or move yourself stays where it is when the week is planned again.
+- The seven days fill the whole height of the page in every window.
+- In the review whole days and groups can be left out, and you can finish without adding anything.
+- An entry over several days counts as "not decided" until you say what it means. Until then nothing is proposed there.
+
+---
+
 ## 3.5.0-beta.4 (2026-12-25, experimental)
 
 ### Changed

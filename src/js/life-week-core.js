@@ -11,12 +11,14 @@
      windows   [{d, from, to}] in hours: the only time anything is proposed in
      keepfree  [{d, from?, to?}] (whole day without from/to)
      avoid     {goalId:[d]}
-     caps      {opMin:240, count:3, dayMin:null}   per day: drafted minutes, drafted blocks, events + drafts
+     caps      {opMin:240, count:3, dayMin:null, byDay:{d:{…}}}   per day: drafted minutes, drafted blocks, events + drafts
+     blocksFor (op or item) -> [{s,e,name,pol}] where this activity may not be (life-week-rules.js)
+     pre, post minutes an op needs before and after it, such as the way there
 
    lwWindows(week, {from=8, to=22}={}) -> 7 windows, Monday first
    lwBusy(events) -> [{id,s,e,name,cat,kind,free,blocks,own?}] sorted by s. own: false = not made by the app. In: s/e as ms, Date or ISO string,
         kind "event"(default)|"multi"|"allday". blocks=false for multi, allday and free ones.
-   lwConflicts(ops, busy, {now, keepfree}={}) -> Map opId -> [{with,name,type:"event"|"op"|"past"|"rest",min,key,ok}]
+   lwConflicts(ops, busy, {now, keepfree}={}) -> Map opId -> [{with,name,type:"event"|"op"|"past"|"rest"|"rule"|"ask",min,key,ok}]
         Only ops with a conflict; saved ops are not listed. ok=true: accepted by the user (never for "past").
    lwAccept(op, conflicts) -> op copy with overlapOk and okWith: exactly these overlaps are accepted
    lwSlots({busy, ops, windows, minutes, goalId, prefs, after, until, keepfree, avoid:[d], taken:[d], distinct,
@@ -88,7 +90,8 @@ function lwBusy(events) {
       const kind = x.kind === "multi" || x.kind === "allday" ? x.kind : "event";
       const free = !!x.free;
       const base = { id: x.id || "", s: lwMs(x.s), e: lwMs(x.e), name: x.name || "", cat: x.cat || "" };
-      return { ...base, kind, free, blocks: kind === "event" && !free, ...(x.own != null && { own: x.own }) };
+      const more = Object.fromEntries(["own", "dl", "series"].filter((k) => x[k] != null).map((k) => [k, x[k]]));
+      return { ...base, kind, free, blocks: kind === "event" && !free, ...more };
     })
     .filter((x) => x.e > x.s)
     .sort((a, b) => a.s - b.s || a.e - b.e);
@@ -119,13 +122,14 @@ function lwHit(op, other, type) {
   const ok = !!op.overlapOk && (!op.okWith || op.okWith.includes(key));
   return { with: other.id, name: other.name || "", type, min: Math.round(min), key, ok };
 }
-function lwOpHits(op, ops, hard, { now, keepfree }) {
+function lwOpHits(op, ops, hard, { now, keepfree, blocksFor }) {
   const out = [];
   if (now != null && op.s < lwMs(now)) {
     const min = Math.round((Math.min(op.e, lwMs(now)) - op.s) / LW_MIN);
     out.push({ with: "", name: "", type: "past", min, key: "past", ok: false });
   }
-  for (const ev of hard) if (!op.eventId || ev.id !== op.eventId) out.push(lwHit(op, ev, "event"));
+  const self = op.eventId || op.mv?.eventId;
+  for (const ev of hard) if (!self || ev.id !== self) out.push(lwHit(op, ev, "event"));
   const inCal = new Set(hard.map((x) => x.id));
   for (const o of ops) {
     /* a saved op that is in the calendar is already counted as an event */
@@ -139,6 +143,9 @@ function lwOpHits(op, ops, hard, { now, keepfree }) {
     const [s, e] = lwSpan(k);
     out.push(lwHit(op, { id: "keep:" + k.d, name: "Kept free", s, e }, "rest"));
   }
+  /* days on which this activity is paused or not decided */
+  for (const b of op.kind === "rest" || !blocksFor ? [] : blocksFor(op))
+    out.push(lwHit(op, { id: "rule:" + b.name, name: b.name, s: b.s, e: b.e }, b.pol === "ask" ? "ask" : "rule"));
   return out.filter(Boolean);
 }
 function lwConflicts(ops, busy, opts = {}) {
@@ -199,6 +206,12 @@ function lwApplyPlan(ops, { busy } = {}) {
 /* ---------- slots ---------- */
 function lwInPrefs(prefs, s, e, d) {
   if (!prefs) return true;
+  /* confirmed habits: a weekday with a part of the day */
+  const habit = (x) => {
+    const [from, to] = LW_PART_HOURS[x.part];
+    return lfParse(d).getDay() === x.dow && s >= lwAt(d, lfMinOfDay(from)) && e <= lwAt(d, lfMinOfDay(to));
+  };
+  if (prefs.also?.some(habit)) return true;
   if (prefs.days && prefs.days.length && !prefs.days.includes(lfParse(d).getDay())) return false;
   return s >= lwAt(d, lfMinOfDay(prefs.from, 0)) && e <= lwAt(d, lfMinOfDay(prefs.to, 1440));
 }
@@ -208,9 +221,9 @@ function lwBlocked(q) {
   const list = lwHard(q.busy).map((x) => [x.s - pad, x.e + pad]);
   for (const o of q.ops || []) {
     const p = o.kind === "rest" ? 0 : pad;
-    list.push([o.s - p, o.e + p]);
+    list.push([o.s - Math.max(p, (o.pre || 0) * LW_MIN), o.e + Math.max(p, (o.post || 0) * LW_MIN)]);
   }
-  return list.concat(lwKept(q.keepfree));
+  return list.concat(lwKept(q.keepfree), (q.blocks || []).map((b) => [b.s, b.e]));
 }
 /* free quarter-hour starts of one day */
 function lwStarts(w, q, blocked) {
@@ -245,13 +258,19 @@ function lwDayCands(w, q, blocked) {
     .sort((a, b) => b.inPrefs - a.inPrefs || a.s - b.s);
 }
 const lwRank = (a, b) => b.inPrefs - a.inPrefs || a.same - b.same || a.near - b.near || a.load - b.load || a.s - b.s;
+/* how work is spread: as early as possible, or on few days so that the others stay free */
+const LW_RANKS = {
+  early: (a, b) => a.d.localeCompare(b.d) || b.inPrefs - a.inPrefs || a.s - b.s,
+  late: (a, b) => b.d.localeCompare(a.d) || b.inPrefs - a.inPrefs || a.s - b.s,
+  few: (a, b) => b.inPrefs - a.inPrefs || b.load - a.load || a.s - b.s,
+};
 /* one per day first; further times of a day only when there are too few days */
 function lwSlots(q) {
   if (!(q.minutes > 0)) return [];
   const blocked = lwBlocked(q),
     max = q.max ?? 3;
   const perDay = (q.windows || []).map((w) => lwDayCands(w, q, blocked)).filter((l) => l.length);
-  const rank = q.asap ? (a, b) => a.s - b.s : lwRank;
+  const rank = q.asap ? (a, b) => a.s - b.s : LW_RANKS[q.strategy] || lwRank;
   const out = perDay.map((l) => l[0]).sort(rank);
   const rest = perDay.flat().sort(rank);
   for (const c of rest) {
@@ -266,12 +285,13 @@ function lwSlots(q) {
 function lwRoom(q, ops, minutes) {
   const caps = { ...LW_CAPS, ...q.caps };
   return (q.windows || []).filter((w) => {
+    const day = { ...caps, ...caps.byDay?.[w.d] };
     const own = ops.filter((o) => o.kind !== "rest" && lfYmd(o.s) === w.d);
     const opMin = lwLen(own.map((o) => [o.s, o.e]));
-    if (own.length + 1 > caps.count || opMin + minutes > caps.opMin) return false;
-    if (caps.dayMin == null) return true;
+    if (own.length + 1 > day.count || opMin + minutes > day.opMin) return false;
+    if (day.dayMin == null) return true;
     const l = lwLoad(q.busy, ops, [w]).days[0];
-    return l.busyMin + l.opMin + minutes <= caps.dayMin;
+    return l.busyMin + l.opMin + minutes <= day.dayMin;
   });
 }
 function lwItemQuery(q, item, ops, after) {
@@ -286,6 +306,8 @@ function lwItemQuery(q, item, ops, after) {
     until: item.due && !overdue ? lwAt(item.due, 1440) : null,
     keepfree: q.keepfree,
     avoid: (q.avoid || {})[item.goalId],
+    blocks: q.blocksFor?.(item),
+    strategy: item.strategy,
     taken: item.days,
     distinct: item.distinct,
     buffer: q.buffer,
@@ -296,8 +318,10 @@ function lwItemQuery(q, item, ops, after) {
 }
 function lwWhyNot(q, item, base) {
   const before = base.until ? " before the end of " + lfDayText(item.due) : "";
-  if (lwSlots({ ...base, windows: q.windows }).length) return "daily limit reached on every day with room" + before;
-  const loose = { ...base, windows: q.windows, keepfree: null, avoid: null };
+  if (lwSlots({ ...base, windows: q.windows }).length) return "the days with room are full enough" + before;
+  if (base.blocks?.length && lwSlots({ ...base, windows: q.windows, blocks: null }).length)
+    return "only free while it is paused" + before;
+  const loose = { ...base, windows: q.windows, keepfree: null, avoid: null, blocks: null };
   if (lwSlots(loose).length) return "only free on days you keep free or ruled out" + before;
   if (item.distinct && lwSlots({ ...loose, distinct: false }).length) return "every free day already has one";
   return "no free time of " + item.minutes + " min" + before;
@@ -742,7 +766,8 @@ const lwFixed = (op) => lwWritten(op) || !!op.locked;
 /* a new time for `op` among the given windows, with the answers so far */
 function lwReslot(state, op, ops, answers, windows) {
   const goal = (state.goals || []).find((g) => g.id === op.goalId) || {};
-  const item = { ...goal, goalId: op.goalId, minutes: (op.e - op.s) / LW_MIN, due: "" };
+  const { goalId, taskId, kind, cat } = op;
+  const item = { ...goal, goalId, taskId, kind, cat, minutes: (op.e - op.s) / LW_MIN, due: "" };
   const q = { ...state, ...answers, windows: state.windows || [] };
   const base = lwItemQuery(
     q,

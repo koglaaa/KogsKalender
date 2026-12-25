@@ -1,71 +1,40 @@
-// Screenshots of "Your next week" and the life modes with made-up data.
-// Run: node tests/ui/life-week-shots.js <outdir> [name filter]
-const fs = require('fs'), path = require('path');
-const app = require('./harness.js'), { spring, december, goals, iso, at } = require('./life-seed.js'), { task } = require('./seed.js');
+// Pictures of "Your next week" with made-up data: a week with four days away, planned in all three ways.
+// Run: node tests/ui/life-week-shots.js <width>x<height> <light|dark> <folder> [full: the wide sidebar]
+const app = require('./harness.js'), fs = require('fs'), path = require('path');
+const { december, goals, iso } = require('./life-seed.js'), { task } = require('./seed.js');
 
-const out = process.argv[2], only = process.argv[3] || '';
-if (!out) { console.error('usage: node tests/ui/life-week-shots.js <outdir> [filter]'); process.exit(2); }
-fs.mkdirSync(out, { recursive: true });
+const [size = '1081x750', colorScheme = 'light', out = '/tmp/week', side = ''] = process.argv.slice(2);
+const [width, height] = size.split('x').map(Number);
+const away = (n, d) => ({ id: 'at' + n, summary: `Silvester am Attersee (Tag ${n}/4)`, start: { dateTime: iso(d, 8) }, end: { dateTime: iso(d, 22) } });
+const { hist, ...gym } = goals.gym;
+const docs = { ...structuredClone(december.docs), _lg_gym: { ...gym, from: '2026-12-01' }, _lg_evening: { ...goals.evening, from: '2026-12-01' },
+  c1: task('Korrektur sample course A', 'Tutoring', '2026-12-30', { effort: 300 }), c2: task('Prepare the sample seminar presentation for January', 'Uni', '2027-01-04', { effort: 120 }),
+  c3: task('Call the insurance', 'Privat', '2026-12-29', {}), c4: task('Sort old photos', 'Privat', '', { effort: 60 }) };
+const events = { u: [{ id: 's', summary: 'Sample seminar', start: { dateTime: iso('2026-12-28', 9) }, end: { dateTime: iso('2026-12-28', 12) } }],
+  p: [away(1, '2026-12-30'), away(2, '2026-12-31'), away(3, '2027-01-01'), away(4, '2027-01-02')], t: [] };
 
-const big = { width: 1440, height: 900 }, small = { width: 1280, height: 720 };
-const ev = (id, summary, d, h1, h2, more = {}) => ({ id, summary, start: { dateTime: iso(d, h1) }, end: { dateTime: iso(d, h2) }, ...more });
-const allDay = (id, summary, from, to) => ({ id, summary, start: { date: from }, end: { date: to } });
-const week = () => {
-  const s = structuredClone(spring);
-  Object.assign(s.docs, { late: task('Return the library books', 'Privat', '2027-03-30', { effort: 45 }) });
-  s.events.p.push(ev('p5', 'Lunch with a friend', '2027-04-07', 13, 14), ev('p6', 'Haircut', '2027-04-10', 11, 12), ev('p7', 'Optional concert', '2027-04-09', 20, 22, { transparency: 'transparent' }),
-    allDay('p8', 'Short trip to the hills', '2027-04-10', '2027-04-12'), allDay('p9', 'Birthday of a friend', '2027-04-08', '2027-04-09'));
-  s.events.u.push(ev('m1', 'Project days (Tag 1/2)', '2027-04-06', 8, 20), ev('m2', 'Project days (Tag 2/2)', '2027-04-07', 8, 20), allDay('x1', 'Exam week', '2027-05-10', '2027-05-15'));
-  return s;
-};
-const christmas = () => {
-  const s = structuredClone(december);
-  s.now = '2026-12-17T10:00:00+01:00';
-  for (const id of ['gym', 'evening']) s.docs['_lg_' + id] = { ...structuredClone(goals[id]), hist: null, from: '2026-12-01', to: '2027-12-31' };
-  s.docs.a.due = '2026-12-22';
-  return s;
-};
-const run = (name, seed, colorScheme, viewport, walk) => {
-  if (only && !name.includes(only)) return null;
-  return app(seed.docs || {}, async ({ page, go, T }) => {
-    const shot = async label => { await go(400); await page.screenshot({ path: path.join(out, `${name}-${label}.png`), animations: 'disabled' }); };
-    const click = async sel => { await page.locator(sel).first().click(); await go(500); };
-    await go(1500);
-    await T('lfGo("week")'); await go(1500);
-    await walk({ page, go, T, shot, click });
-  }, { now: seed.now, events: seed.events, colorScheme, viewport, hash: '#life', edit: seed.edit });
-};
-const flow = async ({ page, go, T, shot, click }) => {
-  await shot('1-week');
-  await click('[data-lf="nwType"][data-type="normal"]'); await shot('2-tasks');
-  await click('[data-lf="nwTasks"]'); await shot('3-goal');
-  await click('[data-lf="nwOther"]'); await shot('4-other'); await click('[data-lf="nwNoPick"]');
-  for (let i = 0; i < 6 && await page.locator('[data-lf="nwTake"][data-q^="goal"]').count(); i++) await click('[data-lf="nwTake"]');
-  await shot('5-rest');
-  await click('[data-lf="nwTake"]');
-  await page.fill('#nwSay', 'Keep Tuesday free from 14 to 16'); await page.press('#nwSay', 'Enter'); await go(500); await shot('6-review');
-  await T('nwDo(()=>{const o=nw.ops.find(x=>x.kind==="session"); o.s=lwAt("2027-04-05",600); o.e=lwAt("2027-04-05",660)})'); await go(300); await shot('7-conflict');
-  await click('.nwOp.clash'); await shot('8-popover'); await page.keyboard.press('Escape');
-  await click('[data-lf="nwElse"]');
-  await page.evaluate(() => { let n = 0; window.__calFail = t => t === 'create_event' && ++n === 2; });
-  await click('[data-lf="nwApply"]'); await go(4000); await shot('9-failed');
-  await click('[data-lf="nwApply"]'); await go(4000); await shot('10-done');
-};
-const xmas = async ({ shot, click }) => {
-  await shot('1-week');
-  await click('[data-type="special"]'); await shot('2-family');
-  await click('[data-lf="nwPick"]'); await click('[data-lf="nwTake"]'); await shot('3-gifts');
-  await click('[data-lf="nwTake"]'); await shot('4-next');
-};
-const meals = html => html.replace('/* ---- Life: life-meals ---- */', 'function lfWeekMeals(k){return {cook:[{batchId:"b1",name:"Vegetable curry",minutes:60},{batchId:"b2",name:"Lentil soup",minutes:45}],shop:{minutes:45,n:14},open:3}}');
-const modes = async ({ page, go, shot, click }) => { await click('.lfTop [data-lf="mode"]'); await go(800); await shot('modes'); await page.keyboard.press('Escape'); };
-
-(async () => {
-  for (const c of ['light', 'dark']) await run('flow-' + c, week(), c, big, flow);
-  await run('small', week(), 'light', small, async x => { await x.shot('1-week'); await x.click('[data-type="normal"]'); await x.shot('2-tasks'); await x.click('[data-lf="nwTasks"]'); await x.shot('3-goal'); });
-  await run('xmas', christmas(), 'light', big, xmas);
-  await run('meals', { ...week(), edit: meals }, 'light', big, async x => { await x.click('[data-type="normal"]'); await x.click('[data-lf="nwTasks"]'); await x.shot('card'); });
-  for (const c of ['light', 'dark']) await run('dialog-' + c, week(), c, big, modes);
-  await run('newyear', december, 'light', big, x => x.shot('1'));
-  console.log('screenshots in ' + out);
-})().catch(app.die);
+app(docs, async ({ page, T, go, errs }) => {
+  fs.mkdirSync(out, { recursive: true });
+  let n = 0;
+  const shot = async (name) => {
+    const over = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+    const cut = await page.evaluate(() => [...document.querySelectorAll('#life .pn, #life .pn *')].filter(el => { const p = el.closest('.pn').getBoundingClientRect(), r = el.getBoundingClientRect(); return r.width && (r.right > p.right + 1 || r.left < p.left - 1); }).slice(0, 3).map(el => el.className + ' ' + el.textContent.slice(0, 30)));
+    if (cut.length) console.log(name, 'out of its panel:', cut);
+    if (over > 0) console.log(`${name}: ${over} px too wide`);
+    await page.screenshot({ path: path.join(out, `${String(++n).padStart(2, '0')}-${name}.png`) });
+  };
+  const click = async (sel) => { await page.locator(sel).first().click({ timeout: 4000 }); await go(400); await page.waitForTimeout(120); };
+  await go(1000); await T('lfGo("week")'); await go(1000);
+  if (side) await click('.wsFold');
+  await shot('start'); await click('[data-way="guided"]');
+  for (let i = 0; i < 14; i++) {
+    const step = await T('nw.step');
+    await shot(step.replace(/[^a-z]/gi, '_').slice(0, 20));
+    if (step === 'review') break;
+    await click('.nwC .nwA.pri');
+  }
+  await click('[data-way="self"]'); await shot('self'); await click('.nwTr'); await shot('self-chosen');
+  await click('[data-way="auto"]'); await go(500); await shot('auto'); await click('[data-lf="nwCompare"]'); await shot('compare');
+  await click('[data-v="changes"]'); await shot('changes'); await click('[data-lf="nwPrefs"]'); await page.waitForTimeout(300); await shot('preferences');
+  if (errs.length) console.log(errs);
+}, { now: december.now, events, hash: '#life', viewport: { width, height }, colorScheme }).catch(app.die);

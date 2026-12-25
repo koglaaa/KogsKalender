@@ -1,6 +1,6 @@
 {
   "name": "kogskalender",
-  "version": "3.5.0-beta.4",
+  "version": "3.5.0-beta.5",
   "private": true,
   "scripts": {
     "build": "node build.js",

@@ -77,6 +77,66 @@ const lfHeadBtn = (view) => (view === "week" ? wsNavBtn(view) : [`#life .lfTop [
 const wsNavBtn = (to) => [`#wsNav [data-to="${to}"]`];
 const RELEASES = [
   {
+    id: "2027-01-g",
+    title: "What's new: Your next week",
+    steps: [
+      {
+        tab: "week",
+        targets: ["#life .lfVs", "#wPlan"],
+        title: "Three ways to plan",
+        text: "Plan for me, Plan with me, or I'll plan myself. All three work on the same draft, so you can change at any time.",
+      },
+      {
+        tab: "week",
+        targets: ["#nwAskP", "#wPlan"],
+        title: "Only what can't be known",
+        text: "Your calendar, tasks and goals are read first. The questions come with a proposal that is already drawn into the week.",
+      },
+      {
+        tab: "week",
+        targets: [".nwPill", "#wPlan"],
+        title: "Days that are different",
+        text: "A trip is asked about once. You say for each activity what happens there. Until then nothing is planned on these days.",
+      },
+      {
+        tab: "week",
+        targets: ["#nwCalP .pnh", "#nwCalP", "#wPlan"],
+        title: "Days, Hours, Changes",
+        text: "The same week in three views. In Hours you drag blocks and items of your list. Changes shows what is new and what has no room.",
+      },
+      {
+        tab: "week",
+        targets: ["#nwSay", "#wPlan"],
+        title: "Say it in a sentence",
+        text: "For example “No tutoring after Wednesday” or “Make it less intensive”. You see what was understood, and can undo it.",
+      },
+      {
+        tab: "week",
+        targets: ['[data-lf="nwPrefs"]', "#wPlan"],
+        title: "Your preferences",
+        text: "What is planned automatically, asked, or left to you. Habits are only suggested, never applied on their own.",
+      },
+      {
+        tab: "plan",
+        targets: ["#wReplan"],
+        title: "Something came up",
+        text: "Replan finds new times for blocks of the app. Your appointments stay, and you check everything before it changes.",
+      },
+    ],
+    changes: {
+      new: [
+        "Three ways to plan on one draft, with undo and saving at every step",
+        "Trips and other special days, decided for each activity",
+        "Long tasks split into sessions before their deadline",
+        "How full the week gets, for the week and for single days",
+        "Up to three plans to compare",
+        "Replan on Today and Calendar",
+        "Preferences, profiles and confirmed habits",
+      ],
+      fixed: ["What you moved by hand stays when the week is planned again", "A trip of several days no longer fills with proposals before you decided"],
+    },
+  },
+  {
     id: "2027-01-f",
     title: "What's new: one toolbar, one search",
     steps: [

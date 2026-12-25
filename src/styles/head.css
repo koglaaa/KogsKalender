@@ -223,6 +223,13 @@
     margin-left: auto;
     height: 32px;
   }
+  .calslot #wReplan {
+    order: 6;
+    height: 32px;
+  }
+  html.wsOn .calslot #wReplan {
+    margin-left: auto;
+  }
   .calslot #wPlan + #calMode,
   .calslot #calMode {
     margin-left: 0;
@@ -292,7 +299,7 @@
   .calslot #calMode .chip {
     padding-inline: 9px;
   }
-  .calslot #wPlan {
+  .calslot :is(#wPlan, #wReplan) {
     padding-inline: 9px;
   }
   .calslot #zoomC {
@@ -309,7 +316,7 @@
   }
 }
 @media (max-width: 700px) {
-  #wPlan {
+  :is(#wPlan, #wReplan) {
     display: none;
   }
 }

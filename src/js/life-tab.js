@@ -212,10 +212,13 @@ function lfHeadHtml() {
     acts = `${pill}${LF_SLOTS.head?.() || ""}${check}`;
   /* on a phone the bar above already names the page; the row holds only what belongs to it */
   if (isPhone() && at === "meals") return `<div class="lfHead">${wtTabsHtml("meals")}</div>`;
-  if (isPhone() && at === "week") return `<div class="lfHead"><span class="lfHr">${pill}</span></div>`;
+  if (isPhone() && at === "week") return `<div class="lfHead"><span class="lfHr">${nwHeadRow().pill}</span></div>`;
   if (isPhone() || !wsOn()) return `<div class="lfHead">${chips}${line}<span class="lfHr">${acts}</span></div>`;
   /* two views stand elsewhere in the map of places */
-  if (at === "week") return wsHeadHtml({ title: "Your next week", note: "Answer, adjust the draft, then put it into your calendar", acts: pill });
+  if (at === "week") {
+    const { pill, tabs } = nwHeadRow();
+    return wsHeadHtml({ title: "Your next week", note: "", acts: pill, tabs });
+  }
   if (at === "meals") return wtHeadHtml("meals");
   return wsHeadHtml({ acts, tabs: chips + line });
 }
