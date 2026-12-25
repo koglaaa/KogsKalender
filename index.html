@@ -3481,6 +3481,129 @@ ul.kids > li.item {
     grid-template-columns: 52px repeat(7, minmax(60px, 1fr));
   }
 }
+/* ---- the month: a head line per day, then as many entries as the row has room for ---- */
+.mc .mh {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  height: 22px;
+  flex: none;
+}
+.mc .mh .cwm {
+  position: static;
+  margin-right: auto;
+  padding-left: 4px;
+  white-space: nowrap;
+}
+.mc .mh .n {
+  min-width: 22px;
+  height: 22px;
+}
+.mc .mh .ld {
+  margin: 0;
+  padding: 0;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.mc .mh .ld i {
+  max-width: none;
+}
+.mc .es {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-height: 0;
+}
+.mc .es > .e {
+  flex: none;
+  height: 18px;
+  padding-block: 0;
+}
+.mc .es > [hidden] {
+  display: none;
+}
+.mc .es > .more {
+  font-weight: 600;
+  text-decoration: underline;
+}
+.mc .es > .more:hover {
+  color: var(--acc);
+}
+.monthbox {
+  position: relative;
+}
+.mdlist .mdacts {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.mdx {
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--ink);
+  font-size: 18px;
+  cursor: pointer;
+}
+@media (min-width: 1001px) {
+  .monthbox {
+    margin-top: 12px;
+  }
+  .month.fit {
+    margin: 0;
+    grid-template-rows: auto repeat(var(--weeks), minmax(0, 1fr));
+  }
+  .month.fit .mc {
+    min-height: 0;
+    padding-block: 3px;
+  }
+  .month.fit .es {
+    flex: 1 1 0;
+    overflow: hidden;
+  }
+  .monthbox > .mdlist {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    right: 0;
+    width: min(380px, 45%);
+    margin: 0;
+    overflow: auto;
+    z-index: 6;
+    background: var(--bg);
+    box-shadow: 0 10px 30px rgb(0 0 0 / 18%);
+  }
+  .monthbox > .mdlist.left {
+    right: auto;
+    left: 0;
+  }
+}
+/* all-day entries (their old class .bar is the hidden header row on a desktop) */
+.mc .e.ad {
+  border-radius: 4px;
+  color: var(--ink);
+}
+.mc .e.ad.c-Uni {
+  background: color-mix(in srgb, var(--uni) 20%, var(--bg));
+}
+.mc .e.ad.c-Tutoring {
+  background: color-mix(in srgb, var(--tut) 20%, var(--bg));
+}
+.mc .e.ad.c-Privat {
+  background: color-mix(in srgb, var(--pri) 20%, var(--bg));
+}
+@media (min-width: 1001px) {
+  /* a fitted month ends above the timer bar already: no room for it below */
+  :root body.tlOn:has(#cal:not([hidden]) .month.fit) {
+    padding-bottom: 0;
+  }
+  body.deskchrome[data-tab="kalender"] main .wrap {
+    padding-bottom: 8px;
+  }
+}
 /* Tasks desk */
 #list.desk {
   columns: auto !important;
@@ -3678,9 +3801,13 @@ i.du {
   max-width: 520px;
 }
 .dktt {
-  overflow: hidden;
-  text-overflow: ellipsis;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  hyphens: auto;
   font-weight: 550;
+}
+.dktbl td.dkt {
+  white-space: normal;
 }
 .dktbl .red {
   color: var(--red);
@@ -4351,42 +4478,49 @@ li.item.folded .pbar {
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 12px;
 }
+/* a shallow strip: one line a week (a narrow window folds it into two), so that the tasks begin high */
 .dkw {
-  display: grid;
-  gap: 6px;
-  align-content: start;
-  padding: 10px 12px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  align-content: center;
+  gap: 0 8px;
+  min-height: 36px;
+  padding: 3px 10px;
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: 8px;
   background: var(--bg);
   color: var(--ink);
   font: inherit;
+  font-size: 13px;
+  line-height: 18px;
   text-align: left;
   cursor: pointer;
 }
-.dkwl {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 8px;
-  font-size: 14px;
-  line-height: 20px;
-}
-.dkwl small,
-.dkwn {
-  font-size: 13px;
-  line-height: 18px;
-  color: var(--mute);
-  font-variant-numeric: tabular-nums;
+.dkw b {
+  font-weight: 600;
+  white-space: nowrap;
 }
 .dkbars {
   display: grid;
   gap: 3px;
+  width: 28px;
+  flex: none;
 }
 .dkwn {
   display: flex;
   flex-wrap: wrap;
-  gap: 0 10px;
+  gap: 0 8px;
+  color: var(--mute);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+/* two even lines while a card is too narrow for one */
+@media (max-width: 1599px) {
+  .dkwn {
+    flex-basis: 100%;
+  }
 }
 .dkattn {
   border: 1px solid var(--line);
@@ -4455,7 +4589,6 @@ li.item.folded .pbar {
   grid-template-columns: minmax(0, 1fr);
 }
 .dkwn em {
-  flex-basis: 100%;
   font-style: normal;
   font-weight: 600;
   color: var(--warn);
@@ -4505,6 +4638,10 @@ li.item.folded .pbar {
 }
 .dkcnt {
   margin-right: auto;
+}
+/* no project yet: nothing on the left, the buttons keep their place on the right */
+.dkbar > [data-dktpls]:first-child {
+  margin-left: auto;
 }
 .dktt small {
   display: block;
@@ -4565,14 +4702,35 @@ section.dktpl .dktl {
 .dktbl {
   container-type: inline-size;
 }
-@container (max-width: 760px) {
-  .dktbl :is(tr:not(.dkg) > :is(th, td):is(:nth-child(5), :nth-child(7))) {
+@container (max-width: 860px) {
+  .dktbl:not(.proj) :is(tr:not(.dkg) > :is(th, td):is(:nth-child(5), :nth-child(7))),
+  .dktbl.proj :is(tr:not(.dkg) > :is(th, td):nth-child(4)) {
     display: none;
   }
 }
 @container (max-width: 640px) {
-  .dktbl :is(tr:not(.dkg) > :is(th, td):nth-child(4)) {
+  .dktbl:not(.proj) :is(tr:not(.dkg) > :is(th, td):nth-child(4)),
+  .dktbl.proj :is(tr:not(.dkg) > :is(th, td):is(:nth-child(5), :nth-child(6))) {
     display: none;
+  }
+}
+/* two lines of a long title and no more; the whole of it is in the tooltip and the details */
+.dktbl td.dkt .dktt {
+  overflow: hidden;
+}
+/* the next part's name may be long: the line in the details wraps */
+.dkdet .meta > .planned {
+  white-space: normal;
+}
+/* the relative day goes under the date, and the cells stand closer */
+@container (max-width: 860px) {
+  .dktbl .dkrel {
+    display: block;
+    line-height: 16px;
+  }
+  .dktbl th,
+  .dktbl td {
+    padding-inline: 8px !important;
   }
 }
 /* a narrow table keeps its bar on one line */
@@ -4597,6 +4755,12 @@ section.dktpl .dktl {
 @container (max-width: 480px) {
   .dkbar .dkcnt {
     visibility: hidden;
+  }
+}
+/* projects show parts too: a little earlier, the planned time goes to the details */
+@container (max-width: 700px) {
+  .dktbl.proj :is(tr:not(.dkg) > :is(th, td):nth-child(5)) {
+    display: none;
   }
 }
 /* v12 google-like calendar */
@@ -4762,6 +4926,218 @@ section.dktpl .dktl {
 .pev:not(.sm) > .pn1 + .pt {
   display: block;
   opacity: 0.85;
+}
+/* a short overlap: the shorter entry lies on the longer one, with a clear edge */
+.pbody > .pev.ontop {
+  z-index: 3;
+  box-shadow: 0 0 0 2px var(--bg), 0 0 0 3px var(--line), 0 2px 8px rgb(0 0 0 / 22%);
+}
+.pbody > .pev.ontop.ovl {
+  box-shadow: inset 0 -2px 0 #d99a1e, 0 0 0 2px var(--bg), 0 0 0 3px var(--line), 0 2px 8px rgb(0 0 0 / 22%);
+}
+.pbody > .pev.lane,
+.pbody > .pev.ontop {
+  font-size: 12px;
+  padding-inline: 3px;
+}
+.pev > .pn1 {
+  overflow-wrap: anywhere;
+  hyphens: auto;
+}
+.pev:not(.sm) > .pn1 {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: var(--l, 3);
+  line-height: 15px;
+  overflow: hidden;
+}
+.pev.sm {
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+body .pev .tk {
+  font-size: 12px;
+}
+/* ---- the Overview on a desktop: the toolbar in one row over both columns, the calendar wide, the side panel
+   compact (name, due, one action) and put away on request ---- */
+.sidex {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--ink);
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+}
+@media (min-width: 1001px) {
+  body .pwrap.ov {
+    grid-template-columns: minmax(0, 1fr) clamp(272px, 26%, 380px);
+    column-gap: 16px;
+  }
+  body .pwrap.ov.sideoff {
+    grid-template-columns: minmax(0, 1fr) 36px;
+  }
+  body .pwrap.ov > .calslot {
+    grid-column: 1 / -1;
+  }
+  body .pwrap.ov > .oside {
+    grid-row: 2;
+  }
+  body .pwrap.ov .calslot #calCtl {
+    flex-wrap: nowrap;
+  }
+  body .pwrap.ov .calslot #wLbl {
+    white-space: nowrap;
+  }
+  .oside.rail {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+  }
+  .oside.rail .sidex {
+    width: 34px;
+    height: 34px;
+  }
+  .sidew {
+    min-width: 24px;
+    padding: 2px 4px;
+    border-radius: 999px;
+    border: 1px solid var(--line);
+    text-align: center;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--warn, #a15c00);
+  }
+  body .oside .todaybox {
+    padding: 10px 10px 4px;
+    margin-bottom: 10px;
+  }
+  body .oside .todaybox .tbh {
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    align-items: center;
+    gap: 2px 8px;
+  }
+  body .oside .todaybox .tbh .sidex {
+    margin-left: auto;
+    order: 1;
+  }
+  body .oside .todaybox .tbh > span:not(.tring) {
+    order: 2;
+    flex: 1 0 100%;
+    font-size: 13px;
+  }
+  body .oside .todaybox h2 {
+    margin: 10px 0 2px;
+  }
+  /* one row: tick, name over its facts, the one action */
+  body .oside li.item {
+    position: relative;
+    grid-template-columns: 28px minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: 8px;
+    padding: 6px 2px;
+  }
+  body .oside li.item > .ck {
+    min-height: 28px;
+    width: 28px;
+    margin: 0;
+    padding: 0;
+  }
+  body .oside li.item > .ck span {
+    width: 22px;
+    height: 22px;
+    min-width: 0;
+    padding: 0;
+    border-radius: 50%;
+  }
+  body .oside li.item > .ck span b {
+    font-size: 0;
+  }
+  body .oside li.item > .ck:hover span b::after,
+  body .oside li.item > .ck[aria-checked="true"] span b::after {
+    content: "✓";
+    font-size: 13px;
+  }
+  body .oside li.item > .ck[aria-checked="true"] span::after {
+    content: none;
+  }
+  body .oside li.item .body .t {
+    font-size: 14px;
+    line-height: 1.35;
+    overflow-wrap: anywhere;
+  }
+  body .oside li.item .body .meta {
+    margin-top: 1px;
+    gap: 2px 5px;
+    font-size: 12px;
+  }
+  /* the category is its dot; the estimate is summed in the head of the list */
+  body .oside li.item .meta .cat {
+    font-size: 0;
+    gap: 0;
+  }
+  body .oside li.item .meta > .ef {
+    display: none;
+  }
+  body .oside li.item > .acts2 {
+    position: static;
+    margin: 0;
+    padding: 0;
+  }
+  body .oside li.item > .acts2 .plan {
+    min-height: 28px;
+    height: 28px;
+    padding: 0 8px;
+    font-size: 12px;
+  }
+  /* a click on the name already opens the task: "Edit" is there for the keyboard, over the row, moving nothing */
+  body .oside li.item > .acts2 .edit {
+    position: absolute;
+    top: 0;
+    right: 2px;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    opacity: 0;
+  }
+  body .oside li.item > .acts2 .edit:focus-visible {
+    width: auto;
+    height: 28px;
+    padding: 0 8px;
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    background: var(--bg);
+    opacity: 1;
+    z-index: 2;
+  }
+  body .oside h2 {
+    font-size: 14px;
+  }
+  body .oside h2 > span + span {
+    font-size: 12px;
+    font-weight: 500;
+    white-space: nowrap;
+  }
+  /* the name over its time: beside it the name had four lines */
+  body .oside .nextup {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: baseline;
+    column-gap: 8px;
+    padding: 6px 10px;
+    margin-bottom: 4px;
+  }
+  body .oside .nextup > .tm {
+    grid-column: 2;
+    justify-self: start;
+    margin: 0;
+    font-size: 12px;
+  }
 }
 /* note fold */
 .nfold {
@@ -7803,6 +8179,45 @@ body.tlOn {
 .kpi.warn b {
   color: var(--warn);
 }
+/* the day's figures: the three that answer "am I on plan", the others quiet beside them */
+.kpis.tlKp {
+  grid-template-columns: repeat(3, minmax(118px, 170px)) minmax(0, 1fr);
+}
+.tlKp2 {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: center;
+  gap: 4px 20px;
+  padding: 8px 16px;
+  border-left: 1px solid var(--line);
+  min-width: 0;
+}
+.tlKp2 .kpi {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+}
+.tlKp2 .kpi span {
+  font-size: 12.5px;
+}
+.tlKp2 .kpi b {
+  font-size: 14px;
+}
+@media (max-width: 1000px) {
+  .tlKp2 {
+    grid-column: 1 / -1;
+    border-left: 0;
+    border-top: 1px solid var(--line);
+  }
+}
+.tlRun {
+  font-size: 18px;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  margin-right: 4px;
+}
 .tlTop {
   display: flex;
   align-items: center;
@@ -7938,12 +8353,6 @@ body.tlOn {
   font-weight: 600;
   font-size: 15px;
   margin-bottom: 2px;
-}
-.tlBig {
-  font-size: 30px;
-  font-weight: 650;
-  font-variant-numeric: tabular-nums;
-  margin: 2px 0;
 }
 .tlLive {
   width: 9px;
@@ -8222,6 +8631,22 @@ body.tlOn {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
+/* desktop: the working hours fill the panel, nothing to scroll; "Show whole day" has all 24 */
+@media (min-width: 1001px) {
+  .tlScroll:has(> .tlIn:not(.full)) {
+    overflow-x: clip;
+  }
+  .tlIn:not(.full) {
+    width: calc((100% - 36px) * 24 / var(--span, 15));
+    min-width: 0;
+    margin-left: calc((100% - 36px) * var(--from, 7) / var(--span, 15) * -1);
+  }
+}
+@media (min-width: 1001px) and (max-width: 1499px) {
+  .tlGrid {
+    grid-template-columns: minmax(0, 1fr) 320px;
+  }
+}
 .tlLane {
   position: relative;
   border-bottom: 1px solid var(--line);
@@ -8265,6 +8690,27 @@ body.tlOn {
 }
 .tlB b {
   flex: none;
+}
+.tlB {
+  container-type: inline-size;
+}
+@container (max-width: 149px) {
+  .tlB span {
+    white-space: normal;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    font-size: 12px;
+    line-height: 15px;
+  }
+  .tlB small {
+    display: none;
+  }
+}
+@container (max-width: 55px) {
+  .tlB span {
+    display: none;
+  }
 }
 .tlP.task {
   background: color-mix(in srgb, var(--c) 15%, var(--bg));
@@ -27722,6 +28168,7 @@ function render() {
   drawPage();
   wsShell();
   placeChrome();
+  if (tab === "kalender") fitMonth();
   if (tab !== "plan" || isPhone()) return;
   fitOv();
   const drawn = document.querySelector("#plan .pwrap.ov>.pgrid");
@@ -28020,9 +28467,9 @@ const dkDayMonth = (d) => d.getDate() + "." + (d.getMonth() + 1) + ".";
 function dkWeekHtml(w, i, mx) {
   const bad = w.un > 0 && i < 2,
     lab = i === 0 ? "This week" : i === 1 ? "Next week" : "Week " + isoWeek(w.a);
-  return `<button type="button" class="dkw${bad ? " bad" : ""}${dkWeek === w.ka ? " on" : ""}" data-dkweek="${w.ka}" title="Planned: time that stands in the calendar for tasks in this week. Due: estimated work with a deadline in this week. Click to show the tasks due ${esc(dshort(w.a))}–${esc(dshort(addDays(w.b, -1)))}"><span class="dkwl"><b>${esc(lab)}</b><small>${esc(dkDayMonth(w.a) + "–" + dkDayMonth(addDays(w.b, -1)))}</small></span>
-   <span class="dkbars"><i class="pl" style="width:${((w.pl / mx) * 100).toFixed(1)}%"></i><i class="du" style="width:${((w.due / mx) * 100).toFixed(1)}%"></i></span>
-   <span class="dkwn"><span><i class="pl"></i>${esc(hTxt(w.pl))} in calendar</span><span><i class="du"></i>${esc(hTxt(w.due))} due</span>${w.un ? `<em>${esc(hTxt(w.un))} not scheduled</em>` : ""}</span></button>`;
+  const range = dshort(w.a) + "–" + dshort(addDays(w.b, -1)),
+    tip = `${lab}, ${range}: ${hTxt(w.pl)} in the calendar for tasks, ${hTxt(w.due)} of work due${w.un ? `, ${hTxt(w.un)} not scheduled` : ""}. Click to show the tasks due then`;
+  return `<button type="button" class="dkw${bad ? " bad" : ""}${dkWeek === w.ka ? " on" : ""}" data-dkweek="${w.ka}" aria-pressed="${dkWeek === w.ka}" title="${esc(tip)}"><b>${esc(lab)}</b><span class="dkbars"><i class="pl" style="width:${((w.pl / mx) * 100).toFixed(1)}%"></i><i class="du" style="width:${((w.due / mx) * 100).toFixed(1)}%"></i></span><span class="dkwn"><span><i class="pl"></i>${esc(hTxt(w.pl))} planned</span><span><i class="du"></i>${esc(hTxt(w.due))} due</span>${w.un ? `<em>${esc(hTxt(w.un))} to plan</em>` : ""}</span></button>`;
 }
 function dkLoadHtml(open) {
   const W = dkWeeks(open),
@@ -28098,7 +28545,7 @@ function dkRowHtml({ it, w }, shown) {
   const snippet = tqSnippet(it, tqAs);
   return `<tr class="${shown === it.id ? "on" : ""}" data-dsel="${esc(it.id)}" tabindex="0" aria-selected="${shown === it.id}">
   <td class="dkpk"><input type="checkbox" data-dkpick="${esc(it.id)}" aria-label="Select ${esc(it.title)}" ${dkPick.has(it.id) ? "checked" : ""}></td>
-  <td class="dkt"><span class="dkti"><span class="dot d-${esc(it.cat)}"></span><span class="dktt">${sxMarkHtml(tqAs, it.title)}${snippet ? `<small>${snippet}</small>` : ""}</span>${progHtml(it)}</span></td>
+  <td class="dkt"><span class="dkti"><span class="dot d-${esc(it.cat)}"></span><span class="dktt" title="${esc(it.title)}">${sxMarkHtml(tqAs, it.title)}${snippet ? `<small>${snippet}</small>` : ""}</span>${progHtml(it)}</span></td>
   <td>${dkDueCell(it)}</td>
   <td class="num">${dkEffortCell(it)}</td><td class="num">${w.pl ? esc(effTxt(w.pl)) : DK_DASH}</td>
   <td class="num ${w.un ? "warn" : ""}">${dkUnplannedCell(w)}</td>
@@ -28121,7 +28568,7 @@ function dkHeadCell([k, l], rows) {
   return `<th data-dksort="${k}" class="${cls}" aria-sort="${order}"><button type="button" data-dkhead="${k}" title="Sort by this column">${l}${on ? `<span aria-hidden="true">${up ? " ↑" : " ↓"}</span>` : ""}</button></th>`;
 }
 const dkTableHtml = (rows, shown) =>
-  `<div class="dktbl"><table><thead><tr>${DKC.map((c) => dkHeadCell(c, rows)).join("")}</tr></thead>${st.q.trim() ? `<tbody>${rows.map((r) => dkRowHtml(r, shown)).join("")}</tbody>` : DKG[dkGroup].map((g) => dkGroupHtml(rows, g, shown)).join("")}</table></div>`;
+  `<div class="dktbl${dkProjects ? " proj" : ""}"><table><thead><tr>${DKC.map((c) => dkHeadCell(c, rows)).join("")}</tr></thead>${st.q.trim() ? `<tbody>${rows.map((r) => dkRowHtml(r, shown)).join("")}</tbody>` : DKG[dkGroup].map((g) => dkGroupHtml(rows, g, shown)).join("")}</table></div>`;
 const dkGroupChips = () =>
   [
     ["due", "Deadline"],
@@ -28144,11 +28591,17 @@ function dkFilterWords() {
     dkWeek ? "due in the week of " + dkDayMonth(parse(dkWeek)) : "",
   ].filter(Boolean);
 }
+const DK_NEW_PROJECT = '<button type="button" class="ghost sm" data-dknewproj>+ New project</button>';
+/* the usual task form, with the field for the parts in view: two lines there make a project */
+function dkNewProject() {
+  openForm();
+  $("fSubs").scrollIntoView({ block: "nearest" });
+}
 function dkEmptyHtml() {
   const q = st.q.trim(),
     on = dkFilterWords();
   if (!q && !on.length)
-    return `<div class="empty">${dkProjects ? "<b>No projects yet.</b><span>A project is a task with parts. Open a task, choose Edit task and add its parts.</span>" : "<b>No open tasks.</b><span>Type one at the top, or press “New task”.</span>"}</div>`;
+    return `<div class="empty">${dkProjects ? `<b>No projects yet.</b><span>A project is a task with parts. Start one here, or add parts to a task with Edit task.</span><span class="dkz">${DK_NEW_PROJECT}</span>` : "<b>No open tasks.</b><span>Type one at the top, or press “New task”.</span>"}</div>`;
   return `<div class="empty"><b>No open ${dkProjects ? "projects" : "tasks"} ${q ? `match “${esc(q)}”` : "here"}.</b>${on.length ? `<span>Filters: ${esc(on.join(", "))}</span>` : ""}<span class="dkz">${q ? '<button type="button" class="ghost sm" data-dkclear="q">Clear search</button>' : ""}${on.length ? '<button type="button" class="ghost sm" data-dkclear="f">Clear filters</button>' : ""}</span></div>`;
 }
 function dkCountText(rows, open) {
@@ -28175,6 +28628,8 @@ function renderDesk() {
   const key = L.contains(document.activeElement) ? focusKey(document.activeElement) : "";
   const keepScroll = L.querySelector(".dktbl")?.scrollTop || 0,
     keepDet = L.querySelector(".dkdet")?.scrollTop || 0;
+  /* no project at all: nothing to group or count */
+  const none = dkProjects && !rows.length && !open.some((it) => liveSubs(it).length);
   const top = dkProjects ? "" : `<div class="dktop">${dkLoadHtml(mine)}${dkAttnHtml(mine)}</div>`,
     /* nothing to show details of: the table takes the width */
     shut = dkShut || !rows.length,
@@ -28182,8 +28637,8 @@ function renderDesk() {
       ? ""
       : `<div class="dkgrip" role="separator" tabindex="0" aria-orientation="vertical" aria-label="Width of the details" aria-valuemin="${DK_WIDE.min}" aria-valuemax="${DK_WIDE.max}" aria-valuenow="${dkWidth}"></div><aside class="dkdet" data-fit aria-label="Details">${dkInspectorHtml(shown)}</aside>`;
   L.innerHTML = `${top}<div class="dkmain${shut ? " shut" : ""}" style="--dkw:${dkWidth}px"><section class="dkl" data-fit><div class="dkbar">${
-    st.q.trim() ? `<span class="dkcnt" role="status">${dkCountText(rows, open)}${esc(tqNearText() && rows.length ? ". " + tqNearText() : ", best match first")}</span>` : `<span>Group by</span><div class="segc dkgrp">${dkGroupChips()}</div><span class="dkcnt">${dkCountText(rows, open)}</span>`
-  }<button type="button" class="ghost sm" data-dktpls aria-expanded="${dkTplShow}">New from template</button>${dkShut ? `<button type="button" class="ghost sm" data-dkshut>Show details</button>` : ""}</div>${dkTplShow ? dkTplHtml() : ""}${dkBulkBar(rows)}
+    st.q.trim() ? `<span class="dkcnt" role="status">${dkCountText(rows, open)}${esc(tqNearText() && rows.length ? ". " + tqNearText() : ", best match first")}</span>` : none ? "" : `<span>Group by</span><div class="segc dkgrp">${dkGroupChips()}</div><span class="dkcnt">${dkCountText(rows, open)}</span>`
+  }<button type="button" class="ghost sm" data-dktpls aria-expanded="${dkTplShow}">New from template</button>${dkProjects ? DK_NEW_PROJECT : ""}${dkShut ? `<button type="button" class="ghost sm" data-dkshut>Show details</button>` : ""}</div>${dkTplShow ? dkTplHtml() : ""}${dkBulkBar(rows)}
   ${rows.length ? dkTableHtml(rows, shown) : dkEmptyHtml()}</section>${side}</div>`;
   fitPanes(L);
   const t = L.querySelector(".dktbl");
@@ -28612,6 +29067,7 @@ const DESK_CLICKS = [
   ["[data-dkpick]", dkTogglePick],
   ["[data-dkall]", dkPickAll],
   ["[data-dkshut]", dkToggleShut],
+  ["[data-dknewproj]", dkNewProject],
   ["[data-dkclear]", (el) => dkClear(el.dataset.dkclear)],
   [
     "[data-dktpls]",
@@ -28669,7 +29125,7 @@ function dkDetail(it, close = "") {
   const est = estOf(it);
   return `<div class="dkdh"><span class="dot d-${esc(it.cat)}"></span><span>${esc(it.cat)}</span><button type="button" class="ghost sm" data-open="${esc(it.id)}">Edit task</button>${close}</div>
  <h3 aria-level="2">${esc(it.title)}</h3>
- <dl class="dkfacts">${fact("Deadline", it.due ? esc(dshort(parse(it.due)) + (it.time ? " " + it.time : "")) + (l != null ? ` <small class="${l < 0 ? "red" : l <= 3 ? "warn" : ""}">${esc(relDue(l))}</small>` : "") : "none")}${fact("Estimate", est ? esc(effTxt(est)) + (kids.length ? " left" : "") : `<span class="mute">not set</span>`)}${fact("Planned", w.pl ? esc(effTxt(w.pl)) + (est && w.pl !== est && !w.un ? ` <small class="mute">(blocks)</small>` : "") : `<span class="mute">nothing yet</span>`)}${w.un ? fact("To plan", `<span class="warn">${esc(effTxt(w.un))}</span>`) : ""}</dl>
+ <dl class="dkfacts">${fact("Deadline", it.due ? esc(dshort(parse(it.due)) + (it.time ? " " + it.time : "")) + (l != null ? ` <small class="${l < 0 ? "red" : l <= 3 ? "warn" : ""}">${esc(relDue(l))}</small>` : "") : "none")}${fact("Estimate", est ? esc(effTxt(est)) + (kids.length ? " left" : "") : `<span class="mute">not set</span>`)}${fact("Planned", w.pl ? esc(effTxt(w.pl)) + (est && w.pl !== est && !w.un ? ` <small class="mute">(blocks)</small>` : "") : `<span class="mute">nothing yet</span>`)}${w.un && !(w.un === est && !w.pl) ? fact("To plan", `<span class="warn">${esc(effTxt(w.un))}</span>`) : ""}</dl>
  <h4 aria-level="3">${kids.length || liveSubs(it).length ? "Parts and scheduled work" : "Scheduled work"}</h4>
  <ul class="dkcard">${rowHtml(it, true)}</ul>
  ${it.note ? `<h4 aria-level="3">Note</h4><p class="dknote">${esc(it.note)}</p>` : ""}
@@ -33464,59 +33920,95 @@ function tlWorkRowHtml(m) {
   const stack = tlStack(m.acts);
   return m.acts.map((e) => tlSessionHtml(m, e, stack)).join("") + m.gaps.map((g) => tlGapHtml(m, g)).join("");
 }
-const TL_LEGEND = `<span class="tlLeg"><i class="lg ev"></i>Calendar event <i class="lg tk"></i>Task block <i class="lg mv"></i>Moved <i class="lg ac"></i>Worked <i class="lg lt"></i>Late (own) <i class="lg ih"></i>Carried over <i class="lg ea"></i>Early</span>`;
+/* the legend names only what is on screen */
+function tlLegendHtml(m) {
+  const z = [...m.stats.values()],
+    has = [
+      ["ev", "Calendar event", m.plan.some((x) => x.kind !== "task")],
+      ["tk", "Task block", m.plan.some((x) => x.kind === "task")],
+      ["mv", "Moved", m.plan.some((x) => x.moved)],
+      ["ac", "Worked", m.acts.length],
+      ["lt", "Late (own)", z.some((x) => x.own >= TL_LATE_MIN)],
+      ["ih", "Carried over", z.some((x) => x.inh)],
+      ["ea", "Early", z.some((x) => x.delay != null && x.delay <= -1)],
+    ].filter((x) => x[2]);
+  return has.length ? `<span class="tlLeg">${has.map(([c, l]) => `<i class="lg ${c}"></i>${l}`).join(" ")}</span>` : "";
+}
+/* the hours the fitted timeline shows: 07–22, wider when something is planned, worked or running outside them */
+function tlWindow(m) {
+  const spans = [...m.plan.filter((x) => x.kind !== "multi"), ...m.acts.map((e) => ({ s: e.startMs, e: e.endMs }))];
+  if (m.isToday) spans.push({ s: m.now, e: m.now });
+  const hours = tlHoursIn(m),
+    hour = (ms) => Math.min(Math.max((ms - m.d0) / 36e5, 0), hours);
+  const from = Math.floor(Math.min(7, ...spans.map((x) => hour(x.s)))),
+    to = Math.ceil(Math.max(22, ...spans.map((x) => hour(x.e))));
+  return { from, span: to - from };
+}
 function timelineHtml(m) {
   const hEv = tlPlanHeight(m),
     hAc = TL_ROW + TL_TOP * 2,
+    w = tlWindow(m),
     nowL = m.isToday ? `<div class="tlNow" style="left:${tlPct(m, m.now)}"><span>${hmMs(m.now)}</span></div>` : "";
-  return `<section class="pn"><div class="pnh">Day timeline<span class="pnr"><button type="button" class="tb" data-tlgo="full">${tlFull ? "Show 07–22" : "Show whole day"}</button></span></div>
+  return `<section class="pn"><div class="pnh">Day timeline<span class="pnr"><button type="button" class="tb" data-tlgo="full">${tlFull ? "Show working hours" : "Show whole day"}</button></span></div>
   <div class="tlWrap"><div class="tlLbls"><div style="height:29px"></div><div style="height:${hEv}px">Plan</div><div class="tlMkL" style="height:${TL_MARKS}px"><span title="Start: how far the first session started from the planned start (late, carried over, early)">Start</span><span title="End: how much longer than planned the block ran">End</span></div><div style="height:${hAc}px">Worked</div></div>
-  <div class="tlScroll"><div class="tlIn${tlFull ? " full" : ""}" style="--hours:${tlHoursIn(m)}"><div class="tlAxis">${tlAxisHtml(m)}</div>
+  <div class="tlScroll"><div class="tlIn${tlFull ? " full" : ""}" style="--hours:${tlHoursIn(m)};--from:${w.from};--span:${w.span}"><div class="tlAxis">${tlAxisHtml(m)}</div>
    <div class="tlLane ev" style="height:${hEv}px">${tlPlanRowHtml(m)}</div>
    <div class="tlMk" style="height:${TL_MARKS}px">${tlMarksHtml(m)}</div>
    <div class="tlLane ac" style="height:${hAc}px" data-tladd="1">${tlWorkRowHtml(m)}<div class="tlDrag" hidden></div></div>${nowL}</div></div></div>
-  <div class="tlHint">${TL_LEGEND}<b>Click or drag in the Worked row to add time you forgot</b></div></section>`;
+  <div class="tlHint">${tlLegendHtml(m)}<b>Click or drag in the Worked row to add time you forgot</b></div></section>`;
 }
 
 /* ----- figures ----- */
 const tlKpi = (l, v, sub, cls, ttl) =>
   `<div class="kpi${cls ? " " + cls : ""}"${ttl ? ` title="${esc(ttl)}"` : ""}><span>${l}</span><b>${v}</b>${sub ? `<small>${sub}</small>` : ""}</div>`;
+/* the running timer counts as worked but is not in the work log yet: say how much that is */
 function tlWorkedKpi(m) {
+  const run = m.run ? m.kpis.actual - tlSum(m.log) : 0;
+  const h = Math.floor(run / 60);
+  return tlKpi("Worked", tlFmt(m.kpis.actual), run > 0 ? "incl. " + (h ? h + "h " : "") + (run % 60) + "m running" : "");
+}
+/* worked against the plan up to now; a day still to come has nothing to compare */
+function tlDiffKpi(m) {
   const k = m.kpis,
-    compare = (m.isToday || m.d1 <= m.now) && k.plannedSoFar;
+    known = (m.isToday || m.d1 <= m.now) && k.plannedSoFar,
+    diff = k.actual - k.plannedSoFar;
   return tlKpi(
-    "Worked",
-    tlFmt(k.actual),
-    compare ? tlSigned(k.actual - k.plannedSoFar) + " vs plan" : "",
-    compare && k.actual < k.plannedSoFar - 15 ? "warn" : "",
+    "Difference",
+    known ? tlSigned(diff) : "–",
+    known ? "worked against plan" : "nothing to compare yet",
+    known && diff < -15 ? "warn" : "",
   );
 }
 function tlLateKpi(k) {
-  const sub =
-    (k.late ? "⌀ +" + k.lateAvg + " min own" : "own delay from 5 min") +
-    (k.carried ? " · " + k.carried + " min carried" : "") +
-    (k.early ? " · " + k.early + " early" : "");
-  const about = "Only your own delay counts. Delay carried over from a block that ran late is shown separately.";
+  const sub = [
+    k.late && "⌀ +" + k.lateAvg + " min own",
+    k.carried && k.carried + " min carried",
+    k.early && k.early + " early",
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  const about = "Only your own delay counts, from 5 minutes. Delay carried over from a block that ran late is shown separately.";
   return tlKpi("Late starts", String(k.late), sub, k.late ? "bad" : "", about);
 }
 function kpiHtml(m) {
   const k = m.kpis,
     today = m.isToday;
-  return `<div class="kpis">${tlKpi(today ? "Planned so far" : "Planned", tlFmt(today ? k.plannedSoFar : k.planned), today ? "of " + tlFmt(k.planned) + " today" : "")}
+  return `<div class="kpis tlKp">${tlKpi(today ? "Planned so far" : "Planned", tlFmt(today ? k.plannedSoFar : k.planned), today ? "of " + tlFmt(k.planned) + " today" : "")}
   ${tlWorkedKpi(m)}
-  ${tlKpi("On plan", k.plannedSoFar ? Math.round((k.onPlan / k.plannedSoFar) * 100) + " %" : "–", "worked inside planned blocks", "", "Share of the planned time so far that you actually worked during the block")}
+  ${tlDiffKpi(m)}
+  <div class="tlKp2">${tlKpi("On plan", k.plannedSoFar ? Math.round((k.onPlan / k.plannedSoFar) * 100) + " %" : "–", "", "", "Share of the planned time so far that you actually worked during the block")}
   ${tlLateKpi(k)}
   ${tlKpi("Pauses", tlFmt(k.pauses))}
   ${tlKpi("Not logged", String(k.missed), k.missed ? "past blocks" : "", k.missed ? "warn" : "")}
-  ${tlKpi("Outside hours", tlFmt(k.outside), "", k.outside ? "bad" : "")}</div>`;
+  ${tlKpi("Outside hours", tlFmt(k.outside), "", k.outside ? "bad" : "")}</div></div>`;
 }
 
 /* ----- side column ----- */
 function tlRunningCardHtml(m) {
   const t = tlTimer,
     min = tlMinutes({ startMs: t.startMs, endMs: t.pausedAt || m.now, pauses: t.pauses || [] });
-  return `<section class="pn"><div class="pnh">${t.pausedAt ? "Paused" : "Working on"}<span class="pnr"><span class="tlLive${t.pausedAt ? " off" : ""}"></span></span></div><div class="pnb"><div class="tlNowT">${esc(t.title || "General work")}</div><div class="tlBig">${tlFmt(min)}</div>
-  <div class="muted">since <button type="button" class="tlLink" data-tlgo="since" title="Change start time">${hmMs(t.startMs)} ✎</button> · pause or end it in the timer bar</div></div></section>`;
+  return `<section class="pn"><div class="pnh">${t.pausedAt ? "Paused" : "Working on"}<span class="pnr"><span class="tlLive${t.pausedAt ? " off" : ""}"></span></span></div><div class="pnb"><div class="tlNowT">${esc(t.title || "General work")}</div>
+  <div class="muted"><b class="tlRun">${tlFmt(min)}</b> since <button type="button" class="tlLink" data-tlgo="since" title="Change start time">${hmMs(t.startMs)} ✎</button></div></div></section>`;
 }
 function tlNextCardHtml(m) {
   const nx = m.blocks.filter((b) => !b.done && b.e > m.now).sort((a, b) => a.s - b.s)[0];
@@ -33678,7 +34170,7 @@ function workLogHtml(ents) {
 /* ----- the whole day ----- */
 const tlDayTopHtml = (m) =>
   `<div class="tlTop">${isPhone() ? tlViewSeg() : ""}<div class="segc"><button type="button" class="chip" data-tlday="-1" aria-label="Previous day">‹</button><button type="button" class="chip" data-tlday="0">Today</button><button type="button" class="chip" data-tlday="1" aria-label="Next day">›</button></div><h2>${esc(dshort(m.day))} ${m.day.getFullYear()}${m.isToday ? " <small>today</small>" : ""}</h2>
-  <span class="pnr">${isPhone() ? '<button type="button" class="tb" data-tlgo="report">Week report</button>' : ""}<button type="button" class="tb" data-tlgo="save" title="Check, clean up and save the weekly, monthly, quarterly and yearly files">Save logs</button><button type="button" class="tb pri" data-tlgo="log">+ Add time</button></span></div>`;
+  <span class="pnr">${isPhone() ? '<button type="button" class="tb" data-tlgo="report">Week report</button>' : ""}<button type="button" class="tb" data-tlgo="save" title="Tidy very short pauses and sessions (with Undo), then save the weekly, monthly, quarterly and yearly files">Save logs</button><button type="button" class="tb pri" data-tlgo="log">+ Add time</button></span></div>`;
 function dayHtml(m, review) {
   return `${tlDayTopHtml(m)}${tlDisk.state === "ready" ? "" : tlDiskBar()}
  ${kpiHtml(m)}
@@ -33947,15 +34439,16 @@ function tlHeldKey() {
   const held = document.activeElement;
   return held?.matches?.("#time .tlIn [tabindex],#time tr[data-tledit]") ? focusKey(held) : "";
 }
-/* the side column and the timeline stay where they were scrolled; a new timeline starts at 07:00 */
+/* the side column and a scrolled timeline stay where they were */
 function tlRestoreView(el, m, keep, keepSide, heldKey) {
   const sd = el.querySelector(".tlSide");
   if (sd && keepSide) sd.scrollTop = keepSide;
   const sc = el.querySelector(".tlScroll");
-  if (sc) {
+  /* desktop fits the working hours by CSS; a narrow window scrolls and starts at 07:00 */
+  if (sc && !tlFull && sc.scrollWidth > sc.clientWidth) {
     const seven = (sc.scrollWidth * parseFloat(tlPct(m, new Date(m.day).setHours(7)))) / 100;
     /* the label of the hour stands on its line, half of it before it */
-    sc.scrollLeft = tlFull ? 0 : keep != null ? keep : seven - 18;
+    sc.scrollLeft = keep ?? seven - 18;
   }
   if (heldKey) el.querySelector(heldKey)?.focus({ preventScroll: true });
 }
@@ -34001,6 +34494,7 @@ function fitAgain() {
   const el = document.querySelector("#time:not([hidden]),#life:not([hidden]),#ws:not([hidden]),#list.desk:not([hidden])");
   if (el) fitPanes(el);
   fitOv();
+  fitMonth();
 }
 /* at once, so that nothing is seen in a wrong size, and again when the frame around it has settled */
 function fitPanes(root) {
@@ -35586,20 +36080,18 @@ $("calMode").addEventListener("click", (e) => {
   if (!b) return;
   if (!isPhone()) {
     if (b.dataset.mode === "week") {
-      if (tab !== "plan") {
-        anchor = today();
-        setTab("plan");
-      }
+      if (tab !== "plan") setTab("plan");
+      watchRange();
       return;
     }
+    /* the chosen day stays: Week, Month, Week comes back to the same week */
     calMode = "month";
-    anchor = today();
     save();
     setTab("kalender");
+    watchRange();
     return;
   }
   calMode = b.dataset.mode;
-  anchor = today();
   save();
   renderTabs();
   if (calIds) watchRange();
@@ -36041,20 +36533,20 @@ function tzNote() {
 let mDay = null;
 const openTasks = () => [...items.values()].filter((it) => !it.done && inCat(it));
 function monthEntryHtml(x) {
-  if (x.allDay) return `<div class="e bar c-${esc(x.cat)}"><span>${esc(x.ev.summary || "Event")}</span></div>`;
+  if (x.allDay) return `<div class="e ad c-${esc(x.cat)}"><span>${esc(x.ev.summary || "Event")}</span></div>`;
   return `<div class="e"><span class="dot d-${esc(x.cat)}"></span><b>${hm(x.s)}</b><span>${esc(x.ev.summary || "Event")}</span></div>`;
 }
 const monthDueHtml = (it) =>
   `<div class="e due"><span class="dot" style="background:var(--red)"></span><span>Due: ${esc(it.title)}</span></div>`;
 function monthLoadHtml(load) {
   if (!load) return "";
-  return `<div class="ld${load > 360 ? " hi" : ""}" title="${esc(hTxt(load))} booked"><i style="width:${Math.min(100, Math.round((load / 480) * 100))}%"></i><span>${esc(hTxt(load))}</span></div>`;
+  return `<span class="ld${load > 360 ? " hi" : ""}" title="${esc(hTxt(load))} booked"><i style="width:${Math.min(28, Math.round((load / 480) * 28))}px"></i><span>${esc(hTxt(load))}</span></span>`;
 }
 function monthCellClass(d) {
   const wd = d.getDay();
   return `mc${d.getMonth() !== anchor.getMonth() ? " out" : ""}${wd === 0 || wd === 6 ? " we" : ""}${ymd(d) === ymd(today()) ? " today" : ""}`;
 }
-/* one day of the month: at most four lines, the last one says how many more there are */
+/* one day of the month: every entry is drawn, fitMonth() shows as many as the cell has room for */
 function monthCellHtml(d, all) {
   const k = ymd(d),
     load = dayLoad(all, d);
@@ -36064,11 +36556,44 @@ function monthCellHtml(d, all) {
       .filter((it) => it.due === k)
       .map(monthDueHtml),
   ];
-  const N = 4,
-    shown = lines.length > N ? lines.slice(0, N - 1) : lines,
-    more = lines.length - shown.length;
-  return `<button type="button" class="${monthCellClass(d)}" data-day="${k}" aria-label="${esc(dshort(d))}: ${lines.length} entries"><span class="n">${d.getDate()}</span>${d.getDay() === 1 ? `<span class="cwm">Week ${isoWeek(d)}</span>` : ""}${shown.join("")}${more > 0 ? `<div class="e more">+${more} more</div>` : ""}${monthLoadHtml(load)}</button>`;
+  const head = `<span class="mh">${d.getDay() === 1 ? `<span class="cwm">Week ${isoWeek(d)}</span>` : ""}${monthLoadHtml(load)}<span class="n">${d.getDate()}</span></span>`;
+  return `<button type="button" class="${monthCellClass(d)}" data-day="${k}" aria-label="${esc(dshort(d))}: ${lines.length} entries">${head}<span class="es">${lines.join("")}<span class="e more" data-openweek="${k}" title="Open this week" hidden></span></span></button>`;
 }
+/* how many lines a cell shows without a fitted month (narrow windows and phones) */
+const MONTH_LINES = 4;
+function monthCellFit(c, fit) {
+  const es = c.querySelector(".es"),
+    more = es.lastElementChild,
+    lines = [...es.children].slice(0, -1);
+  for (const l of lines) l.hidden = false;
+  more.hidden = true;
+  if (!lines.length) return;
+  const step = lines[0].offsetHeight + parseFloat(getComputedStyle(es).rowGap || 0),
+    cap = fit ? Math.floor((es.clientHeight + 2) / step) : MONTH_LINES;
+  if (lines.length <= cap) return;
+  const shown = Math.max(0, cap - 1);
+  for (const l of lines.slice(shown)) l.hidden = true;
+  more.hidden = false;
+  more.textContent = `+${lines.length - shown} more`;
+}
+/* from 1001 px the whole month ends at the window: rows share the height, no scrolling */
+function fitMonth() {
+  const m = document.querySelector("#cal:not([hidden]) .month");
+  if (!m) return;
+  const fit = matchMedia("(min-width:1001px)").matches;
+  m.classList.toggle("fit", fit);
+  const r = m.getBoundingClientRect(),
+    k = m.offsetHeight && r.height ? m.offsetHeight / r.height : 1;
+  const rows = +m.style.getPropertyValue("--weeks");
+  m.style.height = fit ? Math.max(30 + rows * 64, (fitBottom() - r.top) * k) + "px" : "";
+  for (const c of m.querySelectorAll(".mc")) monthCellFit(c, fit);
+}
+addEventListener("resize", () => fitMonth());
+document.addEventListener("keydown", (e) => {
+  if (e.key !== "Escape" || !mDay || tab !== "kalender" || isPhone() || document.querySelector("dialog[open]")) return;
+  mDay = null;
+  render();
+});
 /* the chosen day, listed under the month */
 function monthDayListHtml(all) {
   const d = parse(mDay),
@@ -36080,18 +36605,25 @@ function monthDayListHtml(all) {
     de.length || tk.length
       ? `<ul>${de.map(evHtml).join("")}${tk.map(rowHtml).join("")}</ul>`
       : `<p class="calnote">Nothing on this day.</p>`;
-  return `<section class="mdlist"><h2><span>${esc(dshort(d))}${mDay === ymd(today()) ? " · today" : ""}</span><button type="button" class="linkb" data-openweek="${mDay}">Open week</button></h2>${body}</section>`;
+  return `<section class="mdlist"><h2><span>${esc(dshort(d))}${mDay === ymd(today()) ? " · today" : ""}</span><span class="mdacts"><button type="button" class="linkb" data-openweek="${mDay}">Open week</button><button type="button" class="mdx" data-day="${mDay}" aria-label="Close the day" title="Close">×</button></span></h2>${body}</section>`;
 }
 function renderMonth(s, all) {
   $("wLbl").textContent = anchor.toLocaleDateString("en-GB", { month: "long", year: "numeric" });
-  const cells = Array.from({ length: 42 }, (_, i) => addDays(s, i));
+  /* only the Monday to Sunday rows that hold a day of this month */
+  const last = new Date(anchor.getFullYear(), anchor.getMonth() + 1, 0),
+    weeks = Math.round((mondayOf(last) - s) / 6048e5) + 1,
+    cells = Array.from({ length: weeks * 7 }, (_, i) => addDays(s, i));
   const heads = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((w) => `<div class="wd">${w}</div>`).join("");
   $("cal").innerHTML =
-    calTop() + `<div class="month">${heads}${cells.map((d) => monthCellHtml(d, all)).join("")}</div>`;
+    calTop() +
+    `<div class="monthbox"><div class="month" style="--weeks:${weeks}">${heads}${cells.map((d) => monthCellHtml(d, all)).join("")}</div></div>`;
   if (!mDay || !cells.some((d) => ymd(d) === mDay)) return;
-  $("cal").insertAdjacentHTML("beforeend", monthDayListHtml(all));
-  const c = $("cal").querySelector(`.mc[data-day="${mDay}"]`);
+  const box = $("cal").querySelector(".monthbox");
+  box.insertAdjacentHTML("beforeend", monthDayListHtml(all));
+  const c = box.querySelector(`.mc[data-day="${mDay}"]`);
   c && c.classList.add("picked");
+  /* over the month, on the side away from the picked day: nothing moves */
+  box.querySelector(".mdlist").classList.toggle("left", (parse(mDay).getDay() + 6) % 7 > 3);
 }
 /* hours of the other calendar events in the shown days, per category */
 function catSumHtml(label, from, to) {
@@ -36250,7 +36782,7 @@ $("cal").addEventListener("drop", (e) => {
 const step = (n) => {
   anchor =
     calMode === "month" && tab !== "plan"
-      ? new Date(anchor.getFullYear(), anchor.getMonth() + n, 1)
+      ? addMonths(anchor, n)
       : addDays(anchor, (isPhone() && gridView() ? 3 : 7) * n);
   watchRange();
   render();
@@ -36358,12 +36890,41 @@ function gridLanes(timed) {
   }
   return lane;
 }
+/* A short overlap (a quarter of an hour at the end of a long block) does not halve the long one: the
+   short entry lies on top of it, on the right. At most 30 minutes and a third of the longer one. */
+const gridDur = (x) => x.end - x.s;
+const gridShared = (a, b) => Math.min(+a.end, +b.end) - Math.max(+a.s, +b.s);
+const gridLight = (x, o) => gridDur(o) > gridDur(x) && gridShared(x, o) <= Math.min(18e5, gridDur(o) / 3);
+function gridLayout(timed) {
+  const top = new Map();
+  for (const x of [...timed].sort((p, q) => gridDur(q) - gridDur(p))) {
+    const over = timed.filter((o) => o !== x && gridShared(x, o) > 0);
+    if (over.length && over.every((o) => gridLight(x, o) && !top.has(o))) top.set(x, over);
+  }
+  const lane = gridLanes(timed.filter((x) => !top.has(x)));
+  for (const [x, under] of top) {
+    const base = under[0],
+      L = lane.get(base),
+      busy = under.some((o) => gridClash(x, o));
+    lane.set(x, { i: L.i, n: L.n, top: true, ov: busy });
+    for (const o of under) {
+      const b = lane.get(o);
+      b.under = true;
+      b.ov ||= gridClash(o, x);
+      /* lies over the start of the long one: its name begins below */
+      if (x.s <= o.s) b.from = Math.max(b.from || 0, (x.end - o.s) / 36e5);
+    }
+  }
+  return lane;
+}
 /* share of the column's width to the right of a lane, in percent */
 const gridRight = (L) => (((L.n - L.i - 1) / L.n) * 100).toFixed(3);
+/* where an entry on top begins: a third into the lane it lies on */
+const TOP_AT = 0.22;
 const gridLanePos = (L) =>
-  !L || L.n < 2
+  !L || (L.n < 2 && !L.top)
     ? ""
-    : `left:calc(var(--bo,0px) + ${((L.i / L.n) * 100).toFixed(3)}% + 2px);right:calc(${gridRight(L)}% + 2px);`;
+    : `left:calc(var(--bo,0px) + ${(((L.i + (L.top ? TOP_AT : 0)) / L.n) * 100).toFixed(3)}% + 2px);right:calc(${gridRight(L)}% + 2px);`;
 /* distance of a time from the top of the grid */
 const gridY = (col, t) => (t.getHours() + t.getMinutes() / 60 - PH0) * col.px;
 /* the part of an event inside the shown hours of the column's day; null when nothing is */
@@ -36397,6 +36958,7 @@ function gridEventClass(x, L, height, mine, linked) {
     x.dld && "dld",
     x.ev.transparency === "transparent" && "tr",
     L?.ov && "ovl",
+    L?.top && "ontop",
     L?.n > 1 && "lane",
     height < 34 && "sm",
     mine && "mine",
@@ -36416,18 +36978,20 @@ const gridEventName = (x) =>
     ? `<span class="dlck" aria-label="done">✓</span> ` +
       esc(String(x.ev.summary || "").replace(/^\s*(?:deadline|frist|abgabe)\s*[:\-–]\s*/i, ""))
     : esc(x.ev.summary || "Event");
-function gridEventText(x, height, linked) {
+function gridEventText(x, height, linked, L) {
   const place = height > 60 && x.ev.location ? `<small>${esc(x.ev.location)}</small>` : "";
   const grips =
     x.ev.id && endsSameDay(x) && height > 26 ? `<i class="eg t" data-eg="s"></i><i class="eg b" data-eg="e"></i>` : "";
   /* two lines of room: the name on top, the time below it. Less: one line, the time first, as it lies on the scale */
   const time = `<b class="pt">${hm(x.s)}${height > 40 ? `<span class="pe">–${hm(x.end)}</span>` : ""}</b>`,
     name = `<span class="pn1">${gridEventName(x)}</span>`;
-  return `${height > 40 ? name + time : time + " " + name}${place}${linked ? `<i class="tk">task</i>` : ""}${grips}`;
+  /* the tag only where it has a line of its own: never half hidden */
+  const tag = linked && height > 70 && !(L?.n > 1) && !L?.top && !L?.under ? `<i class="tk">task</i>` : "";
+  return `${height > 40 ? name + time : time + " " + name}${place}${tag}${grips}`;
 }
 function gridEditBtn(x, L, top) {
   if (!x.ev.id) return "";
-  const side = L?.n > 1 ? `right:calc(${gridRight(L)}% + 4px)` : "";
+  const side = L?.n > 1 || L?.top ? `right:calc(${gridRight(L)}% + 4px)` : "";
   return `<button type="button" class="pedit pe2" style="top:${top + 2}px;${side}" data-editev="${esc(x.ev.id)}" data-editcat="${esc(x.cat)}" aria-label="Edit ${esc(x.ev.summary || "event")}" title="Edit">✎</button>`;
 }
 function gridEventHtml(col, x) {
@@ -36440,7 +37004,10 @@ function gridEventHtml(col, x) {
   const cls = gridEventClass(x, L, height, mine, linked),
     draggable =
       x.ev.id && endsSameDay(x) ? `data-evid="${esc(x.ev.id)}" data-evcat="${esc(x.cat)}" draggable="false"` : "";
-  return `<a data-e1="${esc(x.ev.id || "")}" data-c1="${esc(x.cat)}" class="${cls}" ${linked ? `data-evtask="${esc(linked.id)}"` : ""} ${draggable} role="button" tabindex="0" title="${gridEventTip(x, L)}" style="top:${top}px;height:${Math.max(18, height - 2)}px;${gridLanePos(L)}">${gridEventText(x, height, linked)}</a>${gridEditBtn(x, L, top)}`;
+  /* the name takes as many whole lines as fit above the time */
+  const lines = Math.max(1, Math.floor((height - 22 - (L?.from || 0) * col.px) / 15)),
+    shift = L?.from ? `padding-top:${Math.round(L.from * col.px) + 2}px;` : "";
+  return `<a data-e1="${esc(x.ev.id || "")}" data-c1="${esc(x.cat)}" class="${cls}" ${linked ? `data-evtask="${esc(linked.id)}"` : ""} ${draggable} role="button" tabindex="0" title="${gridEventTip(x, L)}" style="--l:${lines};${shift}top:${top}px;height:${Math.max(18, height - 2)}px;${gridLanePos(L)}">${gridEventText(x, height, linked, L)}</a>${gridEditBtn(x, L, top)}`;
 }
 /* a multi-day entry is a narrow bar at the side: the day stays free to plan */
 function gridMultiHtml(col, x, j) {
@@ -36500,7 +37067,7 @@ function gridColHtml(d, { px, sel, open, all }) {
     px,
     sel,
     timed,
-    lane: gridLanes(timed),
+    lane: gridLayout(timed),
   };
   const { a: ws, b: we } = dayWindow(d);
   const evh = gridSkeleton(col) + timed.map((x) => gridEventHtml(col, x)).join(""),
@@ -36652,6 +37219,34 @@ function doneListHtml() {
   if (!list.length) return "";
   return `<details class="donet"><summary>${all ? "Completed" : "Done today"} (${list.length})</summary><ul>${list.map(rowHtml).join("")}</ul></details>`;
 }
+/* the side panel can be put away, remembered on this device */
+let sideOff = false;
+try {
+  sideOff = localStorage.getItem("todo-side") === "0";
+} catch {
+  /* no stored state of the panel (storage blocked or not readable): it stays open */
+}
+document.addEventListener("click", (e) => {
+  if (!e.target.closest?.("[data-side]")) return;
+  sideOff = !sideOff;
+  try {
+    localStorage.setItem("todo-side", sideOff ? "0" : "1");
+  } catch {
+    /* not remembered on this device: nothing else is lost */
+  }
+  render();
+  document.querySelector("#plan [data-side]")?.focus();
+});
+const sideBtn = (label, mark) =>
+  `<button type="button" class="sidex" data-side aria-expanded="${!sideOff}" aria-label="${label}" title="${label}">${mark}</button>`;
+/* what is left of the panel when it is put away: the way back, and that something waits there */
+function sideRailHtml(m) {
+  const waiting = m.open.filter(dueWithoutBlock).length + m.due.length;
+  return `<section class="oside rail">${sideBtn("Show the today panel", "‹")}${waiting ? `<span class="sidew" title="${waiting} due or without a block">${waiting}</span>` : ""}</section>`;
+}
+/* "1h 30m", as on the Today page */
+const hmLbl = (min) =>
+  [Math.floor(min / 60) ? Math.floor(min / 60) + "h" : "", min % 60 ? (min % 60) + "m" : ""].filter(Boolean).join(" ");
 function todayBoxHtml(m) {
   const count = m.due.length + m.scheduled.length;
   const tasks = count
@@ -36660,7 +37255,7 @@ function todayBoxHtml(m) {
       listHtml("Scheduled", m.scheduled) +
       `</div>`
     : `<p class="calnote" style="padding:6px 0 2px">No tasks due or scheduled today.</p>`;
-  return `<div class="todaybox"><div class="tbh"><b>Today</b>${todayRingHtml(count)}<span>${esc(dshort(m.tt))}${m.load ? " · " + esc(hTxt(m.load)) + " booked" : ""}</span></div>${nextUpHtml(m)}${tasks}${doneListHtml()}</div>`;
+  return `<div class="todaybox"><div class="tbh"><b>Today</b>${todayRingHtml(count)}<span>${esc(dshort(m.tt))}${m.load ? " · " + hmLbl(Math.round(m.load)) + " planned" : ""}</span>${isPhone() ? "" : sideBtn("Hide the today panel", "›")}</div>${nextUpHtml(m)}${tasks}${doneListHtml()}</div>`;
 }
 /* "View ▾": how each list is drawn */
 function viewMenuHtml() {
@@ -36685,9 +37280,13 @@ function overviewSideHtml(m, top) {
     : "";
   return `<section class="oside">${top}${todayBoxHtml(m)}${viewMenuHtml()}<div class="${vwCls("soon")}">${viewListHtml("Next 7 days", m.soon, "soon")}</div><div class="${vwCls("later")} laterw${laterOpen ? "" : " shut"}">${viewListHtml("Later", m.later, "later")}</div>${all}${fActive() && !m.openF.length ? noMatchHtml() : ""}<p class="hint">Drag a task onto the calendar or press Schedule to see free slots.</p></section>`;
 }
-const overviewWrap = (m, side) => `<div class="pwrap ov">${gridHtml(gridDays(m.s), m.sel, m.open, m.all)}${side}</div>`;
+const overviewWrap = (m, side, cls = "") => `<div class="pwrap ov${cls}">${gridHtml(gridDays(m.s), m.sel, m.open, m.all)}${side}</div>`;
 /* desktop: the warning belongs to the side column */
-const overviewDesktopHtml = (m) => calTop() + overviewWrap(m, overviewSideHtml(m, alertHtml(m.open)));
+const overviewDesktopHtml = (m) =>
+  calTop() +
+  (sideOff
+    ? overviewWrap(m, sideRailHtml(m), " sideoff")
+    : overviewWrap(m, overviewSideHtml(m, alertHtml(m.open))));
 const overviewPhoneHtml = (m) => calTop() + briefHtml(m) + alertHtml(m.open) + overviewWrap(m, overviewSideHtml(m, ""));
 
 /* ----- around the drawing: what has to survive it ----- */
