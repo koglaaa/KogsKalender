@@ -159,13 +159,25 @@ const fast = () => {
     const cdp = await page.context().newCDPSession(page);
     const ms = async code => { const all = []; for (let i = 0; i < 5; i++) { const from = process.hrtime.bigint(); await cdp.send('Runtime.evaluate', { expression: `window.T(${JSON.stringify(code)}); 0` }); all.push(Number(process.hrtime.bigint() - from) / 1e6); } return Math.min(...all); };
     await T('ckOpen()'); await go(100);
-    const took = { palette: await ms('$("ckq").value = "projekt 19"; ckBuild()'), one: await ms('$("ckq").value = "u"; ckBuild()'), table: await ms('st.q = "projekt 19"; visible()'), mistake: await ms('st.q = "projektgrupe"; visible()') };
+    const took = { palette: await ms('ckFind("projekt 19").hits.length'), one: await ms('ckFind("u").hits.length'), table: await ms('st.q = "projekt 19"; visible()'), mistake: await ms('st.q = "projektgrupe"; visible()') };
     console.log(Object.entries(took).map(([k, v]) => `${k} ${v.toFixed(0)} ms`).join(', '));
     for (const [k, v] of Object.entries(took)) assert.ok(v < 150, k + ' ' + v);       // 50 on an idle machine
   });
 };
 
-const parts = { matching, lists, hidden, palette, fast };
+/* amounts are hidden in what is read, never in what is being written: the note went back into the field as "Saved ••••" */
+const note = () => inSpring(async ({ page, T, go }) => {
+  const press = async lf => { await page.locator(`#life [data-lf="${lf}"]`).first().click(); await go(200); };
+  await T('lfGo("review")'); await go(500);
+  await T('lfRv.step = lfRvSteps(lfRvFigures(lfRv.key)).indexOf("note"); lfDraw()'); await go(200);
+  await page.fill('#rvNote', 'Saved €50 and 20 € more'); await press('rvNext'); await press('rvBack');
+  assert.strictEqual(await page.inputValue('#rvNote'), 'Saved €50 and 20 € more');
+  await press('rvNext');
+  assert.strictEqual(await T('lfRv.answers.note'), 'Saved €50 and 20 € more');
+  const shown = await page.locator('#rvP').innerText(); assert.doesNotMatch(shown, /€\d/, 'hidden where it is only shown');
+}, {}, { now: '2027-04-05T09:00:00+02:00' });
+
+const parts = { matching, lists, hidden, palette, note, fast };
 (async () => {
   for (const [name, t] of Object.entries(parts)) { if (process.argv[2] && name !== process.argv[2]) continue; await t(); console.log('ok ' + name); }
 })().catch(app.die);

@@ -134,7 +134,8 @@ const lfHtml = (el, html) => {
   return true;
 };
 /* Panels that sum up several things keep amounts of money to themselves until "Show amounts" is on. The one goal that was
-   opened, What if and Morrow Ledger show or hide their own. "+€50" on a button is no amount of yours.
+   opened, What if and Morrow Ledger show or hide their own. "+€50" on a button is no amount of yours; a gain that
+   is one is masked where its "+" is added.
    Names and notes can hold amounts too, also written "50 €" or "50 EUR". */
 const LF_SUMS = new Set(["lfGoalsP", "lfListP", "lfInsP", "lfWeekP", "ivBox", "ivPat", "ivBrf", "rvP", "rvLst", "wsDecide", "wsGoals"]);
 const lfMask = (text) => (wsSet().money ? text : String(text).replace(/(?<!\+)-?€\s?\d+(?:[.,]\d+)*|(?<![+\d.,])-?\d+(?:[.,]\d+)*\s?(?:€|EUR\b)/g, "••••"));
@@ -146,7 +147,9 @@ function lfPanel(id, { title, mark = "", sub = "", actions = "", body = "", foot
   }${actions ? `<span class="pnr">${actions}</span>` : ""}</div><div class="pnb${flush ? " flush" : ""}" data-keep="${id}"${keys}>${body}</div>${
     foot ? `<div class="lfFt">${foot}</div>` : ""
   }</section>`;
-  return LF_SUMS.has(id) ? lfMask(html) : html;
+  if (!LF_SUMS.has(id)) return html;
+  /* what is being written stays as it was typed: it is read back from the field */
+  return html.split(/(<textarea[^]*?<\/textarea>)/).map((part, i) => (i % 2 ? part : lfMask(part))).join("");
 }
 const lfData = (data) =>
   Object.entries(data || {})

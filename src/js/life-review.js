@@ -269,7 +269,7 @@ function lfRvWords(r) {
     return [lfOutOf(g, r.done, r.target), r.over ? "over the limit" : "within the limit"];
   }
   if (!r.done) return ["Nothing new", "now " + lfOutOf(g, r.value, lfN(g.target))];
-  return [(r.done < 0 ? "" : "+") + lfQty(g, r.done), "now " + lfOutOf(g, r.value, lfN(g.target))];
+  return [(r.done < 0 ? "" : "+") + lfMask(lfQty(g, r.done)), "now " + lfOutOf(g, r.value, lfN(g.target))];
 }
 function lfRvRoutines(f, at) {
   const rows = f.rows.filter((r) => r.kind === "rhythm");
@@ -320,7 +320,7 @@ function lfRvTrend(r, old) {
   if (r.kind === "steps") return [lfCount(old.done, "steps"), "", 0];
   const d = lfRound(r.done - old.done),
     good = r.kind === "limit" ? -Math.sign(d) : Math.sign(d);
-  return [lfQty(r.goal, old.done), d ? (d > 0 ? "+" : "−") + lfQty(r.goal, Math.abs(d)) : "the same", good];
+  return [lfQty(r.goal, old.done), d ? (d > 0 ? "+" : "−") + lfMask(lfQty(r.goal, Math.abs(d))) : "the same", good];
 }
 function lfRvTrendTable(f, { pick, at }) {
   const old = lfRvFigures(f.p.before),
