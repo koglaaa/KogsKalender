@@ -164,7 +164,7 @@ const severalReleases = () => run(async ({ page, T, go }) => {
   for (let i = 0; i < n; i++) await key(page, go, 'ArrowRight');
   assert.ok((await text(page, 'tourList')).indexOf('A newer thing.') < (await text(page, 'tourList')).indexOf('slot'));
   await press(page, go, 'Done');
-  assert.deepStrictEqual((await docsOf(page))._tour.seen.sort(), ['2026-12-a', '2027-01-a', '2027-01-b', '2027-01-c', '2027-01-d', '2027-01-e', '2027-01-f', '2027-01-g', '2027-01-h', '2027-02-a']);
+  assert.deepStrictEqual((await docsOf(page))._tour.seen.sort(), ['2026-12-a', '2027-01-a', '2027-01-b', '2027-01-c', '2027-01-d', '2027-01-e', '2027-01-f', '2027-01-g', '2027-01-h', '2027-01-j', '2027-02-a']);
 }, { dbHold: true });
 
 /* highlight on the target, card inside the window and beside the target when there is room */
