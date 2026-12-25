@@ -59,8 +59,13 @@ function lfRvPlanned(from, to) {
   }
   return Math.round(lfUnion(spans, a, b)) || null;
 }
+/* logged minutes for work and study, to compare with the planned ones: private time is in neither */
 const lfRvWorked = (from, to) =>
-  tlSum([...tlMap.values()].filter((e) => lfYmd(e.startMs) >= from && lfYmd(e.startMs) <= to));
+  tlSum(
+    [...tlMap.values()].filter(
+      (e) => lfYmd(e.startMs) >= from && lfYmd(e.startMs) <= to && (items.get(e.taskId)?.cat || e.cat) !== "Privat",
+    ),
+  );
 /* a routine: the weeks whose Thursday lies in the period, so that no week counts for two months */
 function lfRvRhythm(goal, list, p) {
   const today = lfToday(),
@@ -364,7 +369,7 @@ function lfRvKpis(f) {
           : old?.worked
             ? `${tlFmt(old.worked)} h before`
             : "planned hours not known"
-        : "no time logged",
+        : "no work or study logged",
     ),
     lfKpi(
       "Planned sessions",

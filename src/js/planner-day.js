@@ -83,7 +83,7 @@ function tlProgOf(it) {
   const effort = all ? kids.reduce((m, k) => m + +k.effort, 0) : +it.effort || 0;
   const p = tlProgress(
     { id: it.id, done: false, effort, progress: it.progress, partIds },
-    [...tlMap.values()],
+    ids.flatMap(tlTaskEntries),
     tlOpenBlocks(ids),
   );
   return (p.min || it.progress) && tlProgText(p) ? p : null;

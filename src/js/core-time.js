@@ -442,7 +442,8 @@ function tlProgText(p) {
   return [p.pct === null ? "" : p.pct + "%", ses].filter(Boolean).join(" · ");
 }
 const TL_WEEKEND_LIMIT = 180,
-  TL_LONG_RUN = 180;
+  TL_LONG_RUN = 180,
+  TL_FORGOT_MIN = 360;
 function tlPauseMin(e) {
   return Math.round(tlPauseMs(e) / 6e4);
 }
@@ -875,18 +876,26 @@ function tlBlockStats(blocks, acts, now) {
   }
   return out;
 }
+/* the sessions of a day. A session belongs to the day it started on, as in the weeks, reports and goals, so that one over
+   midnight counts once; or to the block of this day it was started for, a little before midnight */
+function tlDayActs(list, plan, d0, d1) {
+  const keys = new Set(plan.filter((x) => x.s >= d0).map((x) => x.key));
+  const begins = (e) => e.startMs >= d0 || (e.endMs > d0 && !!e.blockKey && keys.has(e.blockKey));
+  return list.filter((e) => e.startMs < d1 && begins(e));
+}
 const tlBlockMin = (b) => Math.round((b.e - b.s) / 6e4);
-/* the figures above the timeline. cut: up to when the plan counts as "so far" */
-function tlDayKpis(blocks, stats, acts, cut) {
+/* the figures above the timeline. own: the sessions of the day, acts: all that touch it,
+   cut: up to when the plan counts as "so far" */
+function tlDayKpis(blocks, stats, own, acts, cut) {
   const soFar = blocks.filter((b) => b.s < cut).map((b) => ({ s: b.s, e: Math.min(b.e, cut) }));
   const z = blocks.map((b) => stats.get(b.key)),
     late = z.filter((x) => x.own != null && x.own >= TL_LATE_MIN);
   return {
     planned: blocks.reduce((m, b) => m + tlBlockMin(b), 0),
     plannedSoFar: soFar.reduce((m, b) => m + tlBlockMin(b), 0),
-    actual: tlSum(acts),
+    actual: tlSum(own),
     onPlan: tlOverlapMin(soFar, acts),
-    pauses: acts.reduce((m, e) => m + tlPauseMin(e), 0),
+    pauses: own.reduce((m, e) => m + tlPauseMin(e), 0),
     late: late.length,
     lateAvg: late.length ? Math.round(late.reduce((m, x) => m + x.own, 0) / late.length) : 0,
     early: z.filter((x) => x.delay != null && x.delay <= -1).length,
@@ -905,11 +914,12 @@ function timeModel(day, { now, plan, entries, timer, hours }) {
     d1 = to.getTime();
   const ents = entries.filter((e) => e.startMs < d1 && e.endMs > d0 && tlKeep(e)).sort((a, b) => a.startMs - b.startMs);
   const run = tlRunEntry(timer, now, d0, d1),
-    acts = run ? [...ents, run] : ents;
-  const worked = (x) => x.kind === "event" && acts.some((e) => e.eventKey === x.key);
+    acts = run ? [...ents, run] : ents,
+    own = tlDayActs(acts, plan, d0, d1);
+  const worked = (x) => x.kind === "event" && own.some((e) => e.eventKey === x.key);
   /* blocks: planned task blocks, and events that have logged time */
   const blocks = [...plan.filter((x) => x.kind === "task"), ...plan.filter(worked)].sort((a, b) => a.s - b.s);
-  const stats = tlBlockStats(blocks, acts, now),
+  const stats = tlBlockStats(blocks, own, now),
     isToday = tlDay(d0) === tlDay(now);
   const cut = isToday ? now : d1 <= now ? d1 : d0;
   return {
@@ -922,13 +932,15 @@ function timeModel(day, { now, plan, entries, timer, hours }) {
     blocks,
     stats,
     ents,
+    /* the work log: the logged sessions that began on this day */
+    log: own.filter((e) => !e.running),
     run,
     acts,
     runBlockKey: run ? timer.blockKey : "",
     lanes: tlLanes(plan.filter((x) => x.kind !== "multi")),
     multi: plan.filter((x) => x.kind === "multi"),
     gaps: tlGaps(acts, 10, 180),
-    kpis: { ...tlDayKpis(blocks, stats, acts, cut), outside: tlOutsideMin(acts, hours) },
+    kpis: { ...tlDayKpis(blocks, stats, own, acts, cut), outside: tlOutsideMin(own, hours) },
   };
 }
 /*TL-CORE-END*/

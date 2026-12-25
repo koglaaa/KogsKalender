@@ -125,9 +125,14 @@ const lfReview = (key) => lfCopy(lf.reviews.get(key));
 const lfReviewKeys = () => new Set(lf.reviews.keys());
 const lfInsightData = () => structuredClone(lf.hidden);
 
-/* every stored field "c_…" (check-ins) or "b_…" (sessions) with its month document */
+/* every stored field "c_…" (check-ins) or "b_…" (sessions) with its month document. Kept with the figures, because
+   every goal asks for all of them; read only */
 function lfFields(prefix) {
+  const key = "fields:" + prefix,
+    hit = lf.cache.get(key);
+  if (hit) return hit;
   const out = [];
+  lf.cache.set(key, out);
   for (const [doc, data] of lf.months)
     for (const [field, value] of Object.entries(data))
       if (field.startsWith(prefix) && value) out.push({ doc, field, id: field.slice(prefix.length), value });

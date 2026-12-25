@@ -81,25 +81,26 @@ function renderTop() {
   if (E.u) M.push([E.u, "without estimate", "Tasks due within 7 days that have no estimate yet"]);
   if (over) M.push([over, "overdue", "Open tasks past their deadline"]);
   const go = !isPhone();
-  $("sum").innerHTML = M.map(
+  const sum = M.map(
     ([v, l, t]) =>
       `<${go ? 'button type="button" data-sumgo' : "span"} class="sm${l === "overdue" ? " red" : ""}" title="${esc(t)}${go ? " · open Tasks" : ""}"><b>${esc(v)}</b> ${esc(l)}</${go ? "button" : "span"}>`,
   ).join('<i class="smd">·</i>');
-  $("cats").innerHTML = [["all", "All"], ...CATS.map((c) => [c, c])]
+  lfHtml($("sum"), sum);
+  const cats = [["all", "All"], ...CATS.map((c) => [c, c])]
     .map(
       ([k, l]) =>
         `<button class="chip" type="button" data-cat="${k}" aria-pressed="${st.cat === k}">${k !== "all" ? `<span class="dot d-${k}"></span>` : ""}${l}</button>`,
     )
     .join("");
-  slideInd($("cats"));
-  $("views").innerHTML =
+  segDraw($("cats"), cats);
+  const views =
     VIEWS.map(
       ([k, l]) => `<button class="chip" type="button" data-view="${k}" aria-pressed="${st.view === k}">${l}</button>`,
     ).join("") +
     (isPhone()
       ? `<span class="segsep"></span><button class="chip" type="button" data-compact="1" aria-pressed="${listCompact()}" title="One line per task">Compact</button>`
       : "");
-  slideInd($("views"));
+  segDraw($("views"), views);
   renderFilter();
 }
 /* parts: a task can be split into parts (own tasks with parent=id, linked from the parent's subtasks) */
@@ -137,7 +138,12 @@ const allSplit = (it) => {
   const l = liveSubs(it);
   return l.length > 0 && l.every((s) => s.child || s.d);
 };
+/* new buttons, and the mark behind the pressed one. Nothing is touched while text and width are the same */
+function segDraw(c, html) {
+  if (lfHtml(c, html) || c.clientWidth !== c._w) slideInd(c);
+}
 function slideInd(c) {
+  c._w = c.clientWidth;
   const on = c.querySelector(".chip[aria-pressed=true]:not([data-compact])");
   if (!on) {
     c._p = null;
@@ -148,7 +154,7 @@ function slideInd(c) {
   const ind = document.createElement("i");
   ind.className = "ind";
   c.prepend(ind);
-  const W = c.clientWidth,
+  const W = c._w,
     t = { l: on.offsetLeft, r: W - on.offsetLeft - on.offsetWidth, t: on.offsetTop, h: on.offsetHeight },
     p = c._p,
     now = performance.now();

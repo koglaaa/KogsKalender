@@ -62,6 +62,7 @@ function openForm(id) {
   fButtons(id, it);
   fBlockState(it);
   fStart = readTaskForm();
+  teOpen(it);
   dlgErr("dlg", "");
   $("dlg").showModal();
   setTimeout(() => $("fTitle").focus(), 30);

@@ -23,16 +23,28 @@ function lfParse(s) {
   const [y, m, d] = lfYmd(s).split("-").map(Number);
   return new Date(y, m - 1, d);
 }
-/* n calendar days later */
-function lfAdd(s, n) {
-  const d = lfParse(s);
-  d.setDate(d.getDate() + n);
-  return lfYmd(d);
+/* number of the day since 1970 and back: counting days needs no clock and no time zone, and the figures of a goal
+   ask for thousands of days */
+const lfDayNo = (s) => {
+  const x = lfYmd(s);
+  return Date.UTC(+x.slice(0, 4), +x.slice(5, 7) - 1, +x.slice(8, 10)) / LF_DAY_MS;
+};
+const lfDayTexts = new Map();
+function lfDayOf(no) {
+  let s = lfDayTexts.get(no);
+  if (!s) {
+    const d = new Date(no * LF_DAY_MS);
+    s = d.getUTCFullYear() + "-" + lfPad(d.getUTCMonth() + 1) + "-" + lfPad(d.getUTCDate());
+    lfDayTexts.set(no, s);
+  }
+  return s;
 }
-/* calendar days from a to b; rounded because a DST day is not 24 h */
-const lfDiff = (a, b) => Math.round((lfParse(b) - lfParse(a)) / LF_DAY_MS);
-/* 0 = Monday */
-const lfDow = (s) => (lfParse(s).getDay() + 6) % 7;
+/* n calendar days later */
+const lfAdd = (s, n) => lfDayOf(lfDayNo(s) + n);
+/* calendar days from a to b */
+const lfDiff = (a, b) => lfDayNo(b) - lfDayNo(a);
+/* 0 = Monday; day 0 was a Thursday */
+const lfDow = (s) => (((lfDayNo(s) + 3) % 7) + 7) % 7;
 const lfWeekStart = (d) => lfAdd(d, -lfDow(d));
 /* "2027-W13"; the ISO year is the year of the week's Thursday */
 function lfWeekKey(d) {

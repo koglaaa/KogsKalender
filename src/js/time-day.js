@@ -333,6 +333,6 @@ function dayHtml(m, review) {
  ${kpiHtml(m)}
  <div class="tlGrid" data-fit><div class="tlMain">
   ${timelineHtml(m)}
-  ${workLogHtml(m.ents)}</div>
+  ${workLogHtml(m.log)}</div>
   <aside class="tlSide">${blockCardHtml(m)}${nowCardHtml(m)}${reviewHtml(review)}${deadlinesHtml()}${weekCardHtml(m)}</aside></div>`;
 }

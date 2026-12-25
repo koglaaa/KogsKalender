@@ -110,7 +110,7 @@ function lfYpKpis(x) {
     lfKpi(
       "Hours worked",
       x.worked ? lfNum(Math.round(x.worked / 60)) : "–",
-      x.worked ? `about ${lfNum(Math.round(x.worked / 60 / Math.max(1, begun)))} a month` : "no time logged",
+      x.worked ? `about ${lfNum(Math.round(x.worked / 60 / Math.max(1, begun)))} a month` : "no work or study logged",
     ),
     lfKpi("Sessions", count ? lfNum(count) : "–", "of your routines"),
     x.books.length ? lfKpi("Books", lfNum(books), "of " + lfNum(of)) : "",

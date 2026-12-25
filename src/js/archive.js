@@ -4,8 +4,11 @@ function tlCandidates() {
     out = [];
   for (const it of items.values()) {
     if (!it.plan?.start || !it.plan?.end) continue;
-    const s = parseDT(it.plan.start).getTime(),
-      e = parseDT(it.plan.end).getTime();
+    /* where the planner shows the block: one that was moved or taken out is not missing at its old time */
+    const mv = tlDayPlans[it.plan.start.slice(0, 10)]?.moves?.["t:" + it.id + "|" + it.plan.start];
+    if (mv?.gone) continue;
+    const s = mv ? mv.s : parseDT(it.plan.start).getTime(),
+      e = mv ? mv.e : parseDT(it.plan.end).getTime();
     if (!(e > s) || e > now || now - e > 14 * 864e5) continue;
     out.push({ id: it.id, title: it.title || "", startMs: s, endMs: e, key: it.id + "|" + it.plan.start });
   }
@@ -91,7 +94,7 @@ function tlWeekPlan(key, now, prev) {
     const d0 = +d,
       d1 = +addDays(d, 1),
       plan = tlPlanItems(d),
-      dayE = all.filter((e) => e.startMs < d1 && e.endMs > d0),
+      dayE = tlDayActs(all, plan, d0, d1),
       tasks = plan.filter((x) => x.kind === "task" || (x.kind === "event" && dayE.some((e) => e.eventKey === x.key)));
     const recs = tlBlockRecs(tlFrozen(prev, tasks, tlDay(d0), tlDay(now)), dayE, now);
     for (const r of recs) {
