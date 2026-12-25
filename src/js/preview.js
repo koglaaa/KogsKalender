@@ -1,9 +1,28 @@
-/* ---- A copy of the app with made-up data and a clock that stands at a busy Friday, for judging a design ----
-   Never part of the app: make.js puts this file before the app's code and preview-data.js behind it. Nothing real is read
-   or written: appUse() hands out a store and a calendar that live in memory only, localStorage is a copy in memory, there
-   is no assistant, no download and no access to the computer, and Date starts at PV_AT. A reload begins again.
+/* ---- Preview: the whole app with made-up data and a clock that stands at a busy Friday ----
+   For judging a design with a full day in it. While it is on, nothing real is read or written: appUse() hands out a store
+   and a calendar that live in memory only, localStorage is a copy in memory, there is no assistant, no download and no
+   access to the computer, and Date starts at PV_AT. A reload begins again; switching it off (sidebar, header of Today or
+   Settings) reloads the app with the real data, which was never touched.
+   This part comes first: the constants below take the place of the browser's own Date and localStorage in the whole app.
+     pvOn            is it on? On a computer yes, until it was switched off there (PV_KEY). Never on a phone
+     appUse(name)    what window.claude.use() gives, or its stand-in
    PRIVATE.previewWords {word: word} puts other names into the made-up data. */
+const PV_KEY = "morrow-example";
 const PV_AT = "2026-12-25T14:35:00";
+const pvStore = (() => {
+  try {
+    return window.localStorage;
+  } catch {
+    return null;
+  }
+})();
+const pvOn = (() => {
+  try {
+    return pvStore.getItem(PV_KEY) !== "off" && matchMedia("(min-width:701px)").matches;
+  } catch {
+    return false;
+  }
+})();
 /* the methods stand on the prototype, so that Object.keys() gives the stored keys as it does for the real one */
 class PvStorage {
   getItem(k) {
@@ -18,21 +37,37 @@ class PvStorage {
 }
 const pvMemory = () => {
   const s = new PvStorage();
+  /* how the app looks on this computer; none of the data */
+  for (const k of ["todo-ui", "todo-size", "todo-density", "todo-ws-fold"]) {
+    const v = pvStore?.getItem(k);
+    if (v != null) s[k] = v;
+  }
   return s;
 };
-const localStorage = pvMemory();
+const localStorage = pvOn ? pvMemory() : (pvStore ?? new PvStorage());
 const PvClock = globalThis.Date,
-  pvShift = +new PvClock(PV_AT) - PvClock.now();
-const Date = class extends PvClock {
-  constructor(...a) {
-    if (a.length) super(...a);
-    else super(PvClock.now() + pvShift);
+  pvShift = pvOn ? +new PvClock(PV_AT) - PvClock.now() : 0;
+const Date = pvOn
+  ? class extends PvClock {
+      constructor(...a) {
+        if (a.length) super(...a);
+        else super(PvClock.now() + pvShift);
+      }
+      static now() {
+        return PvClock.now() + pvShift;
+      }
+    }
+  : PvClock;
+function pvSet(on) {
+  try {
+    pvStore.setItem(PV_KEY, on ? "on" : "off");
+  } catch (e) {
+    console.warn("preview", e);
   }
-  static now() {
-    return PvClock.now() + pvShift;
-  }
-};
+  location.reload();
+}
 const appUse = async (name) => {
+  if (!pvOn) return (await window.claude?.use?.(name)) ?? null;
   /* the first call comes while the parts below are still being read */
   await null;
   return { db: pvDb, mcp: pvMcp }[name]?.() ?? null;

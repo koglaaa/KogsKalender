@@ -1,12 +1,11 @@
-// Overviews fit the window (LAYOUT.md): Today and Goals in the copy with made-up data, at three sizes, with 3 to 20 goals.
+// Overviews fit the window (LAYOUT.md): Today and Goals with the example day, at three sizes, with 3 to 20 goals.
 const assert = require('assert'), fs = require('fs'), os = require('os'), path = require('path');
 const { execFileSync } = require('child_process'), root = path.join(__dirname, '../..');
 let pw; try { pw = require('playwright'); } catch { pw = require(process.env.PLAYWRIGHT || path.join(execFileSync('npm', ['root', '-g']).toString().trim(), 'playwright')); }
 
 (async () => {
   const file = path.join(fs.mkdtempSync(path.join(os.tmpdir(), 'morrow-')), 'copy.html');
-  execFileSync('node', [path.join(root, 'tests/preview/make.js'), path.join(root, 'index.html'), file]);
-  const mark = /\n\}\s*\n\/\* European date/, html = fs.readFileSync(file, 'utf8');
+  const mark = /\n\}\s*\n\/\* European date/, html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
   assert.match(html, mark);
   fs.writeFileSync(file, html.replace(mark, m => '\nwindow.T=s=>eval(s);' + m));
   const b = await pw.chromium.launch();

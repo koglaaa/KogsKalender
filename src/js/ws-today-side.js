@@ -54,13 +54,14 @@ let hmPics = null;
 function hmPic(recipe) {
   if (!hmPics) {
     hmPics = new Map();
-    wtPicWork("readonly", (s) => s.getAll()).then(
-      (list) => {
-        for (const r of list || []) if (/^data:image\/(jpeg|png|webp);base64,/.test(r.data || "")) hmPics.set(r.id, r.data);
-        if (hmPics.size && tab === "today") wsDraw();
-      },
-      (e) => console.warn("pictures", e),
-    );
+    if (!pvOn)
+      wtPicWork("readonly", (s) => s.getAll()).then(
+        (list) => {
+          for (const r of list || []) if (/^data:image\/(jpeg|png|webp);base64,/.test(r.data || "")) hmPics.set(r.id, r.data);
+          if (hmPics.size && tab === "today") wsDraw();
+        },
+        (e) => console.warn("pictures", e),
+      );
   }
   const src = hmPics.get(lmvTid(recipe));
   return src ? `<img src="${esc(src)}" alt="" decoding="async">` : hmI("bowl", 30);

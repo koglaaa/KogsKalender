@@ -16,6 +16,7 @@ const WS_ICONS = {
   goal: '<path d="M5 21V4M5 4.500h12.500l-3 4 3 4H5"/>',
   coin: '<circle cx="12" cy="12" r="8.500"/><path d="M15.500 9a4.200 4.200 0 1 0 0 6M7.500 11h5M7.500 13.200h5"/>',
   bin: '<path d="M4.500 7h15M9.500 7V4.500h5V7M6.500 7l1 13h9l1-13M10 11v5.500M14 11v5.500"/>',
+  out: '<path d="M13 4.500H5.500v15H13M10 12h10.500M17 8.500l3.500 3.500-3.500 3.500"/>',
   more: '<path d="M5 7h14M5 12h14M5 17h14"/>',
   fold: '<path d="M14 7l-5 5 5 5"/>',
 };
@@ -52,7 +53,7 @@ function wsNavHtml() {
     wsNarrow()
       ? ""
       : `<button type="button" class="wsFold" data-lf="wsFold" aria-expanded="${!folded}" aria-label="${folded ? "Open the sidebar" : "Fold the sidebar"}" title="${folded ? "Open the sidebar" : "Fold the sidebar"}">${wsIcon(WS_ICONS.fold)}</button>`
-  }</div><ul>${items(true).join("")}</ul><h2><span>Products</span></h2><ul>${items(false).join("")}</ul><ul class="wsEnd">${dm ? wsFoot("dmRemove", "bin", "Remove demo data") : ""}${wsFoot("ckOpen", "find", "Search")}${wsFoot("wsLinks", "link", "Connections", wsConnections().some(([, cls]) => cls === "bad"))}${wsFoot("wsSettings", "set", "Settings")}</ul>`;
+  }</div><ul>${items(true).join("")}</ul><h2><span>Products</span></h2><ul>${items(false).join("")}</ul><ul class="wsEnd">${pvOn ? wsFoot("pvOff", "out", "Exit example data") : ""}${dm ? wsFoot("dmRemove", "bin", "Remove demo data") : ""}${wsFoot("ckOpen", "find", "Search")}${wsFoot("wsLinks", "link", "Connections", wsConnections().some(([, cls]) => cls === "bad"))}${wsFoot("wsSettings", "set", "Settings")}</ul>`;
 }
 LF_ACT.wsFold = () => {
   wsFolded = wsLocal(WS_FOLD_KEY, !wsFolded);
@@ -165,6 +166,7 @@ function wsSettingsHtml() {
 <label class="chk"><input type="checkbox" id="wsMoney" data-lfc="wsMoney"${set.money ? " checked" : ""}>Show amounts of money on Today and in Morrow Ledger</label>
 <h4>More</h4><div class="wsPick"><button type="button" class="tb" data-lf="wsHours">Working hours …</button><button type="button" class="tb" data-lf="ntOpen">Notifications …</button>${phone ? "" : `<button type="button" class="tb" data-lf="wsTour">What’s new</button>`}</div>
 ${phone ? "" : `<label class="chk"><input type="checkbox" id="wsOffC" data-lfc="wsOffSet"${wsOff ? "" : " checked"}>Show the sidebar on this computer</label><p class="lfQuiet">Without it, the menu ⚙ at the top right brings it back.</p>`}
+${phone ? "" : `<label class="chk"><input type="checkbox" id="wsPv" data-lfc="wsPv"${pvOn ? " checked" : ""}>Example day with made-up data</label><p class="lfQuiet">Fills every page with a busy day, for testing. Your own data is neither read nor changed.</p>`}
 ${phone && dm ? `<h4>Demo data</h4><div class="wsPick"><button type="button" class="tb" data-lf="dmRemove">Remove demo data</button></div>` : ""}
 <p class="lfQuiet">Morrow ${APP_VERSION}</p>`;
 }
@@ -211,6 +213,7 @@ const wsChange = async (fields) => {
   wsDraw();
   if (!(await saved)) wsSettingsDraw();
 };
+LF_ACT.wsPv = (f) => pvSet(f.checked);
 LF_ACT.wsCard = (f) => wsChange({ cards: { ...wsSet().cards, [f.dataset.id]: f.checked } });
 LF_ACT.wsMoney = (f) => wsChange({ money: f.checked });
 function wsSwitch(on) {

@@ -62,7 +62,7 @@ function hmHeadHtml(now) {
   const ins = `<button type="button" class="tb hmBell" data-lf="insAll" title="Insights: suggestions, what you snoozed, and notifications" aria-label="Insights${n ? `, ${n} new` : ""}">${hmI("bell", 18)}${n ? `<i>${n}</i>` : ""}</button>`;
   return wsHeadHtml({ title: date, note: `Week ${isoWeek(now)}`, mid: ask, acts: `${ins}<button type="button" class="tb pri" data-lf="wsNew" title="New task (n)">New task</button>`, cls: "hmHead" });
 }
-const hmBriefHtml = (now) => `<p>${hmBrief(now).map(({ t, act: { lf, ...data } = {} }) => (lf ? `<button type="button" data-lf="${lf}"${lfData(data)}>${esc(t)}</button>` : `<span>${esc(t)}</span>`)).join('<i aria-hidden="true">·</i>')}</p>`;
+const hmBriefHtml = (now) => `<p>${hmBrief(now).map(({ t, act: { lf, ...data } = {} }) => (lf ? `<button type="button" data-lf="${lf}"${lfData(data)}>${esc(t)}</button>` : `<span>${esc(t)}</span>`)).join('<i aria-hidden="true">·</i>')}</p>${pvOn ? `<button type="button" class="hmPv" data-lf="pvOff" title="Made-up data. Your own data is untouched and comes back when you leave.">Example data<b>Exit</b></button>` : ""}`;
 /* draws what changed: the head, the line below it, and each card for itself */
 function hmDraw(el) {
   const now = new Date(),
@@ -85,6 +85,8 @@ function hmDraw(el) {
   }
   hwPaint();
 }
+LF_ACT.pvOff = () => pvSet(false);
+LF_ACT.pvOn = () => pvSet(true);
 /* hides what has the least to say until every card fits */
 /* what is left over goes to the rows of a card, up to a height of max */
 function hmStretch(box, name, sel, max) {

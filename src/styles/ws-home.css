@@ -167,6 +167,22 @@
   margin: 0 9px;
   font-style: normal;
 }
+.hmPv {
+  flex: none;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--mute);
+  font-size: 13px;
+  cursor: pointer;
+}
+.hmPv b {
+  margin-left: 8px;
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
 
 /* ---- a card ---- */
 .hm {

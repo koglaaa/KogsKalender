@@ -2,13 +2,18 @@
 
 Versions follow the pattern major.minor.patch. The new features are explained in [FEATURES.md](FEATURES.md).
 
+## 3.5.0-beta.14 (2026-12-25, experimental)
+
+### Added
+- The example day is back for testing, on by default on a computer: a busy Friday with made-up data. **Exit** on Today or in the sidebar brings back your own data, a switch in Settings brings back the example. It lives in memory only.
+
 ## 3.5.0-beta.13 (2026-12-25, experimental)
 
 **Overviews fit the window, and Today says only what matters.**
 
 ### Added
 - Goals share the height of their panel: up to about 12 fit a laptop window, more scroll below the fixed head.
-- [LAYOUT.md](LAYOUT.md): how pages use the window, density, development phases. `tests/preview/` builds a test copy with a made-up day; the app itself has no sample data.
+- [LAYOUT.md](LAYOUT.md): how pages use the window, density, development phases. 
 
 ### Changed
 - **Today:** the middle and the right column are equally wide, and Next 7 days ends on one line with Table.

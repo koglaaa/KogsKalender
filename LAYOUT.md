@@ -53,4 +53,4 @@ Approved parts are not redesigned again without a request. Now: **Today is in ph
 
 ## Check before finishing
 
-At 1366 × 768, 1536 × 864 and 1920 × 1080: `node tests/ui/density.test.js`, then look at the page. `node tests/preview/make.js` builds a copy with a full made-up day; the app itself has no sample data.
+At 1366 × 768, 1536 × 864 and 1920 × 1080: `node tests/ui/density.test.js`, then look at the page. Look with the example day on (Settings), which fills every page.
