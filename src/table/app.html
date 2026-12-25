@@ -286,7 +286,8 @@ input::-webkit-date-and-time-value{text-align:left}
 }
 @media print{#nav,.gear,#toast{display:none}}
 .finder .rows{margin:0 calc(var(--pad)*-1)}
-@media(max-width:759.9px){.sumcol{order:-1}}
+/* on the phone: the day, its meals, then what needs a look */
+@media(max-width:759.9px){.sumcol{display:contents}.hero{order:-1}}
 .metal{display:flex;align-items:center;justify-content:space-between;gap:8px 14px;flex-wrap:wrap}
 .btn.small{min-height:44px;padding:6px 14px}
 .inset{padding:0 var(--pad)}
@@ -370,6 +371,8 @@ body:has(.savebar):not(.sheeton) #toast{bottom:calc(var(--nav) + var(--sab) + 84
 .cat .disc .ico{width:27px;height:27px}
 .cat[aria-pressed=true]{font-weight:600}
 .cat[aria-pressed=true] .disc{background:var(--t);color:var(--panel)}
+/* what a search found: weight only, so colour and background keep their meaning */
+mark{background:none;color:inherit;font-weight:700}
 .searchbar{position:relative}
 .searchbar>.ico{position:absolute;left:16px;top:50%;width:20px;height:20px;margin-top:-10px;color:var(--soft);pointer-events:none}
 .searchbar>.in{padding-left:46px;border-radius:999px}
@@ -434,6 +437,9 @@ body:has(.savebar):not(.sheeton) #toast{bottom:calc(var(--nav) + var(--sab) + 84
 [data-theme] #nav a:hover{color:var(--ink)}
 [data-theme] #nav a[aria-current]{font-weight:500;color:var(--ink);box-shadow:inset 0 -3px var(--green)}
 [data-theme] #nav :is(a,a.scan) .ico,[data-theme] #nav a.scan[aria-current] .ico{width:18px;height:18px;padding:0;background:none;color:inherit;box-shadow:none}
+/* the page heading belongs to Morrow; the one in here stays below it */
+[data-theme] h1{font-size:1.5rem}
+[data-theme] .cats{margin-inline:-8px;padding-inline:8px}
 [data-theme] #shell{display:block;min-height:0}
 [data-theme] #head .gear{display:none}
 [data-theme] #toast{bottom:18px}
@@ -508,6 +514,7 @@ body:has(.savebar):not(.sheeton) #toast{bottom:calc(var(--nav) + var(--sab) + 84
 // This file, loaded first and only there, stands in for both: storage is a copy that Morrow keeps, everything else is a
 // request to Morrow. The app itself does not change; where it must behave differently it asks `window.HOST`.
 //   window.MORROW = {store: {key: text}, sync, dark, hash, photos, tabs}   set by Morrow before this file
+//   window.MORROW.plan, and later {say: 'plan', plan}: what Meal planning has for some days, [{d, meal, name, recipeId?}]; optional
 //   HOST.ask(op, arg) -> promise, rejects with {code}
 (function(){'use strict';
 const boot=window.MORROW||{},waiting=new Map(),heard={};
@@ -535,6 +542,7 @@ addEventListener('message',e=>{
   if(m.id){const w=waiting.get(m.id);waiting.delete(m.id);if(w)m.ok?w.yes(m.value):w.no(Object.assign(new Error(m.text||m.code||'error'),{code:m.code||'error',say:m.text||''}));return}
   if(m.say==='theme')theme(m.dark);
   else if(m.say==='tabs')tabs(m.on);
+  else if(m.say==='plan'){HOST.plan=plan(m.plan);App.refresh(null,true)}
   else if(m.say==='go')App.go(m.hash);
   else if(m.say==='stored'){local.take(m.k,m.v);dispatchEvent(Object.assign(new Event('storage'),{key:m.k}))}
   else heard[m.say]?.(m);
@@ -550,7 +558,8 @@ document.addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&!e.altKey&&e.
 const run=(text,module)=>new Promise((yes,no)=>{const s=document.createElement('script');if(module)s.type='module';s.textContent=text;
   if(module){const k='ran'+(++n);window[k]=()=>{delete window[k];yes()};s.textContent+=`\n;window.${k}();`}
   s.onerror=()=>no(new Error('load'));document.head.append(s);if(!module)yes();else setTimeout(()=>no(new Error('load')),20000)});
-window.HOST={ask,send,loc,at,sync:!!boot.sync,photos:!!boot.photos,on:(say,f)=>{heard[say]=f},
+const plan=l=>Array.isArray(l)?l.filter(x=>x&&typeof x.name==='string'&&x.name&&typeof x.d==='string'):[];
+window.HOST={plan:plan(boot.plan),ask,send,loc,at,sync:!!boot.sync,photos:!!boot.photos,on:(say,f)=>{heard[say]=f},
   load:async(name,module)=>{for(const text of await ask('file',name))await run(text,module)}};
 })();
 
@@ -1011,18 +1020,47 @@ function norm(s) {
     .replace(/([aou])e/g, '$1').replace(/\s+/g, ' ').trim();
 }
 
+// One search for every list. test: all words are in the texts, in any order. ranges: where they stand in the text as it is
+// shown, as [from, to] without overlaps, so that a list can mark them.
+function matcher(query) {
+  const words = [...new Set(norm(query).split(' ').filter(Boolean))];
+  const test = (...texts) => { const hay = texts.map(norm).join(' '); return words.every(w => hay.includes(w)); };
+  function ranges(shown) {
+    const from = [], to = [];
+    let plain = '', at = 0, vowel = false;
+    for (const ch of String(shown ?? '')) {
+      const end = at + ch.length;
+      for (const c of /\s/.test(ch) ? ' ' : ch.toLowerCase().replace(/ß/g, 'ss').normalize('NFD').replace(/\p{M}/gu, '')) {
+        // "ae" counts as "a", like in norm
+        if (c === 'e' && vowel) { to[to.length - 1] = end; vowel = false; continue; }
+        plain += c; from.push(at); to.push(end);
+        vowel = 'aou'.includes(c);
+      }
+      at = end;
+    }
+    const hits = [];
+    for (const w of words) for (let i = plain.indexOf(w); i >= 0; i = plain.indexOf(w, i + w.length)) hits.push([from[i], to[i + w.length - 1]]);
+    const out = [];
+    for (const [a, b] of hits.sort((x, y) => x[0] - y[0])) {
+      const last = out[out.length - 1];
+      if (last && a <= last[1]) last[1] = Math.max(last[1], b); else out.push([a, b]);
+    }
+    return out;
+  }
+  return { words, test, ranges };
+}
+
 function searchLocal(state, query, limit = 20) {
   const q = norm(query);
-  const words = q.split(' ').filter(Boolean);
+  const find = matcher(query);
   const lastUse = new Map();
   for (const e of Object.values(state.diary)) if (e.foodId) lastUse.set(e.foodId, Math.max(e.at, lastUse.get(e.foodId) || 0));
   const isCode = /^\d{8,14}$/.test(q);
   const rank = (food, saved) => {
     const names = [food.name, ...String(food.de || '').split(',')].map(norm);
-    const hay = [...names, norm(food.brand)].join(' ');
-    const hit = isCode ? sameCode(food.code, q) : words.every(w => hay.includes(w));
-    if (!hit) return null;
-    const starts = q && names.some(n => n.startsWith(q)) ? 0 : 1;
+    if (!(isCode ? sameCode(food.code, q) : find.test(food.name, food.de, food.brand))) return null;
+    // the whole name, its beginning, the beginning of a word, anywhere
+    const starts = !q ? 3 : names.includes(q) ? 0 : names.some(n => n.startsWith(q)) ? 1 : names.some(n => n.includes(' ' + q)) ? 2 : 3;
     return { food, key: [saved ? 0 : 1, starts, food.fav ? 0 : 1, -(lastUse.get(food.id) || 0)] };
   };
   const found = [
@@ -1095,9 +1133,10 @@ function stock(state, today) {
 // Ids decide when both sides have one; otherwise the names do.
 const sameThing = (a, b) => (a.foodId && b.foodId ? a.foodId === b.foodId : !!norm(a.name) && norm(a.name) === norm(b.name));
 
-const matching = (state, wanted, today) => {
+// inStock: stock(state, today), handed in by a caller that asks for many things at once
+const matching = (state, wanted, today, inStock = stock(state, today)) => {
   const name = wanted.name || findFood(state, wanted.foodId)?.name;
-  return stock(state, today).filter(s => s.state !== 'blocked' && sameThing({ foodId: wanted.foodId, name }, s.lot));
+  return inStock.filter(s => s.state !== 'blocked' && sameThing({ foodId: wanted.foodId, name }, s.lot));
 };
 
 // Sum of the lots in unit `to`; lots that cannot be converted are left out (count says how many fit).
@@ -1148,7 +1187,9 @@ function draft(state, op, now) {
   };
   const tx = {
     state: next, now, today: ymd(now),
-    newId: () => `${op.id}-${serial++}`,
+    base: op.id, // what new ids begin with
+    newId: () => `${tx.base}-${serial++}`,
+    start(base) { tx.base = base; serial = 0; },
     put(name, record) {
       table(name)[record.id] = record;
       if (has(next.tomb, record.id)) delete table('tomb')[record.id];
@@ -1173,6 +1214,9 @@ function useFood(tx, id) {
   const food = findFood(tx.state, id) || fail('missing', `Food not found: ${id}`);
   return tx.put('foods', { ...food, at: tx.now, up: tx.now });
 }
+
+// For a food that a saved record only refers to: it may have been deleted since, here or on another device. Its values are unknown then.
+const knownFood = (tx, id) => (id && findFood(tx.state, id) ? useFood(tx, id) : null);
 
 // The only way stock changes; returns the move id, or null when nothing changes.
 function move(tx, lotId, q, why, ref) {
@@ -1240,8 +1284,7 @@ function addEntry(tx, op) {
   const lot = op.lotId ? need(tx, 'lots', op.lotId) : null;
   if (lot && op.foodId && lot.foodId && lot.foodId !== op.foodId) fail('bad_input', 'That stock is a different food.');
   if (lot && usedUp(lot, d)) fail('expired', 'The use-by date of this stock has passed.');
-  const foodId = op.foodId || lot.foodId;
-  const food = foodId ? useFood(tx, foodId) : null;
+  const food = op.foodId && !lot ? useFood(tx, op.foodId) : knownFood(tx, op.foodId || lot.foodId);
   let n, name;
   if (lot?.kind === 'batch') {
     if (u !== 'portion') fail('bad_unit', 'Cooked food is counted in portions.');
@@ -1251,7 +1294,7 @@ function addEntry(tx, op) {
   }
   const id = tx.newId();
   const moveIds = lot ? [move(tx, lot.id, -lotAmount(food, lot, q, u), 'eat', id)] : [];
-  return tx.put('diary', { id, ...base, name, foodId: foodId || null, lotId: lot ? lot.id : null, q, u, n, moveIds, at: tx.now, up: tx.now });
+  return tx.put('diary', { id, ...base, name, foodId: food ? food.id : null, lotId: lot ? lot.id : null, q, u, n, moveIds, at: tx.now, up: tx.now });
 }
 
 // A move made before its lot changed from pieces to g/ml still counts in pieces.
@@ -1278,7 +1321,10 @@ function mergeTarget(tx, item) {
     if (old.checked || old.bought || !sameThing(old, item)) continue;
     if (old.q === null && item.q === null) return { old, q: null };
     if (old.q === null || item.q === null) continue;
-    const add = convert(null, item.q, item.u, old.u);
+    // a pack becomes pieces only when the food says how many it holds
+    const food = findFood(tx.state, item.foodId || old.foodId);
+    if (unit(item.u) !== unit(old.u) && [item.u, old.u].map(unit).includes('pack') && !food?.pack) continue;
+    const add = convert(food, item.q, item.u, old.u);
     if (add !== null) return { old, q: r3(old.q + add) };
   }
   return null;
@@ -1318,8 +1364,7 @@ function recipeRecord(r) {
 // Takes one ingredient out of stock (only when a lot is named) and returns what it contributed.
 function useIngredient(tx, use, batchId) {
   const lot = use.lotId ? need(tx, 'lots', use.lotId) : null;
-  const foodId = use.foodId || lot?.foodId;
-  const food = foodId ? useFood(tx, foodId) : null;
+  const food = knownFood(tx, use.foodId || lot?.foodId);
   const q = use.q === null || use.q === undefined ? null : positive(use.q);
   if (lot) {
     if (usedUp(lot, tx.today)) fail('expired', 'The use-by date of this stock has passed.');
@@ -1427,7 +1472,18 @@ const OPS = {
     if (!op.again && hasReceipt(tx.state, rid)) fail('repeat', 'This receipt was added before.');
     const d = haul && !op.d ? tx.today : needDate(op.d);
     const head = { kind: op.kind, rid, d, store: text(op.store) || null };
-    const done = op.rows.map(row => addRow(tx, row, head));
+    // The same receipt, entered on two devices before they met, gets the same ids there, so that a merge joins it instead of
+    // counting it twice. A receipt that was undone or deleted here before gets new ids: the old ones carry their tombstones.
+    const twin = row => `${rid}:${markId(row?.printed || row?.name)}`, times = new Map();
+    const fresh = rid && !op.again && ![...Object.keys(tx.state.buys), ...Object.keys(tx.state.tomb), ...Object.keys(tx.state.moves)].some(id => id.startsWith(rid + ':'));
+    const done = op.rows.map(row => {
+      if (fresh) {
+        const n = times.get(twin(row)) || 0;
+        times.set(twin(row), n + 1);
+        tx.start(`${twin(row)}:${n}`);
+      }
+      return addRow(tx, row, head);
+    });
     return { buys: done.map(x => x.buyId).filter(Boolean), lots: done.map(x => x.lotId).filter(Boolean) };
   },
   'buy.del'(tx, { buyId }) {
@@ -1645,8 +1701,8 @@ const OPS = {
   },
   'shop.buy'(tx, op) {
     const item = op.itemId ? need(tx, 'shop', op.itemId) : null;
-    const foodId = op.foodId || item?.foodId || null;
-    const food = foodId ? useFood(tx, foodId) : null;
+    const food = op.foodId ? useFood(tx, op.foodId) : knownFood(tx, item?.foodId);
+    const foodId = food ? food.id : null;
     const name = text(op.name) || item?.name || food?.name || fail('bad_input', 'A name is needed.');
     const q = positive(op.q), u = knownUnit(op.u);
     const cents = op.cents ?? null;
@@ -1670,7 +1726,9 @@ const OPS = {
   'profile.save'(tx, { profile }) {
     if (!isObj(profile)) fail('bad_input', 'A profile is needed.');
     const old = tx.state.profile;
-    const next = { ...old, ...profile, up: tx.now };
+    // the time of a backup is no answer: it must not make old answers look newer than those of another device
+    const answers = Object.keys(profile).some(k => k !== 'backupAt');
+    const next = { ...old, ...profile, ...(answers && { up: tx.now }) };
     if (profile.targets) {
       // only typed targets exist: null removes one
       next.targets = { ...old.targets, ...profile.targets };
@@ -1719,7 +1777,9 @@ function week(state, mondayYmd) {
   const entries = Object.values(state.diary).filter(e => inWeek(e.d));
   const loggedDays = new Set(entries.map(e => e.d)).size;
   const buys = Object.values(state.buys).filter(b => inWeek(b.d));
-  const moves = Object.values(state.moves);
+  // Undo keeps the move and adds an opposite one ("undo:<move>:<time>"), so what was undone is left out here
+  const undone = new Set(Object.values(state.moves).filter(m => m.why === 'undo' && m.id.startsWith('undo:')).map(m => m.id.slice(5, m.id.lastIndexOf(':'))));
+  const moves = Object.values(state.moves).filter(m => !undone.has(m.id));
   const cooked = moves.filter(m => m.why === 'cook' && m.q > 0 && inWeek(state.lots[m.lotId]?.cooked)).length;
   const wasted = moves.filter(m => m.why === 'waste' && inWeek(ymd(m.at))).map(m => {
     const lot = state.lots[m.lotId];
@@ -1751,8 +1811,8 @@ function recipePortion(state, recipe) {
   return { n: complete(partial), partial };
 }
 
-function missingOne(state, ing, today) {
-  const lots = matching(state, { foodId: ing.foodId, name: ing.n }, today);
+function missingOne(state, ing, today, inStock) {
+  const lots = matching(state, { foodId: ing.foodId, name: ing.n }, today, inStock);
   const u = ing.q === null ? null : unit(ing.u || 'pc');
   if (!u) return { ing, need: null, have: null, short: null, status: 'unknown' };
   const needed = { q: ing.q, u };
@@ -1765,7 +1825,7 @@ function missingOne(state, ing, today) {
   };
 }
 
-const missing = (state, recipe, portions, today) => scale(recipe, portions).ing.map(i => missingOne(state, i, today));
+const missing = (state, recipe, portions, today, inStock = stock(state, today)) => scale(recipe, portions).ing.map(i => missingOne(state, i, today, inStock));
 
 // German words for the allergen tags Open Food Facts uses, so that "Milch" also excludes "milk".
 const ALLERGEN_DE = {
@@ -1799,13 +1859,14 @@ function avoidance(state, recipe) {
 
 // Returns [{recipe, missing, all, soon, note}], best first.
 function suggest(state, today, { maxMin } = {}) {
-  const soonLots = stock(state, today).filter(s => s.state === 'soon' || s.state === 'check');
+  const inStock = stock(state, today);
+  const soonLots = inStock.filter(s => s.state === 'soon' || s.state === 'check');
   return Object.values(state.recipes)
     .filter(r => !(maxMin && r.total > maxMin))
     .map(recipe => {
       const { excluded, note } = avoidance(state, recipe);
       if (excluded) return null;
-      const rows = missing(state, recipe, recipe.serves, today);
+      const rows = missing(state, recipe, recipe.serves, today, inStock);
       const soon = recipe.ing.filter(i => soonLots.some(s => sameThing({ foodId: i.foodId, name: i.n }, s.lot))).length;
       return { recipe, missing: rows, all: rows.length > 0 && rows.every(m => m.status === 'have'), soon, note };
     })
@@ -1911,7 +1972,11 @@ function shopText(state, deptOf = i => i.aisle, order = (a, b) => a.localeCompar
 
 const dayNumber = s => { const [y, m, d] = parts(s); return Date.UTC(y, m - 1, d) / 864e5; };
 const daysSince = (ms, today) => dayNumber(today) - dayNumber(ymd(ms));
-const names = list => [...new Set(list.map(s => s.lot.name))].join(', ');
+// three names at most: a long list hides what the hint is about
+const names = list => {
+  const all = [...new Set(list.map(s => s.lot.name))];
+  return all.slice(0, 3).join(', ') + (all.length > 3 ? ` and ${all.length - 3} more` : '');
+};
 
 // Uses profile.cookPerWeek (the user's own number) and profile.backupAt (ms of the last export).
 function hints(state, today) {
@@ -2033,7 +2098,9 @@ function mergeData(state, file) {
 
   const touched = new Set();
   for (const [id, m] of Object.entries(other.moves)) {
-    if (has(merged.moves, id)) continue;
+    const mine = get(merged.moves, id);
+    // the same receipt line, entered on two devices: the later one counts on both
+    if (mine && (m.at < mine.at || (m.at === mine.at && m.q <= mine.q))) continue;
     if (!has(merged.lots, m.lotId)) fail('bad_input', 'The backup has stock changes without their stock.');
     merged.moves[id] = m;
     touched.add(m.lotId);
@@ -2042,7 +2109,11 @@ function mergeData(state, file) {
   for (const lotId of touched) if (has(state.lots, lotId) && merged.lots[lotId] === state.lots[lotId]) counts.changed++;
 
   const newProfile = (other.profile.up || 0) > (state.profile.up || 0);
-  if (newProfile) { merged.profile = other.profile; counts.changed++; }
+  const backupAt = Math.max(other.profile.backupAt || 0, state.profile.backupAt || 0);
+  if (newProfile || backupAt > (state.profile.backupAt || 0)) {
+    merged.profile = { ...(newProfile ? other : state).profile, ...(backupAt && { backupAt }) };
+    counts.changed++;
+  }
 
   const moved = Object.keys(merged.moves).length !== Object.keys(state.moves).length;
   const buried = Object.entries(merged.tomb).some(([id, ms]) => state.tomb[id] !== ms);
@@ -2078,7 +2149,7 @@ const KN = {
   NKEYS, MEALS, LOCS, KNError,
   parseNum, fmt, unit, parseQty, toBase, nutrients, sumN,
   checkCode, gtin14, sameCode,
-  fromOff, genericFoods, searchLocal,
+  fromOff, genericFoods, searchLocal, matcher,
   apply, stock, lotQty, available, pickLots,
   day, days, week,
   scale, recipeN, recipePortion, missing, suggest, shopText, hints,
@@ -3238,7 +3309,7 @@ function run(op,{say,undo=true,sheet:s}={}){
 // ---- router ----
 const NAV=[['today','Today'],['pantry','Pantry'],['scan','Scan'],['cook','Cook'],['shopping','Shopping'],['week','Week'],['more','More']];
 const Views={};
-let cur=null,curHash='',view=null;
+let cur=null,curHash='',view=null,listY=0;
 function parseHash(){
   const [name,...args]=loc.hash.slice(1).split('/').map(x=>{try{return decodeURIComponent(x)}catch{return x}});
   return Views[name]?[name,...args]:['today'];
@@ -3259,10 +3330,12 @@ function draw(keep){
   if(keep){scrollTo(0,y);if(k&&inMain)document.querySelector(`#shell [data-k="${CSS.escape(k)}"]`)?.focus({preventScroll:true})}
 }
 function route(){
-  const [name]=parseHash();
+  const [name,...rest]=parseHash();
   closeAll();
+  if(curHash==='#cook')listY=scrollY;
   if(view?.leave)view.leave(name);
-  cur=name;curHash=loc.hash;const other=!!view&&view!==Views[name];view=Views[name];nav();draw(false);scrollTo(0,0);
+  const back=curHash.startsWith('#cook/');cur=name;curHash=loc.hash;const other=!!view&&view!==Views[name];view=Views[name];nav();draw(false);
+  scrollTo(0,name==='cook'&&!rest.length&&back?listY:0); // back from a recipe: the list stands where it was
   // another page comes in softly where it stands; nothing moves
   if(other&&!matchMedia('(prefers-reduced-motion: reduce)').matches)$('main').animate?.([{opacity:.25},{opacity:1}],{duration:180,easing:'ease-out'});
   view.enter?.(...parseHash().slice(1));HOST?.at();
@@ -3396,6 +3469,8 @@ const mealNow=()=>{const t=new Date().getHours()+new Date().getMinutes()/60;retu
 const disc=(key,kind='d')=>h('span',{class:'disc t-'+key},icon(kind+'-'+key));
 const deptOf=(i,...names)=>{const f=food(i.foodId);return Depts.of(i.aisle||f?.aisle||'',i.name||i.n||'',f?.name,f?.de,...names)};
 const deptDisc=d=>disc(Depts.key(d));
+// the text with what the search found in it marked; find comes from KN.matcher
+const mark=(text,find)=>{const out=[];let at=0;for(const [a,b] of find?.ranges(text)||[]){out.push(text.slice(at,a),h('mark',null,text.slice(a,b)));at=b}return at?[...out,text.slice(at)]:text};
 const search=el=>h('div',{class:'searchbar'},icon('search'),el);
 function panel(head,...rows){
   const kids=rows.flat(9).filter(Boolean);
@@ -3516,7 +3591,7 @@ async function saveFile(name,text){ // share sheet on phones, download elsewhere
   setTimeout(()=>URL.revokeObjectURL(url),60000);return true;
 }
 
-window.P={disc,deptOf,deptDisc,search,MEAL,LOC,NUT,MACROS,SHORT,st,prof,num,track,food,foodByCode,n0,nval,plural,qty,isPack,guessed,lotUnit,lotQty,eur,fig,qfig,sfig,asSum,partial,gaps,D,dshort,dweek,dayName,dnear,status,mealNow,
+window.P={disc,deptOf,deptDisc,mark,search,MEAL,LOC,NUT,MACROS,SHORT,st,prof,num,track,food,foodByCode,n0,nval,plural,qty,isPack,guessed,lotUnit,lotQty,eur,fig,qfig,sfig,asSum,partial,gaps,D,dshort,dweek,dayName,dnear,status,mealNow,
   panel,row,btn,txt,ib,empty,warn,field,input,numIn,choice,unitsFor,resultLine,amount,dateForm,place,stepper,aislePick,label,strip,sourceLine,foodSub,list,shareText,saveFile};
 })();
 
@@ -3751,13 +3826,15 @@ function fillForm(s,{food:f,code,ctx={},title,intro,preset='',warnings=[]}){
 function finder({ctx,start,pick,own,placeholder='Name of a food'}){
   const q=input({type:'search',placeholder,enterkeyhint:'search','aria-label':'Search for a food',autocapitalize:'off'});
   const out=h('div');
-  const foodRow=f=>row({title:f.name,sub:P.foodSub(f),fig:f.n.kcal!==null&&P.track()!=='none'?P.fig(P.nval('kcal',f.n.kcal),'kcal/100 '+f.per):null,onclick:()=>pick(f)});
+  // a basic food has a German name too; it is shown, so that one sees why it was found
+  const foodRow=(f,find)=>row({title:P.mark(f.name,find),sub:[f.de&&[P.mark(f.de,find),', '],P.mark(P.foodSub(f),find)],fig:f.n.kcal!==null&&P.track()!=='none'?P.fig(P.nval('kcal',f.n.kcal),'kcal/100 '+f.per):null,onclick:()=>pick(f)});
   const show=()=>{
     const t=q.value.trim();
     if(!t){out.replaceChildren(...[start()].flat(9).filter(Boolean));return}
     const digits=/^[\d\s-]{8,}$/.test(t);
     const list=digits?[]:KN.searchLocal(P.st(),t,12);
-    out.replaceChildren(h('div',{class:'rows'},!digits&&own?.(t),list.map(foodRow),
+    const find=digits?null:KN.matcher(t),mine=digits?[]:own?.(t,find)||[];
+    out.replaceChildren(digits||mine.length||list.length?'':h('p',{class:'soft'},`Nothing saved matches “${t}”.`),h('div',{class:'rows'},mine,list.map(f=>foodRow(f,find)),
       row({title:digits?'Look up barcode '+t.replace(/\D/g,''):`Search Open Food Facts for “${t}”`,sub:digits?null:'Sends only this word',lead:icon('search'),onclick:()=>submit()}),
       !digits&&row({title:`Enter “${t}” yourself`,sub:'From the label or a rough estimate',lead:icon('plus'),onclick:()=>openForm({food:null,ctx,intro:null,preset:t})})));
   };
@@ -3789,12 +3866,12 @@ const recent=(n=8)=>{
 };
 // pickFood: a sheet that ends with one food
 // with the camera on top when a pack is at hand
-function pickFood(title,pick,{scan,sub}={}){
+function pickFood(title,pick,{scan,sub,text}={}){
   let cam=null;const s=sheet({title,sub,tall:true,onclose:()=>cam?.destroy()});
   const ctx={pick:(f,linked)=>{closeTo(s);pick(f,linked)}};
   const f=finder({ctx,pick:ctx.pick,start:()=>{const l=recent(12);return l.length?h('div',{class:'rows'},l.map(x=>row({title:x.name,sub:P.foodSub(x),onclick:()=>ctx.pick(x)}))):h('p',{class:'soft'},'Type a name, or at least 8 digits of a barcode.')}});
   if(!scan){
-    s.body(h('div',{class:'stack'},f.form,f.out));f.input.focus();
+    s.body(h('div',{class:'stack'},f.form,f.out));f.input.focus();if(text){f.input.value=text;f.show()}
     s.foot(btn([icon('scan'),'Scan the barcode'],()=>{s.close();pickFood(title,pick,{scan:true,sub})}));return;
   }
   const box=h('section',{class:'stage','aria-label':'Camera'}),msg=h('p',{role:'alert',class:'warn err',hidden:true});
@@ -3836,24 +3913,39 @@ function sumPanel(d,day){
   const wide=h('div',{class:'onlywide'},panel({title:'Nutrition values'},h('div',{class:'pbody'},day.logged?[dayTable(d,day),h('p',{class:'note'},P.gaps(day.sum))]:h('p',{class:'soft'},'Nothing logged'))));
   const tg=P.prof().targets||{},own=P.MACROS.filter(k=>tg[k]!=null).map(k=>`${P.nval(k,tg[k])} ${k==='kcal'?'kcal':'g '+P.SHORT[k].toLowerCase()}`);
   const phone=h('section',{class:'hero onlyphone','aria-label':'Values of the day'},
-    h('div',{class:'top'},h('p',{class:'kc'},h('span',null,P.partial(day.sum.kcal)?'Eaten, at least':'Eaten'),h('b',null,day.logged&&day.sum.kcal.v===null?'–':P.nval('kcal',day.sum.kcal.v||0)),' kcal'),
+    h('div',{class:'top'},h('p',{class:'kc'},h('span',null,P.partial(day.sum.kcal)?'Eaten, at least':'Eaten'),h('b',null,day.sum.kcal.v===null?'–':P.nval('kcal',day.sum.kcal.v)),' kcal'),
       day.logged?txt('All values',()=>sheet({title:'Values, '+P.dweek(d),body:[dayTable(d,day),h('p',{class:'note'},P.gaps(day.sum))]}),{key:'details'}):h('a',{class:'txt',href:'#scan'},'Scan food')),
-    h('dl',null,P.MACROS.slice(1).map(k=>{const s=day.sum[k];return h('div',null,h('dt',null,P.SHORT[k]),h('dd',null,P.partial(s)&&[h('span',{class:'vh'},'at least '),h('span',{'aria-hidden':'true'},'≥\u202f')],day.logged&&s.v===null?'–':P.nval(k,s.v||0),h('small',null,' g')))})),
+    h('dl',null,P.MACROS.slice(1).map(k=>{const s=day.sum[k];return h('div',null,h('dt',null,P.SHORT[k]),h('dd',null,P.partial(s)&&[h('span',{class:'vh'},'at least '),h('span',{'aria-hidden':'true'},'≥\u202f')],s.v===null?'–':P.nval(k,s.v),h('small',null,' g')))})),
     h('p',{class:'foot'},!day.logged?'Nothing logged':P.gaps(day.sum)||(own.length?'Your own values: '+own.join(', '):`${day.sum.kcal.total} ${P.plural(day.sum.kcal.total,'entry','entries')}`)));
   return [phone,wide];
 }
 const GO={review:'#pantry/dates',portions:'#pantry',backup:'#more/backup',sync:'#more/sync',pantry:'#pantry',recipes:'#cook'};
 const LEAD={blocked:'stop',soon:'alert',portions:'pot',backup:'copy',copy:'copy',pantry:'pantry',rhythm:'cook'};
 const COPY='copy:alone'; // key under which the hint about a copy without sync is put aside
+const LATE='sync:late';
 const USE={blocked:'pantry',soon:'pantry',pantry:'pantry',portions:'cook',rhythm:'cook'};
+// what should be eaten next, with its date; the same rule and the same "hide" as the hint of the core
+const MOST=4;
+function soon(d){
+  const use=P.prof().uses,off=P.st().hints.soon?.until,all=KN.stock(P.st(),App.today()).filter(s=>s.state==='soon'||s.state==='check');
+  if(d!==App.today()||!all.length||Array.isArray(use)&&!use.includes('pantry')||off&&App.today()<off)return null;
+  return panel({title:'Use up soon',action:[all.length>MOST&&h('a',{class:'txt',href:'#pantry/dates',key:'soon-all'},`Show all ${all.length}`),ib('close','Hide “Use up soon” for two days',()=>run({t:'hint.dismiss',key:'soon',until:KN.addDays(App.today(),2)},{say:'Hidden for two days'}),{key:'soon-x'})]},
+    all.slice(0,MOST).map(s=>row({title:s.lot.name,sub:P.status(s),lead:s.lot.kind==='batch'?P.disc('lunch','m'):P.deptDisc(P.deptOf(s.lot)),fig:P.qfig(s.q,P.lotUnit(s.lot)),onclick:()=>Pantry.open(s.lot.id),key:'soon-'+s.lot.id})));
+}
+// planned is not eaten: it comes from Meal planning of Morrow and goes nowhere from here
+function planned(d){
+  const list=(window.HOST?.plan||[]).filter(x=>x.d===d);if(!list.length)return null;
+  return panel({title:d===App.today()?'Planned for today':'Planned for '+P.dweek(d)},list.map(x=>row({title:x.name,sub:P.MEAL[x.meal]||null,lead:P.disc(P.MEAL[x.meal]?x.meal:'lunch','m'),href:P.st().recipes[x.recipeId]?'#cook/'+encodeURIComponent(x.recipeId):null})));
+}
 function hints(){
-  const use=P.prof().uses,list=KN.hints(P.st(),App.today()).filter(x=>!(x.kind==='backup'&&Syncing.on())).filter(x=>!Array.isArray(use)||!USE[x.kind]||use.includes(USE[x.kind]));
+  const use=P.prof().uses,list=KN.hints(P.st(),App.today()).filter(x=>x.kind!=='soon').filter(x=>!(x.kind==='backup'&&Syncing.on())).filter(x=>!Array.isArray(use)||!USE[x.kind]||use.includes(USE[x.kind]));
   const off=P.st().hints[COPY];
   if(Syncing.alone()&&!(off?.until&&off.until>App.today()))list.unshift({kind:'copy',key:COPY,text:Syncing.ALONE,sub:Syncing.ALONE_WHY,action:'sync'});
+  if(Syncing.late()&&!(P.st().hints[LATE]?.until>App.today()))list.unshift({kind:'copy',key:LATE,text:Syncing.lateText(),sub:Syncing.line(),action:'sync'});
   if(!list.length)return null;
   return panel({title:'Needs attention'},list.map(x=>{
     const lead=icon(LEAD[x.kind]||'alert');if(['blocked','soon'].includes(x.kind))lead.classList.add('check');
-    return row({title:x.text,sub:x.sub,lead,href:GO[x.action]||'#pantry',after:ib('close','Hide: '+x.text,()=>run({t:'hint.dismiss',key:x.key,until:KN.addDays(App.today(),['blocked','soon'].includes(x.kind)?2:7)},{say:'Hidden for a few days'}))})}));
+    return row({title:x.text,sub:x.sub,lead,href:GO[x.action]||'#pantry',after:ib('close','Hide: '+x.text,()=>run({t:'hint.dismiss',key:x.key,until:KN.addDays(App.today(),['blocked','soon'].includes(x.kind)||x.key===LATE?2:7)},{say:'Hidden for a few days'}))})}));
 }
 Views.today={
   render(){
@@ -3863,7 +3955,7 @@ Views.today={
       return panel({title:P.MEAL[m],lead:P.disc(m,'m'),fig:list.length?kcalFig(sum):null,action:ib('plus',`Add to ${P.MEAL[m].toLowerCase()}`,()=>addSheet(d,m),{key:'add-'+m})},
         list.map(e=>row({title:e.name,sub:e.q?P.qty(e.q,e.u,!!e.foodId):e.note||'Quick entry',fig:P.track()==='none'?null:e.n.kcal===null?P.fig('–','kcal'):P.fig(P.nval('kcal',e.n.kcal),'kcal'),onclick:()=>entrySheet(e.id),key:'e-'+e.id})));
     });
-    return{title:'Today',head:head(d),body:h('div',{class:'cols c21'},h('div',{class:'stack mealcol'},meals),h('div',{class:'stack sumcol'},sumPanel(d,day),hints()))};
+    return{title:'Today',head:head(d),body:h('div',{class:'cols c21'},h('div',{class:'stack mealcol'},meals),h('div',{class:'stack sumcol'},sumPanel(d,day),planned(d),soon(d),hints()))};
   }};
 
 // ---- add something to a meal ----
@@ -3874,20 +3966,21 @@ function addSheet(d,m){
   const batches=home.filter(x=>x.lot.kind==='batch'),foods=home.filter(x=>x.lot.kind!=='batch');
   const recipes=Object.values(P.st().recipes).sort((a,b)=>b.fav-a.fav||a.name.localeCompare(b.name));
   const foodRow=f=>{const u=Food.lastUsed(f),n=KN.nutrients(f,u.q,u.u);return row({title:f.name,sub:[f.brand,P.qty(u.q,u.u,true)].filter(Boolean).join(', '),fig:P.track()!=='none'&&n.kcal!==null?P.fig(P.nval('kcal',n.kcal),'kcal'):null,onclick:()=>Food.openFood(f,ctx)})};
-  const lotRow=x=>row({title:x.lot.name,sub:x.lot.kind==='batch'?`Cooked, ${P.qty(x.q,'portion')} left, ${P.LOC[x.lot.loc].toLowerCase()}`:Food.lotLine(x),
+  const lotRow=(x,find)=>row({title:P.mark(x.lot.name,find),sub:x.lot.kind==='batch'?`Cooked, ${P.qty(x.q,'portion')} left, ${P.LOC[x.lot.loc].toLowerCase()}`:Food.lotLine(x),
     lead:x.lot.kind==='batch'?P.disc('lunch','m'):P.deptDisc(P.deptOf(x.lot)),onclick:()=>x.food&&x.lot.kind==='food'?Food.openFood(x.food,{...ctx,lotId:x.lot.id}):batchSheet(x,ctx)});
-  const recipeRow=r=>{const left=batches.filter(x=>x.lot.recipeId===r.id).reduce((a,x)=>a+x.q,0),k=KN.recipePortion(P.st(),r).partial.kcal;
-    return row({title:r.name,sub:left?`Recipe, ${P.qty(left,'portion')} cooked`:'Recipe, 1 portion',lead:P.deptDisc(Views.cook.mainDept(r)),fig:P.track()!=='none'?P.sfig('kcal',k):null,onclick:()=>recipeSheet(r,ctx)})};
+  const recipeRow=(r,find)=>{const left=batches.filter(x=>x.lot.recipeId===r.id).reduce((a,x)=>a+x.q,0),k=KN.recipePortion(P.st(),r).partial.kcal;
+    return row({title:P.mark(r.name,find),sub:left?`Recipe, ${P.qty(left,'portion')} cooked`:'Recipe, 1 portion',lead:P.deptDisc(Views.cook.mainDept(r)),fig:P.track()!=='none'?P.sfig('kcal',k):null,onclick:()=>recipeSheet(r,ctx)})};
   const group=(t,rows)=>rows.length?h('div',{class:'sect'},h('h3',null,t),h('div',{class:'rows'},rows)):null;
   const tabs={
     recent:()=>{const fav=Object.values(P.st().foods).filter(x=>x.fav).sort((a,b)=>a.name.localeCompare(b.name)),rec=Food.recent(12).filter(x=>!x.fav);
-      return [group('Cooked portions',batches.map(lotRow)),group('Favourites',fav.map(foodRow)),group('Recent',rec.map(foodRow)),
+      return [group('Cooked portions',batches.map(x=>lotRow(x))),group('Favourites',fav.map(foodRow)),group('Recent',rec.map(foodRow)),
         !fav.length&&!rec.length&&!batches.length&&h('p',{class:'soft'},'Type a name above. 106 basic foods such as Apfel or Reis are built in, and what you use shows up here next time.')]},
-    recipes:()=>recipes.length?h('div',{class:'rows'},recipes.map(recipeRow)):h('p',{class:'soft'},'No recipes yet. Add some under Cook.'),
-    pantry:()=>[home.length?h('div',{class:'rows'},[...batches,...foods].map(lotRow)):h('p',{class:'soft'},'Nothing in the pantry.'),
+    recipes:()=>recipes.length?h('div',{class:'rows'},recipes.map(r=>recipeRow(r))):h('p',{class:'soft'},'No recipes yet. Add some under Cook.'),
+    pantry:()=>[home.length?h('div',{class:'rows'},[...batches,...foods].map(x=>lotRow(x))):h('p',{class:'soft'},'Nothing in the pantry.'),
       blocked>0&&h('p',{class:'note'},`${blocked} ${P.plural(blocked,'item')} past the use-by date ${blocked===1?'is':'are'} not listed.`)]};
-  const own=t=>{const w=KN.normName(t).split(' ').filter(Boolean),hit=n=>w.every(x=>KN.normName(n).includes(x));
-    return [...[...batches,...foods].filter(x=>hit([x.lot.name,x.food?.brand,x.food?.de].filter(Boolean).join(' '))).slice(0,5).map(lotRow),...recipes.filter(r=>hit(r.name)).slice(0,5).map(recipeRow)]};
+  let whole='';// the word for which all matches were asked for, not only the first five of each kind
+  const own=(t,find)=>{const lots=[...batches,...foods].filter(x=>find.test(x.lot.name,x.food?.brand,x.food?.de)),rec=recipes.filter(r=>find.test(r.name)),n=whole===t?1e9:5,more=Math.max(0,lots.length-n)+Math.max(0,rec.length-n);
+    return [...lots.slice(0,n).map(x=>lotRow(x,find)),...rec.slice(0,n).map(r=>recipeRow(r,find)),...more?[row({title:`Show ${more} more from the pantry and recipes`,lead:icon('plus'),onclick:()=>{whole=t;f.show()}})]:[]]};
   const f=Food.finder({ctx,own,placeholder:'Food, recipe or pantry item',pick:x=>Food.openFood(x,ctx),start:()=>{
     const box=h('div',{class:'stack'}),show=k=>{addTab=k;box.replaceChildren(...[tabs[k]()].flat(9).filter(Boolean))};show(addTab);
     return h('div',{class:'stack'},
@@ -4028,24 +4121,28 @@ const {h,icon,sheet,run,closeAll,Views,go}=App;
 const {btn,txt,ib,row,panel,field,input,choice,amount}=P;
 let filter='all',query='',dept='',list=null;
 
-const line=s=>row({title:s.lot.name,lead:s.lot.kind==='batch'?P.disc('lunch','m'):P.deptDisc(P.deptOf(s.lot)),sub:h('span',null,filter==='dates'?P.LOC[s.lot.loc]+', ':'',P.status(s)),fig:P.qfig(s.q,P.lotUnit(s.lot)),onclick:()=>lotSheet(s.lot.id),key:'l-'+s.lot.id});
+const row1=(s,find)=>row({title:P.mark(s.lot.name,find),lead:s.lot.kind==='batch'?P.disc('lunch','m'):P.deptDisc(P.deptOf(s.lot)),sub:h('span',null,find&&!find.test(s.lot.name)?[s.food?.brand,s.food?.de].filter(Boolean).map(t=>[P.mark(t,find),', ']):'',filter==='dates'?P.LOC[s.lot.loc]+', ':'',P.status(s)),fig:P.qfig(s.q,P.lotUnit(s.lot)),onclick:()=>lotSheet(s.lot.id),key:'l-'+s.lot.id});
 function groups(){
-  const words=query.toLowerCase().split(/\s+/).filter(Boolean),all=KN.stock(P.st(),App.today());
-  const hit=all.filter(s=>(!dept||s.lot.kind!=='batch'&&(P.deptOf(s.lot)||'Other')===dept)&&words.every(w=>(s.lot.name+' '+(s.food?.brand||'')+' '+(s.food?.de||'')).toLowerCase().includes(w)));
+  const all=KN.stock(P.st(),App.today()),find=query?KN.matcher(query):null,line=s=>row1(s,find);
+  const found=find?all.filter(s=>find.test(s.lot.name,s.food?.brand,s.food?.de)):all,hit=found.filter(s=>!dept||s.lot.kind!=='batch'&&(P.deptOf(s.lot)||'Other')===dept);
   if(!all.length)return h('div',{class:'cols c2'},panel(null,P.empty('Nothing in the pantry yet. One receipt fills it: the PDF from the shop’s app, or a photo of the receipt or of your groceries.',h('a',{class:'btn main wide',href:'#receipt'},icon('receipt'),'Add a receipt'),h('a',{class:'btn',href:'#scan'},icon('scan'),'Scan a barcode'),btn('Search by name',add))));
-  if(!hit.length)return h('p',{class:'soft'},query?`Nothing here matches “${query}”.`:'Nothing here.');
+  // a search that finds nothing always says where else it is, or how to go on
+  const none=()=>find?panel(null,found.length?P.empty(`Nothing in this part of the pantry matches “${query}”.`,btn(`Show ${found.length} in the whole pantry`,()=>{filter='all';dept='';App.redraw()},'main'))
+    :P.empty(`Nothing in the pantry matches “${query}”.`,btn(`Put “${query}” in the pantry`,()=>add(query),'main'),btn(`Put “${query}” on the shopping list`,()=>run({t:'shop.add',items:[{name:query,foodId:null,q:null,u:null,aisle:'',need:[],src:'me'}]},{say:query+' is on the shopping list'})))):null;
+  if(!hit.length)return none()||h('p',{class:'soft'},'Nothing here.');
   if(filter==='dates'){
     const d=hit.filter(s=>['blocked','check','soon'].includes(s.state)),rest=hit.filter(s=>s.state==='nodate');
+    if(find&&!d.length&&!rest.length)return none();
     return h('div',{class:'cols c2'},d.length?panel({title:'Expired or expiring soon'},d.map(line)):panel(null,h('div',{class:'pbody'},h('p',{class:'soft'},'No date is close or has passed.'))),rest.length>0&&panel({title:'No date entered'},rest.map(line)));
   }
   const batch=hit.filter(s=>s.lot.kind==='batch'&&(filter==='all'||s.lot.loc===filter)),food=l=>hit.filter(s=>s.lot.kind!=='batch'&&s.lot.loc===l);
   const cooked=batch.length&&panel({title:'Cooked portions'},batch.map(line));
   const locs=(filter==='all'?['fridge','freezer','pantry']:[filter]).map(l=>[l,food(l)]).filter(x=>x[1].length).map(([l,x])=>panel({title:P.LOC[l]},x.map(line)));
-  if(!cooked&&!locs.length)return h('p',{class:'soft'},`Nothing in the ${P.LOC[filter].toLowerCase()}.`);
+  if(!cooked&&!locs.length)return none()||h('p',{class:'soft'},`Nothing in the ${P.LOC[filter].toLowerCase()}.`);
   const col=[cooked,...locs].filter(Boolean);
   return h('div',{class:'cols '+(col.length>2?'c3':'c2')},col.length>3?[h('div',{class:'stack'},col[0],col[1]),...col.slice(2)]:col);
 }
-const add=()=>Food.pickFood('Put in the pantry',f=>Food.openFood(f,{tab:'pantry'}));
+const add=text=>Food.pickFood('Put in the pantry',f=>Food.openFood(f,{tab:'pantry'}),{text:typeof text==='string'?text:''});
 Views.pantry={
   render(arg){
     if(arg==='dates'){filter='dates';App.swap('#pantry')}
@@ -4063,6 +4160,7 @@ Views.pantry={
 
 // ---- one item ----
 const find=id=>KN.stock(P.st(),App.today()).find(s=>s.lot.id===id);
+window.Pantry={open:id=>lotSheet(id)};
 function units(s){const l=s.lot,f=s.food;return [[l.unit,P.isPack(l)?'pack':({pc:'piece',portion:'portion'})[l.unit]||l.unit],...(f&&l.kind==='food'?P.unitsFor(f).filter(u=>u[0]!==l.unit&&u[0]!==P.lotUnit(l)&&Food.conv(f,1,u[0],l.unit)!==null):[])]}
 function lotSheet(id){
   let s=find(id);if(!s)return;
@@ -4396,7 +4494,7 @@ window.ReceiptUI={readerLink,setReaderLink,cleanLink};
 const {h,icon,sheet,run,closeAll,Views,go,uid}=App;
 const {btn,txt,ib,row,panel,field,input,choice,stepper,label}=P;
 const enc=encodeURIComponent;
-let maxMin,portions={},draft=null;
+let maxMin,portions={},draft=null,query='';
 const DRAFT='kogsnutrition-recipe-draft';
 const UNITS=[['g','g'],['kg','kg'],['ml','ml'],['l','l'],['pc','pc'],['pack','pack'],['tbsp','tbsp'],['tsp','tsp']];
 
@@ -4409,8 +4507,9 @@ function stateWord(r){
 // the picture of a recipe: its main department
 const mainDept=r=>{const l=r.ing.map(i=>P.deptOf(i));return ['Fish','Meat & sausage','Cans & jars','Pasta, rice & grains','Dairy & eggs','Fruit & vegetables'].find(d=>l.includes(d))||''};
 function samples(){
-  const have=P.st().foods,foods=Samples.foods().filter(f=>!have[f.id]);
-  run([...Samples.recipes().map(recipe=>({t:'recipe.save',recipe})),...foods.map(food=>({t:'food.save',food}))],{say:'Ten recipes added'});
+  // only what is not here: a sample that was changed since stays as it is
+  const have=P.st(),foods=Samples.foods().filter(f=>!have.foods[f.id]),list=Samples.recipes().filter(r=>!have.recipes[r.id]);
+  run([...list.map(recipe=>({t:'recipe.save',recipe})),...foods.map(food=>({t:'food.save',food}))],{say:`${list.length} ${P.plural(list.length,'recipe')} added`});
 }
 // ---- pictures: kept apart from the recipe (pictures.js) ----
 const face=(r,alt)=>{const d=Pictures.get(r.id);return d?h('span',{class:'disc pic'},h('img',{src:d,alt,decoding:'async'})):P.deptDisc(mainDept(r))};
@@ -4434,19 +4533,31 @@ const time=r=>r.total?r.total>=60?`${Math.floor(r.total/60)} h${r.total%60?` ${r
 function listPanels(on){
   const all=Object.values(P.st().recipes);
   if(!all.length)return [panel(null,P.empty('No recipes yet. Start with ten high-protein recipes made with products from Hofer, or write your own.',btn('Add 10 sample recipes',samples,'main wide',{key:'samples'}),h('a',{class:'btn',href:'#cook/new'},'Write a recipe'),h('a',{class:'btn',href:'#more/recipes'},'Import recipes from a file')))];
-  const rec=r=>{const x=r.recipe,n=KN.recipeN(P.st(),x).perPortion,fit=P.track()!=='none'&&[n.kcal.v!==null&&P.nval('kcal',n.kcal.v)+' kcal',n.protein.v!==null&&Math.round(n.protein.v)+' g protein'].filter(Boolean).join(', ');
+  const rec=(r,find)=>{const x=r.recipe,by=find&&!find.test(x.name)?x.ing.map(i=>i.n).filter(n=>find.words.some(w=>KN.normName(n).includes(w))).slice(0,3):[],n=KN.recipeN(P.st(),x).perPortion,fit=P.track()!=='none'&&[n.kcal.v!==null&&P.nval('kcal',n.kcal.v)+' kcal',n.protein.v!==null&&Math.round(n.protein.v)+' g protein'].filter(Boolean).join(', '),least=fit&&(P.partial(n.kcal)||P.partial(n.protein));
     const pic=face(x,'');if(stateWord(r))pic.append(h('span',{class:'tag'},stateWord(r)));
-    return h('a',{class:'card',href:'#cook/'+enc(x.id),key:'r-'+x.id,'aria-current':on===x.id?'page':null},pic,h('b',null,x.name),h('small',null,[time(x)||P.qty(x.serves,'portion'),r.soon?'uses what should go soon':null].filter(Boolean).join(', ')),fit&&h('small',{class:'fit'},fit))};
-  const ok=KN.suggest(P.st(),App.today(),{}),show=ok.filter(r=>!maxMin||r.recipe.total&&r.recipe.total<=maxMin),slow=ok.length-show.length;
-  const out=all.filter(r=>!ok.some(x=>x.recipe.id===r.id));
+    return h('a',{class:'card',href:'#cook/'+enc(x.id),key:'r-'+x.id,'aria-current':on===x.id?'page':null},pic,h('b',null,P.mark(x.name,find)),by.length>0&&h('small',null,'with ',by.map((n,i)=>[i?', ':'',P.mark(n,find)])),h('small',null,[time(x)||P.qty(x.serves,'portion'),r.soon?'uses what should go soon':null].filter(Boolean).join(', ')),fit&&h('small',{class:'fit'},least&&[h('span',{class:'vh'},'at least '),h('span',{'aria-hidden':'true'},'≥\u202f')],fit))};
+  const ok=KN.suggest(P.st(),App.today(),{}),box=h('div',{class:'stack'}),draw=()=>box.replaceChildren(...results().filter(Boolean));
+  const q=input({type:'search',placeholder:'Search recipes and ingredients','aria-label':'Search recipes and ingredients',value:query,key:'q',oninput:()=>{query=q.value.trim();draw()}});
   const c=choice({label:'Time',hide:true,cls:'tabs onpanel',value:maxMin,options:[[0,'Any time'],[20,'20 min'],[40,'40 min'],[60,'1 hour']],onchange:v=>{maxMin=v;App.redraw()}});
-  return [c.el,show.length?h('div',{class:'cards'},show.map(rec)):panel(null,h('div',{class:'pbody'},h('p',{class:'soft'},'No recipe fits this time.'))),slow>0&&h('p',{class:'note inset'},`${slow} ${P.plural(slow,'recipe')} longer or without a time`),
+  function results(){
+  const find=query?KN.matcher(query):null,hit=r=>!find||find.test(r.name,...r.ing.map(i=>i.n),...r.tags||[]),fits=ok.filter(r=>hit(r.recipe)),show=fits.filter(r=>!maxMin||r.recipe.total&&r.recipe.total<=maxMin),slow=fits.length-show.length;
+  const out=all.filter(r=>hit(r)&&!ok.some(x=>x.recipe.id===r.id));
+  const any=()=>btn('Show any time',()=>{maxMin=0;App.redraw()},'main');
+  return [show.length?h('div',{class:'cards'},show.map(r=>rec(r,find))):out.length&&!slow?null:panel(null,slow?P.empty(find?`No recipe that matches “${query}” fits this time.`:'No recipe fits this time.',any())
+      :P.empty(`No recipe matches “${query}”.`,btn('Clear the search',()=>{query='';App.redraw();document.querySelector('#main [data-k=q]')?.focus()},'main'),h('a',{class:'btn',href:'#cook/new'},'Write a recipe'))),slow>0&&h('p',{class:'note inset'},`${slow} ${P.plural(slow,'recipe')} longer or without a time`),
     out.length>0&&panel({title:'Not suggested to you'},out.map(r=>row({title:r.name,sub:'Contains something you avoid',href:'#cook/'+enc(r.id),key:'r-'+r.id})))];
+  }
+  draw();return [P.search(q),c.el,box];
 }
 const MARK={have:['check','At home'],part:['minus','Not enough'],none:['close','Missing'],unknown:['minus','Not clear']};
 function detail(r,title){
   const n=portions[r.id]??r.serves,today=App.today(),miss=KN.missing(P.st(),r,n,today),val=KN.recipeN(P.st(),r).perPortion;
-  const lack=miss.filter(m=>m.short||m.status==='none');
+  // what an earlier tap already put on the list for this recipe is not added a second time
+  const mine=Object.values(P.st().shop).filter(i=>!i.bought&&i.need.includes(r.name)),lack=miss.filter(m=>m.short||m.status==='none').map(m=>{
+    const want=m.short||m.need,food=P.food(m.ing.foodId),on=mine.filter(i=>m.ing.foodId&&i.foodId?i.foodId===m.ing.foodId:KN.normName(i.name)===KN.normName(m.ing.n));
+    if(!on.length)return{ing:m.ing,q:want?.q??null,u:want?.u||'pc'};
+    const sum=want?on.map(i=>i.q==null?null:Food.conv(food,i.q,i.u,want.u)):[null];
+    return{ing:m.ing,u:want?.u||'pc',q:sum.includes(null)?0:Math.max(0,+(want.q-sum.reduce((a,b)=>a+b,0)).toFixed(3))}}),todo=lack.filter(m=>m.q!==0);
   const sp=stepper({value:n,label:'portions',onchange:v=>{portions[r.id]=v;App.redraw()}});
   sp.el.querySelectorAll('button').forEach((b,i)=>b.dataset.k='pn'+i);
   const sub=m=>m.status==='have'?`At home: ${P.qty(m.have.q,m.have.u)}`:m.status==='part'?`At home: ${P.qty(m.have.q,m.have.u)}, ${P.qty(m.short.q,m.short.u)} missing`:m.status==='none'?'Not at home':m.need?'At home, but counted in another unit, please check':'No amount given';
@@ -4457,7 +4568,7 @@ function detail(r,title){
       h('div',{class:'metal'},h('p',null,[r.total&&time(r)+' in total',r.active&&r.active+' min of work',r.keeps&&`keeps ${r.keeps} ${P.plural(r.keeps,'day')}`].filter(Boolean).join(', ')||'No time given'),h('div',{class:'metal'},h('span',null,'Portions'),sp.el)),
       avoid&&!rated?P.warn('Contains something on your avoid list.'):rated?.note?h('p',{class:'note'},rated.note):null,
       h('div',{class:'btns'},h('a',{class:'btn main',href:`#cook/${enc(r.id)}/go`},'Start cooking'),btn('Log a portion as eaten',()=>Diary.recipeSheet(r)),
-        btn(lack.length?`Put ${lack.length} missing ${P.plural(lack.length,'item')} on the shopping list`:'Nothing is missing',()=>run({t:'shop.add',items:lack.map(m=>({name:m.ing.n,foodId:m.ing.foodId,q:(m.short||m.need)?.q??null,u:(m.short||m.need)?.u||'pc',aisle:P.deptOf(m.ing),need:[r.name],src:'recipe'}))},{say:`${lack.length} on the shopping list`}),'',{disabled:!lack.length})))),
+        btn(todo.length?`Put ${todo.length} missing ${P.plural(todo.length,'item')} on the shopping list`:lack.length?`Missing ${P.plural(lack.length,'item')} on the shopping list`:'Nothing is missing',()=>run({t:'shop.add',items:todo.map(m=>({name:m.ing.n,foodId:m.ing.foodId,q:m.q,u:m.u,aisle:P.deptOf(m.ing),need:[r.name],src:'recipe'}))},{say:`${todo.length} on the shopping list`}),'',{disabled:!todo.length})))),
     panel({title:`Ingredients for ${KN.fmt(n)}`},miss.map(m=>{const odd=m.status==='unknown'&&m.need,i=icon(odd?'alert':MARK[m.status][0]);i.classList.add(m.status==='have'?'yes':odd?'check':'soft');
       return row({title:m.ing.n,sub:sub(m),lead:i,fig:m.need?P.qfig(m.need.q,m.need.u):null})})),
     P.track()!=='none'&&r.ing.length>0&&panel({title:'Values per portion'},h('div',{class:'pbody'},label([{sum:val}],{keys:P.track()==='all'?KN.NKEYS:P.MACROS,unknown:'Not known'}),h('p',{class:'note'},P.gaps(val,'ingredient')))),
@@ -4481,7 +4592,7 @@ Views.cook={
   },
   enter(id,mode){if(mode==='go'&&P.st().recipes[id])Cooking.start(P.st().recipes[id],portions[id]??P.st().recipes[id].serves);else Cooking.stop()},
   update(){if(!document.querySelector('.editor'))App.redraw()},
-  leave(){Cooking.stop()}
+  leave(next){Cooking.stop();if(next!=='cook')query=''}
 };
 
 // ---- editor: the draft survives a trip to the scanner and a reload ----
@@ -4723,11 +4834,11 @@ const {btn,txt,ib,row,panel,field,input,choice,amount}=P;
 // "2 l Milch", "Milch 2 l", "3 Zitronen", "Milch"
 function parseLine(t){
   t=t.trim().replace(/\s+/g,' ');
-  const U='(kg|dag|g|ml|cl|dl|l|stk|stück|pc|pcs|pkg|pack|packs)\\.?',N='(\\d+(?:[.,]\\d+)?)';
-  let m=t.match(new RegExp(`^${N}\\s*(?:${U}\\s+|(?=[^\\d\\s.,]))\\s*(.+)$`,'i'));
-  if(m)return{name:m[3],q:KN.parseNum(m[1]),u:KN.unit(m[2]==='packs'?'pack':m[2]||'pc')};
+  const U='(kg|dag|g|ml|cl|dl|l|stk|stück|pc|pcs|pkg|pack|packs)\\.?',N='(\\d+(?:[.,]\\d+)?)',unit=u=>KN.unit(/^packs$/i.test(u)?'pack':u||'pc');
+  let m=t.match(new RegExp(`^${N}\\s*(?:${U}\\s+|\\s)(?!%|[x×]\\s*\\d|${U.replace('(','(?:')}$)\\s*(.+)$`,'i'));
+  if(m)return{name:m[3],q:KN.parseNum(m[1]),u:unit(m[2])};
   m=t.match(new RegExp(`^(.+?)[, ]+${N}\\s*${U}$`,'i'));
-  if(m)return{name:m[1],q:KN.parseNum(m[2]),u:KN.unit(m[3]==='packs'?'pack':m[3])};
+  if(m)return{name:m[1],q:KN.parseNum(m[2]),u:unit(m[3])};
   return{name:t,q:null,u:null};
 }
 const weekMoney=()=>{const w=KN.week(P.st(),KN.monday(App.today())),b=P.num(P.prof().budget);return `${P.eur(w.spentCents)}${b?' of '+P.eur(b*100):''} spent this week`};
@@ -4738,7 +4849,7 @@ Views.shopping={
   render(){
     const all=Object.values(P.st().shop).sort((a,b)=>a.at-b.at),open=all.filter(i=>!i.bought),got=all.filter(i=>i.bought),ticked=open.filter(i=>i.checked);
     const q=input({placeholder:'Add, for example “2 l Milch”','aria-label':'Add to the list',enterkeyhint:'done',key:'quick',autocapitalize:'sentences'});
-    const add=e=>{e.preventDefault();const x=parseLine(q.value);if(!x.name)return;q.value='';run({t:'shop.add',items:[{...x,foodId:null,aisle:aisleOf(x.name),need:[],src:'me'}]},{say:x.name+' added'})};
+    const add=e=>{e.preventDefault();const x=parseLine(q.value);if(!x.name)return;const typed=q.value;q.value='';if(!run({t:'shop.add',items:[{...x,foodId:null,aisle:aisleOf(x.name),need:[],src:'me'}]},{say:x.name+' added'}))q.value=typed};
     const top=panel(null,h('div',{class:'pbody stack'},h('form',{class:'line',onsubmit:add},q,h('button',{type:'submit',class:'btn main','aria-label':'Add'},icon('plus'))),
       h('div',{class:'metal'},h('p',{class:'soft'},ticked.length?`${ticked.length} of ${open.length} ticked`:`${open.length} on the list`),btn('Mark ticked as bought',()=>record(ticked.map(i=>i.id)),'small',{disabled:!ticked.length,key:'rec'}))));
     const by=new Map();for(const i of open){const d=P.deptOf(i);by.set(d,[...(by.get(d)||[]),i])}
@@ -4967,7 +5078,7 @@ function connect(){
   const mine=cfg,alive=()=>{if(cfg!==mine)throw Object.assign(new Error('off'),{code:'off'})};
   client=Sync.create({url:mine.url,key:mine.key,app:'nutrition',fetch:talk,read:()=>Store.fresh(),write:s=>{alive();Store.merge(s)},
     pack:s=>KN.exportData(s,Date.now()),merge:(s,f)=>KN.mergeData(s,f).state,load:()=>mine.rev,save:rev=>{alive();mine.rev=rev;save()},
-    onStatus:s=>{if(cfg!==mine)return;if(s.state==='ok'){mine.at=s.at;save()}status=s;show();if(HOST)App.notice()}});
+    onStatus:s=>{if(cfg!==mine)return;if(s.state==='ok'){mine.at=s.at;save()}const was=late();status=s;show();if(HOST)App.notice();if(was!==late())App.refresh(null,true)}});
   // Pictures travel by themselves, in a tab of their own: they are large, and if they fail the food data still goes through.
   pics=Sync.create({url:mine.url,key:mine.key,app:'recipe-pictures',fetch:talk,read:()=>Pictures.state(),write:s=>{alive();Pictures.take(s.pictures,true).catch(()=>{})},
     merge:(s,f)=>Pictures.join(s,f?.state?.pictures),pack:s=>({app:'KogsNutrition',v:1,state:s}),
@@ -5017,15 +5128,18 @@ function holds(){
   const receipts=new Set(Object.values(s.buys).map(b=>b.rid).filter(Boolean)).size;
   return `In this copy of the app: ${n('lots','pantry item')}, ${receipts} ${P.plural(receipts,'receipt')}, ${n('shop','item on the list','items on the list')}, ${n('diary','diary entry','diary entries')}, ${n('recipes','recipe')}.`;
 }
+// Rounds have failed for a day or more, or never worked: that must be seen without opening the page Sync.
+const late=()=>!!cfg&&status?.state==='error'&&!(Date.now()-cfg.at<864e5);
+const lateText=()=>cfg.at?'Not synced since '+P.dweek(KN.ymd(cfg.at)):'Sync has not worked yet';
 // Safari, the Home Screen icon and the browser inside another app each keep their own data.
 const alone=()=>!cfg&&['lots','diary','buys','shop'].some(t=>Object.keys(Store.state[t]).length);
-const ALONE='This copy of the app is not connected to your other devices';
-const ALONE_WHY='Safari, the Home Screen icon and the browser inside the Claude app each keep their own data. Turn on Sync here to join them.';
+const ALONE=HOST?'Kept in Morrow on this device only':'This copy of the app is not connected to your other devices';
+const ALONE_WHY=HOST?'To have it on your iPhone too, open “More” at the top of this page and choose “Connect a Google Sheet”.':'Safari, the Home Screen icon and the browser inside the Claude app each keep their own data. Turn on Sync here to join them.';
 
 // nothing here yet and the first round is still running
 const waiting=()=>!!cfg&&!cfg.at&&(!status||status.state==='busy')&&!Object.keys(Store.state.profile).length&&!Object.keys(Store.state.foods).length;
 function inside(){
-  if(!cfg)return panel({title:'No Google Sheet connected'},h('div',{class:'pbody stack'},h('p',null,'What you enter is kept in Morrow on this device only. Choose “Connect a Google Sheet” at the top of this page, and it is the same on your iPhone.'),h('p',{class:'holds'},holds())));
+  if(!cfg)return panel({title:'No Google Sheet connected'},h('div',{class:'pbody stack'},h('p',null,'What you enter is kept in Morrow on this device only. Open “More” at the top of this page and choose “Connect a Google Sheet”, and it is the same on your iPhone.'),h('p',{class:'holds'},holds())));
   return [panel({title:'Google Sheet'},h('div',{class:'pbody stack'},h('p',{class:'syncline',role:'status'},line()),h('p',{class:'picline',role:'status'},picLine()),h('p',{class:'holds'},holds()),
       h('p',null,'Changes go to your sheet after a moment, and changes from your iPhone arrive here within a minute.'),h('div',{class:'btns'},btn('Sync now',()=>run(true),'main')))),
     panel(null,h('div',{class:'pbody prose'},h('p',null,'If the same entry is changed on two devices, the later change counts.')))];
@@ -5047,7 +5161,7 @@ function page(){
     field('Web app address',url),field('Key',key,'both are in the tab “Key” of your sheet'),err,h('p',{class:'note'},'Kept in this copy of the app only. Enter both on every device, and on the iPhone once in Safari and once in the app on the Home Screen.'),
     h('div',{class:'btns'},h('button',{type:'submit',class:'btn main'},'Turn on sync'))));
 }
-window.Syncing={start,waiting,disconnect,line,page,on:()=>!!cfg,alone,ALONE,ALONE_WHY};
+window.Syncing={start,waiting,disconnect,line,page,on:()=>!!cfg,alone,late,lateText,ALONE,ALONE_WHY};
 })();
 
 </script>
@@ -5056,6 +5170,7 @@ window.Syncing={start,waiting,disconnect,line,page,on:()=>!!cfg,alone,ALONE,ALON
 (function(){'use strict';
 const {h,icon,sheet,run,toast,Views,go}=App;
 const {btn,txt,ib,row,panel,field,input}=P;
+let query=''; // of the saved foods
 const count=(n,one,many)=>`${n} ${P.plural(n,one,many)}`;
 const size=()=>{const s=P.st();return{foods:Object.keys(s.foods).length,entries:Object.keys(s.diary).length,lots:KN.stock(s,App.today()).length,recipes:Object.keys(s.recipes).length}};
 const last=()=>{const b=P.prof().backupAt;return b?`Last backup ${P.dnear(KN.ymd(b))}`:'No backup yet'};
@@ -5082,13 +5197,17 @@ Views.more={
     if(!p)return{title:'More',body:h('div',{class:'cols c12'},menu(matchMedia('(min-width:760px)').matches&&'backup'),h('div',{class:'stack onlywide'},backup()))};
     return{title:p[0],head:[h('a',{class:'ib onlyphone',href:'#more','aria-label':'Back to More'},icon('left')),h('h1',null,p[0])],
       body:h('div',{class:'cols c12'},h('div',{class:'onlywide'},menu(page)),h('div',{class:'stack'},p[2]()))};
-  }};
+  },
+  leave(next){if(next!=='more')query=''}};
 
 function foods(){
   const own=Object.values(P.st().foods).sort((a,b)=>a.name.localeCompare(b.name));
   const src={product:'Product',own:'Own food',generic:'Basic food'};
-  return [h('div',{class:'btns'},btn('Enter a new food',()=>Food.openForm({}),'main')),
-    panel(null,own.length?own.map(f=>row({title:f.name,sub:[f.brand,src[f.kind],f.edited?'corrected':null].filter(Boolean).join(', '),fig:f.n.kcal!==null?P.fig(P.nval('kcal',f.n.kcal),'kcal/100 '+f.per):null,onclick:()=>Food.openFood(f),key:'fd-'+f.id})):h('div',{class:'pbody'},h('p',{class:'soft'},'Products you confirm and foods you enter are kept here.')))];
+  const box=h('div'),q=input({type:'search',placeholder:'Search your saved foods','aria-label':'Search your saved foods',value:query,key:'q',oninput:()=>{query=q.value.trim();draw()}});
+  function draw(){const find=query?KN.matcher(query):null,hit=find?own.filter(f=>find.test(f.name,f.brand,f.de,f.code)):own;
+    box.replaceChildren(panel(null,!hit.length&&find?P.empty(`No saved food matches “${query}”.`,btn(`Enter “${query}” as a new food`,()=>Food.openForm({preset:query}),'main')):list(hit,find)))}
+  const list=(own,find)=>own.length?own.map(f=>row({title:P.mark(f.name,find),sub:[f.brand&&[P.mark(f.brand,find),', '],find&&f.de&&[P.mark(f.de,find),', '],[src[f.kind],f.edited?'corrected':null].filter(Boolean).join(', ')],fig:f.n.kcal!==null?P.fig(P.nval('kcal',f.n.kcal),'kcal/100 '+f.per):null,onclick:()=>Food.openFood(f),key:'fd-'+f.id})):h('div',{class:'pbody'},h('p',{class:'soft'},'Products you confirm and foods you enter are kept here.'));
+  draw();return [h('div',{class:'btns'},btn('Enter a new food',()=>Food.openForm({}),'main')),own.length>0&&P.search(q),box].filter(Boolean);
 }
 function values(){
   const t=P.prof().targets||{},err=h('p',{class:'bad',role:'alert'}),f={};
@@ -5121,7 +5240,7 @@ function preview(text){
 function recipes(){
   const n=size().recipes;
   const lack=Samples.recipes().filter(r=>!P.st().recipes[r.id]).length;
-  return [lack>0&&panel({title:'Sample recipes'},h('div',{class:'pbody stack'},h('p',null,'Ten high-protein recipes made with products from Hofer. Your own recipes stay as they are.'),h('div',{class:'btns'},btn('Add 10 sample recipes',()=>{Views.cook.samples();go('#cook')},'main')))),
+  return [lack>0&&panel({title:'Sample recipes'},h('div',{class:'pbody stack'},h('p',null,'Ten high-protein recipes made with products from Hofer. Recipes that are already here stay as they are.'),h('div',{class:'btns'},btn(`Add ${lack} sample ${P.plural(lack,'recipe')}`,()=>{Views.cook.samples();go('#cook')},'main')))),
     panel({title:'From Morrow Plan'},h('div',{class:'pbody stack'},h('p',null,'Choose a JSON file with recipes. A recipe that is already here is replaced by the one from the file.'),h('div',{class:'btns'},pickFile('Choose a recipe file',text=>{
       let list;try{list=KN.recipesFromKalender(text)}catch{list=[]}
       if(!list.length)return toast('No recipes found in this file. Nothing was changed.',{ms:6000});
