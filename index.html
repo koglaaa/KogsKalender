@@ -9430,6 +9430,85 @@ span.lfMode {
   margin-left: auto;
 }
 
+/* "To decide" as a strip: one line a decision. The empty line is as high as one, so nothing moves */
+@media (min-width: 701px) {
+  #lfInsP.lfStrip {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+  }
+  #lfInsP.lfStrip > .pnh {
+    display: contents;
+  }
+  #lfInsP .lfPt {
+    grid-area: 1 / 1;
+    min-width: max-content;
+    padding-left: 14px;
+    font-weight: 650;
+    white-space: nowrap;
+  }
+  #lfInsP .pnr {
+    grid-area: 1 / 3;
+    padding-right: 10px;
+  }
+  #lfInsP .pnb {
+    grid-area: 1 / 2;
+    padding: 6px 12px;
+    min-width: 0;
+  }
+  #lfInsP .lfInsG {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    height: auto;
+    min-height: 0;
+  }
+  #lfInsP .lfInsG > .lfQuiet {
+    align-self: stretch;
+    margin: 0;
+    line-height: 36px;
+  }
+  #lfInsP .lfIns {
+    flex-direction: row;
+    align-items: center;
+    gap: 10px;
+    min-height: 36px;
+    padding: 0;
+    border: 0;
+    background: none;
+  }
+  #lfInsP .lfIns h4 {
+    flex: 0 1 auto;
+    display: block;
+    padding: 0;
+    white-space: nowrap;
+  }
+  #lfInsP .lfIns.bad h4 {
+    color: var(--red);
+  }
+  #lfInsP .lfIns p {
+    flex: 1 1 0;
+    min-width: 0;
+    margin: 0;
+    display: block;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+  #lfInsP .lfInsA {
+    order: 1;
+    flex-wrap: nowrap;
+    margin: 0;
+    padding: 0;
+  }
+  #lfInsP .lfInsA > :not(button) {
+    display: none;
+  }
+  #lfInsP .lfIns > .lfX {
+    position: static;
+    order: 2;
+  }
+}
+
 /* goals table */
 .lfT {
   width: 100%;
@@ -10136,44 +10215,62 @@ span.lfMode {
   margin: 0 4px;
   background: var(--line);
 }
-.lfWays {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(0, 1fr);
-}
+/* one line a way back */
 .lfWay {
-  padding: 10px 14px 12px;
-  border-left: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  padding: 6px 14px;
+  border-top: 1px solid var(--line);
 }
 .lfWay:first-child {
-  border-left: 0;
+  border-top: 0;
 }
 .lfWay > span {
-  font-size: 12.5px;
+  flex: 0 0 120px;
+  font-size: 13px;
   color: var(--mute);
 }
 .lfWay > b {
-  display: block;
-  font-size: 17px;
+  flex: 0 0 140px;
+  font-size: 15px;
   font-weight: 650;
 }
 .lfWay > small {
-  display: block;
+  flex: 1 1 160px;
   font-size: 13px;
   color: var(--mute);
 }
 .lfWay > div {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  min-height: 32px;
-  margin-top: 8px;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-left: auto;
+  min-height: 36px;
 }
 .lfWay em {
   font-style: normal;
   font-size: 13px;
-  font-weight: 550;
+  color: var(--mute);
+}
+/* the detail is one scroll region: nothing inside it scrolls again */
+@media (min-width: 1001px) {
+  .lfCol.det > .chart {
+    flex: none;
+    height: 260px;
+    min-height: 0;
+  }
+  .lfCol.det > .lfLow {
+    flex: none;
+    min-height: 0;
+    align-items: start;
+  }
+  .lfCol.det .lfLow > .pn > .pnb,
+  .lfCol.det > #lfStepsP > .pnb {
+    overflow: visible;
+  }
 }
 .lfCol > .chart {
   flex: 1 1 0;
@@ -11013,7 +11110,7 @@ span.lfMode {
 .lfLow > .pn {
   container-type: inline-size;
 }
-@container (max-width: 400px) {
+@container (max-width: 470px) {
   .lfEt .mu {
     display: none;
   }
@@ -13627,6 +13724,29 @@ button.lfzO {
   display: grid;
   gap: 18px;
 }
+/* the goal picker: two names a line, all of the usual goals in view */
+.lfwiP {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.lfwiP .lfLi {
+  grid-template-columns: minmax(0, 1fr);
+  align-content: center;
+  min-height: 30px;
+  padding: 4px 10px;
+}
+.lfwiP .lfLi:nth-child(odd) {
+  border-right: 1px solid var(--line);
+}
+.lfwiP .lfLi b {
+  font-size: 13px;
+}
+.lfwiC .lfwiW {
+  margin-top: -3px;
+}
+.lfwiL .lfRd label.two span {
+  width: 98px;
+}
 .lfwiC {
   display: grid;
   gap: 7px;
@@ -13962,7 +14082,7 @@ button.lfzO {
 /* ---- Life: Meals view (week grid, cooking, shopping list, recipes) ---- */
 .lmvView {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 440px;
+  grid-template-columns: minmax(0, 1fr) clamp(312px, 30%, 360px);
   gap: 14px;
   height: 100%;
 }
@@ -13991,7 +14111,7 @@ button.lfzO {
 /* the week */
 .lmvGrid {
   display: grid;
-  grid-template-columns: 92px repeat(7, minmax(0, 1fr));
+  grid-template-columns: 84px repeat(7, minmax(0, 1fr));
 }
 .lmvGrid > * {
   border-top: 1px solid var(--line);
@@ -14067,7 +14187,7 @@ button.lfzO {
   justify-content: space-between;
   gap: 2px;
   height: 100px;
-  padding: 6px 8px;
+  padding: 6px;
   overflow: hidden;
   cursor: pointer;
 }
@@ -14556,11 +14676,18 @@ button.lfzO {
 }
 
 @media (max-width: 1340px) {
-  .lmvView {
-    grid-template-columns: minmax(0, 1fr) 360px;
-  }
   .lmvGrid {
-    grid-template-columns: 80px repeat(7, minmax(0, 1fr));
+    grid-template-columns: 72px repeat(7, minmax(0, 1fr));
+  }
+  .lmvRl {
+    padding: 0 2px 0 6px;
+    font-size: 12px;
+  }
+  .lmvCell {
+    padding: 5px 4px;
+  }
+  .lmvCell b {
+    font-size: 12px;
   }
   .lmvBatch {
     grid-template-columns: minmax(0, 1fr) auto 104px 92px auto 28px;
@@ -14575,7 +14702,7 @@ button.lfzO {
 @media (max-height: 800px) {
   .lmvCell {
     height: 64px;
-    padding: 4px 8px;
+    padding-block: 4px;
   }
   .lmvCell.prop b {
     -webkit-line-clamp: 1;
@@ -14588,6 +14715,49 @@ button.lfzO {
   max-width: 100%;
   white-space: normal;
   line-height: 14px;
+}
+
+/* the panel's head: its tabs and the way to put it away */
+.mgHead {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.mgHead .mgTabs {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+}
+.mgHead .mgTabs .chip {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding-inline: 6px;
+}
+.mgSideBtn {
+  flex: none;
+  min-width: 36px;
+  padding: 0 8px;
+}
+.lmvView.shut {
+  grid-template-columns: minmax(0, 1fr) 40px;
+}
+.mgSideBtn.shut {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 10px 0;
+}
+.mgSideBtn.shut i {
+  font-style: normal;
+}
+.mgSideBtn.shut span {
+  writing-mode: vertical-rl;
+  white-space: nowrap;
 }
 
 /* beside the guide the week has the whole height: seven days and every meal at a glance, nothing to scroll */
@@ -14611,7 +14781,8 @@ button.lfzO {
     min-height: 0;
   }
   .lmvWeekP .lmvCell b {
-    hyphens: auto;
+    /* whole words: a name takes more lines before it is broken */
+    hyphens: manual;
     overflow-wrap: break-word;
   }
   .lmvWeekP .lmvCell.full b,
@@ -14623,24 +14794,41 @@ button.lfzO {
     gap: 18px;
     padding: 7px 14px;
   }
-  /* the dishes in the narrow column: the name above, its controls below */
+  /* the dishes in the narrow column: name; portions and day; how far it is and "cooked" */
   .lmvView .lfCol + .lfCol .lmvBatch {
-    grid-template-columns: auto minmax(0, 1fr) auto 28px;
+    grid-template-columns: auto minmax(0, 1fr) 28px;
     gap: 6px 10px;
     padding: 8px 8px 10px 14px;
   }
   .lmvView .lfCol + .lfCol .lmvBatch > b {
-    grid-column: 1 / 4;
+    grid-column: 1 / 3;
     white-space: normal;
   }
   .lmvView .lfCol + .lfCol .lmvBatch > .lfX {
-    grid-area: 1 / 4;
+    grid-area: 1 / 3;
+  }
+  .lmvView .lfCol + .lfCol .lmvBatch > .lfSel {
+    grid-column: 2 / -1;
   }
   .lmvView .lfCol + .lfCol .lmvBatch > .lmvAs {
-    grid-area: 3 / 1 / auto / 4;
-    margin-top: -4px;
+    grid-area: 3 / 1 / auto / -1;
+    margin-top: -2px;
     font-size: 12.5px;
+    white-space: normal;
   }
+  .lmvView .lfCol + .lfCol .lmvBatch > .lmvDone {
+    grid-area: 4 / 1 / auto / -1;
+    min-height: 28px;
+    margin-top: -4px;
+  }
+}
+/* in the narrow panel the sentence and its button stand one below the other rather than being cut off */
+#lmvShopP .lfFt {
+  flex-wrap: wrap;
+  gap: 6px 10px;
+}
+#lmvShopP .lfFt .tb {
+  margin-left: auto;
 }
 /* ---- Plan my meals: tabs, guide, drafts in the week, Prep ---- */
 .mgTabs {
@@ -15298,7 +15486,7 @@ button.lfzO {
   }
 }
 @media (max-width: 760px) {
-  .lmvView .lfCol > .mgTabs {
+  .lmvView .lfCol > .mgHead {
     flex: none;
   }
   .mgBar > button:first-child {
@@ -15650,6 +15838,54 @@ button.lfzO {
 .rvNo {
   padding: 12px 14px;
 }
+/* both cards are as high as what they hold; the list gives way first and scrolls */
+.lfCol > #rvLst {
+  flex: 0 1 auto;
+  min-height: 160px;
+}
+.lfCol > #rvWks {
+  flex: 0 1 auto;
+  min-height: 120px;
+}
+.rvWk {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.rvWk th,
+.rvWk td {
+  padding: 7px 8px;
+  border-bottom: 1px solid var(--line);
+  text-align: right;
+  white-space: nowrap;
+}
+.rvWk th:first-child {
+  width: 40%;
+  padding-left: 14px;
+  overflow: hidden;
+  text-align: left;
+  text-overflow: ellipsis;
+}
+.rvWk thead th {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--mute);
+}
+.rvWk tbody th {
+  font-weight: 500;
+}
+.rvWk tr:last-child > * {
+  border-bottom: 0;
+}
+.rvWk td {
+  color: var(--mute);
+}
+.rvWk td.met {
+  color: var(--ink);
+  font-weight: 650;
+}
 #rvP {
   flex: 1 1 0;
   min-height: 320px;
@@ -15930,9 +16166,6 @@ button.lfzO {
   width: 50px;
   color: var(--mute);
   font-variant-numeric: tabular-nums;
-}
-#rvData {
-  flex: none;
 }
 .rvEx {
   display: grid;
@@ -24165,6 +24398,46 @@ function lfPlanned(sessions, goal, monday) {
   );
   return goal.unit === "h" ? lfSum(own.map((b) => (b.e - b.s) / 36e5)) : own.length;
 }
+/* 1.8 a week as something one can do: "about 2 a week, with one lighter week in five". "" for whole numbers.
+   Tenths, so the weeks average exactly the figure beside it */
+function lfSteadyWords(rate) {
+  const tenths = Math.round(rate * 10),
+    over = tenths % 10;
+  if (!over || tenths <= 0) return "";
+  const lo = (tenths - over) / 10,
+    part = { 1: [1, "ten"], 2: [1, "five"], 3: [3, "ten"], 4: [2, "five"], 5: [1, "two"] }[over <= 5 ? over : 10 - over],
+    word = ["", "one", "two", "three"][part[0]],
+    weeks = part[0] > 1 ? " weeks" : " week";
+  if (!lo) return `about ${tenths} weeks in ten with one`;
+  return over < 5
+    ? `about ${lo} a week, with ${word} fuller${weeks} in ${part[1]}`
+    : over > 5
+      ? `about ${lo + 1} a week, with ${word} lighter${weeks} in ${part[1]}`
+      : `${lo} and ${lo + 1} in turns`;
+}
+/* ---------- this week: covered or not ---------- */
+/* the one rule for a weekly goal, on Today and in Goals: done plus what is still to come against the week's target */
+const lfCoverState = (done, ahead, target, over = false) =>
+  done >= target ? "hit" : over ? "miss" : done + ahead >= target ? "ok" : "risk";
+/* a routine is announced only while this week is not covered; the weeks before belong to the goal's own page */
+function lfWeekWarning(ctx, goal, stats) {
+  if (!["behind", "risk", "on", "ahead"].includes(stats.state) || !stats.week.target) return null;
+  const now = +new Date(ctx.now),
+    today = lfYmd(ctx.now);
+  if (goal.to && goal.to < today) return null;
+  const ahead = lfPlanned((ctx.sessions || []).filter((b) => b.e > now), goal, lfWeekStart(today)),
+    { done, target, daysLeft } = stats.week;
+  if (lfCoverState(done, ahead, target) !== "risk") return null;
+  const miss = lfRound(target - done - ahead),
+    /* as many sessions as days left: it should not wait any longer */
+    late = Math.ceil(goal.unit === "h" ? (miss * 60) / lfN(goal.minutes, 60) : miss) >= daysLeft - 1;
+  return lfInsight("warning", goal, [lfWeekKey(ctx.now)], late ? 55 : 15, {
+    title: lfName(goal) + ": " + lfQty(goal, miss) + " to plan",
+    text: lfNum(done) + " of " + lfQty(goal, target) + " done" + (ahead ? ", " + lfNum(ahead) + " planned." : " this week."),
+    why: "This week is not covered yet, " + lfCount(daysLeft, "days") + " left.",
+    action: { kind: "goal", label: "Open goal", goalId: goal.id },
+  });
+}
 /* counted from meals or tasks, or without a length: a session in the calendar would mean nothing */
 const lfBookable = (goal) =>
   goal.kind === "rhythm" && goal.minutes !== 0 && !["tasks", "meals"].includes((goal.source || {}).type);
@@ -24305,6 +24578,7 @@ function lfNoData(ctx, goal, stats) {
   });
 }
 function lfWarning(ctx, goal, stats) {
+  if (goal.kind === "rhythm") return lfWeekWarning(ctx, goal, stats);
   /* a way back was agreed: it gets two weeks to work */
   if (goal.catchUp && lfDiff(goal.catchUp.at, lfYmd(ctx.now)) < 14) return null;
   if (goal.kind === "limit") return lfLimitWarning(ctx, goal, stats);
@@ -43865,8 +44139,16 @@ const PV_GOALS = [
   ["uni", "University work", "study", "h", 4, 60, { 21: 1, 23: 2 }],
   ["weekly", "Weekly review", "career", "times", 1, 20, { 21: 1 }],
 ];
-/* the week before, so that going back shows something */
-const PV_BEFORE = { training: { 14: 1, 16: 1, 18: 1 }, reading: { 14: 1, 15: 1, 16: 1, 17: 1, 19: 1 }, walking: { 15: 1, 19: 1 }, meals: { 14: 1, 15: 1, 16: 1, 17: 1, 20: 1 }, study: { 14: 2, 16: 2, 17: 3 }, uni: { 15: 2, 18: 2 }, weekly: { 14: 1 } };
+/* the weeks before, from the day the goals begin: a week without entries would read as a week missed */
+const PV_BEFORE = {
+  training: { 7: 1, 9: 1, 11: 1, 14: 1, 16: 1, 18: 1 },
+  reading: { 7: 1, 8: 1, 10: 1, 11: 1, 13: 1, 14: 1, 15: 1, 16: 1, 17: 1, 19: 1 },
+  walking: { 8: 1, 10: 1, 13: 1, 15: 1, 19: 1 },
+  meals: { 7: 1, 8: 1, 9: 1, 11: 1, 13: 1, 14: 1, 15: 1, 16: 1, 17: 1, 20: 1 },
+  study: { 7: 2, 9: 2, 10: 2, 14: 2, 16: 2, 17: 3 },
+  uni: { 8: 2, 10: 2, 15: 2, 18: 2 },
+  weekly: { 13: 1, 14: 1 },
+};
 /* December: [day, amount, what for]. The sum is 984 */
 const PV_SPENT = [[1, 84, "Transport pass"], [2, 23, "Groceries"], [4, 41, "Dinner"], [5, 67, "Groceries"], [8, 12, "Lunch"], [9, 38, "Books"], [11, 54, "Groceries"], [12, 129, "Winter shoes"], [14, 9, "Coffee"], [16, 46, "Groceries"], [18, 88, "Presents"], [19, 142, "Presents"], [21, 31, "Pharmacy"], [22, 73, "Groceries"], [23, 118, "Train tickets"], [24, 29, "Bakery"]];
 const PV_TRIP = [[10, 150, "Accommodation"], [20, 77, "Ski rental"], [22, 35, "Fuel"]];
@@ -44192,8 +44474,33 @@ function lfStateOf(goal, s) {
     return ["sOk", lfCount(s.bufferDays, "days") + " ahead"];
   return ["sOk", s.state === "ahead" ? "Ahead" : "On track"];
 }
+/* a routine in one week, the answer Today and Goals share: {goal, unit, target, entries, done, mine, ahead, state} */
+function lfGoalWeek(goal, week, sessions) {
+  const g = lfNowGoal(goal),
+    end = lfAdd(week, 6),
+    { target } = lfWeekTarget(goal, week, lfModes()),
+    entries = lfOwn(lfFill(goal, lfToday()), lfEntries(goal)).filter((e) => e.d >= week && e.d <= end),
+    done = lfTotalV(entries),
+    mine = sessions.filter((x) => x.g === goal.id && lfYmd(x.s) >= week && lfYmd(x.s) <= end),
+    next = mine.filter((x) => x.state === "planned" && x.e > Date.now()),
+    ahead = g.unit === "h" ? lfRound(lfSum(next.map((x) => (x.e - x.s) / 36e5))) : next.length;
+  const state = lfCoverState(done, ahead, target, end < lfToday());
+  return { goal, unit: g.unit === "h" ? "h" : "", target, entries, done, mine, ahead, state };
+}
+/* [class, words] for where the goal stands now. A weekly routine answers whether this week is covered; how the weeks
+   before went (lfStateOf) stays in its figures and in the ways back */
+function lfStandOf(goal, s) {
+  const g = lfNowGoal(goal);
+  if (!lfRhythm(g) || !["behind", "risk", "on", "ahead"].includes(s.state)) return lfStateOf(goal, s);
+  if (g.to && g.to < lfToday()) return ["sMute", "Ended"];
+  const x = lfGoalWeek(goal, lfWeekStart(lfToday()), lfSessions());
+  if (!x.target) return ["sMute", "No target this week"];
+  if (x.state === "hit") return ["sOk", "Reached"];
+  if (x.state === "ok") return ["sOk", "On track"];
+  return ["sWarn", lfQty(g, lfRound(x.target - x.done - x.ahead)) + " to plan"];
+}
 function lfStateHtml(goal, s) {
-  const [cls, text] = lfStateOf(goal, s);
+  const [cls, text] = lfStandOf(goal, s);
   return `<span class="lfSt ${cls}">${esc(text)}</span>`;
 }
 function lfWaitingFigures(g) {
@@ -44431,13 +44738,13 @@ function lfGoalRow(goal, i, list) {
     name = goal.name || "Goal";
   return `<tr class="${first ? "first" : ""}" tabindex="0" data-lf="openGoal" data-id="${esc(goal.id)}"><td class="lfTa">${first ? lfAreaTag(goal.area) : ""}</td><td class="lfTn"><b title="${esc(name)}">${esc(name)}</b><small>${esc(lfRowRule(goal, s))}</small></td><td class="lfTp">${lfBarHtml(goal, s)}</td><td class="lfTf"${main ? ` title="${esc(main + (sub ? ", " + sub : ""))}"` : ""}>${main ? `<b>${esc(main)}</b>` : ""}${sub ? `<small>${esc(sub)}</small>` : ""}</td><td class="lfTs">${lfStateHtml(goal, s)}</td><td class="lfTq">${lfQuickHtml(goal, s)}</td></tr>`;
 }
-const lfNeedsYou = (s) => ["behind", "risk", "nodata"].includes(s.state);
+const lfNeedsYou = (goal, s) => s.state === "nodata" || /^s(Bad|Warn)$/.test(lfStandOf(goal, s)[0]);
 function lfGoalsPanel(goals) {
-  const off = goals.filter((g) => lfNeedsYou(lfStatsOf(g.id))).length,
+  const off = goals.filter((g) => lfNeedsYou(g, lfStatsOf(g.id))).length,
     waiting = goals.every((g) => lfStatsOf(g.id).state === "waiting"),
     /* one start for all stands here once instead of in every row */
     starts = waiting ? [...new Set(goals.map((g) => g.from || lfYear() + "-01-01"))] : [];
-  const sub = `${goals.length} ${waiting ? "ready" : "active"}${waiting ? (starts.length === 1 ? `, ${goals.length > 1 ? "all start" : "starts"} on ${lfDM(starts[0])}` : "") : off ? `, ${off} need attention` : ", all on track"}`;
+  const sub = `${goals.length} ${waiting ? "ready" : "active"}${waiting ? (starts.length === 1 ? `, ${goals.length > 1 ? "all start" : "starts"} on ${lfDM(starts[0])}` : "") : off ? `, ${off} ${off === 1 ? "needs" : "need"} a decision` : ", all on track"}`;
   const key = waiting ? "" : `<span class="lfKey"><i></i>should be here</span>`;
   const body = goals.length
     ? `<table class="lfT${starts.length === 1 ? " soon" : ""}" style="--n:${goals.length}"><colgroup><col class="a"><col class="n"><col class="p"><col class="f"><col class="s"><col class="q"></colgroup><tbody>${goals.map(lfGoalRow).join("")}</tbody></table>`
@@ -44481,10 +44788,11 @@ function lfStartCards(goals) {
 /* used until life-insights.js fills the slot: the goals that are off, worst first */
 function lfPlainCards(goals) {
   if (goals.length && goals.every((g) => lfStatsOf(g.id).state === "waiting")) return lfStartCards(goals);
-  const rank = { risk: 0, behind: 1, nodata: 2 };
+  const rank = { sBad: 0, sWarn: 1 },
+    of = (g) => lfStandOf(g, lfStatsOf(g.id));
   return goals
-    .filter((g) => lfNeedsYou(lfStatsOf(g.id)))
-    .sort((a, b) => rank[lfStatsOf(a.id).state] - rank[lfStatsOf(b.id).state])
+    .filter((g) => lfNeedsYou(g, lfStatsOf(g.id)))
+    .sort((a, b) => (rank[of(a)[0]] ?? 2) - (rank[of(b)[0]] ?? 2))
     .slice(0, 3)
     .map((g) => {
       const s = lfStatsOf(g.id),
@@ -44494,13 +44802,15 @@ function lfPlainCards(goals) {
         ? "Log the first one, or adjust the goal."
         : now.kind === "limit"
           ? lfFigures(g, s).join(", ") + "."
-          : lfWarningWhy(now, s, lfToday());
+          : lfRhythm(now)
+            ? lfFigures(g, s)[0] + "."
+            : lfWarningWhy(now, s, lfToday());
       return lfCard({
-        title: none ? `${g.name}: no entries yet` : `${g.name}: ${lfStateOf(g, s)[1].toLowerCase()}`,
+        title: none ? `${g.name}: no entries yet` : `${g.name}: ${of(g)[1].toLowerCase()}`,
         text,
         area: g.area,
-        bad: s.state === "risk",
-        action: { lf: "openGoal", label: none ? "Open goal" : "Rebalance", data: { id: g.id } },
+        bad: of(g)[0] === "sBad",
+        action: { lf: "openGoal", label: "Open goal", data: { id: g.id } },
       });
     })
     .join("");
@@ -44513,6 +44823,7 @@ function lfInsightsPanel(goals) {
     ? "Nothing to decide. Your goals are on track."
     : "Suggestions appear here once you have goals.";
   return lfPanel("lfInsP", {
+    cls: "lfStrip",
     title: "To decide",
     actions: all,
     body: `<div class="lfInsG">${cards || `<p class="lfQuiet">${quiet}</p>`}</div>`,
@@ -44871,29 +45182,32 @@ function lfTotalKpis(g, s) {
   const rate = month ? lfQty(g, s.needMonth) : s.need == null ? "–" : lfQty(g, lfRound(s.need, 1)),
     pace = month ? s.pace * (365.25 / 84) : s.pace;
   return [
-    lfKpi(g.balance ? "Balance" : "So far", lfQty(g, s.value), `${s.pct}% of ${lfQty(g, s.target)}`, lfOffCls(s)),
-    lfKpi("Remaining", lfQty(g, Math.max(0, lfRound(s.target - s.value))), over ? "target reached" : "until " + lfDM(g.to)),
+    lfKpi(g.balance ? "Balance" : "So far", lfQty(g, s.value), `${s.pct}% of ${lfQty(g, s.target)}, ${lfQty(g, Math.max(0, lfRound(s.target - s.value)))} left`, lfOffCls(s)),
     lfKpi(
       gap > 0 ? "Ahead of plan" : "Behind plan",
       gap ? lfQty(g, Math.abs(gap)) : "–",
       gap ? `${lfQty(g, s.expected)} planned by now` : `exactly on it, ${lfQty(g, s.expected)}`,
     ),
     lfKpi(
-      "Forecast",
-      s.forecast == null || over ? "–" : lfQty(g, lfWhole(g) ? Math.round(s.forecast) : s.forecast),
-      over ? "target reached" : s.forecast == null ? "from 3 entries and 2 weeks on" : "by " + lfDM(g.to),
-    ),
-    lfKpi(
       month ? "Needed a month" : "Needed a week",
       over ? "–" : rate,
       over ? "nothing left" : s.early ? "to reach the target" : `now ${lfQty(g, lfRound(pace, 1))}`,
     ),
-    lfKpi(
-      "Target reached",
-      s.finish ? lfDM(s.finish) : "–",
-      s.state === "done" ? "done" : s.finish ? "at this pace" : s.early ? "too early to say" : "not at this pace",
-    ),
+    over
+      ? lfKpi("Target reached", s.finish ? lfDM(s.finish) : "–", "done")
+      : lfKpi(
+          "Forecast",
+          s.forecast == null ? "–" : lfQty(g, lfWhole(g) ? Math.round(s.forecast) : s.forecast),
+          s.forecast == null ? "from 3 entries and 2 weeks on" : s.finish ? `target reached ${lfDM(s.finish)}` : "by " + lfDM(g.to),
+        ),
   ];
+}
+/* "1 left, next Fri 17:00": the week first, it is what can still be changed */
+function lfWeekLine(goal, s) {
+  const x = lfGoalWeek(goal, lfWeekStart(lfToday()), lfSessions()),
+    next = x.mine.filter((e) => e.state === "planned" && e.s > Date.now()).sort((a, b) => a.s - b.s)[0],
+    when = next ? `next ${LF_WEEKDAYS[new Date(next.s).getDay()]} ${hmMs(next.s)}` : "";
+  return [s.week.left ? lfQty(goal, s.week.left) + " left" : "done", s.week.left && !when ? "nothing planned" : when].filter(Boolean).join(", ");
 }
 function lfRhythmKpis(g, s) {
   const n = s.recent.length,
@@ -44904,20 +45218,17 @@ function lfRhythmKpis(g, s) {
     lfKpi(
       "This week",
       s.week.paused ? "–" : `${lfNum(s.week.done)} of ${lfNum(s.week.target)}`,
-      s.week.paused ? "no target" : s.week.left ? lfQty(g, s.week.left) + " left" : "done",
+      s.week.paused ? "no target" : lfWeekLine(g, s),
     ),
     lfKpi(
       n > 1 ? `Last ${n} weeks` : "Last week",
       n ? `${lfNum(done)} of ${lfNum(all)}` : "–",
-      n ? `${Math.round((done / all) * 100)}% of the target` : "no finished week yet",
-      lfOffCls(s),
+      n ? `${hit} of ${of} weeks reached` : "no finished week yet",
     ),
-    lfKpi("Weeks kept", of ? `${hit} of ${of}` : "–", "target reached"),
-    lfKpi("This year", lfNum(s.value), `${lfNum(s.expected)} planned until now`),
     lfKpi(
-      "Forecast",
-      s.forecast == null ? "–" : lfNum(Math.round(s.forecast)),
-      s.forecast == null ? "from 3 entries and 2 weeks on" : `of ${lfQty(g, s.target)} in the year`,
+      "This year",
+      lfNum(s.value),
+      s.forecast == null ? `${lfNum(s.expected)} planned until now` : `forecast ${lfNum(Math.round(s.forecast))} of ${lfNum(s.target)}`,
     ),
   ];
 }
@@ -45451,7 +45762,6 @@ function lfHistPanel(goal) {
   const rows = list.map((x) => row(x.at, x.text + (x.at > lfToday() ? " (still to come)" : ""))),
     about = lfAbout(goal).map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`);
   return lfPanel("lfHistP", {
-    scroll: true,
     title: "About this goal",
     body: `<dl class="lfAb">${about.join("")}</dl><h5 aria-level="3" class="lfHh">Changes</h5><ul class="lfHi">${rows.join("")}${first ? row(first, "Goal set") : ""}</ul>`,
     cls: "lfGrow",
@@ -45466,7 +45776,7 @@ function lfDetailHead(goal, s) {
   const quick = lfQuickHtml(goal, s);
   const actions = goal.archived
     ? btn("archive", "Bring back") + btn("delGoal", "Delete", "dng")
-    : `${quick ? quick + '<i class="lfSep"></i>' : ""}${btn("editGoal", "Edit")}${btn("archive", "Archive")}${btn("delGoal", "Delete")}`;
+    : `${quick ? quick + '<i class="lfSep"></i>' : ""}${btn("editGoal", "Edit")}<button type="button" class="tb" data-lf="goalMore" data-id="${id}" aria-haspopup="dialog">More ▾</button>`;
   return lfPanel("lfGoalP", {
     title: goal.name || "Goal",
     mark: lfAreaTag(goal.area) + (goal.archived ? '<span class="lfSt sMute">Archived</span>' : lfStateHtml(goal, s)),
@@ -45482,7 +45792,7 @@ function lfDetailHtml(goal) {
     : steps
       ? lfStepsPanel(goal) + lfHistPanel(goal)
       : lfEntriesPanel(goal, s) + lfHistPanel(goal);
-  return `${lfDetailHead(goal, s)}${goal.archived ? "" : lfWaysPanel(goal, s)}${steps ? "" : lfChartPanel(goal, s)}<div class="lfLow${bare ? " one" : ""}">${low}</div>`;
+  return `${lfDetailHead(goal, s)}${steps ? "" : lfChartPanel(goal, s)}${goal.archived ? "" : lfWaysPanel(goal, s)}<div class="lfLow${bare ? " one" : ""}">${low}</div>`;
 }
 function lfGoalsHtml() {
   const all = lfGoals({ archived: true }),
@@ -45495,14 +45805,25 @@ function lfGoalsHtml() {
 lfAddView({ id: "goals", label: "Goals", order: 30, render: (el) => lfHtml(el, lfGoalsHtml()) });
 
 /* ---------- archive and delete ---------- */
+/* apart from the everyday buttons, so neither is hit by accident */
+LF_ACT.goalMore = (b) => {
+  const id = esc(b.dataset.id);
+  lfPop(
+    b,
+    `<div class="lfPopA"><button type="button" class="tb" data-lf="archive" data-id="${id}">Archive</button><button type="button" class="tb dng" data-lf="delGoal" data-id="${id}">Delete</button></div>`,
+    "More",
+  );
+};
 LF_ACT.archive = async (b) => {
   const goal = lfGoal(b.dataset.id),
     on = !goal.archived;
+  lfPopClose();
   lfDid(await lfArchiveGoal(goal.id, on), `${goal.name} ${on ? "archived" : "is active again"}`);
 };
 LF_ACT.delGoal = async (b) => {
   const goal = lfGoal(b.dataset.id),
     n = lfFields("c_").filter((x) => x.value.g === goal.id).length;
+  lfPopClose();
   const yes = await lfAsk({
     title: `Delete “${goal.name}”?`,
     text: `${n ? `Its ${n === 1 ? "entry is" : n + " entries are"} deleted too. ` : ""}Events in Google Calendar stay. To keep the figures, archive the goal instead.`,
@@ -52060,6 +52381,7 @@ function lfWiGoal() {
 const lfWiTouched = () => ["amount", "target", "to", "level"].some((k) => lfWi[k] != null);
 /* totals with a small weekly rate read better per month */
 const lfWiPer = (g) => (g.kind === "total" ? "month" : "week");
+const lfWiSteady = (c, n) => (c.per === "week" && lfWhole(c.g) && c.g.unit !== "€" ? lfSteadyWords(n) : "");
 /* everything the panels show, for the goal as it is and for the scenario */
 function lfWiCalc(goal) {
   const g = lfFill(lfNowGoal(goal), lfToday()),
@@ -52135,7 +52457,10 @@ function lfWiBasis(c) {
       : "There are too few entries for a pace of your own yet.";
   if (c.own == null)
     return `${early} ${lfWi.amount == null ? "Shown: you do exactly what the plan needs" : "Shown: the amount you set"}, ${lfWiRate(c, c.amount)}.`;
-  if (lfWi.amount == null && !lfWi.level) return `At the pace of your last weeks, ${lfWiRate(c, c.own)}.`;
+  if (lfWi.amount == null && !lfWi.level) {
+    const words = lfWiSteady(c, c.own);
+    return `At the pace of your last weeks, ${lfWiRate(c, c.own)}${words ? `: ${words}` : ""}.`;
+  }
   return `With ${lfWiRate(c, c.amount)}. Your pace now is ${lfWiRate(c, c.own)}.`;
 }
 function lfWiKpis(c) {
@@ -52143,11 +52468,11 @@ function lfWiKpis(c) {
     known = base.forecast != null;
   const now = (text) => (known ? "at your pace: " + text : "no pace of your own yet");
   const same = lfWiSame(c),
-    diff = (n) => (same ? lfQty(g, 0) : (n > 0 ? "+" : "") + lfWiQty(g, n));
+    diff = (n) => (same ? "On it" : `${g.unit === "€" ? lfWiQty(g, Math.abs(n)) : lfNum(Math.abs(lfWhole(g) ? Math.round(n) : n))} ${n > 0 ? "above" : "below"}`);
   const cell = (name, v, sub, cls) => lfKpi(name, v, sub, cls);
   const off = sim.surplus < 0 && !same ? (sim.forecast < c.target * 0.9 ? "kBad" : "kWarn") : "";
   const total = g.kind === "total";
-  return `<div class="kpis lfKp" style="--n:${total ? 4 : 3}">${cell("Projected", lfWiQty(g, sim.forecast), now(lfWiQty(g, base.forecast)), off)}${cell("Against the target", diff(sim.surplus), `of ${lfWiQty(g, c.target)}`)}${cell(`Needed a ${c.per}`, stats.value >= c.target ? "–" : lfQty(g, c.g.unit === "€" ? c.need : lfRound(c.need, 1)), `until ${lfDM(c.to)}`)}${total ? cell("Target reached", sim.finish ? lfDM(sim.finish) : "–", base.finish ? now(lfDM(base.finish)) : known ? "not at your pace" : "no pace of your own yet") : ""}</div>`;
+  return `<div class="kpis lfKp" style="--n:${total ? 4 : 3}">${cell("Projected", lfWiQty(g, sim.forecast), now(lfWiQty(g, base.forecast)), off)}${cell("Against the target", diff(sim.surplus), `the target of ${lfWiQty(g, c.target)}`)}${cell(`Needed a ${c.per}`, stats.value >= c.target ? "–" : lfQty(g, c.g.unit === "€" ? c.need : lfRound(c.need, 1)), `until ${lfDM(c.to)}`)}${total ? cell("Target reached", sim.finish ? lfDM(sim.finish) : "–", base.finish ? now(lfDM(base.finish)) : known ? "not at your pace" : "no pace of your own yet") : ""}</div>`;
 }
 
 /* ---------- chart ---------- */
@@ -52210,18 +52535,21 @@ function lfWiControls(c) {
     rhythm = lfRhythm(g),
     n = lfRound(c.amount, g.unit === "€" ? 0 : 1);
   const word = g.unit === "€" ? "€" : g.unit || "sessions";
+  /* two levels with the same amount are one choice */
+  const one = rhythm && g.min > 0 && g.min === g.std,
+    at = lfWi.amount == null ? lfWi.level || (own == null ? g.level || "std" : "") : "";
   const levels = rhythm
     ? `<div class="lfwiC"><div><span>Level</span></div>${lfRadios(
         "wiLevel",
-        LF_LEVELS.filter((l) => g[l] > 0).map((l) => [l, `${LF_LEVEL_NAMES[l]} ${lfNum(g[l])}`]),
-        lfWi.amount == null ? lfWi.level || (own == null ? g.level || "std" : "") : "",
+        LF_LEVELS.filter((l) => g[l] > 0 && !(one && l === "min")).map((l) => [l, `${one && l === "std" ? "Minimum and standard" : LF_LEVEL_NAMES[l]} ${lfNum(g[l])}`]),
+        one && at === "min" ? "std" : at,
         'data-lfc="wiLevel"',
       )}</div>`
     : "";
   const amount = lfWiSlide("amount", rhythm ? "Amount a week" : "Amount a month", n, {
     ...{ by: lfWiStep(g, c.need), top: lfWiTop(Math.max(c.need, own || 0) * 2, false), unit: `${word} a ${c.per}` },
     sub: own == null ? "" : `your pace ${lfQty(g, g.unit === "€" ? own : lfRound(own, 1))}`,
-  });
+  }) + (lfWiSteady(c, n) && lfWi.amount != null ? `<small class="lfwiW">${esc(lfWiSteady(c, n))}</small>` : "");
   const target =
     g.kind === "total"
       ? lfWiSlide("target", "Target", c.target, {
@@ -52329,13 +52657,14 @@ function lfWiParts(goal) {
 }
 
 /* ---------- panels ---------- */
+/* two names a line, so the usual number of goals is seen at once; the resolution is in the title and beside the result */
 function lfWiPick(goals) {
-  return goals
+  return `<div class="lfwiP">${goals
     .map(
-      (g, i) =>
-        `${!i || goals[i - 1].area !== g.area ? `<h5 aria-level="3">${esc(LF_AREA_NAMES[g.area] || "Other")}</h5>` : ""}<button type="button" class="lfLi${g.id === lfWi.id ? " on" : ""}" data-lf="wiGoal" data-id="${esc(g.id)}"><b>${esc(g.name)}</b><small>${esc(lfRule(g, lfStatsOf(g.id)))}</small></button>`,
+      (g) =>
+        `<button type="button" class="lfLi${g.id === lfWi.id ? " on" : ""}" data-lf="wiGoal" data-id="${esc(g.id)}" aria-pressed="${g.id === lfWi.id}" title="${esc(`${g.name}: ${lfRule(g, lfStatsOf(g.id))}`)}"><b>${esc(g.name)}</b></button>`,
     )
-    .join("");
+    .join("")}</div>`;
 }
 const lfWiResult = (p) =>
   `<div class="lfwiT"><p>${esc(p.text)}</p><small>${esc(p.basis)}</small></div>${p.kpis}${p.legend.length ? `<div class="lfwiLg" id="lfWiLeg">${lfLegend(p.legend)}</div>` : ""}<div class="lfwiCh">${p.chart}</div>`;
@@ -52477,12 +52806,15 @@ const lfWiCap = () => ({ ...LF_CAP, ...lfPlan()?.capacity });
 const lfWiMoved = (goals) => goals.filter((g) => lfWiLv[g.id] && lfWiLv[g.id] !== (lfNowGoal(g).level || "std"));
 function lfWiLevels(g) {
   const now = lfNowGoal(g),
-    at = lfWiLv[g.id] || now.level || "std";
-  return `<span class="lfRd">${LF_LEVELS.map((l) =>
-    now[l] > 0
-      ? `<label title="${LF_LEVEL_NAMES[l]}"><input type="radio" name="wiL_${esc(g.id)}" value="${l}" data-lfc="wiLv" data-id="${esc(g.id)}" aria-label="${esc(g.name)}: ${LF_LEVEL_NAMES[l].toLowerCase()}, ${lfNum(now[l])}"${l === at ? " checked" : ""}><span>${lfNum(now[l])}</span></label>`
-      : `<label><span class="no">–</span></label>`,
-  ).join("")}</span>`;
+    one = now.min > 0 && now.min === now.std,
+    set = lfWiLv[g.id] || now.level || "std",
+    at = one && set === "min" ? "std" : set;
+  return `<span class="lfRd">${LF_LEVELS.filter((l) => !(one && l === "min")).map((l) => {
+    const name = one && l === "std" ? "minimum and standard" : LF_LEVEL_NAMES[l].toLowerCase();
+    return now[l] > 0
+      ? `<label title="${name[0].toUpperCase() + name.slice(1)}"${one && l === "std" ? ' class="two"' : ""}><input type="radio" name="wiL_${esc(g.id)}" value="${l}" data-lfc="wiLv" data-id="${esc(g.id)}" aria-label="${esc(g.name)}: ${name}, ${lfNum(now[l])}"${l === at ? " checked" : ""}><span>${lfNum(now[l])}</span></label>`
+      : `<label><span class="no">–</span></label>`;
+  }).join("")}</span>`;
 }
 function lfWiCapPanel(all) {
   const goals = all.map(lfNowGoal),
@@ -52595,7 +52927,7 @@ function lmvWeek(id) {
   const d = lfDoc(id) || {};
   return {
     id,
-    /* the shopping list as it was last confirmed by Morrow Table: {at, n} */
+    /* the shopping list as it was last confirmed by Morrow Table: {at, n, skip: keys left to own lines} */
     list: d.list || null,
     slots: lmvAte(d.slots),
     batches: d.batches || {},
@@ -52810,7 +53142,7 @@ function lmvCellHtml(key, ctx) {
     attrs = `tabindex="0" role="button" data-lf="lmvSlot" data-slot="${esc(key)}" data-lmvdrop="${esc(key)}"`;
   if (slot) {
     const t = lmvSlotText(key, slot, ctx.batches);
-    const marks = `${slot.ok ? '<i class="lmvOk">✓ ${slot.log ? "logged" : "eaten"}</i>' : ""}${slot.bal ? '<i class="lmvBal">balanced</i>' : ""}`;
+    const marks = `${slot.ok ? `<i class="lmvOk">✓ ${slot.log ? "logged" : "eaten"}</i>` : ""}${slot.bal ? '<i class="lmvBal">balanced</i>' : ""}`;
     return `<div class="${cls} full k-${esc(slot.kind)}${slot.ok ? " ate" : ""}" ${attrs} aria-label="${esc(label + ": " + t.name)}"><b>${esc(t.name)}</b><small>${
       t.warn ? `<i class="lmvWarn">${esc(t.warn)}</i>` : marks || `<i>${esc(t.kind)}</i>`
     }</small></div>`;
@@ -52905,7 +53237,7 @@ function lmvRender(el) {
   if (!isPhone()) wtShow();
   lmvTakeArg();
   const ctx = lmvCtx();
-  lfHtml(el, `<div class="lmvView"><div class="lfCol">${lmvGridPanel(ctx)}${mgBeside() ? "" : lmvCookPanel(ctx)}</div><div class="lfCol">${mgSide(ctx)}</div></div>`);
+  lfHtml(el, `<div class="lmvView${mgShut() ? " shut" : ""}"><div class="lfCol">${lmvGridPanel(ctx)}${mgBeside() ? "" : lmvCookPanel(ctx)}</div><div class="lfCol">${mgSide(ctx)}</div></div>`);
 }
 /* everything one drawing needs. The calendar may have changed since the last one */
 function lmvCtx() {
@@ -53029,7 +53361,9 @@ function lmvFreeFor(key) {
 }
 function lmvWhen(b, day) {
   if (!b.d) return "no cooking day yet";
-  return `cooked ${lfDayText(b.d)}${b.d !== day && !b.frozen && lmvKeeps(b) === null ? " · storage time not given" : ""}`;
+  /* planned and done are different things: a day that has passed cooks nothing by itself */
+  const said = b.done ? `cooked ${lfDayText(b.d)}` : b.d >= lfToday() ? `to cook ${lfDayText(b.d)}` : `planned ${lfDayText(b.d)}, not marked cooked`;
+  return `${said}${b.d !== day && !b.frozen && lmvKeeps(b) === null ? " · storage time not given" : ""}`;
 }
 function lmvFillHtml(key) {
   const day = key.slice(0, 10),
@@ -53202,7 +53536,8 @@ function lmvBatchRow(b, days) {
   const id = esc(b.id),
     dayOpts = [["", "No day"], ...days.map((d) => [d, lfDayText(d)])];
   if (b.d && !days.includes(b.d)) dayOpts.push([b.d, lfDayText(b.d)]);
-  const assigned = `${b.planned} of ${lmNumber(b.made)} assigned`;
+  const day = !b.d ? "" : b.done ? `cooked ${lfDayText(b.d)} · ` : b.d >= lfToday() ? `to cook ${lfDayText(b.d)} · ` : "not marked cooked · ";
+  const assigned = `${day}${b.planned} of ${lmNumber(b.made)} assigned`;
   return `<div class="lmvBatch${b.done ? " cooked" : ""}" draggable="true" data-lmvdrag="b:${id}"><b title="${esc(b.name)}">${esc(b.name)}</b><span class="lmvStep"><button type="button" class="tb" data-lf="lmvPortions" data-id="${id}" data-by="-1" aria-label="Fewer portions"${b.made <= 1 ? " disabled" : ""}>−</button><em>${esc(lfNum(b.made))}</em><button type="button" class="tb" data-lf="lmvPortions" data-id="${id}" data-by="1" aria-label="More portions">+</button></span><select class="lfSel" data-lfc="lmvDay" data-id="${id}" aria-label="Cooking day of ${esc(b.name)}">${lfOptions(dayOpts, b.d || "")}</select><span class="lmvAs${b.over ? " lmvWarn" : ""}">${b.over ? `${b.over} more than made` : assigned}</span><label class="lmvDone"><input type="checkbox" data-lfc="lmvCooked" data-id="${id}"${b.done ? " checked" : ""}>cooked</label><button type="button" class="lfX" data-lf="lmvDrop" data-id="${id}" aria-label="Remove ${esc(b.name)}" title="Remove">×</button></div>`;
 }
 /* portions of earlier weeks that are still free */
@@ -53302,6 +53637,12 @@ const lmvAmounts = (list) => list.map((a) => lmQty(a)).join(" + ");
 const lmvMissing = (item) => item.buy.length > 0 && !item.bought;
 /* names on the shopping list of Morrow Table, as keys */
 const lmvListed = () => new Set((wtFood()?.shop || []).map((x) => lmKey(x.name)));
+/* What is left to somebody's own line on the list is not asked for a second time. Before the first sending every line
+   there is somebody's own; afterwards the week remembers which ones were (list.skip) */
+function lmvOwnLines(week) {
+  const open = new Set((wtFood()?.shop || []).filter((x) => !x.checked).map((x) => lmKey(x.name)));
+  return week.list ? new Set((week.list.skip || []).filter((k) => open.has(k))) : open;
+}
 function lmvItemHtml(item, listed, preview) {
   const k = esc(item.key),
     missing = lmvMissing(item),
@@ -53349,8 +53690,9 @@ function lmvShopData(week) {
 const LMV_UNITS = { g: "g", ml: "ml", pcs: "pc", pack: "pack", can: "pack", bunch: "pc" };
 function lmvNeeds(week) {
   /* what a demo dish needs stays here: Shopping is shared with other devices */
+  const own = lmvOwnLines(week);
   return lmvShopData(dmStrip(week)).flatMap((g) =>
-    g.items.filter(lmvMissing).flatMap((x) =>
+    g.items.filter((x) => lmvMissing(x) && !own.has(x.key)).flatMap((x) =>
       /* two amounts that cannot be added up are two lines; one that Morrow Table cannot count goes without its number */
       x.buy.map((a) => {
         const u = a.q === null ? null : LMV_UNITS[a.u] || null,
@@ -53364,9 +53706,11 @@ const lmvAskList = (week, dry) => wtAsk("shop", { plan: week.id.slice(4), items:
 async function lmvSendList(weekId) {
   /* what is at home may have changed a second ago */
   await wtFreshFood();
-  const res = await lmvAskList(lmvWeek(weekId), false),
-    n = lmvNeeds(lmvWeek(weekId)).length;
-  await lmvWrite(() => ({ [weekId]: { list: { at: Date.now(), n } } }));
+  const week = lmvWeek(weekId),
+    skip = [...lmvOwnLines(week)].filter((k) => lmvShopData(dmStrip(week)).some((g) => g.items.some((x) => x.key === k && lmvMissing(x)))),
+    n = lmvNeeds(week).length,
+    res = await lmvAskList(week, false);
+  await lmvWrite(() => ({ [weekId]: { list: { at: Date.now(), n, ...(skip.length && { skip }) } } }));
   await wtFreshFood();
   return res;
 }
@@ -53408,21 +53752,22 @@ function lmvShopPanel(ctx) {
   return lfPanel("lmvShopP", {
     title: ctx.preview ? "Missing for your draft" : "Missing for this week",
     sub: missing.length ? lfCount(missing.length, "items") : "",
-    actions: missing.length && !ctx.preview ? `<button type="button" class="tb" data-lf="lmvCopy">Copy as text</button>` : "",
+    actions: missing.length && !ctx.preview ? `<button type="button" class="tb" data-lf="lmvCopy" title="Copy the list as text">Copy</button>` : "",
     body,
-    foot: missing.length || (sent && !ctx.preview) ? lmvShopFoot(ctx, missing.length) : "",
+    foot: missing.length || (sent && !ctx.preview) ? lmvShopFoot(ctx) : "",
     cls: `${all.length ? "lfGrow " : ""}lmvShop`,
     flush: true,
   });
 }
-function lmvShopFoot(ctx, n) {
+function lmvShopFoot(ctx) {
   if (ctx.preview) return `<span class="lfQuiet">Goes on your shopping list when you save the plan.</span><span class="lfSp"></span><button type="button" class="tb" data-lf="wtTab" data-page="shopping">Open Shopping</button>`;
   const now = lmvListState(ctx.week),
     k = lmvChanges(now.res),
     sent = ctx.week.list;
-  const text = lmvSending ? "Updating the list …" : now.state === "off" && !isPhone() ? "Morrow Table did not answer yet." : !k && now.res ? "Your shopping list is up to date." : sent && now.res ? `Your plan changed: ${lmvResText(now.res)}.` : "",
-    label = sent ? "Update shopping list" : `Put ${lfCount(now.res?.added || n, "items")} on the shopping list`;
-  const send = k || !now.res ? `<button type="button" class="tb pri" data-lf="lmvSend"${lmvSending ? " disabled" : ""}>${label}</button>` : "";
+  const there = !sent && !lmvNeeds(ctx.week).length;
+  const text = lmvSending ? "Updating the list …" : there ? "All of it is on your shopping list already." : now.state === "off" && !isPhone() ? "Morrow Table did not answer yet." : !k && now.res ? "Your shopping list is up to date." : sent && now.res ? `Your plan changed: ${lmvResText(now.res)}.` : "",
+    label = sent ? "Update shopping list" : `Put ${lfCount(now.res?.added || lmvNeeds(ctx.week).length, "items")} on the shopping list`;
+  const send = !there && (k || !now.res) ? `<button type="button" class="tb pri" data-lf="lmvSend"${lmvSending ? " disabled" : ""}>${label}</button>` : "";
   return `<span class="lfQuiet" role="status">${text}</span><span class="lfSp"></span>${send || `<button type="button" class="tb" data-lf="wtTab" data-page="shopping">Open Shopping</button>`}`;
 }
 let lmvSending = false;
@@ -54195,22 +54540,53 @@ const MG_TABS = [
 ];
 /* beside each other the week has the whole height for itself, so the dishes have their own tab. In one column they stand below it */
 const mgBeside = () => matchMedia("(min-width: 901px)").matches;
+/* the panel can be put away for a wider week; the device remembers it */
+const MG_SIDE_KEY = "todo-meals-side";
+function mgShut() {
+  try {
+    return mgBeside() && localStorage.getItem(MG_SIDE_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+function mgSetShut(on) {
+  try {
+    if (on) localStorage.setItem(MG_SIDE_KEY, "1");
+    else localStorage.removeItem(MG_SIDE_KEY);
+  } catch (e) {
+    console.error(e);
+  }
+}
+LF_ACT.mgSideToggle = () => {
+  mgSetShut(!mgShut());
+  lfDraw();
+  document.querySelector("#life .mgSideBtn")?.focus({ preventScroll: true });
+};
 function mgSide(ctx) {
   const list = MG_TABS.filter(([id]) => id !== "cook" || mgBeside());
   if (!list.some(([id]) => id === mg.tab)) mg.tab = "guide";
+  if (mgShut())
+    return `<button type="button" class="tb mgSideBtn shut" data-lf="mgSideToggle" aria-expanded="false" title="Show the panel"><i aria-hidden="true">‹</i><span>Guide and recipes</span></button>`;
   const tabs = list.map(([id, label]) => `<button type="button" class="chip" data-lf="mgTab" data-tab="${id}" aria-pressed="${mg.tab === id}">${label}</button>`).join("");
   const body = { guide: mgGuidePanel, recipes: lmvRecipePanel, cook: mgDishes, prep: mgPrepPanels }[mg.tab](ctx);
-  return `<div class="dkgrp lfVs mgTabs" role="group" aria-label="Right side">${tabs}</div>${body}`;
+  const shut = mgBeside()
+    ? `<button type="button" class="tb mgSideBtn" data-lf="mgSideToggle" aria-expanded="true" aria-label="Hide the panel" title="Hide the panel: a wider week">›</button>`
+    : "";
+  return `<div class="mgHead"><div class="dkgrp lfVs mgTabs" role="group" aria-label="Right side">${tabs}</div>${shut}</div>${body}`;
 }
 const mgDishes = (ctx) => lmvCookPanel(ctx) || lfPanel("lmvCookP", { title: "Cooking this week", body: `<div class="lfNone"><p>Nothing to cook yet. The dishes stand here once the plan is saved.</p></div>` });
 /* what else belongs to the week, one click away */
 function mgWeekFoot(ctx) {
   const dishes = lmvDishes(ctx).length,
     buy = lmvShopData((mgDraftShop(ctx) || ctx).week).flatMap((g) => g.items.filter(lmvMissing)).length;
+  /* the counts are for the week on screen, not for tonight's dinner: say so */
+  const mon = lmvMonday(),
+    when = mon === lfWeekStart(lfToday()) ? "this week" : `in week ${+lfWeekKey(mon).slice(-2)}`;
   const go = (tab, text) => `<button type="button" class="hmGo" data-lf="mgTab" data-tab="${tab}">${text} ›</button>`;
-  return `${go("cook", dishes ? `${lfCount(dishes, "things")} to cook`.replace("things", "dishes").replace("thing ", "dish ") : "Cooking this week")}${go("prep", buy ? `${lfCount(buy, "ingredients")} missing${mgDraftShop(ctx) ? " for your draft" : ""}` : "What to buy")}`;
+  return `${go("cook", dishes ? `${dishes} ${dishes === 1 ? "dish" : "dishes"} to cook ${when}` : `Cooking ${when}`)}${go("prep", buy ? `${lfCount(buy, "ingredients")} missing ${mgDraftShop(ctx) ? "for your draft" : when}` : "What to buy")}`;
 }
 function mgShow(tab) {
+  mgSetShut(false);
   mg.tab = tab;
   if (tab !== "recipes") mg.slot = "";
   lfDraw();
@@ -54465,6 +54841,7 @@ function mgSelfHtml(d) {
 LF_ACT.mgFill = () => mgReplan({ gaps: true });
 /* a slot is chosen: the recipes on the right are for it */
 function mgPickSlot(key) {
+  mgSetShut(false);
   mg.slot = key;
   mg.tab = "recipes";
   lfPopClose();
@@ -55139,7 +55516,7 @@ function mgPortionRows(ctx) {
     .filter((b) => b.left && b.d && (b.frozen || lfDiff(b.d, today) <= 5) && lfDiff(today, b.d) <= 10)
     .map((b) => {
       const to = mgRescue(b, "", byId);
-      return `<li class="mgMiss"><span><b>${esc(b.name)}</b><small>${lfCount(b.left, "portions")} without a meal${b.frozen ? ", frozen" : ` · ${esc(lmvWhen(b, today).replace(/^cooked/, b.d > today ? "to be cooked" : "cooked"))}`}</small></span>${to ? `<button type="button" class="tb lmvMini" data-once data-lf="lmvTake" data-slot="${esc(to)}" data-batch="${esc(b.id)}">Eat it on ${esc(lfDayText(mpDayOf(to)))}</button>` : ""}</li>`;
+      return `<li class="mgMiss"><span><b>${esc(b.name)}</b><small>${lfCount(b.left, "portions")} without a meal${b.frozen ? ", frozen" : ` · ${esc(lmvWhen(b, today))}`}</small></span>${to ? `<button type="button" class="tb lmvMini" data-once data-lf="lmvTake" data-slot="${esc(to)}" data-batch="${esc(b.id)}">Eat it on ${esc(lfDayText(mpDayOf(to)))}</button>` : ""}</li>`;
     });
   const all = [...rows, ...free];
   return all.length ? `<section class="mgPs"><h4>Portions</h4><ul class="mgLines">${all.join("")}</ul></section>` : "";
@@ -55905,16 +56282,11 @@ function lfNiValid() {
   const signs = lfNiSigns();
   return signs.length === lfNiKept.signs.length && signs.every((x, i) => x === lfNiKept.signs[i]);
 }
-/* a weekly goal is no longer at risk once enough sessions for the week are planned; Today shows it as "on track" */
-function lfNiCovered(i) {
-  const goal = i.type === "warning" && lfGoal(i.goalId);
-  return !!goal && lfRhythm(goal) && hmGoalState(goal, lfWeekStart(lfToday()), lfSessions()).state === "ok";
-}
 function lfNiNow(again = false) {
   if (!again && lfNiValid()) return lfNiKept;
   const ctx = lfNiBuild(Date.now()),
     any = ctx.goals.length || lf.plans.size;
-  lfNiKept = { ctx, signs: lfNiSigns(), all: any ? lfCandidates(ctx) : [], list: any ? lfInsights(ctx).filter((i) => !lfNiCovered(i)) : [] };
+  lfNiKept = { ctx, signs: lfNiSigns(), all: any ? lfCandidates(ctx) : [], list: any ? lfInsights(ctx) : [] };
   lf.cache.set("insights", true);
   lfNiFirstSeen(lfNiKept.all);
   return lfNiKept;
@@ -56373,7 +56745,7 @@ const LF_NT_LEAST = { minimal: 70, balanced: 50, proactive: 30 };
 const LF_NT_BREAK = 20 * 6e4;
 const LF_NT_LEVELS = {
   minimal: ["Minimal", "Only what cannot wait."],
-  balanced: ["Balanced", "Also open sessions, deadlines and goals that fall behind."],
+  balanced: ["Balanced", "Also open sessions, deadlines and weeks that still need planning."],
   proactive: ["Proactive", "Also suggestions, milestones and good news."],
 };
 /* the settings with everything filled in */
@@ -57259,6 +57631,38 @@ function lfRvList(at) {
 }
 LF_ACT.rvOpen = (b) => lfGo("review", { key: b.dataset.key });
 
+/* the routines of the last finished weeks side by side: what "too little or too much" is judged by */
+function lfRvWeeks() {
+  const started = lfNiPlan().started,
+    monday = lfWeekStart(lfToday());
+  const weeks = [4, 3, 2, 1]
+    .map((n) => lfRvFigures(lfWeekKey(lfAdd(monday, -7 * n))))
+    .filter((f) => f.p.to >= started);
+  const rows = new Map();
+  weeks.forEach((f, i) => {
+    for (const r of f.rows) {
+      if (r.kind !== "rhythm" || !r.known || !r.target) continue;
+      if (!rows.has(r.goal.id)) rows.set(r.goal.id, { goal: r.goal, cells: [] });
+      rows.get(r.goal.id).cells[i] = r;
+    }
+  });
+  if (!rows.size) return "";
+  const cell = (r) => {
+    if (!r) return `<td title="No target that week">–</td>`;
+    const met = r.done >= r.target;
+    return `<td${met ? ' class="met"' : ""} title="${lfNum(r.done)} of ${lfNum(r.target)}${met ? ", reached" : ""}">${met ? "✓ " : ""}${lfNum(r.done)}/${lfNum(r.target)}</td>`;
+  };
+  const body = `<table class="rvWk"><thead><tr><th>Routine</th>${weeks.map((f) => `<th title="${esc(f.p.span)}">W${+f.p.key.slice(6)}</th>`).join("")}</tr></thead><tbody>${[
+    ...rows.values(),
+  ]
+    .map(
+      ({ goal, cells }) =>
+        `<tr><th scope="row" title="${esc(goal.name)}">${esc(goal.name)}</th>${weeks.map((f, i) => cell(cells[i])).join("")}</tr>`,
+    )
+    .join("")}</tbody></table>`;
+  return lfPanel("rvWks", { title: "Week by week", sub: "done of target", body, flush: true, scroll: true });
+}
+
 /* ---------- the view ---------- */
 function lfRvSelected() {
   const arg = lfArg("review")?.key;
@@ -57279,7 +57683,7 @@ function lfRvHtml() {
     lfRvStart(key);
     main = lfRvFlow(key);
   }
-  return `<div class="lfGv"><div class="lfCol">${lfRvList(key)}${lfRvDataPanel()}</div><div class="lfCol det">${main}</div></div>`;
+  return `<div class="lfGv"><div class="lfCol">${lfRvList(key)}${lfRvWeeks()}</div><div class="lfCol det">${main}</div></div>`;
 }
 lfAddView({ id: "review", label: "Reviews", order: 70, render: (el) => lfHtml(el, lfRvHtml()) });
 /* ---- Life: the year on one page ("2027 so far", later "Your 2027"), made to be printed on A4 ----
@@ -57517,7 +57921,7 @@ LF_ACT.ypPrint = () => {
   }
   setTimeout(() => document.body.classList.remove("printYear"), 500);
 };
-/* ---- Goal data: export as CSV or JSON, and deleting all of it ---- */
+/* ---- Goal data (shown in Settings > Data): export as CSV or JSON, and deleting all of it ---- */
 
 /* text cells are safe for a spreadsheet (tlCell); numbers get a decimal comma, like the other CSV files here */
 const lfRvCell = (v) => (typeof v === "number" ? (Number.isFinite(v) ? String(v).replace(".", ",") : "") : tlCell(v));
@@ -57624,20 +58028,21 @@ LF_ACT.rvDeleteYes = async () => {
   lfRvAside = {};
   lfRvForget();
   lfArgs.delete("review");
+  /* the controls may still be on screen in Settings */
+  for (const box of document.querySelectorAll(".rvData")) box.outerHTML = lfGoalDataHtml();
   lfDid(done, "Goals, reviews and meal plan deleted");
 };
-function lfRvDataPanel() {
-  const some = lf.raw.size > 0,
-    money = lfRvGoalsAll().some((g) => g.area === "finance")
+/* the export and delete controls; Settings > Data shows them */
+function lfGoalDataHtml() {
+  const money = lfRvGoalsAll().some((g) => g.area === "finance")
       ? `<p class="lfQuiet">These files contain the figures of your money goals, also while they are hidden on Today.</p>`
       : "",
     btn = (v, text) => `<button type="button" class="tb" data-once data-lf="rvExport" data-v="${v}">${text}</button>`;
-  return lfPanel("rvData", {
-    title: "Goal data",
-    body: some
+  return `<div class="rvData">${
+    lf.raw.size
       ? `<div class="rvEx"><span>Export CSV</span>${btn("goals", "Goals")}${btn("entries", "Entries")}<span>All as JSON</span>${btn("all", "Export everything")}</div>${money}<p class="rvRm"><button type="button" class="lfTx" data-lf="rvDelete">Delete all goal data …</button></p>`
-      : `<p class="lfQuiet">Nothing stored yet.</p>`,
-  });
+      : `<p class="lfQuiet">Nothing stored yet.</p>`
+  }</div>`;
 }
 /* ---- Life modes: exam period, holiday, recovery ----
    A mode lives in the plan of a year: plan.modes [{id, kind, from, to, note}]. LF_ACT.mode opens the dialog; the
