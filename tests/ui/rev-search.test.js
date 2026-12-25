@@ -34,6 +34,7 @@ const matching = () => open({}, async ({ T }) => {
   const fix = (q, ...t) => T(`sxCorrect(${JSON.stringify(q)}, ${JSON.stringify(t)})`);
   assert.strictEqual(await fix('calender', 'Calendar and tasks'), 'calendar');
   assert.strictEqual(await fix('Kürbsi suppe', 'Suppe mit Kürbis'), 'kürbis suppe');
+  assert.strictEqual(await fix('kuerbsi', 'Suppe mit Kürbis'), 'kürbis');
   assert.strictEqual(await fix('projcet', 'All projects'), 'project');
   assert.strictEqual(await fix('project', 'All projects'), '');
   assert.strictEqual(await fix('gym', 'Gum'), '');

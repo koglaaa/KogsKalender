@@ -122,22 +122,22 @@ function sxDistance(a, b) {
 function sxClosest(word, known) {
   const most = word.length < 8 ? 1 : 2;
   let best = null;
-  for (const [plain, own] of known) {
+  for (const [plain, own, at] of known) {
     if (plain[0] !== word[0] || plain.length < word.length - most) continue;
     const [n, to] = sxDistance(word, plain);
     if (n > most || (best && (n > best.n || (n === best.n && plain.length >= best.plain.length)))) continue;
-    best = { n, to, plain, own };
+    best = { n, to, plain, own, at };
   }
   if (!best) return "";
-  const { at } = sxFold(best.own, false);
-  return best.own.slice(0, at ? at[best.to] : best.to);
+  return best.own.slice(0, best.at ? best.at[best.to] : best.to);
 }
 function sxCorrect(query, texts) {
   const words = String(query).normalize("NFC").trim().split(/\s+/);
   if (!words.some((w) => w.length > 3)) return "";
   const known = new Map();
   for (const t of texts) for (const w of String(t || "").normalize("NFC").toLowerCase().match(/[\p{L}\p{N}]+/gu) || []) known.set(w, w);
-  const list = [...known.keys()].map((w) => [sxFold(w, false).out, w]);
+  /* each in both ways to write an umlaut */
+  const list = [...known.keys()].flatMap((w) => sxFolds(w).map(({ out, at }) => [out, w, at]));
   let changed = false;
   const fixed = words.map((w) => {
     if (w.length < 4 || /\d/.test(w) || list.some(([, own]) => sxRank(w, own))) return w;

@@ -40,6 +40,8 @@ i.du {
   min-width: 2px;
 }
 .dkatt li {
+  margin: 0;
+  color: var(--ink);
   display: grid;
   grid-template-columns: 10px minmax(0, auto) 1fr;
   gap: 8px;
