@@ -50,7 +50,7 @@ app({}, async ({ page, T, go, docs }) => {
   await T('lmvSetSlot(lfToday() + ".dinner", { kind: "quick", note: "Lentil soup" }, "x")'); await see();
   await T('setTab("today")'); await go(600); await T('setTab("food")'); await see();
   await frame.evaluate(() => App.go('#today')); await see();
-  assert.match(await table.locator('#page').innerText(), /Planned for today[^]*Lentil soup[^]*Dinner/);
+  assert.match(await table.locator('#page').innerText(), /Next: dinner today\s+Lentil soup[^]*Log as eaten/);
   await frame.evaluate(() => App.go('#pantry')); await see();
 
   // it can ask for its own things only

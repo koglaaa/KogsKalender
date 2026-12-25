@@ -98,8 +98,10 @@ function wsLeadTask() {
     it = list.find((x) => x.id !== tlTimer?.taskId),
     open = [...items.values()].filter((x) => !x.done && !isPart(x)).length,
     wait = open - list.length;
-  const can = wait > 0 ? `${lfCount(wait, "more tasks")} can wait` : "";
-  if (!it) return `<h3 aria-level="2">Do first</h3><p class="wsLt">Nothing is due in the next three days</p><p class="wsLs">${can}</p>`;
+  /* due later is no promise that there is time for it: what has no block yet is named */
+  const loose = [...items.values()].filter((x) => !x.done && !isPart(x) && !list.includes(x) && !x.plan && !tlNextPlaced([x]) && !liveSubs(x).length).length,
+    can = wait > 0 ? `${lfCount(wait, "tasks")} due later${loose ? `, ${loose} of them not scheduled` : ", all scheduled"}` : "";
+  if (!it) return `<h3 aria-level="2">Do first</h3><p class="wsLt">Nothing due in the next three days</p><p class="wsLs">${can}</p>`;
   const id = esc(it.id),
     plan = it.plan || tlNextPlaced([it]) || liveSubs(it).length ? "" : `<button type="button" class="tb" data-lf="wsPlan" data-id="${id}">Schedule</button>`;
   return `<h3 aria-level="2">Do first</h3><p class="wsLt"><button type="button" class="nm" data-lf="wsTask" data-id="${id}" title="Open the task">${esc(it.title)}</button></p><p class="wsLs">${esc(wsTaskWhen(it).join(" · "))}${can ? ". " + can : ""}</p><button type="button" class="tb${tlTimer ? "" : " pri"}" data-once data-lf="wsStart" data-id="${id}">▶ Start</button>${plan}`;
@@ -159,7 +161,7 @@ wsAddCard({
       rows,
       html: lfPanel("wsAgenda", {
         ...{ title: "Agenda", body: wsAgendaBody(new Date()) },
-        actions: `<button type="button" class="tb" data-lf="nwReplan" title="Something came up: move planned blocks to other times">Replan</button><button type="button" class="tb" data-lf="wsGo" data-to="calendar">Calendar</button>`,
+        actions: `<button type="button" class="tb" data-lf="nwReplan" title="Something came up: move planned blocks to other times">Replan</button><button type="button" class="tb" data-lf="wsGo" data-to="calendar">Open Plan</button>`,
       }),
     };
   },
@@ -263,7 +265,7 @@ wsAddCard({
       rows: 3,
       html: lfPanel("wsTrain", {
         ...{ title: "Training", body: line + open, cls: "pTrain" },
-        actions: `<button type="button" class="tb" data-lf="wsGo" data-to="week">Plan sessions</button>`,
+        actions: `<button type="button" class="tb" data-lf="wtPlanWeek">Plan sessions</button>`,
       }),
     };
   },

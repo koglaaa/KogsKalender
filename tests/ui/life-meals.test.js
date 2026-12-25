@@ -7,7 +7,7 @@ const rec = (name, total, serves, lines, extra = {}) => ({ name, serves, active:
   ing: lines.split(';').map(l => { const [q, u, ...n] = l.split(' '); return { n: n.join(' '), q: +q, u: u === '-' ? '' : u, aisle: '' }; }), ...extra });
 const recipes = {
   _mr_pasta: rec('Tomato pasta', 25, 2, '200 g pasta;400 g canned tomatoes;1 - onion', { fav: true }),
-  _mr_soup: rec('Lentil soup', 40, 4, '250 g red lentils;2 - carrots;1 - onion;1.2 l vegetable stock', { keeps: 3, tags: ['vegetarian', 'batch'] }),
+  _mr_soup: rec('Lentil soup', 40, 4, '250 g red lentils;2 - carrots;1 - onion;1.2 l vegetable stock', { keeps: 4, tags: ['vegetarian', 'batch'] }),
   _mr_curry: rec('Chickpea curry with coconut and spinach', 35, 4, '480 g chickpeas;400 ml coconut milk;250 g rice'),
   _mr_oats: rec('Overnight oats', 5, 1, '60 g oats;120 ml milk;1 - banana', { tags: ['quick'] }),
   _mr_chili: rec('Chili with beans', 50, 4, '400 g minced beef;400 g canned beans;2 - onions', { tags: ['batch'] }),
@@ -111,6 +111,9 @@ const portions = () => open(meals, async ({ page, go, click, text, doc, cell, to
   assert.match(await text('#lmvCookP'), /2 of 4 assigned/);
 
   // drag a portion; no portion left and before cooking are refused
+  // nor may it be older than the recipe says it keeps
+  await page.dragAndDrop('[data-lmvdrag="b:soup1"] > b', cell('2027-04-04.lunch')); await go(600);
+  assert.match(await toast(), /Lentil soup keeps 4 days as you set/);
   await page.dragAndDrop('[data-lmvdrag="b:soup1"] > b', cell('2027-04-02.lunch')); await go(600);
   assert.equal((await doc(W13)).slots['2027-04-02.lunch'].batch, 'soup1');
   await page.dragAndDrop('[data-lmvdrag="b:pasta1"] > b', cell('2027-03-29.lunch')); await go(600);
@@ -130,7 +133,8 @@ const portions = () => open(meals, async ({ page, go, click, text, doc, cell, to
   let w = await doc(W13);
   assert.ok(w.slots['2027-04-04.lunch'] && w.slots['2027-04-04.dinner']);
 
-  // a batch of this week feeds next week
+  // a batch of this week feeds next week, when it keeps that long
+  await page.evaluate(() => { window.T('lfSaveDoc("_mr_soup", { keeps: 7 })'); }); await go(500);
   await click('[data-lf="lmvShift"][data-by="7"]');
   assert.match(await text('#lmvGridP .pnh'), /5\.–11\.4\. · Week 14/);
   await click(cell('2027-04-05.dinner'));

@@ -395,11 +395,12 @@ function waFreshHtml() {
     food = wsDoc("_wn"),
     last = Math.max(0, ...[...tlMap.values()].map((e) => e.startMs)),
     tasks = [...items.values()].filter((it) => !it.done && !isPart(it)).length,
-    goals = waGoalList({ goals: true, money: on.money }).length;
+    goals = waGoalList({ goals: true, money: on.money }).length,
+    hidden = waGoalList({ goals: true, money: true }).length - goals;
   const text = {
     calendar: calErr || "Read from Google for each answer",
     tasks: lfCount(tasks, "open tasks"),
-    goals: goals ? lfCount(goals, "goals") : "No goals yet",
+    goals: goals || hidden ? `${lfCount(goals, "goals")}${hidden ? `, ${lfCount(hidden, "money goals")} left out` : ""}` : "No goals yet",
     hours: last ? "Last entry " + wsAgo(last) : "Nothing logged yet",
     food: food ? "Last change " + wsAgo(food.at) : "Nothing in Morrow Table yet",
     money: "Money goals with amounts",

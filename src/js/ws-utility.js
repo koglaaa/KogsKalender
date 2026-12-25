@@ -53,8 +53,7 @@ wsAddPage({
   render(el) {
     lfHtml(
       el,
-      `${wsHeadHtml({})}
-<div class="wsBody" data-fit><div class="wsCols n${isPhone() ? 1 : 2}" data-keep="wuCols"><div class="wsCol">${wuTool()}</div></div></div>`,
+      wsSubPage({ body: `<div class="wsCols n${isPhone() ? 1 : 2}" data-keep="wuCols"><div class="wsCol">${wuTool()}</div></div>` }),
     );
   },
 });

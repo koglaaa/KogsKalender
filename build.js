@@ -149,6 +149,7 @@ const PARTS = {
       "life-modes.js",
       "ws-core.js",
       "ws-places.js",
+      "ws-sub.js",
       "ws-shell.js",
       "ws-phone.js",
       "ws-today.js",

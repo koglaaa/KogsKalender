@@ -984,3 +984,8 @@
     flex-wrap: wrap;
   }
 }
+@media (max-width: 700px) {
+  .wsTabs + .wsSubB {
+    padding-top: 12px;
+  }
+}

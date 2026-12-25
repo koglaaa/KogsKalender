@@ -107,8 +107,7 @@ wsAddPage({
       : "";
     lfHtml(
       el,
-      `${wsHeadHtml({ acts })}
-<div class="wsBody" data-fit><div class="wsCols n${one ? 1 : 2}" data-keep="wlCols">${html}</div></div>`,
+      wsSubPage({ acts, body: `<div class="wsCols n${one ? 1 : 2}" data-keep="wlCols">${html}</div>` }),
     );
   },
 });

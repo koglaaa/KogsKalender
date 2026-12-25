@@ -370,7 +370,7 @@ function renderTabs() {
           ["kalender", "Calendar"],
         ]
       : [
-          ["plan", "Calendar"],
+          ["plan", "Overview"],
           ["aufgaben", "Tasks"],
           ["time", "Time"],
           ["projects", "Projects"],

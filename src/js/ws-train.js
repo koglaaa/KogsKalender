@@ -26,25 +26,30 @@ function wtWeek(list) {
   return lfPanel("wtGoals", {
     title: "Training this week",
     sub: `${lfDM(week)} to ${lfDM(end)}`,
-    actions: `<button type="button" class="tb pri" data-lf="wsGo" data-to="week">Plan sessions</button>`,
+    actions: `<button type="button" class="tb pri" data-lf="wtPlanWeek">Plan sessions</button>`,
     body: `<table class="wtT"><thead><tr><th scope="col">Goal</th><th scope="col">Target</th><th scope="col">Scheduled</th><th scope="col">Done</th></tr></thead><tbody>${list.map(row).join("")}</tbody></table>`,
     cls: "pTrain",
   });
 }
+/* the week that the panel is about, although "Your next week" would open the next one from Thursday on */
+LF_ACT.wtPlanWeek = () => {
+  const week = lfWeekStart(lfToday()),
+    other = nw && nw.week !== week && nw.status === "draft" && nw.ops.length ? nwSpanText(nw.week) : "";
+  lfGo(lfHasView("week") ? "week" : "dash");
+  if (!lfHasView("week")) return;
+  nwOpenWeek(week);
+  toast(`Sessions for this week, ${nwSpanText(week)}${other ? ` Your draft for ${other} is kept.` : ""}`);
+};
 function wtBody() {
   const { goals, ask, ahead } = wsTraining(),
     list = [...goals.values()];
-  const note = lfPanel("wtNote", {
-    title: "Workouts",
-    body: `<p class="lfQuiet">There is no app for exercises and weights yet. Sessions and training goals are kept here.</p>`,
-  });
   if (!list.length) {
     const start = lfPanel("wtStart", {
       title: "No training goal yet",
       body: `<p class="lfQuiet">With a goal such as “gym, 3 times a week” this page shows your sessions and your week.</p><button type="button" class="tb pri" data-lf="newGoal">Add a training goal</button>`,
       cls: "pTrain",
     });
-    return [[start], [note]];
+    return [[start], []];
   }
   const next = ahead.length
     ? lfPanel("wtNext", {
@@ -55,7 +60,7 @@ function wtBody() {
   const open = ask.length
     ? lfPanel("wtAsk", { title: "Did you train?", body: `<ul class="wsEv">${ask.map((x) => wtRow(x, goals, true)).join("")}</ul>` })
     : "";
-  return [[wtWeek(list), open, next], [lfWeekPanel(list), note]];
+  return [[wtWeek(list), open, next], [lfWeekPanel(list)]];
 }
 wsAddPage({
   id: "train",
@@ -66,8 +71,7 @@ wsAddPage({
     const html = (one ? [cols.flat()] : cols).map((c) => `<div class="wsCol">${c.join("")}</div>`).join("");
     lfHtml(
       el,
-      `${wsHeadHtml({})}
-<div class="wsBody" data-fit><div class="wsCols n${one ? 1 : 2}" data-keep="wtCols">${html}</div></div>`,
+      wsSubPage({ body: `<div class="wsCols n${one ? 1 : 2}" data-keep="wtCols">${html}</div>` }),
     );
   },
 });

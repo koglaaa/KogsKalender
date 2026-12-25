@@ -135,7 +135,7 @@ function lmvWrite(build) {
     if (!changes) return false;
     const done = [];
     for (const [id, fields] of Object.entries(changes)) {
-      const r = await lfSaveDoc(id, fields.slots ? { ...fields, slots: lmvUnlog(fields.slots) } : fields);
+      const r = await lfSaveDoc(id, fields?.slots ? { ...fields, slots: lmvUnlog(fields.slots) } : fields);
       if (!r) {
         for (const x of done.reverse()) await x.undo();
         return false;

@@ -355,6 +355,12 @@
 .tlRow:last-child {
   border-bottom: 0;
 }
+.tlRow.in {
+  padding: 3px 0 3px 12px;
+  border-bottom: 0;
+  font-size: 13px;
+  color: var(--mute);
+}
 .tlBar {
   height: 6px;
   border-radius: 3px;

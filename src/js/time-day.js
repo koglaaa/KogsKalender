@@ -282,18 +282,27 @@ function deadlinesHtml() {
     : '<div class="muted">No deadlines in the next 7 days.</div>';
   return `<section class="pn"><div class="pnh">Deadlines<small>next 7 days</small></div><div class="pnb">${body}</div></section>`;
 }
+/* time by category; the courses inside a category stand under it, so that nothing is read as an extra sum */
 function tlCourseBars(list) {
-  const by = {};
+  const by = new Map(),
+    total = tlSum(list) || 1;
   for (const e of list) {
-    const k = e.course || items.get(e.taskId)?.cat || "Other";
-    by[k] = (by[k] || 0) + tlMinutes(e);
+    const cat = items.get(e.taskId)?.cat || e.cat || "Other",
+      g = by.get(cat) || { min: 0, parts: {} },
+      part = e.course && e.course !== cat ? e.course : "";
+    g.min += tlMinutes(e);
+    if (part) g.parts[part] = (g.parts[part] || 0) + tlMinutes(e);
+    by.set(cat, g);
   }
-  const total = tlSum(list) || 1;
-  return Object.entries(by)
-    .sort((a, b) => b[1] - a[1])
+  const part = ([name, min]) => `<div class="tlRow in"><span>${esc(name)}</span><span class="tnum">${tlFmt(min)}</span></div>`;
+  return [...by]
+    .sort((a, b) => b[1].min - a[1].min)
     .map(
-      ([k, v]) =>
-        `<div class="tlRow"><span>${esc(k)}</span><b class="tnum">${tlFmt(v)}</b></div><div class="tlBar"><i style="width:${((v / total) * 100).toFixed(1)}%;--c:var(${tlCatVar(k)})"></i></div>`,
+      ([cat, g]) =>
+        `<div class="tlRow"><span>${esc(cat)}</span><b class="tnum">${tlFmt(g.min)}</b></div><div class="tlBar"><i style="width:${((g.min / total) * 100).toFixed(1)}%;--c:var(${tlCatVar(cat)})"></i></div>${Object.entries(g.parts)
+          .sort((a, b) => b[1] - a[1])
+          .map(part)
+          .join("")}`,
     )
     .join("");
 }

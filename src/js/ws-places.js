@@ -33,9 +33,9 @@ const wsProduct = () => wsPlace().product;
 const wsGoalViews = () => LF_VIEWS.filter((v) => v.show() && !(wsOn() && WS_PLACES.some((p) => p.at.includes("life/" + v.id))));
 
 /* names of the tabs of Morrow Plan, for the title of the window: "Tasks · Morrow Plan" */
-const WS_TITLES = { today: "Today", plan: "Calendar", aufgaben: "Tasks", kalender: "Calendar", time: "Time" };
+const WS_TITLES = { today: "Today", plan: "Overview", aufgaben: "Tasks", kalender: "Calendar", time: "Time" };
 function wsTitle() {
-  const own = tab === "life" ? lfCurrentView()?.label : tab === "aufgaben" && dkProjects ? "Projects" : wsOn() || !wsIsPage() ? WS_TITLES[tab] : "";
+  const own = tab === "life" ? lfCurrentView()?.label : tab === "aufgaben" && dkProjects ? "Projects" : WS_SUBS[tab] ? wsSubLabel() : wsOn() || !wsIsPage() ? WS_TITLES[tab] : "";
   return [...new Set([own, PRODUCTS[wsProduct()].name])].filter(Boolean).join(" · ");
 }
 
@@ -43,6 +43,7 @@ function wsTitle() {
 function wsWhere() {
   if (tab === "life") return "life/" + lfCurrentView().id;
   if (tab === "aufgaben" && dkProjects) return "projects";
+  if (wsSub[tab]) return tab + "/" + wsSub[tab];
   const page = tab === "food" ? wtPage() : "";
   return page && page !== "today" ? "food/" + page : tab;
 }
@@ -65,6 +66,7 @@ function wsOpen(hash) {
   try {
     if (to.view) lfGo(to.view);
     else if (to.tab === "food") wtGo("#" + (to.page || "today"));
+    else if (WS_SUBS[to.tab]) wsSubGo(to.tab, to.sub);
     else {
       dkProjects = !!to.projects;
       setTab(to.tab);
@@ -78,12 +80,13 @@ for (const event of ["popstate", "hashchange"])
     if (location.hash && location.hash !== "#" + wsHashOf(wsWhere())) wsOpen(location.hash);
   });
 
-/* a place opens where it starts: the calendar for Morrow Plan, the overview for Morrow Goals. Morrow Table keeps its page,
-   because a receipt or a recipe may be half done there; a second click leads to its overview */
+/* a product opens with its overview. A receipt or a recipe that is half done in Morrow Table stays as it is there: "Add a
+   receipt" and the recipe show it again */
 function wsGo(to) {
   if (to === "calendar") return setTab("plan");
   if (to === "goals" || to === "life") return lfGo("dash");
-  if (to === "food") return wsPlace()?.id === "food" ? wtGo("#today") : setTab("food");
+  if (to === "food") return wtGo("#today");
+  if (WS_SUBS[to]) return wsSubGo(to, "");
   if (to === "projects") return wsOpen("#projects");
   if (to === "insights") return LF_ACT.insAll();
   if (["week", "meals"].includes(to)) return lfGo(lfHasView(to) ? to : "dash");
