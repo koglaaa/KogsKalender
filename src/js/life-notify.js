@@ -6,7 +6,7 @@ const LF_NT_LEAST = { minimal: 70, balanced: 50, proactive: 30 };
 const LF_NT_BREAK = 20 * 6e4;
 const LF_NT_LEVELS = {
   minimal: ["Minimal", "Only what cannot wait."],
-  balanced: ["Balanced", "Also open sessions, deadlines and goals that fall behind."],
+  balanced: ["Balanced", "Also open sessions, deadlines and weeks that still need planning."],
   proactive: ["Proactive", "Also suggestions, milestones and good news."],
 };
 /* the settings with everything filled in */

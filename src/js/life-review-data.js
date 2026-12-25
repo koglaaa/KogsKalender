@@ -1,4 +1,4 @@
-/* ---- Goal data: export as CSV or JSON, and deleting all of it ---- */
+/* ---- Goal data (shown in Settings > Data): export as CSV or JSON, and deleting all of it ---- */
 
 /* text cells are safe for a spreadsheet (tlCell); numbers get a decimal comma, like the other CSV files here */
 const lfRvCell = (v) => (typeof v === "number" ? (Number.isFinite(v) ? String(v).replace(".", ",") : "") : tlCell(v));
@@ -105,18 +105,19 @@ LF_ACT.rvDeleteYes = async () => {
   lfRvAside = {};
   lfRvForget();
   lfArgs.delete("review");
+  /* the controls may still be on screen in Settings */
+  for (const box of document.querySelectorAll(".rvData")) box.outerHTML = lfGoalDataHtml();
   lfDid(done, "Goals, reviews and meal plan deleted");
 };
-function lfRvDataPanel() {
-  const some = lf.raw.size > 0,
-    money = lfRvGoalsAll().some((g) => g.area === "finance")
+/* the export and delete controls; Settings > Data shows them */
+function lfGoalDataHtml() {
+  const money = lfRvGoalsAll().some((g) => g.area === "finance")
       ? `<p class="lfQuiet">These files contain the figures of your money goals, also while they are hidden on Today.</p>`
       : "",
     btn = (v, text) => `<button type="button" class="tb" data-once data-lf="rvExport" data-v="${v}">${text}</button>`;
-  return lfPanel("rvData", {
-    title: "Goal data",
-    body: some
+  return `<div class="rvData">${
+    lf.raw.size
       ? `<div class="rvEx"><span>Export CSV</span>${btn("goals", "Goals")}${btn("entries", "Entries")}<span>All as JSON</span>${btn("all", "Export everything")}</div>${money}<p class="rvRm"><button type="button" class="lfTx" data-lf="rvDelete">Delete all goal data …</button></p>`
-      : `<p class="lfQuiet">Nothing stored yet.</p>`,
-  });
+      : `<p class="lfQuiet">Nothing stored yet.</p>`
+  }</div>`;
 }

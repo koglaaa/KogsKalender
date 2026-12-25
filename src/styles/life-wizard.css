@@ -906,6 +906,29 @@ button.lfzO {
   display: grid;
   gap: 18px;
 }
+/* the goal picker: two names a line, all of the usual goals in view */
+.lfwiP {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.lfwiP .lfLi {
+  grid-template-columns: minmax(0, 1fr);
+  align-content: center;
+  min-height: 30px;
+  padding: 4px 10px;
+}
+.lfwiP .lfLi:nth-child(odd) {
+  border-right: 1px solid var(--line);
+}
+.lfwiP .lfLi b {
+  font-size: 13px;
+}
+.lfwiC .lfwiW {
+  margin-top: -3px;
+}
+.lfwiL .lfRd label.two span {
+  width: 98px;
+}
 .lfwiC {
   display: grid;
   gap: 7px;

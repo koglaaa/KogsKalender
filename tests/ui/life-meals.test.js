@@ -82,6 +82,17 @@ const starters = () => open({ _life_2027: { year: 2027, meals: true }, _mr_soup:
   assert.match(copied, /red lentils: 250 g/);
   assert.ok(!/carrot/.test(copied), 'owned stays off');
 
+  // what somebody has put on the list is not asked for again; after sending, only the lines left out then stay out
+  const needs = (list) => page.evaluate((l) => window.T(`(() => { const was = wtLive; wtLive = { ...wtFood(), at: 9e15, shop: [{ name: 'onion', checked: false }] };
+    const out = lmvNeeds({ ...lmvWeek(lmvShown()), list: ${l} }).map((x) => x.name); wtLive = was; return out; })()`), list);
+  assert.ok(!(await needs('null')).includes('onion'));
+  assert.ok((await needs('{ at: 1, n: 3 }')).includes('onion'), 'a line the plan itself has sent is kept up to date');
+  assert.ok(!(await needs('{ at: 1, n: 2, skip: ["onion"] }')).includes('onion'));
+  // planned is not done
+  const when = (done, d) => page.evaluate(([x, y]) => window.T(`lmvWhen({ d: '${y}', done: ${x}, frozen: true }, lfToday())`), [done, d]);
+  assert.match(await when(false, '2027-04-02'), /^to cook Fri 2\.4\./);
+  assert.match(await when(false, '2027-03-29'), /not marked cooked/);
+  assert.match(await when(true, '2027-03-29'), /^cooked Mon 29\.3\./);
   // one click puts the rest on the shopping list of Morrow Table, once
   await click('[data-lf="lmvSend"]');
   const listed = () => page.evaluate(() => Object.values(JSON.parse(localStorage.getItem('kogsnutrition-v1') || '{}').shop || {}).filter(x => !x.del).map(x => x.name).sort());
@@ -166,6 +177,12 @@ const goals = () => open(meals, async ({ page, go, click, text, doc, cell, T }) 
   await click('#lfPop [data-field="ok"]'); await click('#lfPop [data-field="ok"]');
   assert.deepStrictEqual([await count('cook'), await count('bal')], [4, 2], 'once only');
   await page.keyboard.press('Escape');
+  // the mark says how it is known: ticked here, or logged in Morrow Table
+  const mark = (slot) => text(cell(slot) + ' .lmvOk');
+  assert.equal(await mark('2027-03-29.breakfast'), '✓ eaten');
+  await T('(window.__wt = wtLive, wtLive = { at: 9e15, ate: ["2027-03-31.dinner"] }, lfDraw(), 0)'); await go(600);
+  assert.equal(await mark('2027-03-31.dinner'), '✓ logged');
+  await T('(wtLive = window.__wt, lfDraw(), 0)'); await go(600);
   // one click for a past day; the future cannot be ticked
   await click('[data-lf="lmvAte"][data-d="2027-03-31"]');
   assert.equal(await count('cook'), 5);

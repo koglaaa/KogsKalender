@@ -37,7 +37,7 @@ const dialogs = async ({ page, go, view, shot, T }) => {
   }
   await T('lfGoalForm("gym")'); await shot('form-edit'); await T('$("lfGoalDlg").close()');
   await view('goals', 'gym');
-  await page.click('[data-lf="delGoal"]'); await shot('delete');
+  await page.click('[data-lf="goalMore"]'); await page.click('[data-lf="delGoal"]'); await shot('delete');
 };
 
 (async () => {

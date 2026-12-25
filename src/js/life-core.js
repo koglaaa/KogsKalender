@@ -916,6 +916,46 @@ function lfPlanned(sessions, goal, monday) {
   );
   return goal.unit === "h" ? lfSum(own.map((b) => (b.e - b.s) / 36e5)) : own.length;
 }
+/* 1.8 a week as something one can do: "about 2 a week, with one lighter week in five". "" for whole numbers.
+   Tenths, so the weeks average exactly the figure beside it */
+function lfSteadyWords(rate) {
+  const tenths = Math.round(rate * 10),
+    over = tenths % 10;
+  if (!over || tenths <= 0) return "";
+  const lo = (tenths - over) / 10,
+    part = { 1: [1, "ten"], 2: [1, "five"], 3: [3, "ten"], 4: [2, "five"], 5: [1, "two"] }[over <= 5 ? over : 10 - over],
+    word = ["", "one", "two", "three"][part[0]],
+    weeks = part[0] > 1 ? " weeks" : " week";
+  if (!lo) return `about ${tenths} weeks in ten with one`;
+  return over < 5
+    ? `about ${lo} a week, with ${word} fuller${weeks} in ${part[1]}`
+    : over > 5
+      ? `about ${lo + 1} a week, with ${word} lighter${weeks} in ${part[1]}`
+      : `${lo} and ${lo + 1} in turns`;
+}
+/* ---------- this week: covered or not ---------- */
+/* the one rule for a weekly goal, on Today and in Goals: done plus what is still to come against the week's target */
+const lfCoverState = (done, ahead, target, over = false) =>
+  done >= target ? "hit" : over ? "miss" : done + ahead >= target ? "ok" : "risk";
+/* a routine is announced only while this week is not covered; the weeks before belong to the goal's own page */
+function lfWeekWarning(ctx, goal, stats) {
+  if (!["behind", "risk", "on", "ahead"].includes(stats.state) || !stats.week.target) return null;
+  const now = +new Date(ctx.now),
+    today = lfYmd(ctx.now);
+  if (goal.to && goal.to < today) return null;
+  const ahead = lfPlanned((ctx.sessions || []).filter((b) => b.e > now), goal, lfWeekStart(today)),
+    { done, target, daysLeft } = stats.week;
+  if (lfCoverState(done, ahead, target) !== "risk") return null;
+  const miss = lfRound(target - done - ahead),
+    /* as many sessions as days left: it should not wait any longer */
+    late = Math.ceil(goal.unit === "h" ? (miss * 60) / lfN(goal.minutes, 60) : miss) >= daysLeft - 1;
+  return lfInsight("warning", goal, [lfWeekKey(ctx.now)], late ? 55 : 15, {
+    title: lfName(goal) + ": " + lfQty(goal, miss) + " to plan",
+    text: lfNum(done) + " of " + lfQty(goal, target) + " done" + (ahead ? ", " + lfNum(ahead) + " planned." : " this week."),
+    why: "This week is not covered yet, " + lfCount(daysLeft, "days") + " left.",
+    action: { kind: "goal", label: "Open goal", goalId: goal.id },
+  });
+}
 /* counted from meals or tasks, or without a length: a session in the calendar would mean nothing */
 const lfBookable = (goal) =>
   goal.kind === "rhythm" && goal.minutes !== 0 && !["tasks", "meals"].includes((goal.source || {}).type);
@@ -1056,6 +1096,7 @@ function lfNoData(ctx, goal, stats) {
   });
 }
 function lfWarning(ctx, goal, stats) {
+  if (goal.kind === "rhythm") return lfWeekWarning(ctx, goal, stats);
   /* a way back was agreed: it gets two weeks to work */
   if (goal.catchUp && lfDiff(goal.catchUp.at, lfYmd(ctx.now)) < 14) return null;
   if (goal.kind === "limit") return lfLimitWarning(ctx, goal, stats);

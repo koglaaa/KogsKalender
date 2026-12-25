@@ -603,6 +603,38 @@ function lfRvList(at) {
 }
 LF_ACT.rvOpen = (b) => lfGo("review", { key: b.dataset.key });
 
+/* the routines of the last finished weeks side by side: what "too little or too much" is judged by */
+function lfRvWeeks() {
+  const started = lfNiPlan().started,
+    monday = lfWeekStart(lfToday());
+  const weeks = [4, 3, 2, 1]
+    .map((n) => lfRvFigures(lfWeekKey(lfAdd(monday, -7 * n))))
+    .filter((f) => f.p.to >= started);
+  const rows = new Map();
+  weeks.forEach((f, i) => {
+    for (const r of f.rows) {
+      if (r.kind !== "rhythm" || !r.known || !r.target) continue;
+      if (!rows.has(r.goal.id)) rows.set(r.goal.id, { goal: r.goal, cells: [] });
+      rows.get(r.goal.id).cells[i] = r;
+    }
+  });
+  if (!rows.size) return "";
+  const cell = (r) => {
+    if (!r) return `<td title="No target that week">–</td>`;
+    const met = r.done >= r.target;
+    return `<td${met ? ' class="met"' : ""} title="${lfNum(r.done)} of ${lfNum(r.target)}${met ? ", reached" : ""}">${met ? "✓ " : ""}${lfNum(r.done)}/${lfNum(r.target)}</td>`;
+  };
+  const body = `<table class="rvWk"><thead><tr><th>Routine</th>${weeks.map((f) => `<th title="${esc(f.p.span)}">W${+f.p.key.slice(6)}</th>`).join("")}</tr></thead><tbody>${[
+    ...rows.values(),
+  ]
+    .map(
+      ({ goal, cells }) =>
+        `<tr><th scope="row" title="${esc(goal.name)}">${esc(goal.name)}</th>${weeks.map((f, i) => cell(cells[i])).join("")}</tr>`,
+    )
+    .join("")}</tbody></table>`;
+  return lfPanel("rvWks", { title: "Week by week", sub: "done of target", body, flush: true, scroll: true });
+}
+
 /* ---------- the view ---------- */
 function lfRvSelected() {
   const arg = lfArg("review")?.key;
@@ -623,6 +655,6 @@ function lfRvHtml() {
     lfRvStart(key);
     main = lfRvFlow(key);
   }
-  return `<div class="lfGv"><div class="lfCol">${lfRvList(key)}${lfRvDataPanel()}</div><div class="lfCol det">${main}</div></div>`;
+  return `<div class="lfGv"><div class="lfCol">${lfRvList(key)}${lfRvWeeks()}</div><div class="lfCol det">${main}</div></div>`;
 }
 lfAddView({ id: "review", label: "Reviews", order: 70, render: (el) => lfHtml(el, lfRvHtml()) });

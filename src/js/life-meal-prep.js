@@ -203,7 +203,7 @@ function mgPortionRows(ctx) {
     .filter((b) => b.left && b.d && (b.frozen || lfDiff(b.d, today) <= 5) && lfDiff(today, b.d) <= 10)
     .map((b) => {
       const to = mgRescue(b, "", byId);
-      return `<li class="mgMiss"><span><b>${esc(b.name)}</b><small>${lfCount(b.left, "portions")} without a meal${b.frozen ? ", frozen" : ` · ${esc(lmvWhen(b, today).replace(/^cooked/, b.d > today ? "to be cooked" : "cooked"))}`}</small></span>${to ? `<button type="button" class="tb lmvMini" data-once data-lf="lmvTake" data-slot="${esc(to)}" data-batch="${esc(b.id)}">Eat it on ${esc(lfDayText(mpDayOf(to)))}</button>` : ""}</li>`;
+      return `<li class="mgMiss"><span><b>${esc(b.name)}</b><small>${lfCount(b.left, "portions")} without a meal${b.frozen ? ", frozen" : ` · ${esc(lmvWhen(b, today))}`}</small></span>${to ? `<button type="button" class="tb lmvMini" data-once data-lf="lmvTake" data-slot="${esc(to)}" data-batch="${esc(b.id)}">Eat it on ${esc(lfDayText(mpDayOf(to)))}</button>` : ""}</li>`;
     });
   const all = [...rows, ...free];
   return all.length ? `<section class="mgPs"><h4>Portions</h4><ul class="mgLines">${all.join("")}</ul></section>` : "";

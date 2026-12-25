@@ -6,7 +6,7 @@ const assert = require('assert'), fs = require('fs'), path = require('path');
 const src = fs.readFileSync(path.join(__dirname, '..', 'src', 'js', 'life-core.js'), 'utf8');
 const names = 'lfYmd,lfAdd,lfDiff,lfWeekStart,lfWeekKey,lfWeeks,lfModeOn,lfLevel,lfRampLevel,lfWeekTarget,lfExpected,' +
   'lfStats,lfSimulate,lfCapacity,lfHeat,lfRandom,lfFisher,lfSpearman,lfPatterns,lfPatternNeeds,lfCandidates,lfInsights,lfPush,' +
-  'lfWrapped,lfQty,lfDayText,lfDeltas,lfAsOf,lfChange,LF_SOURCES,LF_AREAS';
+  'lfCoverState,lfSteadyWords,lfWrapped,lfQty,lfDayText,lfDeltas,lfAsOf,lfChange,LF_SOURCES,LF_AREAS';
 const L = new Function(src + ';return {' + names + '}')();
 
 const eq = assert.deepStrictEqual;
@@ -283,14 +283,21 @@ eq(of(ctx(at('2027-03-01'), [gym], full, { free }), 'opportunity'), undefined, '
 const three3 = [1, 2, 3].map(n => session(at('2027-03-05', 8 + n * 3), 'planned', 'p' + n));
 eq(of(ctx(thu, [gym], full, { free, sessions: three3 }), 'opportunity'), undefined, 'all planned');
 
-// warning: behind or at risk; finance gets a private text without amounts
-i = of(ctx(thu, [gym], { gym: weekly('gym', '2027-01-04', 8, 1) }), 'warning');
-eq([i.title, i.score, i.why], ['Gym is at risk', 80, 'Last 4 weeks: 4 of 12 sessions done.']);
+// warning: a routine only while this week is not covered, whatever the weeks before were; finance gets a private text
+const lagging = { gym: weekly('gym', '2027-01-04', 8, 1) };
+i = of(ctx(thu, [gym], lagging), 'warning');
+eq([i.title, i.score, i.text], ['Gym: 3 sessions to plan', 55, '0 of 3 sessions done this week.']);
+eq(of(ctx(thu, [gym], lagging, { sessions: [1, 2, 3].map(n => session(at('2027-03-05', 8 + n * 3), 'planned', 'c' + n)) }), 'warning'), undefined, 'covered by what is planned');
+eq([L.lfCoverState(3, 0, 3), L.lfCoverState(2, 1, 3), L.lfCoverState(2, 0, 3), L.lfCoverState(2, 1, 3, true)], ['hit', 'ok', 'risk', 'miss']);
 i = of(ctx(at('2027-07-02'), [save], { save: paid }), 'warning');
 eq(i.private, 'A finance goal needs a look.');
 assert.ok(i.why.includes('€3,050') && !/[€\d]/.test(i.private));
-eq(of(ctx(thu, [gym], full), 'warning'), undefined);
+eq(of(ctx(thu, [gym], { gym: weekly('gym', '2027-01-04', 9, 3) }), 'warning'), undefined, 'this week reached');
 eq(of(ctx(at('2027-01-10'), [gym]), 'warning'), undefined, 'early');
+
+/* an amount with a part of one as something to do; the weeks must average the figure shown */
+eq([1.8, 3.6, 2.5, 1.2, 0.4, 2, 1.96].map(L.lfSteadyWords), ['about 2 a week, with one lighter week in five', 'about 4 a week, with two lighter weeks in five',
+  '2 and 3 in turns', 'about 1 a week, with one fuller week in five', 'about 4 weeks in ten with one', '', '']);
 
 // capacity: next week's plan plus goal time that is not in it yet
 i = of(ctx(thu, [gym], full, { week: { plannedH: 40, capacityH: 41 } }), 'capacity');
@@ -338,7 +345,7 @@ eq(reviews(at('2027-04-02'), ['2027-03']), ['2027-Q1']);
 
 // suggest a lower or higher level after 4 weeks
 i = of(ctx(feb, [{ ...gym, std: 4, stretch: 5 }], { gym: weekly('gym', '2027-01-11', 4, 2) }), 'suggest');
-eq(i, undefined, 'the warning about the same goal is higher');
+eq(i.action.level, 'min', 'on a Monday with all days left, the weeks before weigh more than the open week');
 const easy = ctx(feb, [gym], { gym: weekly('gym', '2027-01-11', 4, 4) });
 i = of(easy, 'suggest');
 eq([i.title, i.action.level], ['Raise Gym?', 'stretch']);
@@ -396,8 +403,8 @@ eq(of(ctx(thu, [], {}, { meals: { ...food, nextWeek: null } }), 'mealweek'), und
 
 // solved, over or already agreed: no reminder any more
 const poor = { gym: weekly('gym', '2027-01-04', 8, 1) };
-eq(of(ctx(thu, [{ ...gym, catchUp: { at: '2027-03-01', n: 4, per: 'week' } }], poor), 'warning'), undefined);
-assert.ok(of(ctx(thu, [{ ...gym, catchUp: { at: '2027-02-10', n: 4, per: 'week' } }], poor), 'warning'));
+/* an agreed extra amount is about the weeks before: an open week is still open */
+assert.ok(of(ctx(thu, [{ ...gym, catchUp: { at: '2027-03-01', n: 4, per: 'week' } }], poor), 'warning'));
 eq(of(ctx(thu, [{ ...gym, to: '2027-02-28' }], poor), 'warning'), undefined, 'the goal has ended');
 const raised = { ...gym, level: 'stretch', hist: [{ at: '2027-02-15', level: 'std' }] };
 eq(of(ctx(feb, [raised], { gym: weekly('gym', '2027-01-11', 4, 4) }), 'suggest'), undefined, 'set for next week');

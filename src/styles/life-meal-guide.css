@@ -654,7 +654,7 @@
   }
 }
 @media (max-width: 760px) {
-  .lmvView .lfCol > .mgTabs {
+  .lmvView .lfCol > .mgHead {
     flex: none;
   }
   .mgBar > button:first-child {

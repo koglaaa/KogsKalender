@@ -5,7 +5,8 @@ function lmvBatchRow(b, days) {
   const id = esc(b.id),
     dayOpts = [["", "No day"], ...days.map((d) => [d, lfDayText(d)])];
   if (b.d && !days.includes(b.d)) dayOpts.push([b.d, lfDayText(b.d)]);
-  const assigned = `${b.planned} of ${lmNumber(b.made)} assigned`;
+  const day = !b.d ? "" : b.done ? `cooked ${lfDayText(b.d)} · ` : b.d >= lfToday() ? `to cook ${lfDayText(b.d)} · ` : "not marked cooked · ";
+  const assigned = `${day}${b.planned} of ${lmNumber(b.made)} assigned`;
   return `<div class="lmvBatch${b.done ? " cooked" : ""}" draggable="true" data-lmvdrag="b:${id}"><b title="${esc(b.name)}">${esc(b.name)}</b><span class="lmvStep"><button type="button" class="tb" data-lf="lmvPortions" data-id="${id}" data-by="-1" aria-label="Fewer portions"${b.made <= 1 ? " disabled" : ""}>−</button><em>${esc(lfNum(b.made))}</em><button type="button" class="tb" data-lf="lmvPortions" data-id="${id}" data-by="1" aria-label="More portions">+</button></span><select class="lfSel" data-lfc="lmvDay" data-id="${id}" aria-label="Cooking day of ${esc(b.name)}">${lfOptions(dayOpts, b.d || "")}</select><span class="lmvAs${b.over ? " lmvWarn" : ""}">${b.over ? `${b.over} more than made` : assigned}</span><label class="lmvDone"><input type="checkbox" data-lfc="lmvCooked" data-id="${id}"${b.done ? " checked" : ""}>cooked</label><button type="button" class="lfX" data-lf="lmvDrop" data-id="${id}" aria-label="Remove ${esc(b.name)}" title="Remove">×</button></div>`;
 }
 /* portions of earlier weeks that are still free */
@@ -105,6 +106,12 @@ const lmvAmounts = (list) => list.map((a) => lmQty(a)).join(" + ");
 const lmvMissing = (item) => item.buy.length > 0 && !item.bought;
 /* names on the shopping list of Morrow Table, as keys */
 const lmvListed = () => new Set((wtFood()?.shop || []).map((x) => lmKey(x.name)));
+/* What is left to somebody's own line on the list is not asked for a second time. Before the first sending every line
+   there is somebody's own; afterwards the week remembers which ones were (list.skip) */
+function lmvOwnLines(week) {
+  const open = new Set((wtFood()?.shop || []).filter((x) => !x.checked).map((x) => lmKey(x.name)));
+  return week.list ? new Set((week.list.skip || []).filter((k) => open.has(k))) : open;
+}
 function lmvItemHtml(item, listed, preview) {
   const k = esc(item.key),
     missing = lmvMissing(item),
@@ -152,8 +159,9 @@ function lmvShopData(week) {
 const LMV_UNITS = { g: "g", ml: "ml", pcs: "pc", pack: "pack", can: "pack", bunch: "pc" };
 function lmvNeeds(week) {
   /* what a demo dish needs stays here: Shopping is shared with other devices */
+  const own = lmvOwnLines(week);
   return lmvShopData(dmStrip(week)).flatMap((g) =>
-    g.items.filter(lmvMissing).flatMap((x) =>
+    g.items.filter((x) => lmvMissing(x) && !own.has(x.key)).flatMap((x) =>
       /* two amounts that cannot be added up are two lines; one that Morrow Table cannot count goes without its number */
       x.buy.map((a) => {
         const u = a.q === null ? null : LMV_UNITS[a.u] || null,
@@ -167,9 +175,11 @@ const lmvAskList = (week, dry) => wtAsk("shop", { plan: week.id.slice(4), items:
 async function lmvSendList(weekId) {
   /* what is at home may have changed a second ago */
   await wtFreshFood();
-  const res = await lmvAskList(lmvWeek(weekId), false),
-    n = lmvNeeds(lmvWeek(weekId)).length;
-  await lmvWrite(() => ({ [weekId]: { list: { at: Date.now(), n } } }));
+  const week = lmvWeek(weekId),
+    skip = [...lmvOwnLines(week)].filter((k) => lmvShopData(dmStrip(week)).some((g) => g.items.some((x) => x.key === k && lmvMissing(x)))),
+    n = lmvNeeds(week).length,
+    res = await lmvAskList(week, false);
+  await lmvWrite(() => ({ [weekId]: { list: { at: Date.now(), n, ...(skip.length && { skip }) } } }));
   await wtFreshFood();
   return res;
 }
@@ -211,21 +221,22 @@ function lmvShopPanel(ctx) {
   return lfPanel("lmvShopP", {
     title: ctx.preview ? "Missing for your draft" : "Missing for this week",
     sub: missing.length ? lfCount(missing.length, "items") : "",
-    actions: missing.length && !ctx.preview ? `<button type="button" class="tb" data-lf="lmvCopy">Copy as text</button>` : "",
+    actions: missing.length && !ctx.preview ? `<button type="button" class="tb" data-lf="lmvCopy" title="Copy the list as text">Copy</button>` : "",
     body,
-    foot: missing.length || (sent && !ctx.preview) ? lmvShopFoot(ctx, missing.length) : "",
+    foot: missing.length || (sent && !ctx.preview) ? lmvShopFoot(ctx) : "",
     cls: `${all.length ? "lfGrow " : ""}lmvShop`,
     flush: true,
   });
 }
-function lmvShopFoot(ctx, n) {
+function lmvShopFoot(ctx) {
   if (ctx.preview) return `<span class="lfQuiet">Goes on your shopping list when you save the plan.</span><span class="lfSp"></span><button type="button" class="tb" data-lf="wtTab" data-page="shopping">Open Shopping</button>`;
   const now = lmvListState(ctx.week),
     k = lmvChanges(now.res),
     sent = ctx.week.list;
-  const text = lmvSending ? "Updating the list …" : now.state === "off" && !isPhone() ? "Morrow Table did not answer yet." : !k && now.res ? "Your shopping list is up to date." : sent && now.res ? `Your plan changed: ${lmvResText(now.res)}.` : "",
-    label = sent ? "Update shopping list" : `Put ${lfCount(now.res?.added || n, "items")} on the shopping list`;
-  const send = k || !now.res ? `<button type="button" class="tb pri" data-lf="lmvSend"${lmvSending ? " disabled" : ""}>${label}</button>` : "";
+  const there = !sent && !lmvNeeds(ctx.week).length;
+  const text = lmvSending ? "Updating the list …" : there ? "All of it is on your shopping list already." : now.state === "off" && !isPhone() ? "Morrow Table did not answer yet." : !k && now.res ? "Your shopping list is up to date." : sent && now.res ? `Your plan changed: ${lmvResText(now.res)}.` : "",
+    label = sent ? "Update shopping list" : `Put ${lfCount(now.res?.added || lmvNeeds(ctx.week).length, "items")} on the shopping list`;
+  const send = !there && (k || !now.res) ? `<button type="button" class="tb pri" data-lf="lmvSend"${lmvSending ? " disabled" : ""}>${label}</button>` : "";
   return `<span class="lfQuiet" role="status">${text}</span><span class="lfSp"></span>${send || `<button type="button" class="tb" data-lf="wtTab" data-page="shopping">Open Shopping</button>`}`;
 }
 let lmvSending = false;

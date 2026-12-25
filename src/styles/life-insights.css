@@ -307,6 +307,54 @@
 .rvNo {
   padding: 12px 14px;
 }
+/* both cards are as high as what they hold; the list gives way first and scrolls */
+.lfCol > #rvLst {
+  flex: 0 1 auto;
+  min-height: 160px;
+}
+.lfCol > #rvWks {
+  flex: 0 1 auto;
+  min-height: 120px;
+}
+.rvWk {
+  width: 100%;
+  border-collapse: collapse;
+  table-layout: fixed;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.rvWk th,
+.rvWk td {
+  padding: 7px 8px;
+  border-bottom: 1px solid var(--line);
+  text-align: right;
+  white-space: nowrap;
+}
+.rvWk th:first-child {
+  width: 40%;
+  padding-left: 14px;
+  overflow: hidden;
+  text-align: left;
+  text-overflow: ellipsis;
+}
+.rvWk thead th {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--mute);
+}
+.rvWk tbody th {
+  font-weight: 500;
+}
+.rvWk tr:last-child > * {
+  border-bottom: 0;
+}
+.rvWk td {
+  color: var(--mute);
+}
+.rvWk td.met {
+  color: var(--ink);
+  font-weight: 650;
+}
 #rvP {
   flex: 1 1 0;
   min-height: 320px;
@@ -587,9 +635,6 @@
   width: 50px;
   color: var(--mute);
   font-variant-numeric: tabular-nums;
-}
-#rvData {
-  flex: none;
 }
 .rvEx {
   display: grid;
