@@ -66,7 +66,7 @@ wsAddCard({
   label: "Food",
   order: 60,
   render() {
-    const food = wsDoc("_wn"),
+    const food = wtFood(),
       lines = [...wfPlanned(), ...(food ? wfCardLines(food) : ["Nothing in Morrow Table yet."])];
     const fresh = food
       ? `<p class="wsNext">Last change ${esc(wsAgo(food.at))}${wfOld(food) ? ", may be out of date" : ""}</p>`

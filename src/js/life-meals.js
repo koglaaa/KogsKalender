@@ -27,13 +27,27 @@ const lmvMonday = () => lmvMon || lfWeekStart(lfToday());
 const lmvDays = (mon = lmvMonday()) => [0, 1, 2, 3, 4, 5, 6].map((i) => lfAdd(mon, i));
 const lmvWeekId = (day) => "_mw_" + lfWeekKey(day);
 /* a week with every part present (an undone field is stored as null) */
+/* A meal that was logged in Morrow Table is eaten here too, as long as the entry is there. That is only shown and never
+   stored (lmvWrite takes it out again), so deleting the entry is enough to undo it. */
+function lmvAte(slots) {
+  const ate = (wtFood()?.ate || []).filter((k) => slots?.[k] && !slots[k].ok);
+  return ate.length ? { ...slots, ...Object.fromEntries(ate.map((k) => [k, { ...slots[k], ok: true, log: true }])) } : slots || {};
+}
+const lmvUnlog = (slots) =>
+  Object.fromEntries(
+    Object.entries(slots).map(([k, s]) => {
+      if (!s?.log) return [k, s];
+      const { ok, log, ...own } = s;
+      return [k, own];
+    }),
+  );
 function lmvWeek(id) {
   const d = lfDoc(id) || {};
   return {
     id,
     /* the shopping list as it was last confirmed by Morrow Table: {at, n} */
     list: d.list || null,
-    slots: d.slots || {},
+    slots: lmvAte(d.slots),
     batches: d.batches || {},
     extra: d.extra || [],
     have: d.have || {},
@@ -42,7 +56,7 @@ function lmvWeek(id) {
     sessions: d.sessions || {},
   };
 }
-const lmvWeeks = () => lfDocs("_mw_");
+const lmvWeeks = () => lfDocs("_mw_").map((w) => ({ ...w, slots: lmvAte(w.slots) }));
 /* Recipes belong to Morrow Table and are read from there as they are now. A document _mr_ is one of 2026 from here, or the
    copy that is kept once a recipe was planned: with it the week stays complete while Morrow Table cannot be read.
    Favourite and note are kept here. */
@@ -121,7 +135,7 @@ function lmvWrite(build) {
     if (!changes) return false;
     const done = [];
     for (const [id, fields] of Object.entries(changes)) {
-      const r = await lfSaveDoc(id, fields);
+      const r = await lfSaveDoc(id, fields.slots ? { ...fields, slots: lmvUnlog(fields.slots) } : fields);
       if (!r) {
         for (const x of done.reverse()) await x.undo();
         return false;
@@ -246,7 +260,7 @@ function lmvCellHtml(key, ctx) {
     attrs = `tabindex="0" role="button" data-lf="lmvSlot" data-slot="${esc(key)}" data-lmvdrop="${esc(key)}"`;
   if (slot) {
     const t = lmvSlotText(key, slot, ctx.batches);
-    const marks = `${slot.ok ? '<i class="lmvOk">✓ eaten</i>' : ""}${slot.bal ? '<i class="lmvBal">balanced</i>' : ""}`;
+    const marks = `${slot.ok ? '<i class="lmvOk">✓ ${slot.log ? "logged" : "eaten"}</i>' : ""}${slot.bal ? '<i class="lmvBal">balanced</i>' : ""}`;
     return `<div class="${cls} full k-${esc(slot.kind)}${slot.ok ? " ate" : ""}" ${attrs} aria-label="${esc(label + ": " + t.name)}"><b>${esc(t.name)}</b><small>${
       t.warn ? `<i class="lmvWarn">${esc(t.warn)}</i>` : marks || `<i>${esc(t.kind)}</i>`
     }</small></div>`;

@@ -31,10 +31,14 @@ const lmvFlag = (key, field) =>
     `${lmvSlotName(key)} changed`,
   );
 /* why a batch cannot go into a slot, or "" */
+/* how long the recipe says it keeps; null = not known, then nothing is refused but it is said */
+const lmvKeeps = (b) => (b.frozen ? null : lmNumber(lmvRecipes().find((r) => r.id === b.recipe)?.keeps));
+const lmvPast = (b, day) => !!b.d && lmvKeeps(b) !== null && day > lfAdd(b.d, lmvKeeps(b));
 function lmvRefusal(b, key) {
   if (!b) return "That batch is gone.";
   if (b.slots.includes(key)) return "";
   if (b.d && key.slice(0, 10) < b.d) return `${b.name} is cooked on ${lfDayText(b.d)}, after this meal.`;
+  if (lmvPast(b, key.slice(0, 10))) return `${b.name} keeps ${lfCount(lmvKeeps(b), "days")} as you set, so not until ${lfDayText(key.slice(0, 10))}.`;
   return b.left ? "" : `No portion of ${b.name} is left.`;
 }
 /* a portion of a batch into a slot; a batch without a day is cooked on that day */
@@ -87,14 +91,12 @@ function lmvCook(recipeId, portions, key) {
 function lmvFreeFor(key) {
   const day = key.slice(0, 10);
   return [...lmvBatches().values()]
-    .filter((b) => b.left && !b.slots.includes(key) && (!b.d || (b.d <= day && lfDiff(b.d, day) <= 10)))
+    .filter((b) => b.left && !b.slots.includes(key) && (!b.d || (b.d <= day && lfDiff(b.d, day) <= 10 && !lmvPast(b, day))))
     .sort((a, b) => String(a.d || "9").localeCompare(String(b.d || "9")));
 }
 function lmvWhen(b, day) {
   if (!b.d) return "no cooking day yet";
-  const keeps = lmNumber(lmvRecipes().find((r) => r.id === b.recipe)?.keeps),
-    past = keeps !== null && day > lfAdd(b.d, keeps);
-  return `cooked ${lfDayText(b.d)}${past ? ` · after the ${keeps} days you set` : ""}`;
+  return `cooked ${lfDayText(b.d)}${b.d !== day && !b.frozen && lmvKeeps(b) === null ? " · storage time not given" : ""}`;
 }
 function lmvFillHtml(key) {
   const day = key.slice(0, 10),
@@ -193,6 +195,8 @@ LF_ACT.lmvClear = async (b) => {
 /* the popover stays open and shows the new state */
 LF_ACT.lmvMark = async (b) => {
   const { slot, field } = b.dataset;
+  if (field === "ok" && lmvWeek(lmvWeekId(slot.slice(0, 10))).slots[slot]?.log)
+    return toast("This meal is logged in Morrow Table. Delete the entry there to undo it.");
   await lmvFlag(slot, field);
   if ($("lfPop")?.contains(b)) $("lfPop").innerHTML = lmvFullHtml(slot);
 };

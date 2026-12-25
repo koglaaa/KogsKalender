@@ -290,9 +290,32 @@ async ({ page, act, text, T, go, docs: all }) => {
   assert.deepStrictEqual((await list()).map(x => x.slice(0, 2)), [['eggs', 2], ['milk', null], ['soap', 1], ['tomatoes', 3]]);
 });
 
+/* a planned meal logged in Morrow Table is eaten in the plan, as long as the entry is there */
+const logging = () => open({ now: '2027-01-12T12:00:00+01:00', docs: { ...docs, [W]: { slots: { '2027-01-12.dinner': { kind: 'cook', batch: 'b' }, '2027-01-12.lunch': { kind: 'out', note: 'Canteen' }, '2027-01-13.dinner': { kind: 'cook', batch: 'b', ok: true } }, batches: { b: { recipe: 'chili', name: 'Chili', portions: 4, d: '2027-01-12' } } } } },
+async ({ page, T, go, docs: all }) => {
+  const frame = () => page.frames().find(f => f !== page.mainFrame());
+  const ok = async () => JSON.parse(await T(`JSON.stringify(Object.fromEntries(Object.entries(lmvWeek("${W}").slots).map(([k, s]) => [k.slice(8), !!s.ok])))`));
+  await T('wtGo("#today")'); await go(1500);
+  assert.match(await frame().locator('.nextm').innerText(), /Next: lunch today\s+Canteen/);
+  const log = frame().getByRole('button', { name: 'Log as eaten: Chili' });
+  await log.click(); await go(1500);
+  assert.equal(await log.count(), 0);
+  assert.deepStrictEqual(await ok(), { '12.dinner': true, '12.lunch': false, '13.dinner': true });
+  assert.equal((await all())[W].slots['2027-01-12.dinner'].ok, undefined, 'shown, not stored');
+  // a change of the week does not store it either
+  await T(`lmvDo(() => lmvChange("${W}", (w) => { w.slots["2027-01-12.lunch"] = { kind: "quick" }; return ["slots"]; }), "x")`); await go(800);
+  assert.equal((await all())[W].slots['2027-01-12.dinner'].ok, undefined);
+  assert.equal((await all())[W].slots['2027-01-13.dinner'].ok, true, 'ticked by hand stays');
+  // asked for twice: one entry. Deleted: only this meal is open again
+  const id = await frame().evaluate(() => { App.run({ t: 'diary.add', d: '2027-01-12', meal: 'dinner', slot: '2027-01-12.dinner', name: 'Chili', n: {} }, {}); const l = Object.values(P.st().diary).filter(e => e.slot); return l.length === 1 && l[0].id; });
+  assert.ok(id);
+  await frame().evaluate(id => void App.run({ t: 'diary.del', entryId: id }, {}), id); await go(1500);
+  assert.deepStrictEqual(await ok(), { '12.dinner': false, '12.lunch': false, '13.dinner': true });
+});
+
 if (require.main === module) (async () => {
   const only = process.argv[2];
-  for (const t of [regular, busy, quickOnes, crossYear, blocked, hands, session, holiday, missing, stock, keyboard, nextWeek, inTable, shopping]) {
+  for (const t of [regular, busy, quickOnes, crossYear, blocked, hands, session, holiday, missing, stock, keyboard, nextWeek, inTable, shopping, logging]) {
     if (only && t.name !== only) continue;
     await t();
     console.log('ok ' + t.name);

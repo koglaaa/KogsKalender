@@ -453,6 +453,19 @@ mark{background:none;color:inherit;font-weight:700}
 /* the grounds of Morrow, so that the frame shows no edge */
 :root[data-theme]{--ground:#fff;--panel:#fff;--fill:#e6ebf0;--press:#d9e0e7;--ink:#172633;--soft:#4a5967;--line:#d3dae0;--edge:#b9c4cd;--r:12px;--rc:8px}
 :root[data-theme=dark]{--ground:#0f151b;--panel:#0f151b;--fill:#24313d;--press:#2e3d4b;--ink:#e9eff4;--soft:#afbbc6;--line:#34414d;--edge:#4e5d6b;--lift:2px 4px 12px rgb(0 0 0/.45);--lifton:2px 4px 16px rgb(0 0 0/.7)}
+/* Overview: the next meal, planned rows, the draft of Meal planning */
+.nextm{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 16px;padding:12px var(--pad)}
+.nextm>div{flex:1 1 12rem;min-width:0}
+.nextm small{color:var(--soft)}
+.nextm h2{font-size:1.25rem;overflow-wrap:anywhere}
+.row.plan{align-items:center}
+.row.plan .rt b{font-weight:500}
+.row .logb{flex:none;padding-right:var(--pad)}
+.dnote{padding:0 var(--pad) 12px}
+.draftrow .rt b{font-weight:500}
+.goodfor{padding:2px;flex-wrap:wrap;overflow:visible}
+.goodfor .chip{padding:6px 14px}
+.photo:has(>.disc){height:132px}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 </style>
 <!--morrow-->
@@ -1270,7 +1283,8 @@ function addStock(tx, food, name, op, extra) {
 
 function addEntry(tx, op) {
   const d = needDate(op.d), m = meal(op.meal), note = text(op.note);
-  const base = { d, meal: m, note, foodId: null, lotId: null, q: null, u: null, moveIds: [] };
+  // slot: the meal of a meal plan this was, "<day>.<meal>"; the plan shows it as eaten while the entry is there
+  const base = { ...(text(op.slot) && { slot: text(op.slot) }), d, meal: m, note, foodId: null, lotId: null, q: null, u: null, moveIds: [] };
   if (op.recipeId && !op.lotId) {
     // a portion that is not in stock as cooked food: the diary only, no stock changes
     const recipe = need(tx, 'recipes', op.recipeId), q = positive(op.q);
@@ -1628,6 +1642,9 @@ const OPS = {
     return { id: foodId };
   },
   'diary.add'(tx, op) {
+    // a planned meal is logged once, however often it is asked for
+    const same = text(op.slot) && Object.values(tx.state.diary).find(e => e.slot === op.slot);
+    if (same) return { id: same.id };
     return { id: addEntry(tx, op).id };
   },
   'diary.edit'(tx, op) {
@@ -1647,6 +1664,8 @@ const OPS = {
         if (id) patch.moveIds = [...entry.moveIds, id];
       }
     }
+    // moved to another meal it is no longer the planned one
+    if (entry.slot && ((patch.d ?? entry.d) !== entry.d || (patch.meal ?? entry.meal) !== entry.meal)) patch.slot = null;
     tx.update('diary', entry, patch);
     return { id: entry.id };
   },
@@ -1660,7 +1679,7 @@ const OPS = {
     const d = needDate(op.d);
     const ids = (op.entryIds || []).map(entryId => {
       const { id, at, up, ...rest } = need(tx, 'diary', entryId);
-      return tx.create('diary', { ...rest, d, meal: op.meal ? meal(op.meal) : rest.meal, lotId: null, moveIds: [] }).id;
+      return tx.create('diary', { ...rest, slot: null, d, meal: op.meal ? meal(op.meal) : rest.meal, lotId: null, moveIds: [] }).id;
     });
     return { ids };
   },
@@ -4016,10 +4035,41 @@ function soon(d){
   return panel({title:'Use up soon',action:[all.length>MOST&&h('a',{class:'txt',href:'#pantry/dates',key:'soon-all'},`Show all ${all.length}`),ib('close','Hide “Use up soon” for two days',()=>run({t:'hint.dismiss',key:'soon',until:KN.addDays(App.today(),2)},{say:'Hidden for two days'}),{key:'soon-x'})]},
     all.slice(0,MOST).map(s=>row({title:s.lot.name,sub:P.status(s),lead:s.lot.kind==='batch'?P.disc('lunch','m'):P.deptDisc(P.deptOf(s.lot)),fig:P.qfig(s.q,P.lotUnit(s.lot)),onclick:()=>Pantry.open(s.lot.id),key:'soon-'+s.lot.id})));
 }
-// planned is not eaten: it comes from Meal planning of Morrow and goes nowhere from here
-function planned(d){
-  const list=(window.HOST?.plan||[]).filter(x=>x.d===d);if(!list.length)return null;
-  return panel({title:d===App.today()?'Planned for today':'Planned for '+P.dweek(d)},list.map(x=>row({title:x.name,sub:P.MEAL[x.meal]||null,lead:P.disc(P.MEAL[x.meal]?x.meal:'lunch','m'),href:P.st().recipes[x.recipeId]?'#cook/'+encodeURIComponent(x.recipeId):null})));
+// ---- what is planned in Morrow ----
+// Planned is not eaten. "Log as eaten" makes an entry that carries the slot of the plan; the plan shows that meal as eaten
+// as long as the entry is there (see lmvAte in Morrow), so deleting it undoes both.
+const isLogged=x=>Object.values(P.st().diary).some(e=>e.slot===x.slot);
+const planOf=(d,m)=>(window.HOST?.plan||[]).filter(x=>x.d===d&&(!m||x.meal===m)&&!isLogged(x));
+const recipeOf=x=>P.st().recipes[x.recipeId]||null;
+const recipeHref=x=>recipeOf(x)?'#cook/'+encodeURIComponent(x.recipeId):null;
+const how=x=>x.kind==='cook'?(x.done?'Already cooked':'To cook'):x.kind==='left'?(x.done?'Heat up':'From cooked portions'):x.kind==='out'?'Eating out':'';
+function logPlanned(x){
+  const r=recipeOf(x),lot=r&&KN.stock(P.st(),App.today()).find(s=>s.lot.kind==='batch'&&s.lot.recipeId===r.id&&s.state!=='blocked'&&s.q>=1);
+  const from=lot?{lotId:lot.lot.id,q:1,u:'portion'}:r?{recipeId:r.id,q:1,u:'portion'}:{name:x.name,n:{}};
+  return run({t:'diary.add',d:x.d,meal:x.meal,slot:x.slot,...from},{say:`Added to ${P.MEAL[x.meal].toLowerCase()}`+(lot?', 1 portion taken from the pantry':'')});
+}
+const logBtn=x=>btn('Log as eaten',()=>logPlanned(x),'small',{key:'log-'+x.slot,'aria-label':'Log as eaten: '+x.name});
+const plannedRow=x=>h('div',{class:'row plan'},recipeHref(x)?h('a',{class:'tap',href:recipeHref(x),key:'p-'+x.slot},planText(x)):h('div',{class:'still'},planText(x)),x.d<=App.today()&&h('span',{class:'logb'},logBtn(x)));
+const planText=x=>h('span',{class:'rt'},h('b',null,x.name),h('small',null,x.ok?'Eaten, not logged':['Planned',how(x).toLowerCase()].filter(Boolean).join(', ')));
+// the first planned meal that is still to come: today by the time of the day, else tomorrow
+function nextPanel(d){
+  if(!window.HOST||d!==App.today())return null;
+  const from=KN.MEALS.indexOf(P.mealNow()),order=x=>KN.MEALS.indexOf(x.meal);
+  const x=planOf(d).filter(x=>!x.ok&&order(x)>=from).concat(planOf(KN.addDays(d,1)).filter(x=>!x.ok))[0];
+  const plan=(t,p)=>btn(t,()=>HOST.send({op:'open',arg:'meals'}),'main',p);
+  if(!x)return panel(null,h('div',{class:'nextm'},h('div',null,h('small',null,'Next meal'),h('h2',null,'Nothing planned'),h('p',{class:'soft'},HOST.more.draft?`Your draft for ${HOST.more.draft.label} is not saved yet.`:'Plan your meals, and the next one stands here.')),plan(HOST.more.draft?'Open the draft':'Plan my meals',{key:'next-plan'})));
+  const r=recipeOf(x),min=x.kind==='cook'&&!x.done&&r?.total?`${r.total} min`:null;
+  return panel(null,h('div',{class:'nextm'},h('div',null,h('small',null,`Next: ${P.MEAL[x.meal].toLowerCase()} ${x.d===d?'today':'tomorrow'}`),h('h2',null,x.name),h('p',{class:'soft'},[how(x),min].filter(Boolean).join(', ')||'Planned')),
+    r?h('a',{class:'btn main',href:recipeHref(x),key:'next-open'},'Open recipe'):plan('Open the plan',{key:'next-plan'})));
+}
+const planLink=(title,sub,lead,key)=>row({title,sub,lead,onclick:()=>HOST.send({op:'open',arg:'meals'}),key});
+function weekPanel(d){
+  if(d!==App.today())return null;
+  const {week,prep,draft}=window.HOST?.more||{},buy=Object.values(P.st().shop).filter(i=>!i.bought&&!i.checked).length;
+  return panel({title:'This week'},
+    week&&planLink(week.planned?`${week.planned} ${P.plural(week.planned,'meal')} planned until Sunday`:'No meals planned until Sunday',week.open?`${week.open} still open`:null,icon('clock'),'w-plan'),
+    prep&&planLink(`Prepare ${P.dayName(prep.d)||P.dweek(prep.d)}, ${prep.from} to ${prep.to}`,P.list(prep.what),icon('pot'),'w-prep'),
+    row({title:buy?`${buy} ${P.plural(buy,'item')} to buy`:'Nothing on your shopping list',sub:draft?.items.length?`${draft.items.length} more in your draft for ${draft.label}`:null,lead:icon('shopping'),href:'#shopping',key:'w-shop'}));
 }
 function hints(){
   const use=P.prof().uses,list=KN.hints(P.st(),App.today()).filter(x=>x.kind!=='soon').filter(x=>!(x.kind==='backup'&&Syncing.on())).filter(x=>!Array.isArray(use)||!USE[x.kind]||use.includes(USE[x.kind]));
@@ -4037,9 +4087,9 @@ Views.today={
     const meals=KN.MEALS.map(m=>{
       const list=day.meals[m],sum=KN.sumN(list.map(e=>e.n));
       return panel({title:P.MEAL[m],lead:P.disc(m,'m'),fig:list.length?kcalFig(sum):null,action:ib('plus',`Add to ${P.MEAL[m].toLowerCase()}`,()=>addSheet(d,m),{key:'add-'+m})},
-        list.map(e=>row({title:e.name,sub:e.q?P.qty(e.q,e.u,!!e.foodId):e.note||'Quick entry',fig:P.track()==='none'?null:e.n.kcal===null?P.fig('–','kcal'):P.fig(P.nval('kcal',e.n.kcal),'kcal'),onclick:()=>entrySheet(e.id),key:'e-'+e.id})));
+        planOf(d,m).map(plannedRow),list.map(e=>row({title:e.name,sub:e.q?P.qty(e.q,e.u,!!e.foodId):e.note||'Quick entry',fig:P.track()==='none'?null:e.n.kcal===null?P.fig('–','kcal'):P.fig(P.nval('kcal',e.n.kcal),'kcal'),onclick:()=>entrySheet(e.id),key:'e-'+e.id})));
     });
-    return{title:'Today',head:head(d),body:h('div',{class:'cols c21'},h('div',{class:'stack mealcol'},meals),h('div',{class:'stack sumcol'},sumPanel(d,day),planned(d),soon(d),hints()))};
+    return{title:'Today',head:head(d),body:h('div',{class:'cols c21'},h('div',{class:'stack mealcol'},nextPanel(d),meals),h('div',{class:'stack sumcol'},weekPanel(d),sumPanel(d,day),soon(d),hints()))};
   }};
 
 // ---- add something to a meal ----
@@ -4622,7 +4672,7 @@ function listPanels(on){
     return h('a',{class:'card',href:'#cook/'+enc(x.id),key:'r-'+x.id,'aria-current':on===x.id?'page':null},pic,h('b',null,P.mark(x.name,find)),by.length>0&&h('small',null,'with ',by.map((n,i)=>[i?', ':'',P.mark(n,find)])),h('small',null,[time(x)||P.qty(x.serves,'portion'),r.soon?'uses what should go soon':null].filter(Boolean).join(', ')),fit&&h('small',{class:'fit'},least&&[h('span',{class:'vh'},'at least '),h('span',{'aria-hidden':'true'},'≥\u202f')],fit))};
   const ok=KN.suggest(P.st(),App.today(),{}),box=h('div',{class:'stack'}),draw=()=>box.replaceChildren(...results().filter(Boolean));
   const q=input({type:'search',placeholder:'Search recipes and ingredients','aria-label':'Search recipes and ingredients',value:query,key:'q',oninput:()=>{query=q.value.trim();draw()}});
-  const c=choice({label:'Time',hide:true,cls:'tabs onpanel',value:maxMin,options:[[0,'Any time'],[20,'20 min'],[40,'40 min'],[60,'1 hour']],onchange:v=>{maxMin=v;App.redraw()}});
+  const c=choice({label:'Time',hide:true,cls:'tabs onpanel',value:maxMin,options:[[0,'Any time'],[20,'20 min'],[30,'30 min'],[45,'45 min'],[60,'1 hour']],onchange:v=>{maxMin=v;App.redraw()}});
   function results(){
   const find=query?KN.matcher(query):null,hit=r=>!find||find.test(r.name,...r.ing.map(i=>i.n),...r.tags||[]),fits=ok.filter(r=>hit(r.recipe)),show=fits.filter(r=>!maxMin||r.recipe.total&&r.recipe.total<=maxMin),slow=fits.length-show.length;
   const out=all.filter(r=>hit(r)&&!ok.some(x=>x.recipe.id===r.id));
@@ -4662,7 +4712,7 @@ function detail(r,title){
 Views.cook={
   samples,mainDept,
   render(id,mode){
-    maxMin??=P.num(P.prof().maxMin)||0;if(![0,20,40,60].includes(maxMin))maxMin=0;
+    maxMin??=P.num(P.prof().maxMin)||0;if(![0,20,30,45,60].includes(maxMin))maxMin=[20,30,45,60].find(m=>m>=maxMin)||0;
     if(id==='new'||mode==='edit')return editor(id);
     const all=P.st().recipes,r=id?all[id]:null;
     const plus=h('a',{class:'ib',href:'#cook/new','aria-label':'New recipe'},icon('plus'));
@@ -4714,6 +4764,9 @@ function editor(id){
     shot.replaceChildren(d?h('img',{src:d,alt:'Picture of the recipe'}):P.deptDisc(mainDept(r)),h('div',{class:'picbtns'},picInput(d?'Change picture':'Take or choose a picture',set),d?btn('Remove picture',()=>set(null),'small'):''));
   }
   drawPic();
+  // for which meals Meal planning may take it; other tags stay as they are. Without one it is a lunch or dinner
+  const good=h('div',{class:'chips goodfor',role:'group','aria-label':'Good for'},KN.MEALS.map(m=>{
+    const on=()=>r.tags.some(t=>t.toLowerCase()===m),b=h('button',{type:'button',class:'btn small chip','aria-pressed':String(on()),onclick:()=>{r.tags=on()?r.tags.filter(t=>t.toLowerCase()!==m):[...r.tags,m];keep();b.setAttribute('aria-pressed',String(on()))}},h('span',null,P.MEAL[m]));return b}));
   const steps=h('textarea',{class:'in',rows:7,oninput:()=>{r.steps=steps.value.split('\n').map(s=>s.trim()).filter(Boolean);keep()}});steps.value=r.steps.join('\n');
   const note=h('textarea',{class:'in',rows:2,oninput:()=>{r.note=note.value;keep()}});note.value=r.note||'';
   const save=()=>{
@@ -4725,7 +4778,7 @@ function editor(id){
   return{title:src?'Edit recipe':'New recipe',plain:true,head:[h('button',{type:'button',class:'ib','aria-label':'Leave without saving',onclick:()=>{drop();go(back)}},icon('left')),h('h1',null,src?'Edit recipe':'New recipe')],
     actions:[btn('Save recipe',save,'main small')],
     body:h('div',{class:'cols c2 editor'},
-      h('div',{class:'stack'},err,panel(null,shot,h('div',{class:'pbody stack'},field('Name',name),h('div',{class:'two'},numField('serves','Makes','portions'),numField('total','Total time','min'),numField('active','Hands-on time','min'),numField('keeps','Keeps in the fridge','days')))),
+      h('div',{class:'stack'},err,panel(null,shot,h('div',{class:'pbody stack'},field('Name',name),h('div',{class:'field'},h('span',null,'Good for',h('em',null,' none chosen: lunch and dinner')),good),h('div',{class:'two'},numField('serves','Makes','portions'),numField('total','Total time','min'),numField('active','Hands-on time','min'),numField('keeps','Keeps in the fridge','days')))),
         panel({title:'Ingredients'},h('div',{class:'pbody stack'},ings,h('div',{class:'btns three'},btn('Type a name',()=>{push({n:'',q:null,u:'g',aisle:'',foodId:null});drawIng(true)}),btn('Search foods',()=>Food.pickFood('Add an ingredient',f=>push(fromFood(f)))),
           h('button',{type:'button',class:'btn',onclick:()=>{App.scanFor={label:'Adding to '+(r.name||'the recipe'),back:App.loc.hash,recipe:(f,q,u)=>{r.ing.push(fromFood(f,q,u));keep();App.redraw()}};go('#scan')}},'Scan barcode'))))),
       h('div',{class:'stack'},panel(null,h('div',{class:'pbody stack'},field('Steps',steps,'one per line; “15 min” becomes a timer'),field('Note',note,'optional'))),

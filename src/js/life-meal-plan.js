@@ -156,7 +156,9 @@ function mpPool(recipes, prefs, occ = "dinner") {
   for (const r of recipes) {
     const t = mpTimes(r, prefs);
     let why = "";
-    if ((occ === "breakfast") !== mpIsBreakfast(r)) continue;
+    /* tagged for breakfast and for a main meal: good for both. Only a snack: for neither */
+    const main = mpHasTag(r, /^(lunch|mittagessen|dinner|abendessen)$/);
+    if (occ === "breakfast" ? !mpIsBreakfast(r) : (mpIsBreakfast(r) || mpHasTag(r, /^snack$/)) && !main) continue;
     if (lmAvoided(r, prefs.avoid)) why = "contains something you avoid";
     else if (!prefs.oven && mpNeedsOven(r)) why = "needs an oven";
     else if (occ !== "breakfast" && prefs.maxMin && t.total > prefs.maxMin) why = `takes longer than ${prefs.maxMin} min`;
@@ -173,7 +175,7 @@ function mpKind(r) {
     main = ing.find((i) => aisle(i) === "meat & fish") || ing[0],
     base = ing.find((i) => i !== main && aisle(i) === "dry goods");
   const last = (i) => (i ? lmKey(i.n).split(" ").at(-1) : "");
-  return { main: last(main), base: last(base), tags: mpTags(r).filter((t) => !/^(quick|batch|vegetarian|vegan|dinner|lunch|high protein)$/.test(t)) };
+  return { main: last(main), base: last(base), tags: mpTags(r).filter((t) => !/^(quick|batch|vegetarian|vegan|breakfast|dinner|lunch|snack|high protein)$/.test(t)) };
 }
 /* 0 = nothing in common, 1 = the same dish */
 function mpAlike(a, b) {
@@ -565,7 +567,7 @@ function mpFigures(ctx, o) {
   /* a prepared meal on an evening with time to cook is a loss: what is fresh stays fresh */
   const needless = dinners.filter(([k, x]) => x.kind === "prep" && mpEvening(ctx.days.get(mpDayOf(k)), ctx.dinner, prefs, mpOccOf(k)).level === "easy").length;
   const m = {
-    ...{ open: o.open.filter((x) => mpOccOf(x.key) !== "breakfast").length, late: dinners.filter(([, x]) => x.tier === 2).length, quick },
+    ...{ none: o.open.length, open: o.open.filter((x) => mpOccOf(x.key) !== "breakfast").length, late: dinners.filter(([, x]) => x.tier === 2).length, quick },
     ...{ week, ahead, session: total, weekend, dishes: new Set(names).size, buy: shop.size, waste, n: dinners.length },
   };
   m.cost = m.week + m.ahead + m.weekend * 0.5 + m.quick * 12 + m.waste * 20 + (m.n - m.dishes) * 8 + needless * 20;

@@ -231,12 +231,12 @@ function mgCompareHtml(d) {
   const { options } = mgResult(),
     top = Math.max(...options.map((o) => o.m.week));
   const cols = [
-    ["Cooking ahead", (m) => (m.session ? effTxt(m.session) : "none")],
+    ["Separate cooking session", (m) => (m.session ? effTxt(m.session) : "none")],
     ["Work on the days", (m) => effTxt(m.week) || "none"],
     ["Different dishes", (m) => String(m.dishes)],
-    ["Later than you like", (m) => (m.late ? lfCount(m.late, "dinners") : "none")],
+    ["Later than you like", (m) => (m.late + m.quick ? lfCount(m.late + m.quick, "dinners") : "none")],
     ["To buy", (m) => lfCount(m.buy, "ingredients")],
-    ["Not planned", (m) => (m.open ? lfCount(m.open, "meals") : "none")],
+    ["Not planned", (m) => (m.none ? lfCount(m.none, "meals") : "none")],
   ];
   const head = options.map((o) => `<th scope="col">${MG_KIND_TEXT[o.strat][0]}</th>`).join(""),
     rows = cols.map(([label, f]) => `<tr><th scope="row">${label}</th>${options.map((o) => `<td>${esc(f(o.m))}</td>`).join("")}</tr>`).join(""),
@@ -244,11 +244,12 @@ function mgCompareHtml(d) {
   /* time that only moves from the week to the weekend is not time saved */
   const ahead = options.find((o) => o.m.session && top > o.m.week),
     moved = ahead ? `Cooking ahead takes ${effTxt(top - ahead.m.week)} of work off your weekdays. It needs ${effTxt(ahead.m.session)} on ${mgList(ahead.sessions.map((s) => lfDayText(s.d)))}`.replace(/\.?$/, ".") : "";
+  const noStore = !ahead && mgResult().asks?.includes("keeps") ? "Cooking on one day for several is not in the comparison, because most of your recipes do not say how long they keep. Enter it at the recipe under “Keeps”." : "";
   return (
     mgCard(
       "Compare plans",
       "All of them are for the same meals, with warming up and cleaning.",
-      `<div class="mgCmpW"><table class="mgCmp"><thead><tr><td></td>${head}</tr></thead><tbody>${rows}<tr><td></td>${use}</tr></tbody></table></div>${moved ? `<p class="mgNote">${moved}</p>` : ""}<ul class="mgKinds">${options.map((o) => `<li><b>${MG_KIND_TEXT[o.strat][0]}</b> ${esc(o.sessions.length ? mgSpan(o.sessions[0].s, o.sessions[0].e) + ". " : "")}${MG_KIND_TEXT[o.strat][1]}</li>`).join("")}</ul>`,
+      `<div class="mgCmpW"><table class="mgCmp"><thead><tr><td></td>${head}</tr></thead><tbody>${rows}<tr><td></td>${use}</tr></tbody></table></div>${moved || noStore ? `<p class="mgNote">${moved || noStore}</p>` : ""}<ul class="mgKinds">${options.map((o) => `<li><b>${MG_KIND_TEXT[o.strat][0]}</b> ${esc(o.sessions.length ? mgSpan(o.sessions[0].s, o.sessions[0].e) + ". " : "")}${MG_KIND_TEXT[o.strat][1]}</li>`).join("")}</ul>`,
     ) + `<div class="mgNav"><button type="button" class="tb" data-lf="mgDone">Back to the plan</button></div>`
   );
 }

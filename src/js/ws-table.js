@@ -305,7 +305,8 @@ const wtDark = () => {
 const wtTheme = () => wtSay({ say: "theme", dark: wtDark() });
 new MutationObserver(wtTheme).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", wtTheme);
-/* the planned meals that Morrow Table shows as "Planned for today"; what was eaten or skipped is not planned any more */
+/* the planned meals that Morrow Table shows as "Planned for today"; what was skipped is not planned any more.
+   slot is what an entry made from it carries, see lmvAte */
 function wtPlan() {
   if (!lfHasView("meals")) return [];
   const batches = lmvBatches(),
@@ -316,16 +317,29 @@ function wtPlan() {
     return LM_MEALS.flatMap((meal) => {
       const key = d + "." + meal,
         slot = slots[key];
-      if (!slot || slot.ok || slot.kind === "none") return [];
-      return [{ d, meal, name: lmvSlotText(key, slot, batches).name, recipeId: lmvTid(batches.get(slot.batch)?.recipe) }];
+      if (!slot || slot.kind === "none") return [];
+      const batch = batches.get(slot.batch);
+      return [{ d, meal, slot: key, kind: slot.kind, ok: !!slot.ok && !slot.log, name: lmvSlotText(key, slot, batches).name, recipeId: lmvTid(batch?.recipe), done: !!batch?.done, cook: batch?.d || "" }];
     });
   });
+}
+/* the next cooking session of a saved plan */
+function wtNextPrep() {
+  const now = Date.now(),
+    next = lmvWeeks()
+      .flatMap((w) => Object.values(w.sessions || {}).map((s) => ({ ...s, batches: w.batches })))
+      .filter((s) => s.e > now && s.dishes?.some((id) => s.batches?.[id] && !s.batches[id].done))
+      .sort((a, b) => a.s - b.s)[0];
+  return next && { d: ymd(new Date(next.s)), from: hm(new Date(next.s)), to: hm(new Date(next.e)), what: next.dishes.map((id) => next.batches[id]?.name).filter(Boolean) };
 }
 /* what only Morrow knows, for the pages of Morrow Table */
 function wtMore() {
   if (!lfHasView("meals")) return {};
-  const draft = mgOpenDraft();
-  return { draft: draft && { label: draft.label, items: draft.items.map(({ name, q, u, need }) => ({ name, q, u, need })) } };
+  const draft = mgOpenDraft(),
+    mon = lfWeekStart(lfToday()),
+    planned = Object.entries(lmvWeek(lmvWeekId(mon)).slots).filter(([k, s]) => k.slice(0, 10) >= lfToday() && s && s.kind !== "none").length,
+    prep = wtNextPrep();
+  return { week: { planned, open: lmvOpenSlots(mon).length }, prep, draft: draft && { label: draft.label, items: draft.items.map(({ name, q, u, need }) => ({ name, q, u, need })) } };
 }
 let wtPlanSaid = "";
 function wtPlanSay() {

@@ -11,6 +11,7 @@
 const WF_MAX = { text: 8 * 1024 * 1024, stock: 400, shop: 200, recipes: 300, ing: 100 };
 /* raise it when wfSummary changes: a stored summary is then made again from the same file */
 const WF_V = 4;
+const WF_ATE_DAYS = 60;
 const WF_LOCS = ["pantry", "fridge", "freezer"];
 const WF_DATES = ["best_before", "use_by"];
 /* departments of Morrow Table, today's and those before 24.12.2026 → aisle here. "" = the name of the product decides */
@@ -106,8 +107,12 @@ function wfSummary(state, atMs, todayYmd) {
       /* the week of the meal plan this line belongs to */
       ...(wfObj(x.plan) && wfStr(x.plan.k, 20) && { week: wfStr(x.plan.k, 20) }),
     }));
-  let logged = null;
+  let logged = null,
+    ate = [];
   if (wfObj(state.diary)) {
+    /* planned meals that were logged: "<day>.<meal>" of the meal plan */
+    const old = lfAdd(todayYmd, -WF_ATE_DAYS);
+    ate = [...new Set(wfList(state.diary).map((e) => wfStr(e.slot, 30)).filter((s) => s && s >= old))].sort();
     const from = lfAdd(todayYmd, -6),
       days = new Set(
         wfList(state.diary)
@@ -121,7 +126,7 @@ function wfSummary(state, atMs, todayYmd) {
     bought = [...new Set(wfList(state.buys).map((b) => b.d).filter((d) => wfIsDay(d) && d >= since && d <= todayYmd))].sort();
   const recipes = Math.min(wfList(state.recipes).filter((r) => wfStr(r.name)).length, WF_MAX.recipes);
   /* cut after sorting: what has to be used first is never the part that falls away */
-  return { v: WF_V, at: atMs, stock: stock.sort(wfByDate).slice(0, WF_MAX.stock), shop, logged, recipes, bought };
+  return { v: WF_V, at: atMs, stock: stock.sort(wfByDate).slice(0, WF_MAX.stock), shop, logged, ate, recipes, bought };
 }
 
 /* the same rules as lotState in Morrow Table */
