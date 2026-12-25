@@ -99,7 +99,7 @@ $("cal").addEventListener("drop", (e) => {
 const step = (n) => {
   anchor =
     calMode === "month" && tab !== "plan"
-      ? new Date(anchor.getFullYear(), anchor.getMonth() + n, 1)
+      ? addMonths(anchor, n)
       : addDays(anchor, (isPhone() && gridView() ? 3 : 7) * n);
   watchRange();
   render();

@@ -79,6 +79,7 @@ function render() {
   drawPage();
   wsShell();
   placeChrome();
+  if (tab === "kalender") fitMonth();
   if (tab !== "plan" || isPhone()) return;
   fitOv();
   const drawn = document.querySelector("#plan .pwrap.ov>.pgrid");

@@ -105,6 +105,7 @@ function fitAgain() {
   const el = document.querySelector("#time:not([hidden]),#life:not([hidden]),#ws:not([hidden]),#list.desk:not([hidden])");
   if (el) fitPanes(el);
   fitOv();
+  fitMonth();
 }
 /* at once, so that nothing is seen in a wrong size, and again when the frame around it has settled */
 function fitPanes(root) {

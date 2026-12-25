@@ -448,20 +448,18 @@ $("calMode").addEventListener("click", (e) => {
   if (!b) return;
   if (!isPhone()) {
     if (b.dataset.mode === "week") {
-      if (tab !== "plan") {
-        anchor = today();
-        setTab("plan");
-      }
+      if (tab !== "plan") setTab("plan");
+      watchRange();
       return;
     }
+    /* the chosen day stays: Week, Month, Week comes back to the same week */
     calMode = "month";
-    anchor = today();
     save();
     setTab("kalender");
+    watchRange();
     return;
   }
   calMode = b.dataset.mode;
-  anchor = today();
   save();
   renderTabs();
   if (calIds) watchRange();

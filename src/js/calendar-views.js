@@ -2,20 +2,20 @@
 let mDay = null;
 const openTasks = () => [...items.values()].filter((it) => !it.done && inCat(it));
 function monthEntryHtml(x) {
-  if (x.allDay) return `<div class="e bar c-${esc(x.cat)}"><span>${esc(x.ev.summary || "Event")}</span></div>`;
+  if (x.allDay) return `<div class="e ad c-${esc(x.cat)}"><span>${esc(x.ev.summary || "Event")}</span></div>`;
   return `<div class="e"><span class="dot d-${esc(x.cat)}"></span><b>${hm(x.s)}</b><span>${esc(x.ev.summary || "Event")}</span></div>`;
 }
 const monthDueHtml = (it) =>
   `<div class="e due"><span class="dot" style="background:var(--red)"></span><span>Due: ${esc(it.title)}</span></div>`;
 function monthLoadHtml(load) {
   if (!load) return "";
-  return `<div class="ld${load > 360 ? " hi" : ""}" title="${esc(hTxt(load))} booked"><i style="width:${Math.min(100, Math.round((load / 480) * 100))}%"></i><span>${esc(hTxt(load))}</span></div>`;
+  return `<span class="ld${load > 360 ? " hi" : ""}" title="${esc(hTxt(load))} booked"><i style="width:${Math.min(28, Math.round((load / 480) * 28))}px"></i><span>${esc(hTxt(load))}</span></span>`;
 }
 function monthCellClass(d) {
   const wd = d.getDay();
   return `mc${d.getMonth() !== anchor.getMonth() ? " out" : ""}${wd === 0 || wd === 6 ? " we" : ""}${ymd(d) === ymd(today()) ? " today" : ""}`;
 }
-/* one day of the month: at most four lines, the last one says how many more there are */
+/* one day of the month: every entry is drawn, fitMonth() shows as many as the cell has room for */
 function monthCellHtml(d, all) {
   const k = ymd(d),
     load = dayLoad(all, d);
@@ -25,11 +25,44 @@ function monthCellHtml(d, all) {
       .filter((it) => it.due === k)
       .map(monthDueHtml),
   ];
-  const N = 4,
-    shown = lines.length > N ? lines.slice(0, N - 1) : lines,
-    more = lines.length - shown.length;
-  return `<button type="button" class="${monthCellClass(d)}" data-day="${k}" aria-label="${esc(dshort(d))}: ${lines.length} entries"><span class="n">${d.getDate()}</span>${d.getDay() === 1 ? `<span class="cwm">Week ${isoWeek(d)}</span>` : ""}${shown.join("")}${more > 0 ? `<div class="e more">+${more} more</div>` : ""}${monthLoadHtml(load)}</button>`;
+  const head = `<span class="mh">${d.getDay() === 1 ? `<span class="cwm">Week ${isoWeek(d)}</span>` : ""}${monthLoadHtml(load)}<span class="n">${d.getDate()}</span></span>`;
+  return `<button type="button" class="${monthCellClass(d)}" data-day="${k}" aria-label="${esc(dshort(d))}: ${lines.length} entries">${head}<span class="es">${lines.join("")}<span class="e more" data-openweek="${k}" title="Open this week" hidden></span></span></button>`;
 }
+/* how many lines a cell shows without a fitted month (narrow windows and phones) */
+const MONTH_LINES = 4;
+function monthCellFit(c, fit) {
+  const es = c.querySelector(".es"),
+    more = es.lastElementChild,
+    lines = [...es.children].slice(0, -1);
+  for (const l of lines) l.hidden = false;
+  more.hidden = true;
+  if (!lines.length) return;
+  const step = lines[0].offsetHeight + parseFloat(getComputedStyle(es).rowGap || 0),
+    cap = fit ? Math.floor((es.clientHeight + 2) / step) : MONTH_LINES;
+  if (lines.length <= cap) return;
+  const shown = Math.max(0, cap - 1);
+  for (const l of lines.slice(shown)) l.hidden = true;
+  more.hidden = false;
+  more.textContent = `+${lines.length - shown} more`;
+}
+/* from 1001 px the whole month ends at the window: rows share the height, no scrolling */
+function fitMonth() {
+  const m = document.querySelector("#cal:not([hidden]) .month");
+  if (!m) return;
+  const fit = matchMedia("(min-width:1001px)").matches;
+  m.classList.toggle("fit", fit);
+  const r = m.getBoundingClientRect(),
+    k = m.offsetHeight && r.height ? m.offsetHeight / r.height : 1;
+  const rows = +m.style.getPropertyValue("--weeks");
+  m.style.height = fit ? Math.max(30 + rows * 64, (fitBottom() - r.top) * k) + "px" : "";
+  for (const c of m.querySelectorAll(".mc")) monthCellFit(c, fit);
+}
+addEventListener("resize", () => fitMonth());
+document.addEventListener("keydown", (e) => {
+  if (e.key !== "Escape" || !mDay || tab !== "kalender" || isPhone() || document.querySelector("dialog[open]")) return;
+  mDay = null;
+  render();
+});
 /* the chosen day, listed under the month */
 function monthDayListHtml(all) {
   const d = parse(mDay),
@@ -41,18 +74,25 @@ function monthDayListHtml(all) {
     de.length || tk.length
       ? `<ul>${de.map(evHtml).join("")}${tk.map(rowHtml).join("")}</ul>`
       : `<p class="calnote">Nothing on this day.</p>`;
-  return `<section class="mdlist"><h2><span>${esc(dshort(d))}${mDay === ymd(today()) ? " · today" : ""}</span><button type="button" class="linkb" data-openweek="${mDay}">Open week</button></h2>${body}</section>`;
+  return `<section class="mdlist"><h2><span>${esc(dshort(d))}${mDay === ymd(today()) ? " · today" : ""}</span><span class="mdacts"><button type="button" class="linkb" data-openweek="${mDay}">Open week</button><button type="button" class="mdx" data-day="${mDay}" aria-label="Close the day" title="Close">×</button></span></h2>${body}</section>`;
 }
 function renderMonth(s, all) {
   $("wLbl").textContent = anchor.toLocaleDateString("en-GB", { month: "long", year: "numeric" });
-  const cells = Array.from({ length: 42 }, (_, i) => addDays(s, i));
+  /* only the Monday to Sunday rows that hold a day of this month */
+  const last = new Date(anchor.getFullYear(), anchor.getMonth() + 1, 0),
+    weeks = Math.round((mondayOf(last) - s) / 6048e5) + 1,
+    cells = Array.from({ length: weeks * 7 }, (_, i) => addDays(s, i));
   const heads = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"].map((w) => `<div class="wd">${w}</div>`).join("");
   $("cal").innerHTML =
-    calTop() + `<div class="month">${heads}${cells.map((d) => monthCellHtml(d, all)).join("")}</div>`;
+    calTop() +
+    `<div class="monthbox"><div class="month" style="--weeks:${weeks}">${heads}${cells.map((d) => monthCellHtml(d, all)).join("")}</div></div>`;
   if (!mDay || !cells.some((d) => ymd(d) === mDay)) return;
-  $("cal").insertAdjacentHTML("beforeend", monthDayListHtml(all));
-  const c = $("cal").querySelector(`.mc[data-day="${mDay}"]`);
+  const box = $("cal").querySelector(".monthbox");
+  box.insertAdjacentHTML("beforeend", monthDayListHtml(all));
+  const c = box.querySelector(`.mc[data-day="${mDay}"]`);
   c && c.classList.add("picked");
+  /* over the month, on the side away from the picked day: nothing moves */
+  box.querySelector(".mdlist").classList.toggle("left", (parse(mDay).getDay() + 6) % 7 > 3);
 }
 /* hours of the other calendar events in the shown days, per category */
 function catSumHtml(label, from, to) {

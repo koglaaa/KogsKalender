@@ -202,3 +202,117 @@
     grid-template-columns: 52px repeat(7, minmax(60px, 1fr));
   }
 }
+/* ---- the month: a head line per day, then as many entries as the row has room for ---- */
+.mc .mh {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  height: 22px;
+  flex: none;
+}
+.mc .mh .cwm {
+  position: static;
+  margin-right: auto;
+  padding-left: 4px;
+  white-space: nowrap;
+}
+.mc .mh .n {
+  min-width: 22px;
+  height: 22px;
+}
+.mc .mh .ld {
+  margin: 0;
+  padding: 0;
+  font-size: 12px;
+  white-space: nowrap;
+}
+.mc .mh .ld i {
+  max-width: none;
+}
+.mc .es {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-height: 0;
+}
+.mc .es > .e {
+  flex: none;
+  height: 18px;
+  padding-block: 0;
+}
+.mc .es > [hidden] {
+  display: none;
+}
+.mc .es > .more {
+  font-weight: 600;
+  text-decoration: underline;
+}
+.mc .es > .more:hover {
+  color: var(--acc);
+}
+.monthbox {
+  position: relative;
+}
+.mdlist .mdacts {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.mdx {
+  width: 32px;
+  height: 32px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--bg);
+  color: var(--ink);
+  font-size: 18px;
+  cursor: pointer;
+}
+@media (min-width: 1001px) {
+  .monthbox {
+    margin-top: 12px;
+  }
+  .month.fit {
+    margin: 0;
+    grid-template-rows: auto repeat(var(--weeks), minmax(0, 1fr));
+  }
+  .month.fit .mc {
+    min-height: 0;
+    padding-block: 3px;
+  }
+  .month.fit .es {
+    flex: 1 1 0;
+    overflow: hidden;
+  }
+  .monthbox > .mdlist {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    right: 0;
+    width: min(380px, 45%);
+    margin: 0;
+    overflow: auto;
+    z-index: 6;
+    background: var(--bg);
+    box-shadow: 0 10px 30px rgb(0 0 0 / 18%);
+  }
+  .monthbox > .mdlist.left {
+    right: auto;
+    left: 0;
+  }
+}
+/* all-day entries (their old class .bar is the hidden header row on a desktop) */
+.mc .e.ad {
+  border-radius: 4px;
+  color: var(--ink);
+}
+.mc .e.ad.c-Uni {
+  background: color-mix(in srgb, var(--uni) 20%, var(--bg));
+}
+.mc .e.ad.c-Tutoring {
+  background: color-mix(in srgb, var(--tut) 20%, var(--bg));
+}
+.mc .e.ad.c-Privat {
+  background: color-mix(in srgb, var(--pri) 20%, var(--bg));
+}
