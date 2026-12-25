@@ -96,7 +96,9 @@ function lmvFreeFor(key) {
 }
 function lmvWhen(b, day) {
   if (!b.d) return "no cooking day yet";
-  return `cooked ${lfDayText(b.d)}${b.d !== day && !b.frozen && lmvKeeps(b) === null ? " · storage time not given" : ""}`;
+  /* planned and done are different things: a day that has passed cooks nothing by itself */
+  const said = b.done ? `cooked ${lfDayText(b.d)}` : b.d >= lfToday() ? `to cook ${lfDayText(b.d)}` : `planned ${lfDayText(b.d)}, not marked cooked`;
+  return `${said}${b.d !== day && !b.frozen && lmvKeeps(b) === null ? " · storage time not given" : ""}`;
 }
 function lmvFillHtml(key) {
   const day = key.slice(0, 10),

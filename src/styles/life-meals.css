@@ -1,7 +1,7 @@
 /* ---- Life: Meals view (week grid, cooking, shopping list, recipes) ---- */
 .lmvView {
   display: grid;
-  grid-template-columns: minmax(0, 1fr) 440px;
+  grid-template-columns: minmax(0, 1fr) clamp(312px, 30%, 360px);
   gap: 14px;
   height: 100%;
 }
@@ -30,7 +30,7 @@
 /* the week */
 .lmvGrid {
   display: grid;
-  grid-template-columns: 92px repeat(7, minmax(0, 1fr));
+  grid-template-columns: 84px repeat(7, minmax(0, 1fr));
 }
 .lmvGrid > * {
   border-top: 1px solid var(--line);
@@ -106,7 +106,7 @@
   justify-content: space-between;
   gap: 2px;
   height: 100px;
-  padding: 6px 8px;
+  padding: 6px;
   overflow: hidden;
   cursor: pointer;
 }
@@ -595,11 +595,18 @@
 }
 
 @media (max-width: 1340px) {
-  .lmvView {
-    grid-template-columns: minmax(0, 1fr) 360px;
-  }
   .lmvGrid {
-    grid-template-columns: 80px repeat(7, minmax(0, 1fr));
+    grid-template-columns: 72px repeat(7, minmax(0, 1fr));
+  }
+  .lmvRl {
+    padding: 0 2px 0 6px;
+    font-size: 12px;
+  }
+  .lmvCell {
+    padding: 5px 4px;
+  }
+  .lmvCell b {
+    font-size: 12px;
   }
   .lmvBatch {
     grid-template-columns: minmax(0, 1fr) auto 104px 92px auto 28px;
@@ -614,7 +621,7 @@
 @media (max-height: 800px) {
   .lmvCell {
     height: 64px;
-    padding: 4px 8px;
+    padding-block: 4px;
   }
   .lmvCell.prop b {
     -webkit-line-clamp: 1;
@@ -627,6 +634,49 @@
   max-width: 100%;
   white-space: normal;
   line-height: 14px;
+}
+
+/* the panel's head: its tabs and the way to put it away */
+.mgHead {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.mgHead .mgTabs {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+}
+.mgHead .mgTabs .chip {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding-inline: 6px;
+}
+.mgSideBtn {
+  flex: none;
+  min-width: 36px;
+  padding: 0 8px;
+}
+.lmvView.shut {
+  grid-template-columns: minmax(0, 1fr) 40px;
+}
+.mgSideBtn.shut {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+  padding: 10px 0;
+}
+.mgSideBtn.shut i {
+  font-style: normal;
+}
+.mgSideBtn.shut span {
+  writing-mode: vertical-rl;
+  white-space: nowrap;
 }
 
 /* beside the guide the week has the whole height: seven days and every meal at a glance, nothing to scroll */
@@ -650,7 +700,8 @@
     min-height: 0;
   }
   .lmvWeekP .lmvCell b {
-    hyphens: auto;
+    /* whole words: a name takes more lines before it is broken */
+    hyphens: manual;
     overflow-wrap: break-word;
   }
   .lmvWeekP .lmvCell.full b,
@@ -662,22 +713,39 @@
     gap: 18px;
     padding: 7px 14px;
   }
-  /* the dishes in the narrow column: the name above, its controls below */
+  /* the dishes in the narrow column: name; portions and day; how far it is and "cooked" */
   .lmvView .lfCol + .lfCol .lmvBatch {
-    grid-template-columns: auto minmax(0, 1fr) auto 28px;
+    grid-template-columns: auto minmax(0, 1fr) 28px;
     gap: 6px 10px;
     padding: 8px 8px 10px 14px;
   }
   .lmvView .lfCol + .lfCol .lmvBatch > b {
-    grid-column: 1 / 4;
+    grid-column: 1 / 3;
     white-space: normal;
   }
   .lmvView .lfCol + .lfCol .lmvBatch > .lfX {
-    grid-area: 1 / 4;
+    grid-area: 1 / 3;
+  }
+  .lmvView .lfCol + .lfCol .lmvBatch > .lfSel {
+    grid-column: 2 / -1;
   }
   .lmvView .lfCol + .lfCol .lmvBatch > .lmvAs {
-    grid-area: 3 / 1 / auto / 4;
-    margin-top: -4px;
+    grid-area: 3 / 1 / auto / -1;
+    margin-top: -2px;
     font-size: 12.5px;
+    white-space: normal;
   }
+  .lmvView .lfCol + .lfCol .lmvBatch > .lmvDone {
+    grid-area: 4 / 1 / auto / -1;
+    min-height: 28px;
+    margin-top: -4px;
+  }
+}
+/* in the narrow panel the sentence and its button stand one below the other rather than being cut off */
+#lmvShopP .lfFt {
+  flex-wrap: wrap;
+  gap: 6px 10px;
+}
+#lmvShopP .lfFt .tb {
+  margin-left: auto;
 }

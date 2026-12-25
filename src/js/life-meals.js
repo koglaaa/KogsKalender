@@ -45,7 +45,7 @@ function lmvWeek(id) {
   const d = lfDoc(id) || {};
   return {
     id,
-    /* the shopping list as it was last confirmed by Morrow Table: {at, n} */
+    /* the shopping list as it was last confirmed by Morrow Table: {at, n, skip: keys left to own lines} */
     list: d.list || null,
     slots: lmvAte(d.slots),
     batches: d.batches || {},
@@ -355,7 +355,7 @@ function lmvRender(el) {
   if (!isPhone()) wtShow();
   lmvTakeArg();
   const ctx = lmvCtx();
-  lfHtml(el, `<div class="lmvView"><div class="lfCol">${lmvGridPanel(ctx)}${mgBeside() ? "" : lmvCookPanel(ctx)}</div><div class="lfCol">${mgSide(ctx)}</div></div>`);
+  lfHtml(el, `<div class="lmvView${mgShut() ? " shut" : ""}"><div class="lfCol">${lmvGridPanel(ctx)}${mgBeside() ? "" : lmvCookPanel(ctx)}</div><div class="lfCol">${mgSide(ctx)}</div></div>`);
 }
 /* everything one drawing needs. The calendar may have changed since the last one */
 function lmvCtx() {

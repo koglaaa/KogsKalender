@@ -26,22 +26,53 @@ const MG_TABS = [
 ];
 /* beside each other the week has the whole height for itself, so the dishes have their own tab. In one column they stand below it */
 const mgBeside = () => matchMedia("(min-width: 901px)").matches;
+/* the panel can be put away for a wider week; the device remembers it */
+const MG_SIDE_KEY = "todo-meals-side";
+function mgShut() {
+  try {
+    return mgBeside() && localStorage.getItem(MG_SIDE_KEY) === "1";
+  } catch {
+    return false;
+  }
+}
+function mgSetShut(on) {
+  try {
+    if (on) localStorage.setItem(MG_SIDE_KEY, "1");
+    else localStorage.removeItem(MG_SIDE_KEY);
+  } catch (e) {
+    console.error(e);
+  }
+}
+LF_ACT.mgSideToggle = () => {
+  mgSetShut(!mgShut());
+  lfDraw();
+  document.querySelector("#life .mgSideBtn")?.focus({ preventScroll: true });
+};
 function mgSide(ctx) {
   const list = MG_TABS.filter(([id]) => id !== "cook" || mgBeside());
   if (!list.some(([id]) => id === mg.tab)) mg.tab = "guide";
+  if (mgShut())
+    return `<button type="button" class="tb mgSideBtn shut" data-lf="mgSideToggle" aria-expanded="false" title="Show the panel"><i aria-hidden="true">‹</i><span>Guide and recipes</span></button>`;
   const tabs = list.map(([id, label]) => `<button type="button" class="chip" data-lf="mgTab" data-tab="${id}" aria-pressed="${mg.tab === id}">${label}</button>`).join("");
   const body = { guide: mgGuidePanel, recipes: lmvRecipePanel, cook: mgDishes, prep: mgPrepPanels }[mg.tab](ctx);
-  return `<div class="dkgrp lfVs mgTabs" role="group" aria-label="Right side">${tabs}</div>${body}`;
+  const shut = mgBeside()
+    ? `<button type="button" class="tb mgSideBtn" data-lf="mgSideToggle" aria-expanded="true" aria-label="Hide the panel" title="Hide the panel: a wider week">›</button>`
+    : "";
+  return `<div class="mgHead"><div class="dkgrp lfVs mgTabs" role="group" aria-label="Right side">${tabs}</div>${shut}</div>${body}`;
 }
 const mgDishes = (ctx) => lmvCookPanel(ctx) || lfPanel("lmvCookP", { title: "Cooking this week", body: `<div class="lfNone"><p>Nothing to cook yet. The dishes stand here once the plan is saved.</p></div>` });
 /* what else belongs to the week, one click away */
 function mgWeekFoot(ctx) {
   const dishes = lmvDishes(ctx).length,
     buy = lmvShopData((mgDraftShop(ctx) || ctx).week).flatMap((g) => g.items.filter(lmvMissing)).length;
+  /* the counts are for the week on screen, not for tonight's dinner: say so */
+  const mon = lmvMonday(),
+    when = mon === lfWeekStart(lfToday()) ? "this week" : `in week ${+lfWeekKey(mon).slice(-2)}`;
   const go = (tab, text) => `<button type="button" class="hmGo" data-lf="mgTab" data-tab="${tab}">${text} ›</button>`;
-  return `${go("cook", dishes ? `${lfCount(dishes, "things")} to cook`.replace("things", "dishes").replace("thing ", "dish ") : "Cooking this week")}${go("prep", buy ? `${lfCount(buy, "ingredients")} missing${mgDraftShop(ctx) ? " for your draft" : ""}` : "What to buy")}`;
+  return `${go("cook", dishes ? `${dishes} ${dishes === 1 ? "dish" : "dishes"} to cook ${when}` : `Cooking ${when}`)}${go("prep", buy ? `${lfCount(buy, "ingredients")} missing ${mgDraftShop(ctx) ? "for your draft" : when}` : "What to buy")}`;
 }
 function mgShow(tab) {
+  mgSetShut(false);
   mg.tab = tab;
   if (tab !== "recipes") mg.slot = "";
   lfDraw();
@@ -296,6 +327,7 @@ function mgSelfHtml(d) {
 LF_ACT.mgFill = () => mgReplan({ gaps: true });
 /* a slot is chosen: the recipes on the right are for it */
 function mgPickSlot(key) {
+  mgSetShut(false);
   mg.slot = key;
   mg.tab = "recipes";
   lfPopClose();
