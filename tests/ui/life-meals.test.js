@@ -46,14 +46,15 @@ const open = (docs, fn, extra = {}) => app(docs, async ctx => {
     doc: async id => (await ctx.docs())[id],
     toast: () => page.locator('#tMsg').innerText(),
     undo: async () => { await page.click('#tUndo'); await go(600); },
+    dishes: async () => { const was = await T('mg.tab'); await T('mgShow("cook")'); await go(300); const t = await page.locator('#lmvCookP').innerText(); await T(`mgShow("${was}")`); await go(300); return t; },
     tab: async t => { await page.click(`[data-lf="mgTab"][data-tab="${t}"]`); await go(500); },
     cell: k => `.lmvCell[data-slot="${k}"]` });
 }, { now: spring.now, events, hash: '#life', ...extra });
 
-const starters = () => open({ _life_2027: { year: 2027, meals: true }, _mr_soup: recipes._mr_soup, _mr_pasta: recipes._mr_pasta }, async ({ page, go, click, text, doc, docs, cell, tab }) => {
+const starters = () => open({ _life_2027: { year: 2027, meals: true }, _mr_soup: recipes._mr_soup, _mr_pasta: recipes._mr_pasta }, async ({ page, go, click, text, doc, docs, cell, tab, dishes }) => {
   await tab('prep');
   assert.match(await text('#lmvShopP'), /Pick a dish for a day/);
-  assert.match(await text('#lmvCookP'), /Nothing to cook yet/);
+  assert.match(await dishes(), /Nothing to cook yet/);
 
   // recipe → slot: popover, recipe, portions from serves
   await click(cell('2027-04-03.dinner'));
@@ -66,7 +67,7 @@ const starters = () => open({ _life_2027: { year: 2027, meals: true }, _mr_soup:
   assert.deepStrictEqual([batch.portions, batch.d], [4, '2027-04-03']);
   assert.deepStrictEqual(week.slots['2027-04-03.dinner'], { kind: 'cook', batch: id });
   assert.match(await text(cell('2027-04-03.dinner')), /Lentil soup\s+Cook/);
-  assert.match(await text('#lmvCookP'), /1 of 4 assigned/);
+  assert.match(await dishes(), /1 of 4 assigned/);
 
   // what is missing, what is at home, as text
   assert.match(await text('#lmvShopP'), /red lentils\s+250 g/);
@@ -97,21 +98,22 @@ const none = () => open({ _life_2027: { year: 2027, meals: true } }, async ({ cl
   assert.match(await text('#lfPop'), /No recipes yet/);
 });
 
-const portions = () => open(meals, async ({ page, go, click, text, doc, cell, toast, undo, tab }) => {
+const portions = () => open(meals, async ({ page, go, click, text, doc, cell, toast, undo, tab, dishes }) => {
   await tab('recipes');
   // the earlier week's leftovers are offered first; taking and cancelling gives the portion back
   await click(cell('2027-04-01.lunch'));
   assert.match(await text('#lfPop'), /Portions still free[\s\S]*Chili with beans\s+1 portion free/);
   await click('#lfPop [data-batch="soup1"]');
   assert.deepStrictEqual((await doc(W13)).slots['2027-04-01.lunch'], { kind: 'left', batch: 'soup1' });
-  assert.match(await text('#lmvCookP'), /3 of 4 assigned/);
+  assert.match(await dishes(), /3 of 4 assigned/);
   await click(cell('2027-04-01.lunch'));
   await click('#lfPop [data-lf="lmvClear"]');
   assert.match(await toast(), /1 portion of Lentil soup is free again/);
-  assert.match(await text('#lmvCookP'), /2 of 4 assigned/);
+  assert.match(await dishes(), /2 of 4 assigned/);
 
   // drag a portion; no portion left and before cooking are refused
   // nor may it be older than the recipe says it keeps
+  await tab('cook');
   await page.dragAndDrop('[data-lmvdrag="b:soup1"] > b', cell('2027-04-04.lunch')); await go(600);
   assert.match(await toast(), /Lentil soup keeps 4 days as you set/);
   await page.dragAndDrop('[data-lmvdrag="b:soup1"] > b', cell('2027-04-02.lunch')); await go(600);
@@ -121,10 +123,12 @@ const portions = () => open(meals, async ({ page, go, click, text, doc, cell, to
   await page.dragAndDrop('[data-lmvdrag="b:pasta1"] > b', cell('2027-04-01.lunch')); await go(600);
   await page.dragAndDrop('[data-lmvdrag="b:pasta1"] > b', cell('2027-04-02.lunch')); await go(600);
   assert.match(await toast(), /No portion of Tomato pasta is left/);
+  await tab('recipes');
   await page.dragAndDrop('[data-lmvdrag="r:oats"] .lmvName', cell('2027-04-03.breakfast')); await go(600);
   assert.match(await text(cell('2027-04-03.breakfast')), /Overnight oats/);
 
   // two quick clicks lose nothing
+  await tab('cook');
   await page.evaluate(() => { const b = document.querySelector('[data-lf="lmvPortions"][data-id="soup1"][data-by="1"]'); b.click(); document.querySelector('[data-lf="lmvPortions"][data-id="soup1"][data-by="1"]').click(); });
   await go(900);
   assert.equal((await doc(W13)).batches.soup1.portions, 6);
@@ -140,7 +144,7 @@ const portions = () => open(meals, async ({ page, go, click, text, doc, cell, to
   await click(cell('2027-04-05.dinner'));
   await click('#lfPop [data-batch="soup1"]');
   assert.deepStrictEqual((await doc(W14)).slots['2027-04-05.dinner'], { kind: 'left', batch: 'soup1' });
-  assert.match(await text('#lmvCookP'), /Left from last week[\s\S]*Lentil soup/);
+  assert.match(await dishes(), /Left from last week[\s\S]*Lentil soup/);
   assert.match(await text(cell('2027-04-05.dinner')), /Lentil soup\s+Leftovers/);
   await click('[data-lf="lmvShift"][data-by="0"]');
 

@@ -21,12 +21,25 @@ const mgDaysOf = (keys) => mgList([...new Set(keys.map((k) => mgWd(mpDayOf(k))))
 const MG_TABS = [
   ["guide", "Guide"],
   ["recipes", "Recipes"],
+  ["cook", "Cooking"],
   ["prep", "Prep"],
 ];
+/* beside each other the week has the whole height for itself, so the dishes have their own tab. In one column they stand below it */
+const mgBeside = () => matchMedia("(min-width: 901px)").matches;
 function mgSide(ctx) {
-  const tabs = MG_TABS.map(([id, label]) => `<button type="button" class="chip" data-lf="mgTab" data-tab="${id}" aria-pressed="${mg.tab === id}">${label}</button>`).join("");
-  const body = { guide: mgGuidePanel, recipes: lmvRecipePanel, prep: mgPrepPanels }[mg.tab](ctx);
+  const list = MG_TABS.filter(([id]) => id !== "cook" || mgBeside());
+  if (!list.some(([id]) => id === mg.tab)) mg.tab = "guide";
+  const tabs = list.map(([id, label]) => `<button type="button" class="chip" data-lf="mgTab" data-tab="${id}" aria-pressed="${mg.tab === id}">${label}</button>`).join("");
+  const body = { guide: mgGuidePanel, recipes: lmvRecipePanel, cook: mgDishes, prep: mgPrepPanels }[mg.tab](ctx);
   return `<div class="dkgrp lfVs mgTabs" role="group" aria-label="Right side">${tabs}</div>${body}`;
+}
+const mgDishes = (ctx) => lmvCookPanel(ctx) || lfPanel("lmvCookP", { title: "Cooking this week", body: `<div class="lfNone"><p>Nothing to cook yet. The dishes stand here once the plan is saved.</p></div>` });
+/* what else belongs to the week, one click away */
+function mgWeekFoot(ctx) {
+  const dishes = lmvDishes(ctx).length,
+    buy = lmvShopData((mgDraftShop(ctx) || ctx).week).flatMap((g) => g.items.filter(lmvMissing)).length;
+  const go = (tab, text) => `<button type="button" class="hmGo" data-lf="mgTab" data-tab="${tab}">${text} ›</button>`;
+  return `${go("cook", dishes ? `${lfCount(dishes, "things")} to cook`.replace("things", "dishes").replace("thing ", "dish ") : "Cooking this week")}${go("prep", buy ? `${lfCount(buy, "ingredients")} missing${mgDraftShop(ctx) ? " for your draft" : ""}` : "What to buy")}`;
 }
 function mgShow(tab) {
   mg.tab = tab;

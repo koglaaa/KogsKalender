@@ -79,6 +79,7 @@ const TIDY = [
       tidy(x, keys.filter((k) => k.startsWith("b_")), isObj);
     },
   ],
+  [/^_lh_/, (x) => tidy(x, Object.keys(x).filter((k) => k.startsWith("w_")), (w) => isObj(w) && isDay(w.d))],
   [
     /^_ws$/,
     (x) => {

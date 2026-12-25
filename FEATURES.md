@@ -135,7 +135,7 @@ You get a card to check before anything is logged. Only times you mentioned are 
 
 The Life tab of version 3.0 is gone. Its parts are places of their own now, with all goals, entries and addresses kept: **Morrow Goals** for the goals, **Your next week** for planning, **Insights** on Today for what needs a decision, and **Meal planning** in Morrow Table. Together they connect what you want from a year with what you do each week. It uses what the app already knows: logged time, finished tasks, and sessions from your calendar.
 
-A normal week looks like this: on Thursday or later, open **Your next week** and accept or change the proposals. During the week, answer "Did it happen?" under Insights on Today. On Sunday, spend two minutes on the review.
+A normal week looks like this: on Thursday or later, open **Your next week** and accept or change the proposals. During the week, answer "Done?" under Training or in the goals on Today. On Sunday, spend two minutes on the review.
 
 ## 13. Goals
 
@@ -208,7 +208,7 @@ Open **Morrow Table → Meal planning**. Plan breakfast, lunch and dinner, cook 
 
 ## 19. Insights and notifications
 
-**Insights** is a panel of Today and lists what needs you: sessions to confirm, goals at risk, free times, reviews. **Why?** explains each one, **Later** hides it for a while, and what you keep dismissing moves down. **Patterns** appear below, only with at least eight weeks of data and say what happens together, not why.
+**Insights** opens from the top of Today, and the most important ones stand in the card they are about. It lists what needs you: sessions to confirm, goals at risk, free times, reviews. **Why?** explains each one, **Later** hides it for a while, and what you keep dismissing moves down. **Patterns** appear below, only with at least eight weeks of data and say what happens together, not why.
 
 System notifications work in the **installed desktop app while it is open**. In the browser and when the app is closed, there are none; Insights keeps everything until you look. You choose how many a day (three at most by default), quiet hours and topics.
 
@@ -227,7 +227,7 @@ The **sidebar** leads to Today, Your next week and Guide, and to the products: M
 
 **Settings** holds the text size, the spacing (compact, standard or comfortable; it never changes the text), the appearance, the cards of Today, money and working hours.
 
-**Today** (key `0`) starts with one line: what is next and what to do first. Below it shows three days of appointments, tasks that are late or due soon, the insights, the goals of the week, the next training, food and money goals. **Settings** hides or reorders the cards. Money goals (Morrow Ledger) show what remains and how far they are ahead or behind. Amounts of money are masked in every summary until you press **Show**; the page of a single goal and its entries show them.
+**Today** (key `0`) shows the day, the week ahead and your products without scrolling. Left: the agenda with the current time, overlaps and free time, the tasks that wait, and water. Middle: the next seven days (click one to see it), the goals of one calendar week, deadlines. Right: food, the training of this week and money. A short line above appears only when it has something to add. **Settings** hides cards. Money goals (Morrow Ledger) show what remains and how far they are ahead or behind. Amounts of money are masked in every summary until you press **Show**; the page of a single goal and its entries show them.
 
 ## 22. Guide
 

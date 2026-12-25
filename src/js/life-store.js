@@ -36,7 +36,7 @@
    Writes run one after the other. lfImport() is called by the app itself after each snapshot.
    Never store a field "title": older versions would show the document as a task. */
 
-const LF_ID = /^_(life_|lg_|lc_|lv_|lx_|lw_|mr_|mw_|ls|mp)/;
+const LF_ID = /^_(life_|lg_|lc_|lv_|lx_|lw_|mr_|mw_|ls|mp|lh_)/;
 const LF_YEAR_KEY = "todo-life-year";
 
 function lfEmpty() {
@@ -252,7 +252,7 @@ function lfInverse(changes, steps) {
   const back = {};
   for (const { id, prev, next } of steps) {
     if (!next) back[id] = prev;
-    else if (!prev && !id.startsWith("_lc_")) back[id] = null;
+    else if (!prev && !/^_l[ch]_/.test(id)) back[id] = null;
     else back[id] = Object.fromEntries(Object.keys(changes[id]).map((k) => [k, prev?.[k] ?? null]));
   }
   return back;
@@ -442,7 +442,7 @@ const lfInsightState = (fn) =>
   }).then(lfResult);
 const lfSaveDoc = (id, fields) =>
   lfCommit(() => {
-    if (!/^_(lw_|mr_|mw_|mp$|mp_)/.test(id)) return null;
+    if (!/^_(lw_|mr_|mw_|lh_|mp$|mp_)/.test(id)) return null;
     if (!fields) return { changes: { [id]: null } };
     const next = { ...fields };
     delete next.id;

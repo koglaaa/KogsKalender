@@ -416,6 +416,8 @@ function renderTabs() {
 }
 function setTab(t) {
   tab = TABMAP[t] || t;
+  /* a list over Today that led to another page has done its work */
+  for (const id of ["ivDlg", "hmDlg"]) if (tab !== "today" && $(id)?.open) $(id).close();
   if ((tab === "aufgaben" && isPhone()) || (wsIsPage() && !wsOn())) tab = "plan";
   if (tab === "kalender" && !isPhone() && calMode !== "month") tab = "plan";
   t = tab;

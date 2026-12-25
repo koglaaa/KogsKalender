@@ -1,48 +1,135 @@
-/* ---- Workspace: Today, what is next and what needs a decision ----
-   Small cards that lead to the app that owns the detail. Unknown is never shown as nothing: a calendar that was not read,
-   goals without entries and food without a copy each say so. */
+/* ---- Workspace: Today, the page that shows the day, the week ahead and the products at one glance ----
+   Three columns: the day (this file), the next seven days with goals and deadlines (ws-today-week.js), and food, training
+   and money (ws-today-side.js). Each card leads to the page that owns the detail.
+   Unknown is never shown as nothing: a calendar that was not read and food without a copy each say so.
+
+   THE PAGE FITS THE WINDOW. It does not scroll on a computer. Rows that may give way carry data-h, a number: when a column
+   is too high, hmFit() hides the visible row with the highest number first until it fits. Nothing disappears silently: the
+   card then shows "+3 more", which opens the whole list. Rows without a name of their own (free time) carry data-q and are
+   not counted.
+     A CARD   hmCard(id, {title, act, sub, right, body, hint, cls}); act: {lf, …data} of a click on its heading
+     A HINT   an insight of the engine in the card it is about: hmHint(place). All of them, also the snoozed ones, stand
+              behind "Insights" in the head of the page */
+const HM_COLS = [
+  ["agenda", "tasks", "water"],
+  ["ahead", "goals", "due"],
+  ["food", "training", "money"],
+];
 
 /* ---------- layout ---------- */
-/* every card with its place: the stored order first, new cards behind it */
-function wsCardList() {
-  const order = wsSet().order,
-    at = (c) => (order.includes(c.id) ? order.indexOf(c.id) : 100 + c.order);
-  return [...WS_CARDS].sort((a, b) => at(a) - at(b));
-}
-/* cards from left to right into the shortest of n columns; the last one of a column takes the height that is left */
-function wsColumns(cards, n) {
-  const cols = Array.from({ length: n }, () => ({ rows: 0, html: [] }));
-  for (const card of cards) {
-    const { html, rows } = card.render(),
-      col = cols.reduce((a, b) => (b.rows < a.rows ? b : a));
-    col.rows += rows + 3;
-    col.html.push(html);
-  }
-  return cols
-    .filter((c) => c.html.length)
-    .map((c) => `<div class="wsCol">${c.html.join("")}</div>`)
-    .join("");
-}
+const wsCardList = () => [...WS_CARDS].sort((a, b) => a.order - b.order);
 const wsShown = () => {
   const hidden = wsSet().cards;
-  /* a link to the insights shows them also when their card is switched off */
-  return wsCardList().filter((c) => (hidden[c.id] !== false || (c.id === "decide" && lfNiFull)) && c.need());
+  return wsCardList().filter((c) => hidden[c.id] !== false && c.need());
 };
+function hmCard(id, { title, act = null, sub = "", right = "", body = "", hint = "", cls = "" }) {
+  const name = `<b role="heading" aria-level="2">${esc(title)}</b>`,
+    { lf, ...data } = act || {};
+  const head = act ? `<button type="button" class="hmT" data-lf="${lf}"${lfData(data)}>${name}<span aria-hidden="true">›</span></button>` : `<span class="hmT">${name}</span>`;
+  return `<section class="pn hm ${cls}" id="${id}"><div class="hmH">${head}${sub ? `<small>${sub}</small>` : ""}<span class="hmR"><button type="button" class="hmMore" data-lf="hmMore" data-id="${id}" hidden></button>${right}</span></div>${body}${hint}</section>`;
+}
 function wsTodayHtml() {
   const now = new Date(),
     cards = wsShown(),
-    wide = isPhone() ? 1 : innerWidth > 1250 ? 3 : 2;
-  const date = now.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" });
+    date = now.toLocaleDateString("en-GB", isPhone() ? { weekday: "short", day: "numeric", month: "short" } : { weekday: "long", day: "numeric", month: "long" });
   const ask = `<form class="wsAskQ" id="wsQuick"><input id="wsQuickQ" autocomplete="off" placeholder="Ask Guide about your week, goals or food …" aria-label="Ask Guide"><button type="submit" class="tb">Ask</button></form>`;
-  return `${wsHeadHtml({ title: date, note: `Week ${isoWeek(now)}`, mid: ask, acts: WS_NEW })}
-<div class="wsBody" data-fit><div class="wsScroll" data-keep="wsToday">${wsLeadHtml(now)}<div class="wsCols n${wide}">${
-    cards.length
-      ? wsColumns(cards, wide)
-      : `<p class="lfQuiet">All cards are hidden. <button type="button" class="tb" data-lf="wsSettings">Choose cards</button></p>`
-  }</div></div></div>`;
+  const n = lfNiGoals().length ? lfNiNow().list.length : 0,
+    ins = lfNiGoals().length ? `<button type="button" class="tb" data-lf="insAll" title="Suggestions, what you snoozed, and notifications">Insights${n ? ` ${n}` : ""}</button>` : "";
+  const cols = HM_COLS.map((ids) => cards.filter((c) => ids.includes(c.id)).map((c) => c.render(now)))
+    .filter((c) => c.length)
+    .map((c) => `<div class="hmCol">${c.join("")}</div>`);
+  const brief = hmBrief(now);
+  return `${wsHeadHtml({ title: date, note: `Week ${isoWeek(now)}`, mid: ask, acts: ins + WS_NEW, cls: "hmHead" })}${brief ? `<p class="hmBrief">${brief}</p>` : ""}
+<div class="wsBody" data-fit><div class="hmG n${cols.length}">${
+    cols.join("") || `<p class="lfQuiet">All cards are hidden. <button type="button" class="tb" data-lf="wsSettings">Choose cards</button></p>`
+  }</div></div>`;
 }
+/* hides what has the least to say until every column fits */
+function hmFit(el = $("ws")) {
+  const cols = [...el.querySelectorAll(".hmCol")],
+    fits = !isPhone() && matchMedia("(min-width:1001px)").matches;
+  for (const col of cols) {
+    const rows = [...col.querySelectorAll("[data-h]")];
+    for (const x of rows) x.hidden = false;
+    col.classList.remove("over");
+    const order = rows.sort((a, b) => b.dataset.h - a.dataset.h);
+    if (fits) for (const x of order) {
+      if (col.scrollHeight <= col.clientHeight) break;
+      x.hidden = true;
+      hmCount(x.closest(".hm"));
+    }
+    /* a page that grows with its cards needs an end too */
+    else for (const x of order) x.hidden = +x.dataset.h >= 504;
+    /* what still fits after a big row went away comes back */
+    if (fits) for (const x of order.filter((y) => y.hidden).reverse()) {
+      x.hidden = false;
+      hmCount(x.closest(".hm"));
+      if (col.scrollHeight <= col.clientHeight) continue;
+      x.hidden = true;
+      break;
+    }
+    /* free height goes to the cards by the number of their rows, so that no card stands half empty */
+    for (const card of col.querySelectorAll(".hm")) {
+      hmCount(card);
+      if (!card.matches(".hmWater,.hmMon")) card.style.flexGrow = card.querySelectorAll(".hmL > li:not([hidden]), .hmGr:not([hidden])").length || 2;
+    }
+    for (const l of col.querySelectorAll(".hm > .hmL")) l.style.maxHeight = l.nextElementSibling ? `${l.querySelectorAll("li:not([hidden])").length * 44}px` : "";
+    /* a very low window: rather a scrollbar than something that cannot be reached */
+    if (fits && col.scrollHeight > col.clientHeight + 1) col.classList.add("over");
+  }
+}
+function hmCount(card) {
+  const b = card?.querySelector(".hmMore");
+  if (!b) return;
+  const n = card.querySelectorAll("[data-h][hidden]:not([data-q])").length;
+  b.hidden = !n;
+  b.textContent = `+${n} more`;
+}
+/* the whole list of a card; it follows the page while it is open */
+let hmOpen = "";
+function hmMoreBody() {
+  const card = $(hmOpen);
+  if (!card) return "";
+  return [...card.querySelectorAll(".hmL,.hmGoals")]
+    .map((l) => {
+      const all = l.cloneNode(true);
+      for (const x of all.querySelectorAll("[hidden]")) x.hidden = false;
+      return all.outerHTML;
+    })
+    .join("");
+}
+LF_ACT.hmMore = (b) => {
+  hmOpen = b.dataset.id;
+  lfDlg("hmDlg", { title: $(hmOpen).querySelector(".hmT b").textContent, body: hmMoreBody(), cls: "hmDlg" }).addEventListener("close", () => (hmOpen = ""), { once: true });
+};
+function hmDlgDraw() {
+  const again = (id, html) => {
+    const box = $(id)?.open && $(id).querySelector(".lfDb");
+    if (!box) return;
+    const kept = lfKeepState(box);
+    lfHtml(box, html());
+    lfRestoreState(box, kept);
+  };
+  if (hmOpen) again("hmDlg", hmMoreBody);
+  again("ivDlg", lfNiDlgHtml);
+}
+const hmAfter = () => {
+  if (tab !== "today" || !loaded) return;
+  hmFit();
+  hmDlgDraw();
+};
+addEventListener("resize", () => tab === "today" && (hmFit(), requestAnimationFrame(() => hmFit())));
 LF_ACT.wsNew = () => openForm();
-wsAddPage({ id: "today", label: "Today", render: (el) => lfHtml(el, wsTodayHtml()) });
+wsAddPage({
+  id: "today",
+  label: "Today",
+  render: (el) => lfHtml(el, wsTodayHtml()),
+  after() {
+    hmAfter();
+    /* fitPanes measures once more in the next frame */
+    requestAnimationFrame(hmAfter);
+  },
+});
 document.addEventListener("submit", (e) => {
   if (e.target.id !== "wsQuick") return;
   e.preventDefault();
@@ -52,18 +139,72 @@ document.addEventListener("submit", (e) => {
   setTab("assistant");
   wsAsk(text);
 });
-/* "now" and "in 20 min" move on by themselves */
+/* "now" and "in 20 min" move on by themselves; Morrow Table hears of a new day */
 setInterval(() => {
-  if (tab === "today" && !typingIn() && !document.hidden) wsDraw();
+  if (document.hidden) return;
+  if (tab === "today" && !typingIn()) wsDraw();
+  if (tab === "food") wtPlanSay();
 }, 60000);
 
-/* ---------- the line on top: what is next and what to do ---------- */
-/* {on, next}: the running event and the next one of today; null while the calendar is not known */
-function wsNowNext(now) {
-  if (!lfCalReady()) return null;
-  const list = wsDayEvents(today()).filter((x) => !x.allDay && x.ev.transparency !== "transparent");
-  return { on: list.find((x) => x.s <= now && x.end > now), next: list.find((x) => x.s > now) };
+/* ---------- insights where they belong ---------- */
+function hmPlace(i) {
+  if (i.type === "freed") return "agenda";
+  if (["capacity", "recovery"].includes(i.type)) return "ahead";
+  if (i.area === "finance") return "money";
+  if (i.area === "food" && !i.goalId) return "food";
+  if (i.area === "fitness" && ["confirm", "opportunity"].includes(i.type)) return "training";
+  /* a session of the past is asked for in the matrix, a due step stands under the deadlines */
+  return ["confirm", "deadline"].includes(i.type) ? "" : "goals";
 }
+function hmHint(place, skip = () => false) {
+  const i = lfNiGoals().length && lfNiNow().list.find((x) => hmPlace(x) === place && !skip(x));
+  if (!i) return "";
+  lfNiShown.add(i.key);
+  return `<button type="button" class="hmHint${lfNiBad(i) ? " bad" : ""}" data-lf="hmHint" data-key="${esc(i.key)}"><span>${esc(lfMask(i.title))}</span><i aria-hidden="true">›</i></button>`;
+}
+LF_ACT.hmHint = (b) => {
+  const i = lfNiNow().all.find((x) => x.key === b.dataset.key);
+  if (!i) return toast("No longer needed.");
+  const key = lfData({ key: i.key }),
+    data = lfData(lfNiData(i)),
+    label = lfNiLabel(i);
+  const go = (label ? `<button type="button" class="tb pri" data-lf="hmGo"${data}>${esc(label)}</button>` : "") + (i.action?.alt ? `<button type="button" class="tb" data-lf="hmGo" data-no="1"${data}>${esc(i.action.alt)}</button>` : "");
+  const later = (when, text) => `<button type="button" class="lfTx" data-once data-lf="insSnooze"${key} data-when="${when}">${text}</button>`;
+  lfPop(
+    b,
+    lfMask(`<h4>${esc(i.title)}</h4><p class="lfAskT">${esc(i.text)}</p><p class="hmWhy">${esc(i.why)}</p><div class="lfPopA">${go}</div><div class="hmLater">Remind me ${later("day", "tomorrow")}${later("week", "next week")}<button type="button" class="lfTx" data-once data-lf="hmOff"${key}>Dismiss</button></div>`),
+    i.title,
+  );
+};
+/* the action needs a button that stays: the hint takes over what the button in the popover carries */
+LF_ACT.hmGo = (b, e) => {
+  const at = lfPopFor,
+    { lf, ...data } = b.dataset;
+  lfPopClose();
+  delete at.dataset.no;
+  Object.assign(at.dataset, data);
+  return LF_ACT.insGo(at, e);
+};
+LF_ACT.hmOff = async (b) => {
+  await LF_ACT.hideInsight(b);
+  lfPopClose();
+};
+
+/* ---------- the events of a day ---------- */
+const wsDayEvents = (d) => dayEvents(allEvents(false), d).filter((x) => !x.dld);
+/* a stay or a trip that fills the day, also as one event of 08:00 to 22:00 for each day: "Name (Tag 2/4)" */
+const HM_PART = /\s*\((?:Tag|Day)\s*(\d+)\s*\/\s*(\d+)\)\s*$/i;
+const hmIsSpan = (x) => x.allDay || HM_PART.test(x.ev.summary || "") || x.end - x.s >= 11 * 36e5;
+const hmName = (x) => (x.ev.summary || "Event").replace(HM_PART, "");
+const hmMin = (list, a, b) => lfUnion(list.map((x) => [+x.s, +x.end]), +a, +b);
+/* {spans, list}: what fills the day, and its appointments. Those that do not block the time are appointments too */
+function hmDay(d) {
+  const all = wsDayEvents(d);
+  return { spans: all.filter(hmIsSpan), list: all.filter((x) => !hmIsSpan(x)) };
+}
+/* time that is work: everything outside "Privat", and blocks of tasks that are not private */
+const hmWork = (x) => x.cat !== "Privat" && x.ev.transparency !== "transparent";
+const hmHours = (min) => `${lfNum(Math.round(min / 30) / 2)} h`;
 const wsIn = (d, now) => {
   const m = Math.round((d - now) / 6e4);
   /* a number never stands apart from its unit */
@@ -71,231 +212,160 @@ const wsIn = (d, now) => {
 };
 const wsEvButton = (x) =>
   x.ev.id
-    ? `<button type="button" class="nm" data-lf="wsEvent" data-cat="${esc(x.cat)}" data-id="${esc(x.ev.id)}" title="Show details">${esc(x.ev.summary || "Event")}</button>`
-    : `<b>${esc(x.ev.summary || "Event")}</b>`;
+    ? `<button type="button" class="nm" data-lf="wsEvent" data-cat="${esc(x.cat)}" data-id="${esc(x.ev.id)}" title="Show details">${esc(hmName(x))}</button>`
+    : `<b>${esc(hmName(x))}</b>`;
 LF_ACT.wsEvent = (b) => openEvDetails(b.dataset.cat, b.dataset.id);
 LF_ACT.wsRetry = () => planRetry();
-function wsLeadNow(now) {
-  if (tlTimer) {
-    const title = items.get(tlTimer.taskId)?.title || tlTimer.title || "Work";
-    return `<h3 aria-level="2">${tlTimer.pausedAt ? "Timer paused" : "Timer running"}</h3><p class="wsLt">${esc(title)}</p><p class="wsLs">since ${hmMs(tlTimer.startMs)}</p><button type="button" class="tb" data-lf="wsGo" data-to="time">Open the timer</button>`;
+
+/* ---------- one sentence, only when it says something the cards do not ---------- */
+function hmBrief(now) {
+  if (!lfCalReady() || calErr) return "";
+  const day = hmDay(today()),
+    left = day.list.filter((x) => x.end > now);
+  const clear = left.length || day.spans.length ? "" : "Today is clear. ";
+  const days = [1, 2, 3, 4, 5, 6, 7].map((i) => ({ d: addDays(today(), i), ...hmDay(addDays(today(), i)) }));
+  const names = new Set(day.spans.map(hmName)),
+    trip = days.find((x) => x.spans.some((y) => !names.has(hmName(y))));
+  if (trip && !day.spans.length) {
+    const span = trip.spans.find((y) => !names.has(hmName(y))),
+      work = lfSum([{ d: today(), ...day }, ...days].filter((x) => x.d < trip.d).map((x) => hmMin(x.list.filter((y) => hmWork(y) && y.end > now), Math.max(x.d, now), addDays(x.d, 1)))),
+      when = lfDiff(lfToday(), lfYmd(+trip.d)) === 1 ? "tomorrow" : "on " + trip.d.toLocaleDateString("en-GB", { weekday: "long" });
+    if (work >= 60) return `${clear}You have <b>${hmHours(work)} of work</b> planned before ${esc(hmName(span))} ${when}.`;
+    return clear ? `${clear}${esc(hmName(span))} starts ${when}.` : "";
   }
-  const at = wsNowNext(now);
-  if (!at) {
-    if (!calErr) return `<h3 aria-level="2">Next</h3><p class="wsLs">Reading your calendar …</p>`;
-    return `<h3 aria-level="2">Next</h3><p class="wsLs">${esc(calErr)}</p><button type="button" class="tb" data-lf="wsRetry">Try again</button>`;
-  }
-  const { on, next } = at,
-    then = next ? `${on ? "Then " : ""}${hm(next.s)} ${esc(next.ev.summary || "Event")}, ${wsIn(next.s, now)}` : "";
-  if (on)
-    return `<h3 aria-level="2">Now</h3><p class="wsLt">${wsEvButton(on)}</p><p class="wsLs">until ${ymd(on.end) === ymd(now) ? hm(on.end) : "tomorrow"}${then ? ". " + then : ", nothing after it today"}</p>`;
-  if (next) return `<h3 aria-level="2">Next</h3><p class="wsLt">${wsEvButton(next)}</p><p class="wsLs">${hm(next.s)}–${hm(next.end)}, ${wsIn(next.s, now)}</p>`;
-  return `<h3 aria-level="2">Next</h3><p class="wsLt">No more appointments today</p>`;
+  const [top] = days.map((x) => ({ d: x.d, min: hmMin(x.list.filter(hmWork), x.d, addDays(x.d, 1)) })).sort((a, b) => b.min - a.min);
+  return top.min >= 480 ? `${clear}${top.d.toLocaleDateString("en-GB", { weekday: "long" })} is the fullest day ahead, with <b>${hmHours(top.min)} of work</b>.` : "";
 }
-function wsLeadTask() {
-  /* the running task stands beside it already */
-  const list = wsTasks(),
-    it = list.find((x) => x.id !== tlTimer?.taskId),
-    open = [...items.values()].filter((x) => !x.done && !isPart(x)).length,
-    wait = open - list.length;
-  /* due later is no promise that there is time for it: what has no block yet is named */
-  const loose = [...items.values()].filter((x) => !x.done && !isPart(x) && !list.includes(x) && !x.plan && !tlNextPlaced([x]) && !liveSubs(x).length).length,
-    can = wait > 0 ? `${lfCount(wait, "tasks")} due later${loose ? `, ${loose} of them not scheduled` : ", all scheduled"}` : "";
-  if (!it) return `<h3 aria-level="2">Do first</h3><p class="wsLt">Nothing due in the next three days</p><p class="wsLs">${can}</p>`;
+
+/* ---------- today's agenda ---------- */
+const HM_GAP = 45 * 6e4;
+function hmAgendaRow(x, i, { now, next, goals }) {
+  const on = x.s <= now && x.end > now,
+    past = x.end <= now,
+    first = !!next && x.ev === next.ev;
+  const clash = x.clash.length ? `<em title="At the same time: ${esc(x.clash.map(hmName).join(", "))}">overlaps</em>` : "",
+    state = on ? "<small>now</small>" : first ? `<small>${wsIn(x.s, now)}</small>` : "";
+  const end = ymd(x.end) === ymd(today()) || hm(x.end) === "00:00" ? hm(x.end) : hm(x.end) + "⁺¹",
+    from = x.s < today() ? "…" : hm(x.s);
+  return `<li class="${[on && "on", past && "past", first && "next", x.clash.length && "clash"].filter(Boolean).join(" ")}" data-h="${past ? 440 - i : on || first ? 10 : 200 + i}"><span class="tm">${from}–${end}</span><span class="dot d-${esc(x.cat)}${goals.has(x.ev.id) ? " goal" : ""}"${goals.has(x.ev.id) ? ' title="Session of a goal"' : ""}></span>${wsEvButton(x)}${clash}${state}</li>`;
+}
+function hmAgendaRows(list, now) {
+  const busy = list.filter((x) => x.ev.transparency !== "transparent"),
+    next = list.find((x) => x.s > now),
+    goals = new Set(lfSessions().map((x) => x.id)),
+    out = [];
+  let to = Math.max(+now, +atH(today(), 8)),
+    line = false;
+  const free = (a, b) => b - a >= HM_GAP && out.push(`<li class="gap" data-q data-h="${300 + out.length}"><span class="tm">${lfTime(a)}</span><span>${effTxt((b - a) / 6e4)} free</span></li>`);
+  const nowLine = () => {
+    line = true;
+    out.push(`<li class="nowL" aria-label="Now ${hm(now)}"><span class="tm">${hm(now)}</span><i></i></li>`);
+  };
+  list.forEach((x, i) => {
+    if (!line && x.s > now) nowLine();
+    if (x.s > now) free(to, +x.s);
+    if (x.ev.transparency !== "transparent") to = Math.max(to, +x.end);
+    out.push(hmAgendaRow({ ...x, clash: busy.includes(x) ? busy.filter((y) => y !== x && y.s < x.end && y.end > x.s) : [] }, i, { now, next, goals }));
+  });
+  if (!line) nowLine();
+  const evening = +atH(today(), 22);
+  if (to < evening) free(to, evening);
+  return out.join("");
+}
+function hmSpans(spans) {
+  return spans
+    .map((x) => {
+      const [, a, b] = HM_PART.exec(x.ev.summary || "") || [];
+      return `<button type="button" class="hmSpan d-${esc(x.cat)}" data-lf="wsEvent" data-cat="${esc(x.cat)}" data-id="${esc(x.ev.id || "")}"><b>${esc(hmName(x))}</b><small>${a ? `day ${a} of ${b}` : "all day"}</small></button>`;
+    })
+    .join("");
+}
+/* what comes after a day without appointments */
+function hmFirst() {
+  const at = [1, 2, 3, 4, 5, 6, 7].map((i) => hmDay(addDays(today(), i)).list[0]).find(Boolean);
+  return at ? `Next: <button type="button" class="hmGo" data-lf="wsEvent" data-cat="${esc(at.cat)}" data-id="${esc(at.ev.id || "")}">${esc(hmName(at))}</button>, ${at.s.toLocaleDateString("en-GB", { weekday: "long" })} at ${hm(at.s)}` : "The day is yours.";
+}
+wsAddCard({
+  ...{ id: "agenda", label: "Today’s agenda", order: 10 },
+  render(now) {
+    const known = !!calIds && Object.keys(calIds).every((k) => evs[k]) && calReadAt > 0,
+      act = { lf: "wsGo", to: "calendar" },
+      base = { title: "Today’s agenda", act, cls: "hmAgenda" };
+    const note = calErr
+      ? `<p class="wsStale" role="status">${esc(calErr)}${known ? ` Shown as read at ${hmMs(calReadAt)}.` : ""} <button type="button" class="tb" data-lf="wsRetry">Try again</button></p>`
+      : "";
+    if (note && !known) return hmCard("wsAgenda", { ...base, body: note });
+    if (!note && !lfCalReady()) return hmCard("wsAgenda", { ...base, body: `<p class="hmQuiet">Reading your calendar …</p>` });
+    const { spans, list } = hmDay(today()),
+      min = hmMin(list, today(), addDays(today(), 1)),
+      left = list.filter((x) => x.end > now),
+      busy = left.filter((x) => x.ev.transparency !== "transparent"),
+      clash = busy.some((x) => busy.some((y) => y !== x && y.s < x.end && y.end > x.s));
+    const sub = list.length ? `${left.length === list.length ? lfCount(list.length, "entries") : `${left.length} of ${list.length} left`}, ${effTxt(min)}` : "";
+    return hmCard("wsAgenda", {
+      ...{ ...base, sub, hint: hmHint("agenda") },
+      right: clash ? `<button type="button" class="hmGo" data-lf="nwReplan" title="Some entries overlap: move planned blocks to other times">Replan</button>` : "",
+      body: `${note}${hmSpans(spans)}${list.length ? `<ul class="hmL">${hmAgendaRows(list, now)}</ul>` : `<p class="hmCalm"><b>${spans.length ? "No appointments today" : "Nothing scheduled today"}</b><span>${hmFirst()}</span></p>`}`,
+    });
+  },
+});
+
+/* ---------- today's tasks ---------- */
+/* a time in the calendar, one that "Continue later" has placed, or one of a part */
+const hmPlaced = (it) => tlNextPlaced([it, ...kidDocs(it)]) || [it.plan, ...liveSubs(it).map((s) => s.plan)].map((p) => p?.start || "").sort().at(-1) || "";
+/* what to work on: overdue, due today, soon and without a time, then suggestions. What has a time on another day stands
+   there. [{it, why, h}]; h: see hmFit */
+function hmTasks() {
+  const t0 = ymd(today()),
+    out = [];
+  for (const it of items.values()) {
+    if (it.done || isPart(it) || it.id === tlTimer?.taskId) continue;
+    const n = it.due ? days(it.due) : null,
+      at = hmPlaced(it).slice(0, 10);
+    if (n !== null && n < 0) out.push({ it, why: "late", rank: 0 });
+    else if (n === 0) out.push({ it, why: "today", rank: 1 });
+    else if (at >= t0) continue;
+    else if (n !== null && n <= 14) out.push({ it, why: "soon", rank: 2 });
+    else out.push({ it, why: "idea", rank: 3 });
+  }
+  return out
+    .sort((a, b) => a.rank - b.rank || (a.it.due || "9").localeCompare(b.it.due || "9") || lfN(a.it.created) - lfN(b.it.created))
+    .map((x, i) => ({ ...x, h: i < 2 ? 20 + i : x.rank < 2 ? 220 + i : (x.rank === 2 ? 320 : 500) + i }));
+}
+/* nothing waits: what is planned for the next days and could be done today already */
+const hmEarly = () =>
+  [...items.values()]
+    .map((it) => ({ it, at: hmPlaced(it) }))
+    .filter(({ it, at }) => !it.done && !isPart(it) && it.cat !== "Privat" && at.slice(0, 10) > ymd(today()) && days(at.slice(0, 10)) <= 7)
+    .sort((a, b) => a.at.localeCompare(b.at))
+    .slice(0, 5)
+    .map(({ it, at }, i) => ({ it, why: "idea", h: 500 + i, at }));
+/* ["since yesterday", "at 14:00", "2 h"], as far as they apply; at = its block of today */
+function wsTaskWhen(it) {
+  const at = hmPlaced(it),
+    n = it.due ? days(it.due) : null;
+  const here = at.slice(0, 10) === ymd(today()) ? at.slice(11, 16) : "",
+    due = n === null ? "" : n < 0 ? (n === -1 ? "since yesterday" : `${-n} days late`) : n > 0 ? `due ${lfDM(it.due)}` : here ? "" : `today${it.time ? " " + it.time : ""}`;
+  return [due, here && `at ${here}`, it.effort ? effTxt(it.effort) : ""].filter(Boolean);
+}
+function wsTaskRow({ it, why, h, at }) {
   const id = esc(it.id),
-    plan = it.plan || tlNextPlaced([it]) || liveSubs(it).length ? "" : `<button type="button" class="tb" data-lf="wsPlan" data-id="${id}">Schedule</button>`;
-  return `<h3 aria-level="2">Do first</h3><p class="wsLt"><button type="button" class="nm" data-lf="wsTask" data-id="${id}" title="Open the task">${esc(it.title)}</button></p><p class="wsLs">${esc(wsTaskWhen(it).join(" · "))}${can ? ". " + can : ""}</p><button type="button" class="tb${tlTimer ? "" : " pri"}" data-once data-lf="wsStart" data-id="${id}">▶ Start</button>${plan}`;
+    name = esc(it.title);
+  return `<li class="t-${why}" data-h="${h}"><button type="button" class="hmCk" role="checkbox" aria-checked="false" data-ck="${id}" title="Hold briefly, or press Enter" aria-label="Hold or press Enter to finish: ${name}"></button><button type="button" class="nm" data-lf="wsTask" data-id="${id}" title="Open the task">${name}</button><small>${at ? `${esc(lfDayText(at.slice(0, 10)))}${it.effort ? " · " + effTxt(it.effort) : ""}` : esc(wsTaskWhen(it).join(" · ")) || "any time"}</small><button type="button" class="hmPlay" data-once data-lf="wsStart" data-id="${id}" title="Start the timer" aria-label="Start: ${name}">▶</button></li>`;
 }
 LF_ACT.wsStart = (b) => tlStart(b.dataset.id);
-LF_ACT.wsPlan = (b) => openPlan(b.dataset.id);
-function wsLeadHtml(now) {
-  return `<section class="wsLead" aria-label="Now"><div>${wsLeadNow(now)}</div><div>${wsLeadTask()}</div></section>`;
-}
-
-/* ---------- agenda ---------- */
-const WS_AGENDA_DAYS = 3;
-function wsEventRow(x, now) {
-  const on = !x.allDay && x.s <= now && x.end > now,
-    past = !x.allDay && x.end <= now;
-  return `<li class="${on ? "on" : past ? "past" : ""}"><span class="tm">${x.allDay ? "all day" : `${hm(x.s)}–${hm(x.end)}`}</span><span class="dot d-${esc(x.cat)}"></span>${wsEvButton(x)}${on ? "<small>now</small>" : ""}</li>`;
-}
-const wsDayEvents = (d) => dayEvents(allEvents(false), d).filter((x) => !x.dld);
-function wsAgendaBody(now) {
-  const known = !!calIds && Object.keys(calIds).every((k) => evs[k]) && calReadAt > 0;
-  const note = calErr
-    ? `<p class="wsStale" role="status">${esc(calErr)}${known ? ` Shown as read at ${hmMs(calReadAt)}.` : ""} <button type="button" class="tb" data-lf="wsRetry">Try again</button></p>`
-    : "";
-  if (note && !known) return note;
-  if (!note && !lfCalReady()) return `<p class="lfQuiet">Reading your calendar …</p>`;
-  const day = (d) => (ymd(d) === ymd(today()) ? "Today" : ymd(d) === ymd(addDays(today(), 1)) ? "Tomorrow" : esc(dshort(d)));
-  const part = ({ from, to, list }) =>
-    list.length
-      ? `<h5 aria-level="3">${day(from)}${ymd(from) === ymd(addDays(today(), 1)) ? ", " + esc(dshort(from)) : ""}</h5><ul class="wsEv">${list.map((x) => wsEventRow(x, now)).join("")}</ul>`
-      : `<p class="wsFree"><b>${day(from)}${ymd(from) === ymd(to) ? "" : " to " + (day(to) === "Tomorrow" ? "tomorrow" : day(to))}</b> nothing planned</p>`;
-  return note + wsAgendaParts().map(part).join("");
-}
-/* today and the next days with something in them; free days in a row are one part. Days after the two weeks that are read
-   are not known and not named */
-function wsAgendaParts() {
-  const parts = [],
-    left = 14 - ((today().getDay() + 6) % 7);
-  let busy = 0;
-  for (let i = 0; i < left && busy < WS_AGENDA_DAYS; i++) {
-    const d = addDays(today(), i),
-      list = wsDayEvents(d),
-      last = parts.at(-1);
-    if (list.length) busy++;
-    if (!list.length && last && !last.list.length) last.to = d;
-    else parts.push({ from: d, to: d, list });
-  }
-  /* free days at the end say nothing new, unless there is nothing else */
-  if (parts.length > 2 && !parts.at(-1).list.length) parts.pop();
-  return parts;
-}
 wsAddCard({
-  ...{ id: "agenda", label: "Agenda", order: 10 },
+  ...{ id: "tasks", label: "Today’s tasks", order: 20 },
   render() {
-    let rows = 2;
-    if (lfCalReady() && !calErr) for (const p of wsAgendaParts()) rows += 1 + p.list.length;
-    return {
-      rows,
-      html: lfPanel("wsAgenda", {
-        ...{ title: "Agenda", body: wsAgendaBody(new Date()) },
-        actions: `<button type="button" class="tb" data-lf="nwReplan" title="Something came up: move planned blocks to other times">Replan</button><button type="button" class="tb" data-lf="wsGo" data-to="calendar">Open Plan</button>`,
-      }),
-    };
+    const own = hmTasks(),
+      all = own.length ? own : hmEarly(),
+      late = all.filter((x) => x.why === "late").length,
+      due = all.filter((x) => x.why === "today").length;
+    const sub = [late && `<span class="red">${late} overdue</span>`, due && `${due} due today`].filter(Boolean).join(", ") || (own.length ? "nothing due, a few ideas" : all.length ? "get ahead if you like" : "");
+    return hmCard("wsTasksP", {
+      ...{ title: "Today’s tasks", act: { lf: "wsGo", to: "aufgaben" }, sub, cls: "hmTasks" },
+      body: all.length ? `<ul class="hmL">${all.slice(0, 24).map(wsTaskRow).join("")}</ul>` : `<p class="hmCalm"><b>Nothing waits for you</b><span>${[...items.values()].some((it) => !it.done) ? "Everything else has its time in the calendar." : "There are no open tasks."}</span></p>`,
+    });
   },
 });
-
-/* ---------- tasks ---------- */
-/* overdue, due in the next three days, or with a block today */
-function wsTasks() {
-  const t0 = ymd(today());
-  return [...items.values()]
-    .filter((it) => !it.done && !isPart(it))
-    .filter((it) => (it.due && days(it.due) <= 3) || (tlNextPlaced([it]) || it.plan?.start || "").slice(0, 10) === t0)
-    .sort((a, b) => (a.due || "9").localeCompare(b.due || "9"));
-}
-/* ["Due …", "today 14:00", "no time planned"], as far as they apply. A rest that "Continue later" has placed counts too:
-   it stands in the planner only, not in the calendar */
-function wsTaskWhen(it) {
-  const next = tlNextPlaced([it, ...kidDocs(it)]) || it.plan?.start || "",
-    block = next.slice(0, 10) === ymd(today()) ? `today ${next.slice(11, 16)}` : "",
-    open = it.due && !next && !liveSubs(it).length;
-  return [it.due ? "Due " + dueTxt(it) : "", block, open ? "no time planned" : ""].filter(Boolean);
-}
-function wsTaskRow(it) {
-  const late = it.due && days(it.due) < 0,
-    line = wsTaskWhen(it).join(" · ");
-  return `<li><span class="dot d-${esc(it.cat)}"></span><button type="button" class="nm" data-lf="wsTask" data-id="${esc(it.id)}" title="${esc(it.title)}">${esc(it.title)}</button><small class="${late ? "red" : ""}">${esc(line)}</small></li>`;
-}
-wsAddCard({
-  ...{ id: "tasks", label: "Tasks", order: 20 },
-  /* the first one stands on top under "Do first" */
-  need: () => wsTasks().length > 1,
-  render() {
-    const all = wsTasks(),
-      first = all.find((x) => x.id !== tlTimer?.taskId),
-      list = all.filter((x) => x !== first && x.id !== tlTimer?.taskId),
-      top = list.slice(0, 7);
-    const more = list.length > top.length ? `<p class="wsNext">${list.length - top.length} more under Tasks</p>` : "";
-    return {
-      rows: Math.max(1, top.length) * 1.4 + 1,
-      html: lfPanel("wsTasksP", {
-        ...{ title: "Next tasks", sub: "due soon or planned today" },
-        body: `<ul class="wsTk">${top.map(wsTaskRow).join("")}</ul>${more}`,
-        actions: `<button type="button" class="tb" data-lf="wsGo" data-to="aufgaben">All</button>`,
-      }),
-    };
-  },
-});
-
-/* ---------- insights, goals, training, money: read from Goals ---------- */
-/* "decide" is the name of the card in stored settings */
-wsAddCard({
-  ...{ id: "decide", label: "Insights", order: 30 },
-  need: () => lfNiGoals().length > 0 || lfNiFull,
-  render: () => ({ rows: Math.max(lfNiRowsNow().length, 1) * 3 + 2, html: lfNiInbox() }),
-});
-wsAddCard({
-  ...{ id: "patterns", label: "Patterns", order: 90 },
-  need: () => lfNiGoals().length > 0 && !!lfNiPatterns()?.list.length,
-  render: () => ({ rows: lfNiPatterns().list.length * 3 + 2, html: lfNiPatternPanel() }),
-});
-wsAddCard({
-  ...{ id: "goals", label: "Goals this week", order: 40 },
-  render() {
-    const goals = lfGoals();
-    if (goals.length) return { rows: goals.filter(lfRhythm).length + 4, html: lfWeekPanel(goals) };
-    return {
-      rows: 4,
-      html: lfPanel("wsGoals", {
-        title: "Goals",
-        body: `<p class="lfQuiet">No goals for ${lfYear()} yet. A few questions turn what you want from the year into weekly steps.</p><button type="button" class="tb pri" data-lf="wizard">Start the questions</button>`,
-      }),
-    };
-  },
-});
-/* sessions of the fitness goals; a planned one is never shown as done */
-function wsTraining() {
-  const goals = new Map(
-      lfGoals()
-        .filter((g) => g.area === "fitness")
-        .map((g) => [g.id, g]),
-    ),
-    mine = lfSessions().filter((x) => goals.has(x.g)),
-    now = Date.now();
-  return {
-    goals,
-    ahead: mine.filter((x) => x.state === "planned" && x.e > now).sort((a, b) => a.s - b.s),
-    ask: mine.filter((x) => x.state === "planned" && x.e <= now),
-  };
-}
-wsAddCard({
-  ...{ id: "training", label: "Training", order: 50 },
-  need: () => lfGoals().some((g) => g.area === "fitness"),
-  render() {
-    const { goals, ahead, ask } = wsTraining(),
-      next = ahead[0];
-    const line = next
-      ? `<p class="wsBig"><b>${esc(goals.get(next.g).name)}</b><span>${lfDayText(lfYmd(next.s))} ${hmMs(next.s)}–${hmMs(next.e)}, planned</span></p>`
-      : `<p class="lfQuiet">No session planned in the calendar.</p>`;
-    const open = ask.length ? `<p class="wsNext">${lfCount(ask.length, "sessions")} not confirmed yet, see This week</p>` : "";
-    return {
-      rows: 3,
-      html: lfPanel("wsTrain", {
-        ...{ title: "Training", body: line + open, cls: "pTrain" },
-        actions: `<button type="button" class="tb" data-lf="wtPlanWeek">Plan sessions</button>`,
-      }),
-    };
-  },
-});
-wsAddCard({
-  ...{ id: "money", label: PRODUCTS.ledger.name, order: 70 },
-  need: () => lfGoals().some((g) => g.area === "finance"),
-  render() {
-    const shown = wsSet().money,
-      goals = lfGoals().filter((g) => g.area === "finance");
-    const row = (g) => {
-      const s = lfStatsOf(g.id);
-      return `<li><button type="button" class="nm" data-lf="openGoal" data-id="${esc(g.id)}">${esc(g.name)}</button>${shown ? wsMoneyLine(g, s) : `<span aria-label="hidden">••••</span>`}</li>`;
-    };
-    return {
-      rows: goals.length * 1.4 + 1,
-      html: lfPanel("wsMon", {
-        ...{ title: PRODUCTS.ledger.name, sub: "money goals", cls: "pLedger", body: `<ul class="wsMny${shown ? "" : " mask"}">${goals.map(row).join("")}</ul>` },
-        actions: `<button type="button" class="tb" data-lf="wsPeek" aria-pressed="${shown}">${shown ? "Hide" : "Show"}</button><button type="button" class="tb" data-lf="wsGo" data-to="ledger">Open</button>`,
-      }),
-    };
-  },
-});
-/* remaining and ahead are two figures: what is left to the target, and the distance to where it should be by now */
-function wsMoneyLine(g, s) {
-  const total = g.kind === "total" && !["waiting", "nodata"].includes(s.state),
-    gap = total ? lfRound(s.value - s.expected) : 0;
-  const more = total
-    ? `${lfQty(g, Math.max(0, s.target - s.value))} remaining, ${gap ? `${lfQty(g, Math.abs(gap))} ${gap > 0 ? "ahead" : "behind"}` : "on plan"}`
-    : lfStateOf(g, s)[1];
-  return `<span>${esc(lfFigures(g, s)[0])}<small>${esc(more)}</small></span>`;
-}
-LF_ACT.wsPeek = () => wsChange({ money: !wsSet().money });
+wsAddCard({ id: "water", label: "Water", order: 30, render: hwCardHtml });

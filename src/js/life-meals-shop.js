@@ -15,11 +15,14 @@ function lmvEarlier(ctx) {
     (b) => !mine[b.id] && b.left && b.d && b.d < ctx.mon && lfDiff(b.d, ctx.mon) <= 7,
   );
 }
-function lmvCookPanel(ctx) {
-  const own = [...ctx.batches.values()]
+/* the dishes of the shown week */
+const lmvDishes = (ctx) =>
+  [...ctx.batches.values()]
     /* also what is cooked in these days for the week after; breakfast is a routine and stands in the week only */
     .filter((b) => (ctx.week.batches[b.id] || (b.d >= ctx.mon && b.d <= lfAdd(ctx.mon, 6))) && !lmvIsBreakfast(b))
     .sort((a, b) => String(a.d || "9").localeCompare(String(b.d || "9")) || a.name.localeCompare(b.name));
+function lmvCookPanel(ctx) {
+  const own = lmvDishes(ctx);
   const rows = own.map((b) => lmvBatchRow(b, lmvDays())).join("");
   const earlier = lmvEarlier(ctx)
     .map(

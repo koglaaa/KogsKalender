@@ -38,8 +38,7 @@ app(structuredClone(spring.docs), async ({ page, go, T, docs }) => {
   await first.focus(); await page.keyboard.press('Enter'); await go(300); await page.waitForTimeout(150); await go(800);
   assert.ok(await page.evaluate(() => !!document.activeElement.closest('#ivBox')), 'the focus stays in the list');
 
-  await T('(wsOpen("#today"),0)'); await go(500);
+  await page.keyboard.press('Escape'); await T('(wsOpen("#today"),0)'); await go(500);
   await page.click('[data-lf=wsStart]'); await go(6e5);
-  const lead = () => page.locator('.wsLead').innerText();
-  assert.match(await lead(), /Timer running[^]*Prepare sample worksheet[^]*Do first[^]*Water the plants/);
+  assert.match(await page.locator('#wsTasksP').innerText(), /Water the plants/);
 }, { now: spring.now, events: structuredClone(spring.events), viewport: { width: 1440, height: 900 } }).then(() => console.log('ok rev-forms'), app.die);

@@ -5,6 +5,9 @@ function toast(msg, undo, ms, act) {
   logActFn = act ? act.fn : null;
   $("tLog").style.display = act ? "" : "none";
   $("tLog").textContent = act ? act.label : "";
+  /* over an open list the message belongs to it, else its "Undo" could not be reached */
+  const list = document.querySelector("#ivDlg[open], #hmDlg[open]");
+  if ($("toast").parentNode !== (list || document.body)) (list || document.body).append($("toast"));
   $("toast").classList.add("on");
   clearTimeout(toastT);
   toastT = setTimeout(() => $("toast").classList.remove("on"), ms || (undo ? 8000 : 6000));

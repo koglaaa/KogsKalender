@@ -219,7 +219,7 @@ const lfMealCooked = (weekKey, batchId, on) =>
   );
 
 /* ---------- the grid ---------- */
-/* breakfast is folded by the user, lunch until it is planned */
+/* breakfast is folded by the user, lunch too; where the week stands above the rest, lunch is folded until it is planned */
 function lmvFolded(meal, ctx) {
   try {
     const own = localStorage.getItem(meal === "lunch" ? LMV_LUNCH_KEY : LMV_FOLD_KEY);
@@ -227,7 +227,7 @@ function lmvFolded(meal, ctx) {
   } catch (e) {
     console.error(e);
   }
-  return meal === "lunch" && !lmvDays(ctx.mon).some((d) => ctx.week.slots[d + ".lunch"] || ctx.scope(d + ".lunch") || (mgOn() && mg.d.plan[d + ".lunch"]));
+  return meal === "lunch" && !mgBeside() && !lmvDays(ctx.mon).some((d) => ctx.week.slots[d + ".lunch"] || ctx.scope(d + ".lunch") || (mgOn() && mg.d.plan[d + ".lunch"]));
 }
 LF_ACT.lmvFold = (b) => {
   try {
@@ -307,7 +307,7 @@ function lmvGridHtml(ctx) {
   };
   /* what is cooked before this week for it, only when there is something */
   const before = mgSesBar(ctx, (s) => s.d < ctx.mon);
-  return `${before ? `<div class="mgBefore">${before}</div>` : ""}<div class="lmvGrid"><div></div>${days.map((d) => lmvDayHead(d, ctx)).join("")}${LM_MEALS.map(row).join("")}</div>`;
+  return `${before ? `<div class="mgBefore">${before}</div>` : ""}<div class="lmvGrid" style="--rows:${LM_MEALS.map((m) => (m !== "dinner" && lmvFolded(m, ctx) ? "30px" : "minmax(0,1fr)")).join(" ")}"><div></div>${days.map((d) => lmvDayHead(d, ctx)).join("")}${LM_MEALS.map(row).join("")}</div>`;
 }
 function lmvWeekLabel(mon) {
   const sun = lfAdd(mon, 6),
@@ -324,6 +324,7 @@ function lmvGridPanel(ctx) {
     title: lmvWeekLabel(mon),
     cls: "lmvWeekP",
     actions: nav,
+    foot: mgBeside() ? mgWeekFoot(ctx) : "",
     body: lmvGridHtml(ctx),
     flush: true,
   });
@@ -354,7 +355,7 @@ function lmvRender(el) {
   if (!isPhone()) wtShow();
   lmvTakeArg();
   const ctx = lmvCtx();
-  lfHtml(el, `<div class="lmvView"><div class="lfCol">${lmvGridPanel(ctx)}${lmvCookPanel(ctx)}${mgUnderWeek(ctx)}</div><div class="lfCol">${mgSide(ctx)}</div></div>`);
+  lfHtml(el, `<div class="lmvView"><div class="lfCol">${lmvGridPanel(ctx)}${mgBeside() ? "" : lmvCookPanel(ctx)}</div><div class="lfCol">${mgSide(ctx)}</div></div>`);
 }
 /* everything one drawing needs. The calendar may have changed since the last one */
 function lmvCtx() {

@@ -215,6 +215,7 @@ async function wtSummary({ first, text }) {
   else wsDraw();
 }
 const WT_OPS = {
+  water: hwFromTable,
   store: wtStore,
   pictures: () => wtPicWork("readonly", (s) => s.getAll()),
   keep: (list) => wtPicWork("readwrite", (s) => list.forEach((r) => s.put(r))),
@@ -341,12 +342,13 @@ function wtNextPrep() {
 }
 /* what only Morrow knows, for the pages of Morrow Table */
 function wtMore() {
-  if (!lfHasView("meals")) return {};
+  const water = hwState();
+  if (!lfHasView("meals")) return { water };
   const draft = mgOpenDraft(),
     mon = lfWeekStart(lfToday()),
     planned = Object.entries(lmvWeek(lmvWeekId(mon)).slots).filter(([k, s]) => k.slice(0, 10) >= lfToday() && s && s.kind !== "none").length,
     prep = wtNextPrep();
-  return { week: { planned, open: lmvOpenSlots(mon).length }, prep, draft: draft && { label: draft.label, items: draft.items.map(({ name, q, u, need }) => ({ name, q, u, need })) } };
+  return { water, week: { planned, open: lmvOpenSlots(mon).length }, prep, draft: draft && { label: draft.label, items: draft.items.map(({ name, q, u, need }) => ({ name, q, u, need })) } };
 }
 let wtPlanSaid = "";
 function wtPlanSay() {

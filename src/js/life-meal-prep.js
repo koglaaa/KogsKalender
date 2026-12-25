@@ -309,9 +309,7 @@ LF_ACT.mgStaple = () => {
 };
 /* while a draft is open, the list shows what it would need; nothing of it is sent before the plan is saved */
 const mgDraftShop = (ctx) => (mgOn() && Object.keys(mg.d.plan).length ? { ...ctx, week: mgWeekAfter(mg.d), preview: true } : null);
-/* beside each other there is room for it under the week; in one column it stands under Prep only */
-const mgUnderWeek = (ctx) => (matchMedia("(min-width: 901px)").matches && mgDraftShop(ctx) ? lmvShopPanel(mgDraftShop(ctx)) : "");
-const mgPrepPanels = (ctx) => mgCookPanel(ctx) + (mgUnderWeek(ctx) ? "" : lmvShopPanel(mgDraftShop(ctx) || ctx));
+const mgPrepPanels = (ctx) => mgCookPanel(ctx) + lmvShopPanel(mgDraftShop(ctx) || ctx);
 
 /* Morrow Table says that something was cooked: the planned dish of that recipe is marked, with the portions that were made */
 function mgCookedThere({ recipeId, portions }) {

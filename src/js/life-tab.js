@@ -284,9 +284,10 @@ function lfKeepPlace(el) {
     nth = [...at.querySelectorAll(LF_STOPS)].indexOf(el);
   return () => {
     const here = document.activeElement;
-    if ((here && here !== document.body) || document.querySelector("dialog[open]")) return;
     const box = $(id) || $("ws"),
-      all = box ? [...box.querySelectorAll(LF_STOPS)].filter((x) => x.offsetWidth) : [];
+      dlg = document.querySelector("dialog[open]");
+    if ((here && here !== document.body && here !== dlg) || (dlg && !dlg.contains(box))) return;
+    const all = box ? [...box.querySelectorAll(LF_STOPS)].filter((x) => x.offsetWidth) : [];
     all[Math.min(Math.max(nth, 0), all.length - 1)]?.focus({ preventScroll: true });
   };
 }
@@ -348,9 +349,13 @@ function lfDlg(id, { title, sub = "", body = "", foot = "", cls = "" }) {
   if (!d) {
     d = document.createElement("dialog");
     d.id = id;
-    d.addEventListener("close", () => lfPopClose());
+    d.addEventListener("close", () => {
+      lfPopClose();
+      if (d.contains($("toast"))) document.body.append($("toast"));
+    });
     document.body.append(d);
   }
+  if (d.contains($("toast"))) document.body.append($("toast"));
   d.className = "lfDlg " + cls;
   d.setAttribute("aria-labelledby", id + "H");
   d.innerHTML = `<div class="lfDh"><div><h3 id="${id}H">${esc(title)}</h3>${sub ? `<p>${esc(sub)}</p>` : ""}</div><button type="button" class="lfX" data-lf="close" aria-label="Close">×</button></div><div class="lfDb">${body}</div>${

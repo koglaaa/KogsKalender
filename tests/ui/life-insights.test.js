@@ -168,7 +168,7 @@ const outdated = () => open(spring, async ({ page, T, view, click, toast, docs, 
 const snoozing = () => open(spring, async ({ page, T, go, view, click, keys, docs, toast, undo, text, jump }) => {
   await view('insights');
   const [key] = await keys(), rows = () => page.locator('#ivBox .ivR').count(), n = await rows();
-  const boxes = () => page.locator('#ivBox .ivR').evaluateAll(l => l.map(x => x.getBoundingClientRect().top));
+  const boxes = () => page.locator('#ivBox .ivR').evaluateAll(l => l.map(x => Math.round(x.getBoundingClientRect().top)));
   const was = await boxes();
   await click('#ivBox .lfTx');
   assert.match(await text('#lfPop'), /Weight/); assert.deepStrictEqual(await boxes(), was, '"Why?" moves nothing');
@@ -220,7 +220,7 @@ const escaping = () => open({ ...spring, docs: { ...spring.docs, _lg_run: { ...g
 const patterns = () => open(december, async ({ page, view, go, text, T }) => {
   await view('insights'); await go(500);
   assert.equal(await page.locator('#ivPat').count(), 0, 'no card on Today before there is a pattern');
-  await T('document.getElementById("ws").insertAdjacentHTML("beforeend", lfNiPatternPanel())');
+  await T('document.querySelector("#ivDlg .lfDb").insertAdjacentHTML("beforeend", lfNiPatternPanel())');
   assert.match(await text('#ivPat'), /from 0 weeks and 0 planned blocks/);
   await page.click('#ivPat summary'); await go(300);
   assert.match(await text('#ivPat'), /8 more weeks/);

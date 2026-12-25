@@ -100,6 +100,7 @@ function renderWs() {
   if (!isPhone()) wsTabLine(el.querySelector(".wsTabs .lfVs"), wsProduct());
   lfRestoreState(el, kept);
   fitPanes(el);
+  page.after?.(el);
 }
 const wsDraw = () => {
   if (wsIsPage() && wsOn()) renderWs();
@@ -146,8 +147,8 @@ function wsSettingsHtml() {
     cards = wsCardList();
   const rows = cards
     .map(
-      (c, i) =>
-        `<li><label class="chk"><input type="checkbox" id="wsC_${c.id}" data-lfc="wsCard" data-id="${c.id}"${set.cards[c.id] === false ? "" : " checked"}>${esc(c.label)}</label><span class="wsMv"><button type="button" class="tb" id="wsUp_${c.id}" data-lf="wsUp" data-id="${c.id}" data-by="-1" aria-label="Move ${esc(c.label)} up"${i ? "" : " disabled"}>↑</button><button type="button" class="tb" id="wsDn_${c.id}" data-lf="wsUp" data-id="${c.id}" data-by="1" aria-label="Move ${esc(c.label)} down"${i < cards.length - 1 ? "" : " disabled"}>↓</button></span></li>`,
+      (c) =>
+        `<li><label class="chk"><input type="checkbox" id="wsC_${c.id}" data-lfc="wsCard" data-id="${c.id}"${set.cards[c.id] === false ? "" : " checked"}>${esc(c.label)}</label></li>`,
     )
     .join("");
   const pick = (act, list, now) =>
@@ -212,14 +213,6 @@ const wsChange = async (fields) => {
 };
 LF_ACT.wsCard = (f) => wsChange({ cards: { ...wsSet().cards, [f.dataset.id]: f.checked } });
 LF_ACT.wsMoney = (f) => wsChange({ money: f.checked });
-LF_ACT.wsUp = (b) => {
-  const ids = wsCardList().map((c) => c.id),
-    i = ids.indexOf(b.dataset.id),
-    to = i + +b.dataset.by;
-  if (i < 0 || to < 0 || to >= ids.length) return undefined;
-  [ids[to], ids[i]] = [ids[i], ids[to]];
-  return wsChange({ order: ids });
-};
 function wsSwitch(on) {
   wsOff = wsLocal(WS_OFF_KEY, !on);
   if (!on && wsIsPage()) setTab("plan");

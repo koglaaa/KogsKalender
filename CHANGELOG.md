@@ -2,6 +2,25 @@
 
 Versions follow the pattern major.minor.patch. The new features are explained in [FEATURES.md](FEATURES.md).
 
+## 3.5.0-beta.10 (2026-12-25, experimental)
+
+**Today fits the window, and Morrow Table stands still while you scroll.**
+
+### Added
+- **Today** in three columns without scrolling: agenda, tasks and water; the next seven days, goals and deadlines; food, training and money. What does not fit is one click away ("+3 more").
+- **Water:** a target per day, quick amounts, your own amount, corrections. The same on Today and in Morrow Table, at once.
+- What to buy for today's meals stands apart from the general shopping list.
+- The dishes of the week have their own tab, *Cooking*, in Meal planning.
+
+### Changed
+- Insights stand in the card they are about. All of them, with the snoozed ones and the patterns, open with *Insights* at the top of Today.
+- Meal planning shows seven days and every meal without scrolling.
+- Recipes: list and recipe scroll on their own, and the list keeps its place. Pantry: only the list scrolls.
+- Settings hide cards of Today; their order is fixed now.
+
+### Fixed
+- The selectors above the pantry no longer jump when the list gets shorter.
+
 ## 3.5.0-beta.9 (2026-12-25, experimental)
 
 **Every product opens with its overview, and plan and shopping list agree.** The answer to an independent review.

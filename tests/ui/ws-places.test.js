@@ -67,13 +67,6 @@ const settings = () => open(async ({ page, go, T, docs }) => {
   }
   await T('wsChange({ money: true })'); await T('lfGo("dash")'); await go(500);
   assert.match(await page.locator('#lfGoalsP').innerText(), /€\d/);
-  // a card moves down and up again
-  await T('LF_ACT.wsSettings()'); await go(300);
-  await page.click('#wsDn_agenda'); await go(500);
-  const after = (await docs())._ws.order;
-  assert.ok(after.indexOf('agenda') === 1, after.join());
-  await page.click('#wsUp_agenda'); await go(500);
-  assert.strictEqual((await docs())._ws.order.indexOf('agenda'), 0);
 });
 
 (async () => {

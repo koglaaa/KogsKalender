@@ -642,17 +642,13 @@ function lfNiPatternPanel() {
 /* ---------- where they stand ---------- */
 /* A card of Today, see ws-today.js. Its link (#insights) and "All insights" open Today with the whole list. The view below
    is only for a computer without the sidebar, where Today does not exist. */
+/* all insights with the snoozed ones and the patterns, over Today, which keeps them up to date (hmDlgDraw) */
+const lfNiDlgHtml = () => lfNiInbox() + (lfNiPatterns()?.list.length ? lfNiPatternPanel() : "");
 function lfNiOpen() {
   lfNiFull = true;
   lfNiTab = "open";
   if (tab !== "today") setTab("today");
-  else wsDraw();
-  const box = $("ivBox");
-  if (isPhone()) box?.scrollIntoView({ block: "start" });
-  else if (box) {
-    const list = box.closest(".wsScroll");
-    list.scrollTop += box.getBoundingClientRect().top - list.getBoundingClientRect().top - 4;
-  }
+  lfDlg("ivDlg", { title: "Insights", body: lfNiDlgHtml() });
 }
 LF_ACT.insAll = () => {
   if (wsOn()) lfNiOpen();

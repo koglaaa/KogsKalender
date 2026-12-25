@@ -628,3 +628,56 @@
   white-space: normal;
   line-height: 14px;
 }
+
+/* beside the guide the week has the whole height: seven days and every meal at a glance, nothing to scroll */
+@media (min-width: 901px) {
+  .lmvView .lfCol > .lmvWeekP {
+    flex: 1;
+    min-height: 0;
+  }
+  .lmvWeekP > .pnb {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+  .lmvWeekP .lmvGrid {
+    flex: 1;
+    grid-template-rows: auto var(--rows);
+    min-height: 0;
+  }
+  .lmvWeekP .lmvCell {
+    height: auto;
+    min-height: 0;
+  }
+  .lmvWeekP .lmvCell b {
+    hyphens: auto;
+    overflow-wrap: break-word;
+  }
+  .lmvWeekP .lmvCell.full b,
+  .lmvWeekP .lmvCell.draft b {
+    -webkit-line-clamp: 4;
+  }
+  .lmvWeekP > .lfFt {
+    display: flex;
+    gap: 18px;
+    padding: 7px 14px;
+  }
+  /* the dishes in the narrow column: the name above, its controls below */
+  .lmvView .lfCol + .lfCol .lmvBatch {
+    grid-template-columns: auto minmax(0, 1fr) auto 28px;
+    gap: 6px 10px;
+    padding: 8px 8px 10px 14px;
+  }
+  .lmvView .lfCol + .lfCol .lmvBatch > b {
+    grid-column: 1 / 4;
+    white-space: normal;
+  }
+  .lmvView .lfCol + .lfCol .lmvBatch > .lfX {
+    grid-area: 1 / 4;
+  }
+  .lmvView .lfCol + .lfCol .lmvBatch > .lmvAs {
+    grid-area: 3 / 1 / auto / 4;
+    margin-top: -4px;
+    font-size: 12.5px;
+  }
+}

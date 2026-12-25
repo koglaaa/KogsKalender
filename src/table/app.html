@@ -426,8 +426,33 @@ mark{background:none;color:inherit;font-weight:700}
 .wholepic{display:block;max-width:100%;max-height:70vh;max-height:70dvh;margin:0 auto;border-radius:var(--rc)}
 @media(min-width:760px){.photo{height:180px}}
 
+/* ---- a page that stands still (draw() in app.js): only the parts marked .pane scroll ----
+   The space of the scrollbar is always kept, on the page and in each part, so nothing moves sideways when a list gets
+   shorter than the window. That was what made the selectors above the list jump */
+@media(min-width:760px){
+  html{scrollbar-gutter:stable}
+  html:has(>body.stands){scrollbar-gutter:auto;overflow:hidden}
+  html:has(>body.stands),body.stands,body.stands #shell{height:100%;min-height:0}
+  body.stands #page{height:100%;display:flex;flex-direction:column;padding-bottom:0}
+  body.stands #main{flex:1;min-height:0}
+  body.stands :is(.fill,.side){height:100%;min-height:0}
+  body.stands .fill{align-items:stretch;grid-template-rows:minmax(0,1fr)}
+  body.stands .side{display:flex;flex-direction:column;gap:12px}
+  body.stands .side>:not(.pane){flex:none}
+  body.stands .side>.pane{flex:1;min-height:0}
+  /* the edge gives the shadows of the cards room inside */
+  body.stands .pane{overflow-y:auto;overscroll-behavior:contain;scrollbar-gutter:stable;scrollbar-width:thin;margin:0 -8px;padding:4px 0 24px 8px}
+  body.stands .cats{flex-wrap:wrap;gap:6px;overflow:visible;margin:0;padding:0}
+  body.stands .cat{width:auto;flex-direction:row;gap:7px;padding:3px 12px 3px 3px;border-radius:99px;box-shadow:inset 0 0 0 1px var(--line);font-size:.8125rem}
+  body.stands .cat[aria-pressed=true]{font-weight:500;background:var(--fill);box-shadow:inset 0 0 0 1px var(--edge)}
+  body.stands .cat .disc{width:28px;height:28px;min-height:0}
+  body.stands .cat .disc .ico{width:15px;height:15px}
+  body.stands .card[aria-current=page]{box-shadow:0 0 0 2px var(--green)}
+}
+@media(min-width:760px) and (max-height:760px){body.stands #head{min-height:48px;padding-block:2px}}
 /* ---- inside Morrow (host.js): the sections are tabs on top, the logo and the way out belong to Morrow ---- */
 [data-theme] #page{max-width:none;padding:0 8px 24px}
+@media(min-width:760px){[data-theme] body.stands #page{padding-bottom:0}}
 [data-theme] body{background:transparent}
 [data-theme] #nav{position:sticky;top:0;bottom:auto;height:auto;display:flex;flex-direction:row;gap:22px;padding:0;border:0;box-shadow:inset 0 -1px var(--line);background:var(--ground);overflow-x:auto;scrollbar-width:none}
 [data-theme] #nav{margin:0 8px}
@@ -439,7 +464,7 @@ mark{background:none;color:inherit;font-weight:700}
 [data-theme] #nav :is(a,a.scan) .ico,[data-theme] #nav a.scan[aria-current] .ico{width:18px;height:18px;padding:0;background:none;color:inherit;box-shadow:none}
 /* the page heading belongs to Morrow; the one in here stays below it */
 [data-theme] h1{font-size:1.5rem}
-[data-theme] .cats{margin-inline:-8px;padding-inline:8px}
+@media(max-width:759.9px){[data-theme] .cats{margin-inline:-8px;padding-inline:8px}}
 [data-theme] #shell{display:block;min-height:0}
 [data-theme] #head .gear{display:none}
 [data-theme] #toast{bottom:18px}
@@ -465,6 +490,13 @@ mark{background:none;color:inherit;font-weight:700}
 .draftrow .rt b{font-weight:500}
 .goodfor{padding:2px;flex-wrap:wrap;overflow:visible}
 .goodfor .chip{padding:6px 14px}
+/* Overview: water (kept by Morrow, the same as on its Today page) */
+.water{display:flex;flex-wrap:wrap;align-items:center;gap:10px 14px;padding:0 var(--pad) 14px}
+.water .bar{flex:1 1 100%;height:8px;border-radius:99px;overflow:hidden;background:#2b7fae2e}
+.water .bar i{display:block;height:100%;border-radius:inherit;background:#2b7fae;transition:width .3s}
+[data-theme=dark] .water .bar i{background:#6fbbe3}
+.water .btns{flex:1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.water .btn{padding-inline:6px;white-space:nowrap}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 </style>
 <!--morrow-->
@@ -527,7 +559,7 @@ mark{background:none;color:inherit;font-weight:700}
 // request to Morrow. The app itself does not change; where it must behave differently it asks `window.HOST`.
 //   window.MORROW = {store: {key: text}, sync, dark, hash, photos, tabs}   set by Morrow before this file
 //   window.MORROW.plan, and later {say: 'plan', plan, more}: what Meal planning has for some days, [{d, meal, name, recipeId?, slot, kind, ok, when}]; optional
-//   more: {draft: {label, items: [{name, q, u, need}]}, week: {n, of}, prep: {when, text}, saved: week with a sent list}   what only Morrow knows
+//   more: {water: {target, ml, list: [{id, at, ml}]}, draft: {label, items: [{name, q, u, need}]}, week: {n, of}, prep: {when, text}, saved: week with a sent list}   what only Morrow knows
 //   HOST.ask(op, arg) -> promise, rejects with {code}
 (function(){'use strict';
 const boot=window.MORROW||{},waiting=new Map(),heard={};
@@ -3410,14 +3442,25 @@ function nav(){
   const items=NAV.map(([k,t])=>h('a',{href:'#'+k,class:k==='scan'?'scan':k==='week'||k==='more'?'wide':null,'aria-current':on===k?'page':null},icon(k),t));
   $('nav').replaceChildren(...HOST?[]:[h('span',{class:'brand'},h('img',{src:'logo.webp',class:'onlylight',alt:'Morrow Table',width:821,height:108}),h('img',{src:'logo-dark.webp',class:'onlydark',alt:'Morrow Table',width:821,height:108}))],...items);
 }
+// ---- a page that stands still ----
+// In a wide window a view may return `stands`: then the page itself does not scroll, only the parts marked data-pane do.
+// A part keeps its place through every redraw as long as its name stays the same; another name begins at the top.
+const WIDE=matchMedia('(min-width:760px)');
+const paneTop=name=>{const p=document.querySelector(`[data-pane="${CSS.escape(name)}"]`);if(p)p.scrollTop=0};
 function draw(keep){
   const [name,...args]=parseHash();
   const y=scrollY,k=keep&&document.activeElement?.closest('[data-k]')?.dataset.k,inMain=$('shell').contains(document.activeElement);
+  const at=new Map([...document.querySelectorAll('[data-pane]')].map(p=>[p.dataset.pane,p.scrollTop]));
+  view.kept=!keep; // the view may reuse what it has drawn: only the address changed, not the data
   const r=view.render(...args);
+  document.body.classList.toggle('stands',!!r.stands);
   document.title=(r.title?r.title+' – ':'')+'Morrow Table';
   const gear=h('a',{class:'ib gear',href:'#more','aria-label':'More',key:'gear'},icon('more'));
   $('head').replaceChildren(...(r.head||[h('h1',null,r.title)]),...(r.actions||[]),...(name==='more'||r.plain?[]:[gear]));
+  const was=document.activeElement;
   $('main').replaceChildren(...[r.body].flat());
+  if(was!==document.activeElement&&was?.isConnected)was.focus({preventScroll:true}); // it was only moved
+  for(const p of document.querySelectorAll('[data-pane]'))if(at.get(p.dataset.pane))p.scrollTop=at.get(p.dataset.pane);
   if(keep){scrollTo(0,y);if(k&&inMain)document.querySelector(`#shell [data-k="${CSS.escape(k)}"]`)?.focus({preventScroll:true})}
 }
 function route(){
@@ -3460,6 +3503,7 @@ function start(){
   Store.init();
   App.off=OFF.create({fetch:HOST?lookFor:(...a)=>fetch(...a),now:()=>Date.now(),storage:safeStorage()});
   Store.on(refresh);
+  WIDE.addEventListener('change',()=>refresh());
   addEventListener('hashchange',route);
   $('main').addEventListener('focusout',()=>setTimeout(()=>{if(late&&!typing())refresh()},300));
   if(!loc.hash&&!HOST?.sync&&!Object.keys(Store.state.profile).length&&!Object.keys(Store.state.diary).length&&!Object.keys(Store.state.foods).length)swap('#setup');
@@ -3493,7 +3537,7 @@ function safeStorage(){
   try{localStorage.getItem('x');return localStorage}
   catch{const m=new Map();return{getItem:k=>m.get(k)??null,setItem:(k,v)=>m.set(k,String(v)),removeItem:k=>m.delete(k)}}
 }
-window.App={h,icon,uid,sheet,closeAll,toast,run,Views,start,go,swap,loc,notice,refresh,redraw:()=>draw(true),off:null,date:null,scanFor:null,
+window.App={h,icon,uid,sheet,closeAll,toast,run,Views,start,go,swap,loc,notice,refresh,redraw:()=>draw(true),wide:()=>WIDE.matches,paneTop,off:null,date:null,scanFor:null,
   today:()=>KN.ymd(new Date()),day:()=>App.date||App.today(),get sheets(){return stack.length},topSheet:()=>stack.at(-1)};
 })();
 
@@ -4072,6 +4116,26 @@ function weekPanel(d){
     prep&&planLink(`Prepare ${P.dayName(prep.d)||P.dweek(prep.d)}, ${prep.from} to ${prep.to}`,P.list(prep.what),icon('pot'),'w-prep'),
     row({title:buy?`${buy} ${P.plural(buy,'item')} to buy`:'Nothing on your shopping list',sub:draft?.items.length?`${draft.items.length} more in your draft for ${draft.label}`:null,lead:icon('shopping'),href:'#shopping',key:'w-shop'}));
 }
+// ---- water: Morrow keeps it, this page shows it and asks for changes; the answer comes back with the next plan ----
+const litre=ml=>(ml/1000).toFixed(2);
+const drink=arg=>HOST.ask('water',arg).catch(()=>App.toast('That did not work. Nothing was changed.'));
+function waterPanel(d){
+  const w=window.HOST?.more.water;
+  if(!w||d!==App.today())return null;
+  return panel({title:'Water',fig:h('span',null,h('b',null,litre(w.ml)),` / ${litre(w.target)} L`),action:txt('Edit',waterSheet,{key:'water-edit','aria-label':'Correct the amounts or change the target'})},
+    h('div',{class:'water'},h('div',{class:'bar',role:'progressbar','aria-label':'Water today','aria-valuemin':'0','aria-valuemax':String(w.target),'aria-valuenow':String(Math.min(w.ml,w.target))},h('i',{style:`width:${Math.min(100,w.ml/w.target*100)}%`})),
+      h('div',{class:'btns'},btn('+250 ml',()=>drink({ml:250}),'small',{key:'water-250'}),btn('+500 ml',()=>drink({ml:500}),'small',{key:'water-500'}),btn('Other amount',waterSheet,'small',{key:'water-own'}))));
+}
+let waterShow=null;
+function waterSheet(){
+  const s=sheet({title:'Water today',onclose:()=>{waterShow=null}}),own=P.numIn(null,'ml'),goal=P.numIn(HOST.more.water.target,'ml'),top=h('div',{class:'stack'}),num=x=>KN.parseNum(x.input.value);
+  const add=()=>{const v=num(own);if(!(v>0&&v<=5000))return s.error('Enter an amount from 1 to 5,000 ml.');s.error('');own.input.value='';drink({ml:v})};
+  const save=()=>{const v=num(goal);if(!(v>=250&&v<=10000))return s.error('Enter a target from 250 to 10,000 ml.');s.error('');drink({target:v}).then(()=>s.close())};
+  waterShow=()=>{const w=HOST.more.water;if(!w)return;
+    top.replaceChildren(h('p',null,h('b',null,litre(w.ml)+' L'),` of ${litre(w.target)} L`),w.list.length?h('div',{class:'rows'},[...w.list].reverse().map(x=>row({title:x.ml+' ml',sub:new Date(x.at).toLocaleTimeString('en-GB',{hour:'2-digit',minute:'2-digit'}),after:ib('close',`Remove ${x.ml} ml`,()=>drink({drop:x.id}))}))):h('p',{class:'soft'},'Nothing yet today.'))};
+  waterShow();
+  s.body(h('div',{class:'stack'},top,h('div',{class:'two'},field('Add another amount',own),field('Target a day',goal)),h('div',{class:'btns'},btn('Add this amount',add,'main'),btn('Save the target',save))));
+}
 function hints(){
   const use=P.prof().uses,list=KN.hints(P.st(),App.today()).filter(x=>x.kind!=='soon').filter(x=>!(x.kind==='backup'&&Syncing.on())).filter(x=>!Array.isArray(use)||!USE[x.kind]||use.includes(USE[x.kind]));
   const off=P.st().hints[COPY];
@@ -4084,13 +4148,14 @@ function hints(){
 }
 Views.today={
   render(){
+    waterShow?.();
     const d=App.day(),day=KN.day(P.st(),d);
     const meals=KN.MEALS.map(m=>{
       const list=day.meals[m],sum=KN.sumN(list.map(e=>e.n));
       return panel({title:P.MEAL[m],lead:P.disc(m,'m'),fig:list.length?kcalFig(sum):null,action:ib('plus',`Add to ${P.MEAL[m].toLowerCase()}`,()=>addSheet(d,m),{key:'add-'+m})},
         planOf(d,m).map(plannedRow),list.map(e=>row({title:e.name,sub:e.q?P.qty(e.q,e.u,!!e.foodId):e.note||'Quick entry',fig:P.track()==='none'?null:e.n.kcal===null?P.fig('–','kcal'):P.fig(P.nval('kcal',e.n.kcal),'kcal'),onclick:()=>entrySheet(e.id),key:'e-'+e.id})));
     });
-    return{title:'Today',head:head(d),body:h('div',{class:'cols c21'},h('div',{class:'stack mealcol'},nextPanel(d),meals),h('div',{class:'stack sumcol'},weekPanel(d),sumPanel(d,day),soon(d),hints()))};
+    return{title:'Today',head:head(d),body:h('div',{class:'cols c21'},h('div',{class:'stack mealcol'},nextPanel(d),meals),h('div',{class:'stack sumcol'},waterPanel(d),weekPanel(d),sumPanel(d,day),soon(d),hints()))};
   }};
 
 // ---- add something to a meal ----
@@ -4255,6 +4320,8 @@ Views.scan={
 const {h,icon,sheet,run,closeAll,Views,go}=App;
 const {btn,txt,ib,row,panel,field,input,choice,amount}=P;
 let filter='all',query='',dept='',list=null;
+// another choice begins at the top of the list; the bar above it never moves
+const show=()=>{list.replaceChildren(groups());App.paneTop('pantry')};
 
 const row1=(s,find)=>row({title:P.mark(s.lot.name,find),lead:s.lot.kind==='batch'?P.disc('lunch','m'):P.deptDisc(P.deptOf(s.lot)),sub:h('span',null,find&&!find.test(s.lot.name)?[s.food?.brand,s.food?.de].filter(Boolean).map(t=>[P.mark(t,find),', ']):'',filter==='dates'?P.LOC[s.lot.loc]+', ':'',P.status(s)),fig:P.qfig(s.q,P.lotUnit(s.lot)),onclick:()=>lotSheet(s.lot.id),key:'l-'+s.lot.id});
 function groups(){
@@ -4281,14 +4348,14 @@ const add=text=>Food.pickFood('Put in the pantry',f=>Food.openFood(f,{tab:'pantr
 Views.pantry={
   render(arg){
     if(arg==='dates'){filter='dates';App.swap('#pantry')}
-    list=h('div');
+    list=h('div',{class:'pane','data-pane':'pantry'});
     const depts=[...new Set(KN.stock(P.st(),App.today()).filter(s=>s.lot.kind!=='batch').map(s=>P.deptOf(s.lot)||'Other'))].sort(Depts.order);if(!depts.includes(dept))dept='';
     const cats=depts.length>1&&h('div',{class:'cats',role:'group','aria-label':'Departments'},depts.map(d=>{const b=h('button',{type:'button',class:'cat','aria-pressed':String(dept===d),key:'d-'+d,onclick:()=>{
-      dept=dept===d?'':d;cats.querySelectorAll('.cat').forEach(x=>x.setAttribute('aria-pressed',String(x===b&&!!dept)));list.replaceChildren(groups())}},P.deptDisc(d),h('span',null,d));return b}));
-    const q=input({type:'search',placeholder:'Search the pantry','aria-label':'Search the pantry',value:query,key:'q',oninput:()=>{query=q.value.trim();list.replaceChildren(groups())}});
-    const c=choice({label:'Show',hide:true,cls:'tabs onpanel',value:filter,options:[['all','All'],['fridge','Fridge'],['freezer','Freezer'],['pantry','Cupboard'],['dates','Dates']],onchange:v=>{filter=v;list.replaceChildren(groups())}});
+      dept=dept===d?'':d;cats.querySelectorAll('.cat').forEach(x=>x.setAttribute('aria-pressed',String(x===b&&!!dept)));show()}},P.deptDisc(d),h('span',null,d));return b}));
+    const q=input({type:'search',placeholder:'Search the pantry','aria-label':'Search the pantry',value:query,key:'q',oninput:()=>{query=q.value.trim();show()}});
+    const c=choice({label:'Show',hide:true,cls:'tabs onpanel',value:filter,options:[['all','All'],['fridge','Fridge'],['freezer','Freezer'],['pantry','Cupboard'],['dates','Dates']],onchange:v=>{filter=v;show()}});
     list.append(groups());
-    return{title:'Pantry',actions:[KN.stock(P.st(),App.today()).length>0&&h('a',{class:'txt',href:'#receipt',key:'receipt'},icon('receipt'),'Add a receipt'),ib('plus','Put something in the pantry',add,{key:'add'})].filter(Boolean),body:h('div',{class:'stack'},h('div',{class:'cols c2'},P.search(q),c.el),cats,list)};
+    return{title:'Pantry',stands:true,actions:[KN.stock(P.st(),App.today()).length>0&&h('a',{class:'txt',href:'#receipt',key:'receipt'},icon('receipt'),'Add a receipt'),ib('plus','Put something in the pantry',add,{key:'add'})].filter(Boolean),body:h('div',{class:'stack side'},h('div',{class:'cols c2'},P.search(q),c.el),cats,list)};
   },
   leave(){query='';filter='all';dept=''}
 };
@@ -4667,13 +4734,13 @@ function picture(r){
 const time=r=>r.total?r.total>=60?`${Math.floor(r.total/60)} h${r.total%60?` ${r.total%60} min`:''}`:`${r.total} min`:null;
 function listPanels(on){
   const all=Object.values(P.st().recipes);
-  if(!all.length)return [panel(null,P.empty('No recipes yet. Start with ten high-protein recipes made with products from Hofer, or write your own.',btn('Add 10 sample recipes',samples,'main wide',{key:'samples'}),h('a',{class:'btn',href:'#cook/new'},'Write a recipe'),h('a',{class:'btn',href:'#more/recipes'},'Import recipes from a file')))];
+  if(!all.length)return {bar:[],box:panel(null,P.empty('No recipes yet. Start with ten high-protein recipes made with products from Hofer, or write your own.',btn('Add 10 sample recipes',samples,'main wide',{key:'samples'}),h('a',{class:'btn',href:'#cook/new'},'Write a recipe'),h('a',{class:'btn',href:'#more/recipes'},'Import recipes from a file')))};
   const rec=(r,find)=>{const x=r.recipe,by=find&&!find.test(x.name)?x.ing.map(i=>i.n).filter(n=>find.words.some(w=>KN.normName(n).includes(w))).slice(0,3):[],n=KN.recipeN(P.st(),x).perPortion,fit=P.track()!=='none'&&[n.kcal.v!==null&&P.nval('kcal',n.kcal.v)+' kcal',n.protein.v!==null&&Math.round(n.protein.v)+' g protein'].filter(Boolean).join(', '),least=fit&&(P.partial(n.kcal)||P.partial(n.protein));
     const pic=face(x,'');if(stateWord(r))pic.append(h('span',{class:'tag'},stateWord(r)));
     return h('a',{class:'card',href:'#cook/'+enc(x.id),key:'r-'+x.id,'aria-current':on===x.id?'page':null},pic,h('b',null,P.mark(x.name,find)),by.length>0&&h('small',null,'with ',by.map((n,i)=>[i?', ':'',P.mark(n,find)])),h('small',null,[time(x)||P.qty(x.serves,'portion'),r.soon?'uses what should go soon':null].filter(Boolean).join(', ')),fit&&h('small',{class:'fit'},least&&[h('span',{class:'vh'},'at least '),h('span',{'aria-hidden':'true'},'≥\u202f')],fit))};
   const ok=KN.suggest(P.st(),App.today(),{}),box=h('div',{class:'stack'}),draw=()=>box.replaceChildren(...results().filter(Boolean));
-  const q=input({type:'search',placeholder:'Search recipes and ingredients','aria-label':'Search recipes and ingredients',value:query,key:'q',oninput:()=>{query=q.value.trim();draw()}});
-  const c=choice({label:'Time',hide:true,cls:'tabs onpanel',value:maxMin,options:[[0,'Any time'],[20,'20 min'],[30,'30 min'],[45,'45 min'],[60,'1 hour']],onchange:v=>{maxMin=v;App.redraw()}});
+  const q=input({type:'search',placeholder:'Search recipes and ingredients','aria-label':'Search recipes and ingredients',value:query,key:'q',oninput:()=>{query=q.value.trim();draw();App.paneTop('recipes')}});
+  const c=choice({label:'Time',hide:true,cls:'tabs onpanel',value:maxMin,options:[[0,'Any time'],[20,'20 min'],[30,'30 min'],[45,'45 min'],[60,'1 hour']],onchange:v=>{maxMin=v;App.paneTop('recipes');App.redraw()}});
   function results(){
   const find=query?KN.matcher(query):null,hit=r=>!find||find.test(r.name,...r.ing.map(i=>i.n),...r.tags||[]),fits=ok.filter(r=>hit(r.recipe)),show=fits.filter(r=>!maxMin||r.recipe.total&&r.recipe.total<=maxMin),slow=fits.length-show.length;
   const out=all.filter(r=>hit(r)&&!ok.some(x=>x.recipe.id===r.id));
@@ -4682,10 +4749,10 @@ function listPanels(on){
       :P.empty(`No recipe matches “${query}”.`,btn('Clear the search',()=>{query='';App.redraw();document.querySelector('#main [data-k=q]')?.focus()},'main'),h('a',{class:'btn',href:'#cook/new'},'Write a recipe'))),slow>0&&h('p',{class:'note inset'},`${slow} ${P.plural(slow,'recipe')} longer or without a time`),
     out.length>0&&panel({title:'Not suggested to you'},out.map(r=>row({title:r.name,sub:'Contains something you avoid',href:'#cook/'+enc(r.id),key:'r-'+r.id})))];
   }
-  draw();return [P.search(q),c.el,box];
+  draw();return {bar:[P.search(q),c.el],box};
 }
 const MARK={have:['check','At home'],part:['minus','Not enough'],none:['close','Missing'],unknown:['minus','Not clear']};
-function detail(r,title){
+function detail(r,title,action){
   const n=portions[r.id]??r.serves,today=App.today(),miss=KN.missing(P.st(),r,n,today),val=KN.recipeN(P.st(),r).perPortion;
   // what an earlier tap already put on the list for this recipe is not added a second time
   const mine=Object.values(P.st().shop).filter(i=>!i.bought&&i.need.includes(r.name)),lack=miss.filter(m=>m.short||m.status==='none').map(m=>{
@@ -4699,7 +4766,7 @@ function detail(r,title){
   const rated=KN.suggest(P.st(),today,{}).find(x=>x.recipe.id===r.id);
   const avoid=(P.prof().avoid||[]).length;
   return [
-    panel(title&&{title},picture(r),P.track()!=='none'&&r.ing.some(i=>i.foodId)&&h('div',{class:'per'},h('p',{class:'soft'},P.MACROS.some(k=>P.partial(val[k]))?'Per portion, at least':'Per portion'),P.strip(val,true)),h('div',{class:'pbody stack'},
+    panel(title&&{title,action},picture(r),P.track()!=='none'&&r.ing.some(i=>i.foodId)&&h('div',{class:'per'},h('p',{class:'soft'},P.MACROS.some(k=>P.partial(val[k]))?'Per portion, at least':'Per portion'),P.strip(val,true)),h('div',{class:'pbody stack'},
       h('div',{class:'metal'},h('p',null,[r.total&&time(r)+' in total',r.active&&r.active+' min of work',r.keeps&&`keeps ${r.keeps} ${P.plural(r.keeps,'day')}`].filter(Boolean).join(', ')||'No time given'),h('div',{class:'metal'},h('span',null,'Portions'),sp.el)),
       avoid&&!rated?P.warn('Contains something on your avoid list.'):rated?.note?h('p',{class:'note'},rated.note):null,
       h('div',{class:'btns'},h('a',{class:'btn main',href:`#cook/${enc(r.id)}/go`},'Start cooking'),btn('Log a portion as eaten',()=>Diary.recipeSheet(r)),
@@ -4710,6 +4777,13 @@ function detail(r,title){
     r.steps.length>0&&panel({title:'Steps'},h('ol',{class:'pbody steps'},r.steps.map((t,i)=>h('li',null,h('b',null,i+1),h('span',null,t))))),
     r.note&&panel({title:'Note'},h('div',{class:'pbody'},h('p',null,r.note)))].filter(Boolean);
 }
+// the list beside a recipe stays the same element while recipes are opened, so nothing in it moves or loads again
+let side=null;
+function sideList(on,fresh){
+  if(!side||fresh){const {bar,box}=listPanels(on);box.dataset.pane='recipes';box.classList.add('pane');side=h('div',{class:'side'},bar,box)}
+  for(const a of side.querySelectorAll('.card,a.row,.row a')){if(a.dataset.k==='r-'+on)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')}
+  return side;
+}
 Views.cook={
   samples,mainDept,
   render(id,mode){
@@ -4717,17 +4791,23 @@ Views.cook={
     if(id==='new'||mode==='edit')return editor(id);
     const all=P.st().recipes,r=id?all[id]:null;
     const plus=h('a',{class:'ib',href:'#cook/new','aria-label':'New recipe'},icon('plus'));
+    const best=()=>KN.suggest(P.st(),App.today(),{maxMin:maxMin||undefined})[0]?.recipe;
+    if(App.wide()&&Object.keys(all).length){
+      const x=r||(id?null:best()),pane=h('div',{class:'pane stack','data-pane':'recipe '+(x?.id||'')},id&&!r&&P.warn('This recipe is not in Morrow Table. It may have been deleted.'),
+        x&&detail(x,x.name,[ib('star',x.fav?'Remove from favourites':'Add to favourites',()=>run({t:'recipe.save',recipe:{...x,fav:!x.fav}}),{key:'fav','aria-pressed':String(x.fav)}),h('a',{class:'txt',href:`#cook/${enc(x.id)}/edit`,key:'edit'},'Edit')]));
+      return{title:r?r.name:'Recipes',stands:true,head:[h('h1',null,'Recipes')],actions:[h('a',{class:'txt',href:'#cook/new',key:'new'},'New recipe')],body:h('div',{class:'cols c12 fill'},sideList(x?.id,!this.kept),pane)};
+    }
     if(!r){
-      const first=id?null:KN.suggest(P.st(),App.today(),{maxMin:maxMin||undefined})[0]?.recipe;
-      return{title:'Cook',actions:[plus],body:h('div',{class:'cols c12'},h('div',{class:'stack'},id?P.warn('This recipe is not in Morrow Table. It may have been deleted. Your other recipes are below.'):null,listPanels()),first&&h('div',{class:'stack onlywide'},detail(first,first.name)))};
+      const first=id?null:best();
+      return{title:'Cook',actions:[plus],body:h('div',{class:'cols c12'},h('div',{class:'stack'},id?P.warn('This recipe is not in Morrow Table. It may have been deleted. Your other recipes are below.'):null,Object.values(listPanels()).flat()),first&&h('div',{class:'stack onlywide'},detail(first,first.name)))};
     }
     return{title:r.name,plain:true,head:[h('a',{class:'ib',href:'#cook','aria-label':'Back to the recipes'},icon('left')),h('h1',null,r.name)],
       actions:[ib('star',r.fav?'Remove from favourites':'Add to favourites',()=>run({t:'recipe.save',recipe:{...r,fav:!r.fav}}),{key:'fav','aria-pressed':String(r.fav)}),h('a',{class:'txt',href:`#cook/${enc(r.id)}/edit`},'Edit')],
-      body:h('div',{class:'cols c12'},h('div',{class:'stack onlywide'},listPanels(r.id)),h('div',{class:'stack'},detail(r)))};
+      body:h('div',{class:'cols c12'},h('div',{class:'stack onlywide'},Object.values(listPanels(r.id)).flat()),h('div',{class:'stack'},detail(r)))};
   },
   enter(id,mode){if(mode==='go'&&P.st().recipes[id])Cooking.start(P.st().recipes[id],portions[id]??P.st().recipes[id].serves);else Cooking.stop()},
   update(){if(!document.querySelector('.editor'))App.redraw()},
-  leave(next){Cooking.stop();if(next!=='cook')query=''}
+  leave(next){Cooking.stop();if(next!=='cook'){query='';side=null}}
 };
 
 // ---- editor: the draft survives a trip to the scanner and a reload ----

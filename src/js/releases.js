@@ -324,7 +324,7 @@ const RELEASES = [
     steps: [
       {
         tab: "today",
-        targets: ["#ws .wsLead"],
+        targets: ["#wsAgenda"],
         title: "Now and first",
         text:
           "Long names are written out. The running task is not offered a second time, and a rest from “Continue later” " +
@@ -479,7 +479,7 @@ const RELEASES = [
       },
       {
         tab: "today",
-        targets: ["#ws .wsLead"],
+        targets: ["#wsAgenda"],
         title: "One line for now",
         text:
           "What comes next, what to do first and what needs a decision. " +
