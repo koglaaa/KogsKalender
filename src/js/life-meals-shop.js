@@ -148,7 +148,8 @@ function lmvShopData(week) {
      lmvListState(week)          what would change, {sig, state: "ask"|"ok"|"off", res}; asks in the background */
 const LMV_UNITS = { g: "g", ml: "ml", pcs: "pc", pack: "pack", can: "pack", bunch: "pc" };
 function lmvNeeds(week) {
-  return lmvShopData(week).flatMap((g) =>
+  /* what a demo dish needs stays here: Shopping is shared with other devices */
+  return lmvShopData(dmStrip(week)).flatMap((g) =>
     g.items.filter(lmvMissing).flatMap((x) =>
       /* two amounts that cannot be added up are two lines; one that Morrow Table cannot count goes without its number */
       x.buy.map((a) => {

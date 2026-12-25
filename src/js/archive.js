@@ -89,11 +89,11 @@ function tlWeekPlan(key, now, prev) {
   const rg = tlChunkRange("w", key),
     blocks = [],
     events = [],
-    all = [...tlMap.values()];
+    all = dmTasksOnly([...tlMap.values()]);
   for (let d = new Date(rg.from); +d < rg.to && +d <= now; d = addDays(d, 1)) {
     const d0 = +d,
       d1 = +addDays(d, 1),
-      plan = tlPlanItems(d),
+      plan = dmTasksOnly(tlPlanItems(d)),
       dayE = tlDayActs(all, plan, d0, d1),
       tasks = plan.filter((x) => x.kind === "task" || (x.kind === "event" && dayE.some((e) => e.eventKey === x.key)));
     const recs = tlBlockRecs(tlFrozen(prev, tasks, tlDay(d0), tlDay(now)), dayE, now);
@@ -272,7 +272,7 @@ async function tlArchWrite(entries, levels, purge) {
 }
 async function tlArchSync() {
   if (!col || !loaded) return;
-  const f = await tlArchWrite([...tlMap.values()], ["w"]);
+  const f = await tlArchWrite(dmTasksOnly([...tlMap.values()]), ["w"]);
   await tlDiskWrite(f).catch((e) => console.error(e));
   if (tlDisk.state === "ready" && archReady && !tlDisk.ensured) {
     tlDisk.ensured = true;

@@ -112,7 +112,7 @@ function wfSummary(state, atMs, todayYmd) {
   if (wfObj(state.diary)) {
     /* planned meals that were logged: "<day>.<meal>" of the meal plan */
     const old = lfAdd(todayYmd, -WF_ATE_DAYS);
-    ate = [...new Set(wfList(state.diary).map((e) => wfStr(e.slot, 30)).filter((s) => s && s >= old))].sort();
+    ate = [...new Set(wfList(state.diary).map((e) => wfStr(e.slot, 40).split("#")[0]).filter((s) => s && s >= old))].sort();
     const from = lfAdd(todayYmd, -6),
       days = new Set(
         wfList(state.diary)

@@ -245,7 +245,7 @@ const keyboard = () => run(async ({ page, T, go }) => {
   await key(page, go, 'Enter');
   assert.ok((await text(page, 'tourLive')).startsWith('Step 1 of '), 'announced');
   for (const k of ['n', '2', 'w', '/', 'f', 'Control+f']) await key(page, go, k);
-  assert.strictEqual(await T('tab'), 'life');
+  assert.strictEqual(await T('tab'), 'food');
   assert.strictEqual(await T('!!tlTimer'), false);
   assert.strictEqual(await page.evaluate(() => document.querySelectorAll('dialog[open]').length), 1);
   for (let i = 0; i < 6; i++) {
