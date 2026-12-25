@@ -79,3 +79,46 @@
     order: 1;
   }
 }
+/* one right edge and one first line on every page */
+@media (min-width: 1001px) {
+  .oside > .alert {
+    margin-right: 0;
+    max-width: none;
+    width: auto;
+  }
+  .tlGrid .tlSide {
+    padding-right: 0;
+  }
+}
+@media (min-width: 701px) {
+  .wsBody.wsCols,
+  .wsBody > .wsCols {
+    padding-top: 0;
+  }
+  /* the arrows stand beside the card they move */
+  .wsCs li {
+    justify-content: flex-start;
+  }
+  .wsCs li > .chk {
+    flex: 0 0 180px;
+  }
+  .wsCs .wsMv {
+    margin-left: 0;
+  }
+  .wsCon + .lfQuiet {
+    margin-top: 14px;
+  }
+  .wsCon li:last-child {
+    border-bottom: 0;
+  }
+  #lfWiCapP .lfFt {
+    justify-content: flex-end;
+  }
+  #lfWiCapP .lfFt .lfRd {
+    margin-right: auto;
+  }
+}
+/* settings belong to all of Morrow, not to the product behind them */
+#wsSetDlg input {
+  accent-color: var(--ink);
+}

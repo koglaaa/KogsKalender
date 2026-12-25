@@ -77,7 +77,7 @@ function wbRow() {
     ? "Saving a copy …"
     : on
     ? `${wbState.error || "A copy of all your data is saved every day this page is open."} ${last}`
-    : "Off. When on, a file with all your data is added to your Drive once a day.";
+    : "Once switched on, a file with all your data is added to your Drive every day.";
   const btn = (act, label) =>
     `<button type="button" class="tb" id="${act}B" data-lf="${act}"${wbState.busy ? " disabled" : ""}>${label}</button>`;
   return [

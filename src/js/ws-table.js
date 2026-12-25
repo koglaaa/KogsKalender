@@ -13,7 +13,7 @@
      save, copy, search
      at        which of its pages is open; the tabs above the frame (wtHeadHtml) and the address follow
      added     how many things came onto the shopping list
-   And it is told: go (open a page), theme, tabs (its own row of sections is not needed), stored, sheet, add.
+   And it is told: plan (what Meal planning has from yesterday to next week), go (open a page), theme, tabs (its own row of sections is not needed), stored, sheet, add.
    wtShow() is called by the page, wtPlace() with every redraw of the shell. */
 const WT_KEY = /^kogsnutrition-[a-z0-9-]{1,60}$/;
 const WT_FILES = { barcode: ["barcode-1", "barcode-2"], pdf: ["pdf-1", "pdf-2"] };
@@ -202,6 +202,7 @@ const wtPage = () => wtAt.replace(/^#/, "").split("/")[0];
 function wtNow(hash) {
   wtApp.ready = true;
   for (const m of wtApp.later.splice(0)) wtSay(m);
+  wtPlanSay();
   if (wtAt === hash) return;
   wtAt = hash;
   if (tab !== "food") return;
@@ -258,10 +259,36 @@ const wtDark = () => {
 const wtTheme = () => wtSay({ say: "theme", dark: wtDark() });
 new MutationObserver(wtTheme).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", wtTheme);
+/* the planned meals that Morrow Table shows as "Planned for today"; what was eaten or skipped is not planned any more */
+function wtPlan() {
+  if (!lfHasView("meals")) return [];
+  const batches = lmvBatches(),
+    today = lfToday();
+  return [-1, 0, 1, 2, 3, 4, 5, 6, 7].flatMap((i) => {
+    const d = lfAdd(today, i),
+      { slots } = lmvWeek(lmvWeekId(d));
+    return LM_MEALS.flatMap((meal) => {
+      const key = d + "." + meal,
+        slot = slots[key];
+      if (!slot || slot.ok || slot.kind === "none") return [];
+      return [{ d, meal, name: lmvSlotText(key, slot, batches).name, recipeId: batches.get(slot.batch)?.recipe }];
+    });
+  });
+}
+let wtPlanSaid = "";
+function wtPlanSay() {
+  if (!wtApp.frame || !wtApp.ready) return;
+  const plan = wtPlan(),
+    text = JSON.stringify(plan);
+  if (text === wtPlanSaid) return;
+  wtPlanSaid = text;
+  wtSay({ say: "plan", plan });
+}
 function wtMake(sheet) {
   const box = $("wtBox"),
     frame = document.createElement("iframe"),
-    boot = { store: wtStored(), sync: !!sheet, dark: wtDark(), hash: wtApp.hash || wtAt.replace(/^#?(?=.)/, "#"), tabs: wtTabs() };
+    boot = { store: wtStored(), sync: !!sheet, dark: wtDark(), hash: wtApp.hash || wtAt.replace(/^#?(?=.)/, "#"), tabs: wtTabs(), plan: wtPlan() };
+  wtPlanSaid = JSON.stringify(boot.plan);
   Object.assign(frame, { id: "wtFrame", title: PRODUCTS.table.name, className: "new" });
   frame.addEventListener("load", () => frame.classList.remove("new"));
   frame.setAttribute("sandbox", "allow-scripts allow-forms");
@@ -296,6 +323,7 @@ function wtFit() {
 function wtPlace(on) {
   const box = $("wtBox");
   box.hidden = !(on && tab === "food" && loaded);
+  if (!box.hidden) wtPlanSay();
   wtFit();
   requestAnimationFrame(wtFit);
 }

@@ -658,7 +658,7 @@ function lfHeatPanel(goals) {
     : `<i class="l1"></i><i class="l2"></i><i class="l3"></i><i class="l4"></i>1 to 4 goals`;
   return lfPanel("lfHeatP", {
     title: "Consistency",
-    sub: known ? `${active} of ${known} days with an entry` : "",
+    sub: known ? `${active} of ${known} days` : "",
     actions: pick,
     body:
       svg +

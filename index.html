@@ -16099,6 +16099,49 @@ body.boot > * {
     order: 1;
   }
 }
+/* one right edge and one first line on every page */
+@media (min-width: 1001px) {
+  .oside > .alert {
+    margin-right: 0;
+    max-width: none;
+    width: auto;
+  }
+  .tlGrid .tlSide {
+    padding-right: 0;
+  }
+}
+@media (min-width: 701px) {
+  .wsBody.wsCols,
+  .wsBody > .wsCols {
+    padding-top: 0;
+  }
+  /* the arrows stand beside the card they move */
+  .wsCs li {
+    justify-content: flex-start;
+  }
+  .wsCs li > .chk {
+    flex: 0 0 180px;
+  }
+  .wsCs .wsMv {
+    margin-left: 0;
+  }
+  .wsCon + .lfQuiet {
+    margin-top: 14px;
+  }
+  .wsCon li:last-child {
+    border-bottom: 0;
+  }
+  #lfWiCapP .lfFt {
+    justify-content: flex-end;
+  }
+  #lfWiCapP .lfFt .lfRd {
+    margin-right: auto;
+  }
+}
+/* settings belong to all of Morrow, not to the product behind them */
+#wsSetDlg input {
+  accent-color: var(--ink);
+}
 /* ---- F7: feature tour ---- */
 #tourDlg {
   position: fixed;
@@ -38393,7 +38436,7 @@ function lfHeatPanel(goals) {
     : `<i class="l1"></i><i class="l2"></i><i class="l3"></i><i class="l4"></i>1 to 4 goals`;
   return lfPanel("lfHeatP", {
     title: "Consistency",
-    sub: known ? `${active} of ${known} days with an entry` : "",
+    sub: known ? `${active} of ${known} days` : "",
     actions: pick,
     body:
       svg +
@@ -47498,8 +47541,8 @@ function wsConnections() {
       wfLink.id
         ? wfSyncText() + (food ? ` Last change taken over ${wsAgo(food.at)}. It is only read here; Morrow Table sends its own changes.` : "")
         : food
-        ? `Kept on this device only. Last change ${wsAgo(food.at)}.`
-        : "Kept on this device only. Connect the Google Sheet your iPhone uses, and both have the same.",
+        ? `Last change ${wsAgo(food.at)}. Connect the Google Sheet your iPhone uses, and both have the same.`
+        : "Connect the Google Sheet your iPhone uses, and both have the same.",
       `<button type="button" class="tb" data-lf="wsFromSet" data-to="food">Open Morrow Table</button>`,
       wfLink.id ? { error: "Unavailable", ok: "Connected", empty: "Connected, nothing in it" }[wfLink.state] || "Reading" : "On this device only",
     ],
@@ -48790,7 +48833,7 @@ async function wtPhotos(blobs) {
      save, copy, search
      at        which of its pages is open; the tabs above the frame (wtHeadHtml) and the address follow
      added     how many things came onto the shopping list
-   And it is told: go (open a page), theme, tabs (its own row of sections is not needed), stored, sheet, add.
+   And it is told: plan (what Meal planning has from yesterday to next week), go (open a page), theme, tabs (its own row of sections is not needed), stored, sheet, add.
    wtShow() is called by the page, wtPlace() with every redraw of the shell. */
 const WT_KEY = /^kogsnutrition-[a-z0-9-]{1,60}$/;
 const WT_FILES = { barcode: ["barcode-1", "barcode-2"], pdf: ["pdf-1", "pdf-2"] };
@@ -48979,6 +49022,7 @@ const wtPage = () => wtAt.replace(/^#/, "").split("/")[0];
 function wtNow(hash) {
   wtApp.ready = true;
   for (const m of wtApp.later.splice(0)) wtSay(m);
+  wtPlanSay();
   if (wtAt === hash) return;
   wtAt = hash;
   if (tab !== "food") return;
@@ -49035,10 +49079,36 @@ const wtDark = () => {
 const wtTheme = () => wtSay({ say: "theme", dark: wtDark() });
 new MutationObserver(wtTheme).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", wtTheme);
+/* the planned meals that Morrow Table shows as "Planned for today"; what was eaten or skipped is not planned any more */
+function wtPlan() {
+  if (!lfHasView("meals")) return [];
+  const batches = lmvBatches(),
+    today = lfToday();
+  return [-1, 0, 1, 2, 3, 4, 5, 6, 7].flatMap((i) => {
+    const d = lfAdd(today, i),
+      { slots } = lmvWeek(lmvWeekId(d));
+    return LM_MEALS.flatMap((meal) => {
+      const key = d + "." + meal,
+        slot = slots[key];
+      if (!slot || slot.ok || slot.kind === "none") return [];
+      return [{ d, meal, name: lmvSlotText(key, slot, batches).name, recipeId: batches.get(slot.batch)?.recipe }];
+    });
+  });
+}
+let wtPlanSaid = "";
+function wtPlanSay() {
+  if (!wtApp.frame || !wtApp.ready) return;
+  const plan = wtPlan(),
+    text = JSON.stringify(plan);
+  if (text === wtPlanSaid) return;
+  wtPlanSaid = text;
+  wtSay({ say: "plan", plan });
+}
 function wtMake(sheet) {
   const box = $("wtBox"),
     frame = document.createElement("iframe"),
-    boot = { store: wtStored(), sync: !!sheet, dark: wtDark(), hash: wtApp.hash || wtAt.replace(/^#?(?=.)/, "#"), tabs: wtTabs() };
+    boot = { store: wtStored(), sync: !!sheet, dark: wtDark(), hash: wtApp.hash || wtAt.replace(/^#?(?=.)/, "#"), tabs: wtTabs(), plan: wtPlan() };
+  wtPlanSaid = JSON.stringify(boot.plan);
   Object.assign(frame, { id: "wtFrame", title: PRODUCTS.table.name, className: "new" });
   frame.addEventListener("load", () => frame.classList.remove("new"));
   frame.setAttribute("sandbox", "allow-scripts allow-forms");
@@ -49073,6 +49143,7 @@ function wtFit() {
 function wtPlace(on) {
   const box = $("wtBox");
   box.hidden = !(on && tab === "food" && loaded);
+  if (!box.hidden) wtPlanSay();
   wtFit();
   requestAnimationFrame(wtFit);
 }
@@ -49207,7 +49278,7 @@ function wbRow() {
     ? "Saving a copy …"
     : on
     ? `${wbState.error || "A copy of all your data is saved every day this page is open."} ${last}`
-    : "Off. When on, a file with all your data is added to your Drive once a day.";
+    : "Once switched on, a file with all your data is added to your Drive every day.";
   const btn = (act, label) =>
     `<button type="button" class="tb" id="${act}B" data-lf="${act}"${wbState.busy ? " disabled" : ""}>${label}</button>`;
   return [

@@ -46,6 +46,13 @@ app({}, async ({ page, T, go, docs }) => {
   await T('setTab("food")'); await see();
   assert.match(await table.locator('#page').innerText(), /Minced meat/);
 
+  // what Meal planning has for today stands there, and follows a change
+  await T('lmvSetSlot(lfToday() + ".dinner", { kind: "quick", note: "Lentil soup" }, "x")'); await see();
+  await T('setTab("today")'); await go(600); await T('setTab("food")'); await see();
+  await frame.evaluate(() => App.go('#today')); await see();
+  assert.match(await table.locator('#page').innerText(), /Planned for today[^]*Lentil soup[^]*Dinner/);
+  await frame.evaluate(() => App.go('#pantry')); await see();
+
   // it can ask for its own things only
   const ask = (op, arg) => frame.evaluate(([o, a]) => HOST.ask(o, a).then(v => ({ v }), e => ({ code: e.code, say: e.say })), [op, arg]);
   assert.strictEqual((await ask('look', 'https://example.com/?x=1')).code, 'bad');
