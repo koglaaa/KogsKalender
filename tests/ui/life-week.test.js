@@ -270,8 +270,8 @@ const keys = () => open(seed(['gym', 'run']), async h => {
 const fill = () => open(seed(['gym']), async h => {
   const { page, T, go } = h;
   for (const [width, height] of [[1081, 750], [1920, 1080]]) {
-    await page.setViewportSize({ width, height }); await T('nwLookNow = "days", lfDraw(), 1'); await go(600); await page.waitForTimeout(400);
-    const gap = await page.evaluate(() => { const b = document.querySelector('#nwCalP .pnb'); return b.getBoundingClientRect().top + b.clientHeight - document.querySelector('.nwDy:last-child').getBoundingClientRect().bottom; });
+    await page.setViewportSize({ width, height }); await T('nwLookNow = "days", lfDraw(), 1'); await go(600);
+    const gap = await page.evaluate(() => { return document.querySelector('#nwCalP .pnb').getBoundingClientRect().bottom - document.querySelector('.nwDy:last-child').getBoundingClientRect().bottom; });
     assert.ok(gap < 3, `${width}x${height}: ${gap} px left over`);
   }
 });
