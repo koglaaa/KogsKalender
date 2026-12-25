@@ -155,7 +155,7 @@ const newYear = () => {
 const yearPage = () => open(spring, async ({ page, review, text, click, T }) => {
   await review('2027');
   const p = await text('#ypP');
-  assert.match(p, /2027 so far/); assert.match(p, /8\s+of 24/); assert.match(p, /Most consistent\s+Go to the gym/); assert.match(p, /Busiest month\s+March/);
+  assert.match(p, /2027 so far/); assert.match(await text('#rvWks'), /Go to the gym[\s\S]*\/2/, 'the last weeks side by side'); assert.match(p, /8\s+of 24/); assert.match(p, /Most consistent\s+Go to the gym/); assert.match(p, /Busiest month\s+March/);
   assert.match(p, /1 session a week\s+2 sessions a week/); assert.match(p, /No entries for Cook at home/); assert.match(p, /Practise the piano[\s\S]*Stopped/);
   assert.doesNotMatch(p, /€/, 'amounts stay hidden'); assert.doesNotMatch(await page.locator('#ypP').innerHTML(), /€/, 'also in tooltips');
   await click('[data-lf="ypMoney"]');
@@ -179,10 +179,14 @@ const beforeStart = () => open(december, async ({ review, text }) => {
 });
 
 /* ---------- data ---------- */
+/* Settings > Data shows these controls */
+const dataBox = (page) => page.evaluate(() => window.T(`(lfDlg('tData', { title: 'Data', body: lfGoalDataHtml() }), 0)`));
 const evil = { ...spring, docs: { ...spring.docs, _lg_run: { ...goals.run, name: '=HYPERLINK("x")' },
   '_lc_2027-04': { ...spring.docs['_lc_2027-04'], c_evil: { g: 'gym', d: '2027-04-01', v: 1.5, at: 1, src: 'manual', note: '+cmd; "two"\nlines' } } } };
 const exporting = () => open(evil, async ({ page, review, click, files, toast, docs }) => {
   await review('2027');
+  assert.equal(await page.locator('#life [data-lf="rvExport"], #life [data-lf="rvDelete"]').count(), 0, 'not on the Reviews page');
+  await dataBox(page);
   await click('[data-lf="rvExport"][data-v="goals"]');
   assert.match(await toast(), /not available/, 'without the capability nothing is claimed');
   await downloads(page);
@@ -206,6 +210,7 @@ const deleting = () => open({ ...spring, docs: { ...spring.docs, _mr_1: { name: 
     const before = await docs(), life = k => /^_(life_|lg_|lc_|lv_|lx_|lw_|mr_|mw_|ls$|mp$)/.test(k);
     const rest = d => Object.fromEntries(Object.entries(d).filter(([k]) => !life(k) && !k.startsWith('_ar_')));
     await review('2027');
+    await dataBox(page);
     await click('[data-lf="rvDelete"]'); await click('[data-lf="rvDeleteYes"]');
     assert.match(await text('#rvErr'), /Type the word delete/); assert.deepStrictEqual(Object.keys(await docs()).filter(life).sort(), Object.keys(before).filter(life).sort());
     await page.evaluate(() => window.T('nwGet(), nwDo(() => { nw.mode = "exam"; }), localStorage.setItem("todo-life-draft-2027", "{}"), 1'));
@@ -217,7 +222,8 @@ const deleting = () => open({ ...spring, docs: { ...spring.docs, _mr_1: { name: 
     assert.deepStrictEqual(rest(after), rest(before), 'tasks and logged time are untouched');
     assert.ok(after.a && Object.keys(after).some(k => k.startsWith('_tl_')));
     for (const t of ['delete_event', 'update_event', 'create_event']) assert.equal((await calls(t)).length, 0);
-    assert.match(await text('#rvData'), /Nothing stored yet/);
+    assert.match(await text('#tData .rvData'), /Nothing stored yet/);
+    await page.evaluate(() => document.getElementById('tData').close());
     await undo(); await go(1000);
     const back = await docs();
     for (const k of Object.keys(before).filter(life)) assert.deepStrictEqual(back[k], before[k], k);
