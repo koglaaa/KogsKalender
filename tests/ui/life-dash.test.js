@@ -158,14 +158,14 @@ const stepsWaysDelete = () => open(spring, async ({ page, go, T, text, click, un
   assert.match(await text('#lfE'), /goal runs from/, 'a day that would not count is refused');
   await page.fill('#lfPop .eud', '30.3.2027'); await page.locator('#lfPop .eud').dispatchEvent('change'); await click('[data-lf="saveEntry"]');
   assert.equal((await entries('books')).find(e => e.d === '2027-03-30').v, 2);
-  await click('[data-lf="delGoal"]'); await click('#lfAskDlg [data-lf="close"] >> nth=1');
+  await click('[data-lf="goalMore"]'); await click('#lfPop [data-lf="delGoal"]'); await click('#lfAskDlg [data-lf="close"] >> nth=1');
   assert.ok(await goal('books'), 'cancel keeps it');
-  await click('[data-lf="delGoal"]'); await click('[data-lf="askYes"]');
+  await click('[data-lf="goalMore"]'); await click('#lfPop [data-lf="delGoal"]'); await click('[data-lf="askYes"]');
   assert.equal(await goal('books'), undefined);
   assert.equal((await entries('books')).length, 0);
   await undo();
   assert.ok(await goal('books')); assert.equal((await entries('books')).length, 8);
-  await click('[data-lf="archive"]');
+  await click('[data-lf="goalMore"]'); await click('#lfPop [data-lf="archive"]');
   assert.ok((await page.locator('#lfListP details .lfLi').count()) >= 2);
 });
 

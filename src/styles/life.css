@@ -1097,44 +1097,62 @@ span.lfMode {
   margin: 0 4px;
   background: var(--line);
 }
-.lfWays {
-  display: grid;
-  grid-auto-flow: column;
-  grid-auto-columns: minmax(0, 1fr);
-}
+/* one line a way back */
 .lfWay {
-  padding: 10px 14px 12px;
-  border-left: 1px solid var(--line);
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  padding: 6px 14px;
+  border-top: 1px solid var(--line);
 }
 .lfWay:first-child {
-  border-left: 0;
+  border-top: 0;
 }
 .lfWay > span {
-  font-size: 12.5px;
+  flex: 0 0 120px;
+  font-size: 13px;
   color: var(--mute);
 }
 .lfWay > b {
-  display: block;
-  font-size: 17px;
+  flex: 0 0 140px;
+  font-size: 15px;
   font-weight: 650;
 }
 .lfWay > small {
-  display: block;
+  flex: 1 1 160px;
   font-size: 13px;
   color: var(--mute);
 }
 .lfWay > div {
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  min-height: 32px;
-  margin-top: 8px;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-left: auto;
+  min-height: 36px;
 }
 .lfWay em {
   font-style: normal;
   font-size: 13px;
-  font-weight: 550;
+  color: var(--mute);
+}
+/* the detail is one scroll region: nothing inside it scrolls again */
+@media (min-width: 1001px) {
+  .lfCol.det > .chart {
+    flex: none;
+    height: 260px;
+    min-height: 0;
+  }
+  .lfCol.det > .lfLow {
+    flex: none;
+    min-height: 0;
+    align-items: start;
+  }
+  .lfCol.det .lfLow > .pn > .pnb,
+  .lfCol.det > #lfStepsP > .pnb {
+    overflow: visible;
+  }
 }
 .lfCol > .chart {
   flex: 1 1 0;
@@ -1974,7 +1992,7 @@ span.lfMode {
 .lfLow > .pn {
   container-type: inline-size;
 }
-@container (max-width: 400px) {
+@container (max-width: 470px) {
   .lfEt .mu {
     display: none;
   }

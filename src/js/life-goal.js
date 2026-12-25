@@ -42,29 +42,32 @@ function lfTotalKpis(g, s) {
   const rate = month ? lfQty(g, s.needMonth) : s.need == null ? "–" : lfQty(g, lfRound(s.need, 1)),
     pace = month ? s.pace * (365.25 / 84) : s.pace;
   return [
-    lfKpi(g.balance ? "Balance" : "So far", lfQty(g, s.value), `${s.pct}% of ${lfQty(g, s.target)}`, lfOffCls(s)),
-    lfKpi("Remaining", lfQty(g, Math.max(0, lfRound(s.target - s.value))), over ? "target reached" : "until " + lfDM(g.to)),
+    lfKpi(g.balance ? "Balance" : "So far", lfQty(g, s.value), `${s.pct}% of ${lfQty(g, s.target)}, ${lfQty(g, Math.max(0, lfRound(s.target - s.value)))} left`, lfOffCls(s)),
     lfKpi(
       gap > 0 ? "Ahead of plan" : "Behind plan",
       gap ? lfQty(g, Math.abs(gap)) : "–",
       gap ? `${lfQty(g, s.expected)} planned by now` : `exactly on it, ${lfQty(g, s.expected)}`,
     ),
     lfKpi(
-      "Forecast",
-      s.forecast == null || over ? "–" : lfQty(g, lfWhole(g) ? Math.round(s.forecast) : s.forecast),
-      over ? "target reached" : s.forecast == null ? "from 3 entries and 2 weeks on" : "by " + lfDM(g.to),
-    ),
-    lfKpi(
       month ? "Needed a month" : "Needed a week",
       over ? "–" : rate,
       over ? "nothing left" : s.early ? "to reach the target" : `now ${lfQty(g, lfRound(pace, 1))}`,
     ),
-    lfKpi(
-      "Target reached",
-      s.finish ? lfDM(s.finish) : "–",
-      s.state === "done" ? "done" : s.finish ? "at this pace" : s.early ? "too early to say" : "not at this pace",
-    ),
+    over
+      ? lfKpi("Target reached", s.finish ? lfDM(s.finish) : "–", "done")
+      : lfKpi(
+          "Forecast",
+          s.forecast == null ? "–" : lfQty(g, lfWhole(g) ? Math.round(s.forecast) : s.forecast),
+          s.forecast == null ? "from 3 entries and 2 weeks on" : s.finish ? `target reached ${lfDM(s.finish)}` : "by " + lfDM(g.to),
+        ),
   ];
+}
+/* "1 left, next Fri 17:00": the week first, it is what can still be changed */
+function lfWeekLine(goal, s) {
+  const x = lfGoalWeek(goal, lfWeekStart(lfToday()), lfSessions()),
+    next = x.mine.filter((e) => e.state === "planned" && e.s > Date.now()).sort((a, b) => a.s - b.s)[0],
+    when = next ? `next ${LF_WEEKDAYS[new Date(next.s).getDay()]} ${hmMs(next.s)}` : "";
+  return [s.week.left ? lfQty(goal, s.week.left) + " left" : "done", s.week.left && !when ? "nothing planned" : when].filter(Boolean).join(", ");
 }
 function lfRhythmKpis(g, s) {
   const n = s.recent.length,
@@ -75,19 +78,17 @@ function lfRhythmKpis(g, s) {
     lfKpi(
       "This week",
       s.week.paused ? "–" : `${lfNum(s.week.done)} of ${lfNum(s.week.target)}`,
-      s.week.paused ? "no target" : s.week.left ? lfQty(g, s.week.left) + " left" : "done",
+      s.week.paused ? "no target" : lfWeekLine(g, s),
     ),
     lfKpi(
       n > 1 ? `Last ${n} weeks` : "Last week",
       n ? `${lfNum(done)} of ${lfNum(all)}` : "–",
-      n ? `${Math.round((done / all) * 100)}% of the target` : "no finished week yet",
+      n ? `${hit} of ${of} weeks reached` : "no finished week yet",
     ),
-    lfKpi("Weeks kept", of ? `${hit} of ${of}` : "–", "target reached"),
-    lfKpi("This year", lfNum(s.value), `${lfNum(s.expected)} planned until now`),
     lfKpi(
-      "Forecast",
-      s.forecast == null ? "–" : lfNum(Math.round(s.forecast)),
-      s.forecast == null ? "from 3 entries and 2 weeks on" : `of ${lfQty(g, s.target)} in the year`,
+      "This year",
+      lfNum(s.value),
+      s.forecast == null ? `${lfNum(s.expected)} planned until now` : `forecast ${lfNum(Math.round(s.forecast))} of ${lfNum(s.target)}`,
     ),
   ];
 }
@@ -621,7 +622,6 @@ function lfHistPanel(goal) {
   const rows = list.map((x) => row(x.at, x.text + (x.at > lfToday() ? " (still to come)" : ""))),
     about = lfAbout(goal).map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`);
   return lfPanel("lfHistP", {
-    scroll: true,
     title: "About this goal",
     body: `<dl class="lfAb">${about.join("")}</dl><h5 aria-level="3" class="lfHh">Changes</h5><ul class="lfHi">${rows.join("")}${first ? row(first, "Goal set") : ""}</ul>`,
     cls: "lfGrow",
@@ -636,7 +636,7 @@ function lfDetailHead(goal, s) {
   const quick = lfQuickHtml(goal, s);
   const actions = goal.archived
     ? btn("archive", "Bring back") + btn("delGoal", "Delete", "dng")
-    : `${quick ? quick + '<i class="lfSep"></i>' : ""}${btn("editGoal", "Edit")}${btn("archive", "Archive")}${btn("delGoal", "Delete")}`;
+    : `${quick ? quick + '<i class="lfSep"></i>' : ""}${btn("editGoal", "Edit")}<button type="button" class="tb" data-lf="goalMore" data-id="${id}" aria-haspopup="dialog">More ▾</button>`;
   return lfPanel("lfGoalP", {
     title: goal.name || "Goal",
     mark: lfAreaTag(goal.area) + (goal.archived ? '<span class="lfSt sMute">Archived</span>' : lfStateHtml(goal, s)),
@@ -652,7 +652,7 @@ function lfDetailHtml(goal) {
     : steps
       ? lfStepsPanel(goal) + lfHistPanel(goal)
       : lfEntriesPanel(goal, s) + lfHistPanel(goal);
-  return `${lfDetailHead(goal, s)}${goal.archived ? "" : lfWaysPanel(goal, s)}${steps ? "" : lfChartPanel(goal, s)}<div class="lfLow${bare ? " one" : ""}">${low}</div>`;
+  return `${lfDetailHead(goal, s)}${steps ? "" : lfChartPanel(goal, s)}${goal.archived ? "" : lfWaysPanel(goal, s)}<div class="lfLow${bare ? " one" : ""}">${low}</div>`;
 }
 function lfGoalsHtml() {
   const all = lfGoals({ archived: true }),
@@ -665,14 +665,25 @@ function lfGoalsHtml() {
 lfAddView({ id: "goals", label: "Goals", order: 30, render: (el) => lfHtml(el, lfGoalsHtml()) });
 
 /* ---------- archive and delete ---------- */
+/* apart from the everyday buttons, so neither is hit by accident */
+LF_ACT.goalMore = (b) => {
+  const id = esc(b.dataset.id);
+  lfPop(
+    b,
+    `<div class="lfPopA"><button type="button" class="tb" data-lf="archive" data-id="${id}">Archive</button><button type="button" class="tb dng" data-lf="delGoal" data-id="${id}">Delete</button></div>`,
+    "More",
+  );
+};
 LF_ACT.archive = async (b) => {
   const goal = lfGoal(b.dataset.id),
     on = !goal.archived;
+  lfPopClose();
   lfDid(await lfArchiveGoal(goal.id, on), `${goal.name} ${on ? "archived" : "is active again"}`);
 };
 LF_ACT.delGoal = async (b) => {
   const goal = lfGoal(b.dataset.id),
     n = lfFields("c_").filter((x) => x.value.g === goal.id).length;
+  lfPopClose();
   const yes = await lfAsk({
     title: `Delete “${goal.name}”?`,
     text: `${n ? `Its ${n === 1 ? "entry is" : n + " entries are"} deleted too. ` : ""}Events in Google Calendar stay. To keep the figures, archive the goal instead.`,
