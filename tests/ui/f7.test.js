@@ -285,7 +285,9 @@ const phone = () => run(async ({ page, go }) => {
   assert.strictEqual(await page.$eval('[data-set="tour"]', e => getComputedStyle(e).display), 'none');
 }, { viewport: { width: 390, height: 844 } });
 
-(async () => {
+module.exports = { places };
+// f7-places.test.js runs every step at three window sizes: both together take too long for one file on GitHub
+if (require.main === module) (async () => {
   const base = await settled();
   await secondBrowser(await onceAfterUpdate(base));
   await notNowBackSkip();
@@ -295,9 +297,6 @@ const phone = () => run(async ({ page, go }) => {
   await newUser();
   await onlyTimeEntries();
   await severalReleases();
-  await places({ width: 1440, height: 900 }, 'light');
-  await places({ width: 1920, height: 1080 }, 'dark');
-  await places({ width: 1024, height: 640 }, 'light');
   await redrawAndDialog();
   await midnight();
   await keyboard();

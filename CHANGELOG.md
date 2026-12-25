@@ -2,6 +2,11 @@
 
 Versions follow the pattern major.minor.patch. The new features are explained in [FEATURES.md](FEATURES.md).
 
+## 3.5.0-beta.3 (2026-12-25, experimental)
+
+### Fixed
+- Texts that were cut in a window of about 1081 px: the note under the week grid, when a task is scheduled (beside the calendar), and task names in the day's head, which now end in "…".
+
 ## 3.5.0-beta.2 (2026-12-25, experimental)
 
 An independent review of the whole workspace: three rounds, each tested.

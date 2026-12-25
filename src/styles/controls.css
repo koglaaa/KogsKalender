@@ -327,3 +327,45 @@ dialog > .dlgErr {
 body.tlOn .wsScroll {
   padding-bottom: 84px;
 }
+/* ---------- texts that were cut in the installed window (1081 px) ---------- */
+/* the note under the week grid gets a line of its own instead of half of one */
+.lfFt:has(> .lfNext) {
+  flex-wrap: wrap;
+  row-gap: 2px;
+}
+.lfFt:has(> .lfRampN) {
+  padding-block: 8px;
+}
+.lfFt > .lfNext {
+  white-space: normal;
+}
+.lfFt > .lfRampN {
+  flex: 1 0 100%;
+  font-size: inherit;
+}
+/* when a task is scheduled goes below when it is due, if both do not fit */
+@media (min-width: 701px) {
+  .oside .cmp:not(.one) .body .meta {
+    flex-wrap: wrap;
+  }
+  .oside .laterw > h2 > span:first-child {
+    flex: none;
+    white-space: nowrap;
+  }
+  .oside .laterw {
+    margin-top: 12px;
+  }
+  .oside .laterw > h2 > span + span {
+    font-size: 12.5px;
+    font-weight: 500;
+    color: var(--mute);
+  }
+  /* the goals start under the title of their panel */
+  .lfT td.lfTn {
+    padding-left: 14px;
+  }
+}
+/* a cut name in the day's head shows that it goes on */
+.phead .pdue {
+  display: block;
+}
