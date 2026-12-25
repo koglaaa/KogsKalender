@@ -106,7 +106,7 @@ function mgEvents(list = allEvents(false)) {
     return sport.has(known.get(ev.id)) ? { ...ev, train: true } : ev;
   });
   const drafts = lfDocs("_lw_")
-    .flatMap((w) => (w.ops || []).filter((o) => o && !o.eventId && !o.mv && !w.answers?.off?.includes(o.id) && !["cook", "shop", "rest"].includes(o.kind)))
+    .flatMap((w) => Object.values(w.ops || {}).filter((o) => o && !o.eventId && !o.mv && !w.answers?.off?.includes(o.id) && !["cook", "shop", "rest"].includes(o.kind)))
     .map((o) => ({ id: o.id, name: o.name, s: o.s, e: o.e, kind: "event", own: true, draft: true, loc: "", train: sport.has(o.goalId) }));
   return { events: [...own, ...drafts].filter((x) => x.e > x.s), places: p.places };
 }

@@ -223,6 +223,18 @@ const keyboard = () => open({}, async ({ page, go, draft, docs: all }) => {
   assert.equal(Object.keys((await all())[W].slots).length, 8);
 });
 
+/* what Your next week has planned but not written into the calendar yet takes time too */
+const nextWeek = () => { const at = h => +new Date(iso('2027-01-11', h));
+  return open({ events: early, docs: { ...docs, '_lw_2027-W02': { week: '2027-W02', from: '2027-01-11', way: 'auto', status: 'draft', answers: { off: ['gone'] },
+    ops: { a: { id: 'a', kind: 'goal', name: 'Course work', s: at(16.5), e: at(20.5), status: 'planned' }, gone: { id: 'gone', kind: 'goal', name: 'Left out', s: at(21), e: at(22), status: 'planned' } } } } },
+  async ({ act, T, draft }) => {
+    const names = await T('mgEvents().events.filter(e => e.draft).map(e => e.name)');
+    assert.deepStrictEqual(names, ['Course work']);
+    await act('mgWay', '[data-way="auto"]');
+    const m = (await draft()).plan['2027-01-11.dinner'];
+    assert.ok(!m || m.kind !== 'fresh' || m.start >= at(20.5) || m.end <= at(16.5), 'not cooked during the block');
+  }); };
+
 /* Morrow Table itself: the usual breakfast becomes a recipe there, and a dish cooked there is marked in the plan */
 const inTable = () => open({ docs: { ...docs, _mr_oats: undefined }, now: '2027-01-10T10:00:00+01:00' }, async ({ page, go, act, save, docs: all, T, names }) => {
   const table = () => page.evaluate(() => JSON.parse(localStorage.getItem('kogsnutrition-v1') || '{}').recipes || {});
@@ -245,7 +257,7 @@ const inTable = () => open({ docs: { ...docs, _mr_oats: undefined }, now: '2027-
 
 if (require.main === module) (async () => {
   const only = process.argv[2];
-  for (const t of [regular, busy, quickOnes, crossYear, blocked, hands, session, holiday, missing, stock, keyboard, inTable]) {
+  for (const t of [regular, busy, quickOnes, crossYear, blocked, hands, session, holiday, missing, stock, keyboard, nextWeek, inTable]) {
     if (only && t.name !== only) continue;
     await t();
     console.log('ok ' + t.name);
