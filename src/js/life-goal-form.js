@@ -14,10 +14,11 @@ const LF_WEEK_ORDER = [1, 2, 3, 4, 5, 6, 0];
 const lfIn = (id, label, value, extra = "") =>
   `<label>${label}<input id="${id}" autocomplete="off" value="${esc(value ?? "")}" ${extra}></label>`;
 /* a number with − and + */
-function lfStepper(id, label, value, { by = 1, unit = "", hint = "" } = {}) {
+/* name: what it is called when no label is shown */
+function lfStepper(id, label, value, { by = 1, unit = "", hint = "", name = "" } = {}) {
   const btn = (n, t, word) =>
     `<button type="button" data-lf="bump" data-for="${id}" data-by="${n}" tabindex="-1" aria-label="${word}">${t}</button>`;
-  return `<label class="lfNf">${label}<span class="lfNi">${btn(-by, "−", "Less")}<input id="${id}" inputmode="decimal" autocomplete="off" value="${esc(value ?? "")}"${hint ? ` placeholder="${hint}"` : ""}>${unit ? `<em>${esc(unit)}</em>` : ""}${btn(by, "+", "More")}</span></label>`;
+  return `<label class="lfNf">${label}<span class="lfNi">${btn(-by, "−", "Less")}<input id="${id}" inputmode="decimal" autocomplete="off" value="${esc(value ?? "")}"${hint ? ` placeholder="${hint}"` : ""}${name ? ` aria-label="${esc(name)}"` : ""}>${unit ? `<em>${esc(unit)}</em>` : ""}${btn(by, "+", "More")}</span></label>`;
 }
 LF_ACT.bump = (b) => {
   const f = $(b.dataset.for),
@@ -43,7 +44,7 @@ const lfFormUnit = (g) =>
 function lfKindRhythm(g) {
   const by = lfFormUnit(g) === "h" ? 0.5 : 1;
   const tile = (l, hint) =>
-    `<div class="lfLv"><label class="r"><input type="radio" name="level" value="${l}"${(g.level || "std") === l ? " checked" : ""}><span>${LF_LEVEL_NAMES[l]}</span></label>${lfStepper("lfF_" + l, "", g[l], { by, hint: "–" })}<small>${hint}</small></div>`;
+    `<div class="lfLv"><label class="r"><input type="radio" name="level" value="${l}"${(g.level || "std") === l ? " checked" : ""}><span>${LF_LEVEL_NAMES[l]}</span></label>${lfStepper("lfF_" + l, "", g[l], { by, hint: "–", name: LF_LEVEL_NAMES[l] + " a week" })}<small>${hint}</small></div>`;
   return lfRow(
     "How much a week",
     `<div class="lfLvs">${tile("min", "for hard weeks")}${tile("std", "the usual week")}${tile("stretch", "when it goes well")}</div>`,
@@ -331,7 +332,7 @@ function lfGoalForm(id, preset = {}) {
     : "";
   const d = lfDlg("lfGoalDlg", {
     title: old ? "Edit goal" : "New goal",
-    body: `${lfRow("Name", `<input id="lfF_name" autocomplete="off" maxlength="80" placeholder="Go to the gym" value="${esc(g.name || "")}">`)}${lfRow("Area", lfRadios("area", Object.entries(LF_AREA_NAMES), g.area, 'data-lfc="formArea"'))}${lfRow("Kind", lfRadios("kind", kinds, g.kind, logged ? 'disabled title="There are entries, so the kind stays"' : 'data-lfc="formAgain"'))}<div id="lfFk">${lfKindHtml(g)}</div>`,
+    body: `${lfRow("Name", `<input id="lfF_name" aria-label="Name" autocomplete="off" maxlength="80" placeholder="Go to the gym" value="${esc(g.name || "")}">`)}${lfRow("Area", lfRadios("area", Object.entries(LF_AREA_NAMES), g.area, 'data-lfc="formArea"'))}${lfRow("Kind", lfRadios("kind", kinds, g.kind, logged ? 'disabled title="There are entries, so the kind stays"' : 'data-lfc="formAgain"'))}<div id="lfFk">${lfKindHtml(g)}</div>`,
     foot: `${from}<p class="lfErr" id="lfGe" role="alert"></p><button type="button" class="tb" data-lf="close">Cancel</button><button type="button" class="tb pri" data-once data-lf="saveGoal">${old ? "Save changes" : "Add goal"}</button>`,
   });
   d.querySelector("#lfF_name").focus();

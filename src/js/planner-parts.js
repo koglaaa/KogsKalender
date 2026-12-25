@@ -432,7 +432,7 @@ function spRender(msg) {
       .map((r, k) => {
         const a = r.start ? parseDT(r.start) : null,
           b = a ? new Date(+a + r.min * 6e4) : null;
-        return `<div class="pli${r.on ? "" : " off"}" data-spi="${k}"><label class="plon"><input type="checkbox" data-sp="on"${r.on ? " checked" : ""}></label><span class="plsw c${spCtx.pp.parts.indexOf(r) % PPC}"></span><span class="pln">${esc(r.t)}</span><select data-sp="m" aria-label="Length of ${esc(r.t)}">${bdOpts(r.min)}</select><span class="plw">${a ? esc(WD[a.getDay()] + " " + a.getDate() + "." + (a.getMonth() + 1) + ". " + hm(a) + "–" + hm(b)) : "not placed"}${r.had && r.start === r.had ? " · unchanged" : ""}</span></div>`;
+        return `<div class="pli${r.on ? "" : " off"}" data-spi="${k}"><label class="plon"><input type="checkbox" data-sp="on" aria-label="Schedule ${esc(r.t)}"${r.on ? " checked" : ""}></label><span class="plsw c${spCtx.pp.parts.indexOf(r) % PPC}"></span><span class="pln">${esc(r.t)}</span><select data-sp="m" aria-label="Length of ${esc(r.t)}">${bdOpts(r.min)}</select><span class="plw">${a ? esc(WD[a.getDay()] + " " + a.getDate() + "." + (a.getMonth() + 1) + ". " + hm(a) + "–" + hm(b)) : "not placed"}${r.had && r.start === r.had ? " · unchanged" : ""}</span></div>`;
       })
       .join("")}</div><div class="pplan" id="spPlan"></div>`;
   ppRender($("spPlan"), spCtx.pp);

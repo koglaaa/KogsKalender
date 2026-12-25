@@ -424,6 +424,10 @@
   color: var(--mute);
   line-height: 1.35;
 }
+.lmvName small .sx {
+  display: inline;
+  font-size: inherit;
+}
 
 /* popover and dialogs */
 .lmvSec {

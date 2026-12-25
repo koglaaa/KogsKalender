@@ -40,6 +40,8 @@ i.du {
   min-width: 2px;
 }
 .dkatt li {
+  margin: 0;
+  color: var(--ink);
   display: grid;
   grid-template-columns: 10px minmax(0, auto) 1fr;
   gap: 8px;
@@ -139,6 +141,17 @@ i.du {
 }
 .dktbl thead th.on {
   color: var(--ink);
+}
+/* the whole head cell sorts; the button in it is for the keyboard */
+.dktbl thead th button {
+  border: 0;
+  padding: 0;
+  background: none;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  color: inherit;
+  cursor: pointer;
 }
 .dktbl .num {
   text-align: right;

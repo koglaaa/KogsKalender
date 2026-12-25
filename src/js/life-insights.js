@@ -663,7 +663,7 @@ function lfNiBriefPanel() {
   const goals = b.lines.filter((l) => names.has(l.label)).map((l) => [l.label, l.text]);
   const part = (title, lines) =>
     lines.length
-      ? `<h5>${title}</h5><dl class="ivDl">${lines.map(([k, v]) => `<dt title="${esc(k)}">${esc(k)}</dt><dd>${esc(v)}</dd>`).join("")}</dl>`
+      ? `<h5 aria-level="3">${title}</h5><dl class="ivDl">${lines.map(([k, v]) => `<dt title="${esc(k)}">${esc(k)}</dt><dd>${esc(v)}</dd>`).join("")}</dl>`
       : "";
   const chip = (id, text) =>
     `<button type="button" class="chip" data-lf="insBrief" data-v="${id}" aria-pressed="${lfNiBrief === id}">${text}</button>`;

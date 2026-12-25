@@ -92,7 +92,8 @@ function wsGo(to) {
 
 function wsHeadHtml({ title = "", note = "", mid = "", acts = "", tabs = "", cls = "" }) {
   const name = title ? `<span class="wsHt">${esc(title)}</span>` : brandLogo(wsProduct());
-  return `<div class="wsHead ${cls}"><h2>${name}${note ? `<small>${note}</small>` : ""}</h2>${mid}${acts ? `<span class="lfHr">${acts}</span>` : ""}</div>${
+  /* the name of the page is its first heading; on a phone the bar above says it */
+  return `<div class="wsHead ${cls}"><h2${isPhone() ? "" : ' aria-level="1"'}>${name}${note ? `<small>${note}</small>` : ""}</h2>${mid}${acts ? `<span class="lfHr">${acts}</span>` : ""}</div>${
     tabs ? `<div class="wsTabs">${tabs}</div>` : ""
   }`;
 }

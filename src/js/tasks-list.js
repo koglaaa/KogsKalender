@@ -211,7 +211,12 @@ document.addEventListener("click", (e) => {
   }
   const w = h.parentElement;
   w.classList.toggle("shut", !laterOpen);
-  h.setAttribute("aria-expanded", String(laterOpen));
+  h.querySelector("[data-later]")?.setAttribute("aria-expanded", String(laterOpen));
+});
+document.addEventListener("keydown", (e) => {
+  if (!e.target.matches?.("[data-later]") || !["Enter", " "].includes(e.key)) return;
+  e.preventDefault();
+  if (!e.repeat) e.target.click();
 });
 function fitOv() {
   const w = document.querySelector("#plan .pwrap.ov");

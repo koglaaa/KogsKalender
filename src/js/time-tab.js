@@ -133,10 +133,10 @@ function tlViewSeg() {
   return `<div class="dkgrp tlVs"><button type="button" class="chip" data-tlgo="view" data-v="day" aria-pressed="${tlView === "day"}">Day</button><button type="button" class="chip" data-tlgo="view" data-v="archive" aria-pressed="${tlView === "archive"}">Archive</button></div>`;
 }
 /* "Course or part" filter of the Archive view: list, totals, CSV button and print. Files on the PC stay complete. */
-const tlArchNeedle = () => tlArchFilter.trim().toLowerCase();
+const tlArchNeedle = () => tlArchFilter.trim();
 const tlArchMatch = (e) => {
   const f = tlArchNeedle();
-  return !f || ((e.part || "") + "\n" + (tlMap.get(e.id)?.course || "")).toLowerCase().includes(f);
+  return !f || sxRank(f, (e.part || "") + "\n" + (tlMap.get(e.id)?.course || "")) > 0;
 };
 /* what the CSV button saves. Filtered: only the matching sessions and the planned blocks that belong to them */
 function tlArchCsv(rg) {

@@ -198,7 +198,7 @@ function dkLoadHtml(open) {
   return `<section class="dkload" aria-label="Workload of the next four weeks"><div class="dkws">${W.map((w, i) => dkWeekHtml(w, i, mx)).join("")}</div></section>`;
 }
 const dkAttRow = ([it, why, c]) =>
-  `<li class="${c}" data-dsel="${esc(it.id)}"><span class="dot d-${esc(it.cat)}"></span><b>${esc(it.title)}</b><span>${esc(why)}</span></li>`;
+  `<li class="${c}" data-dsel="${esc(it.id)}"><span class="dot d-${esc(it.cat)}"></span><b role="button" tabindex="0" data-dksel="${esc(it.id)}">${esc(it.title)}</b><span>${esc(why)}</span></li>`;
 function dkAttnHtml(open) {
   const att = dkAttention(open);
   if (!att.length) return "";
@@ -211,7 +211,7 @@ function dkRows() {
   const q = st.q.trim();
   let rows = visible()
     .filter((it) => !isPart(it) && !it.done && (!dkProjects || liveSubs(it).length))
-    .map((it) => ({ it, w: workOf(it), rank: tqRank(it, q) }));
+    .map((it) => ({ it, w: workOf(it), rank: tqRank(it, tqAs) }));
   if (dkWeek) {
     const kb = ymd(addDays(parse(dkWeek), 7));
     rows = rows.filter((r) => r.it.due && r.it.due >= dkWeek && r.it.due < kb);
@@ -263,10 +263,10 @@ function dkNextCell(it, w) {
   return `<button type="button" class="pact" data-${what}="${esc(it.id)}">Schedule</button>`;
 }
 function dkRowHtml({ it, w }, shown) {
-  const snippet = tqSnippet(it, st.q);
+  const snippet = tqSnippet(it, tqAs);
   return `<tr class="${shown === it.id ? "on" : ""}" data-dsel="${esc(it.id)}" tabindex="0" aria-selected="${shown === it.id}">
   <td class="dkpk"><input type="checkbox" data-dkpick="${esc(it.id)}" aria-label="Select ${esc(it.title)}" ${dkPick.has(it.id) ? "checked" : ""}></td>
-  <td class="dkt"><span class="dkti"><span class="dot d-${esc(it.cat)}"></span><span class="dktt">${sxMarkHtml(st.q, it.title)}${snippet ? `<small>${snippet}</small>` : ""}</span>${progHtml(it)}</span></td>
+  <td class="dkt"><span class="dkti"><span class="dot d-${esc(it.cat)}"></span><span class="dktt">${sxMarkHtml(tqAs, it.title)}${snippet ? `<small>${snippet}</small>` : ""}</span>${progHtml(it)}</span></td>
   <td>${dkDueCell(it)}</td>
   <td class="num">${dkEffortCell(it)}</td><td class="num">${w.pl ? esc(effTxt(w.pl)) : DK_DASH}</td>
   <td class="num ${w.un ? "warn" : ""}">${dkUnplannedCell(w)}</td>
@@ -286,7 +286,7 @@ function dkHeadCell([k, l], rows) {
     up = dkSort.d > 0;
   const cls = `${["eff", "pl", "un"].includes(k) ? "num" : ""}${on ? " on" : ""}`,
     order = on ? (up ? "ascending" : "descending") : "none";
-  return `<th data-dksort="${k}" class="${cls}" aria-sort="${order}">${l}${on ? (up ? " ↑" : " ↓") : ""}</th>`;
+  return `<th data-dksort="${k}" class="${cls}" aria-sort="${order}"><button type="button" data-dkhead="${k}" title="Sort by this column">${l}${on ? `<span aria-hidden="true">${up ? " ↑" : " ↓"}</span>` : ""}</button></th>`;
 }
 const dkTableHtml = (rows, shown) =>
   `<div class="dktbl"><table><thead><tr>${DKC.map((c) => dkHeadCell(c, rows)).join("")}</tr></thead>${st.q.trim() ? `<tbody>${rows.map((r) => dkRowHtml(r, shown)).join("")}</tbody>` : DKG[dkGroup].map((g) => dkGroupHtml(rows, g, shown)).join("")}</table></div>`;
@@ -339,6 +339,8 @@ function renderDesk() {
     mine = open.filter(inCat),
     rows = dkRows(),
     shown = dkShown(rows);
+  /* the control in use keeps the focus when it is drawn again */
+  const key = L.contains(document.activeElement) ? focusKey(document.activeElement) : "";
   const keepScroll = L.querySelector(".dktbl")?.scrollTop || 0,
     keepDet = L.querySelector(".dkdet")?.scrollTop || 0;
   const top = dkProjects ? "" : `<div class="dktop">${dkLoadHtml(mine)}${dkAttnHtml(mine)}</div>`,
@@ -348,7 +350,7 @@ function renderDesk() {
       ? ""
       : `<div class="dkgrip" role="separator" tabindex="0" aria-orientation="vertical" aria-label="Width of the details" aria-valuemin="${DK_WIDE.min}" aria-valuemax="${DK_WIDE.max}" aria-valuenow="${dkWidth}"></div><aside class="dkdet" data-fit aria-label="Details">${dkInspectorHtml(shown)}</aside>`;
   L.innerHTML = `${top}<div class="dkmain${shut ? " shut" : ""}" style="--dkw:${dkWidth}px"><section class="dkl" data-fit><div class="dkbar">${
-    st.q.trim() ? `<span class="dkcnt" role="status">${dkCountText(rows, open)}, best match first</span>` : `<span>Group by</span><div class="segc dkgrp">${dkGroupChips()}</div><span class="dkcnt">${dkCountText(rows, open)}</span>`
+    st.q.trim() ? `<span class="dkcnt" role="status">${dkCountText(rows, open)}${esc(tqNearText() && rows.length ? ". " + tqNearText() : ", best match first")}</span>` : `<span>Group by</span><div class="segc dkgrp">${dkGroupChips()}</div><span class="dkcnt">${dkCountText(rows, open)}</span>`
   }<button type="button" class="ghost sm" data-dktpls aria-expanded="${dkTplShow}">New from template</button>${dkShut ? `<button type="button" class="ghost sm" data-dkshut>Show details</button>` : ""}</div>${dkTplShow ? dkTplHtml() : ""}${dkBulkBar(rows)}
   ${rows.length ? dkTableHtml(rows, shown) : dkEmptyHtml()}</section>${side}</div>`;
   fitPanes(L);
@@ -356,6 +358,7 @@ function renderDesk() {
   if (t) t.scrollTop = keepScroll;
   const dd = L.querySelector(".dkdet");
   if (dd) dd.scrollTop = keepDet;
+  if (key) L.querySelector(key)?.focus({ preventScroll: true });
 }
 /* selects a task; one that a filter hides gets visible first */
 function dkSelect(id) {
@@ -380,7 +383,13 @@ function dkClear(what) {
   save();
   renderTabs();
   render();
-  if (what === "q") $("q").focus();
+  if (what !== "all") $("q").focus();
+}
+/* shows every open task with this text, without the filters that are on */
+function dkSearch(q) {
+  dkClear("all");
+  st.q = $("q").value = q;
+  render();
 }
 /* closing gives the focus back to the row */
 function dkToggleShut() {

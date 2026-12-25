@@ -53,8 +53,9 @@ function alertHtml(open) {
   if (!list.length) return "";
   return `<div class="alert" tabindex="0" title="${esc(list.map((it) => it.title).join(", "))}"><b>${list.length} due within 3 days without a block in time:</b> ${list.map((it) => esc(it.title)).join(", ")}</div>`;
 }
+/* "Later" opens and closes its list */
 const listHead = (t, l) =>
-  `<h2><span>${t} (${l.length})</span><span title="Sum of task estimates">${esc(estLbl(l))}</span></h2>`;
+  `<h2><span${t === "Later" ? ` role="button" tabindex="0" data-later aria-expanded="${laterOpen}"` : ""}>${t} (${l.length})</span><span title="Sum of task estimates">${esc(estLbl(l))}</span></h2>`;
 function listHtml(t, l, empty) {
   if (l.length) return `${listHead(t, l)}<ul>${rowsHtml(l)}</ul>`;
   return empty ? `<h2><span>${t}</span></h2><p class="calnote" style="padding:4px 0 8px">${empty}</p>` : "";

@@ -2,14 +2,9 @@ function renderArchive() {
   const L = $("list");
   L.classList.remove("compact", "cmp");
   L.classList.add("desk");
-  const q = st.q.trim().toLowerCase();
-  const done = [...items.values()].filter(
-    (it) =>
-      it.done &&
-      !isPart(it) &&
-      (st.cat === "all" || it.cat === st.cat) &&
-      (!q || (it.title || "").toLowerCase().includes(q)),
-  );
+  const q = st.q.trim(),
+    all = [...items.values()].filter((it) => it.done && !isPart(it) && (st.cat === "all" || it.cat === st.cat)),
+    done = tqSearch(all);
   const wkOf = (it) => {
     const d = new Date(it.doneAt || it.created || Date.now());
     return ymd(mondayOf(d));
@@ -26,7 +21,14 @@ function renderArchive() {
     if (kids.length) return kids.reduce((m, k) => m + (+k.effort || pDur(k)), 0);
     return +it.effort || pDur(it) || pDur({ plan: it.lastPlan });
   };
-  L.innerHTML = `<div class="dkarch">${
+  const title = (it) => {
+    const snippet = tqSnippet(it, tqAs);
+    return `${sxMarkHtml(tqAs, it.title)}${snippet ? `<small>${snippet}</small>` : ""}`;
+  };
+  const none = q
+    ? `<div class="empty"><b>No finished tasks match “${esc(q)}”${st.cat !== "all" ? " in " + esc(st.cat) : ""}.</b><span class="dkz"><button type="button" class="ghost sm" data-dkclear="q">Clear search</button></span></div>`
+    : `<p class="empty">Nothing finished yet${st.cat !== "all" ? " in " + esc(st.cat) : ""}.</p>`;
+  L.innerHTML = `<div class="dkarch">${q && done.length ? `<p class="dkcnt" role="status">${done.length} of ${lfCount(all.length, "finished tasks")}${esc(tqNearText() && ". " + tqNearText())}</p>` : ""}${
     keys.length
       ? keys
           .map((k) => {
@@ -40,10 +42,10 @@ function renderArchive() {
             )
               .map((c) => `<span><span class="dot d-${c}"></span>${c} ${esc(hTxt(bc[c]))}</span>`)
               .join("")}</span></h2>
-   <table><tbody>${list.map((it) => `<tr><td class="dkt"><span class="dkti"><span class="dot d-${esc(it.cat)}"></span><span class="dktt">${esc(it.title)}</span></span></td><td>${it.doneAt ? esc(dshort(new Date(it.doneAt))) : ""}</td><td class="num">${workDone(it) ? esc(effTxt(workDone(it))) : ""}</td><td class="num"><button type="button" class="linkb" data-reopen="${esc(it.id)}">Reopen</button></td></tr>`).join("")}</tbody></table></section>`;
+   <table><tbody>${list.map((it) => `<tr><td class="dkt"><span class="dkti"><span class="dot d-${esc(it.cat)}"></span><span class="dktt">${title(it)}</span></span></td><td>${it.doneAt ? esc(dshort(new Date(it.doneAt))) : ""}</td><td class="num">${workDone(it) ? esc(effTxt(workDone(it))) : ""}</td><td class="num"><button type="button" class="linkb" data-reopen="${esc(it.id)}">Reopen</button></td></tr>`).join("")}</tbody></table></section>`;
           })
           .join("")
-      : `<p class="empty">Nothing finished yet${st.cat !== "all" ? " in " + esc(st.cat) : ""}.</p>`
+      : none
   }</div>`;
 }
 /* ---- Tasks tab: the clicks on the desk, one function per control; each gets the control ---- */
@@ -167,12 +169,12 @@ function dkDetail(it, close = "") {
   ].filter(Boolean);
   const est = estOf(it);
   return `<div class="dkdh"><span class="dot d-${esc(it.cat)}"></span><span>${esc(it.cat)}</span><button type="button" class="ghost sm" data-open="${esc(it.id)}">Edit task</button>${close}</div>
- <h3>${esc(it.title)}</h3>
+ <h3 aria-level="2">${esc(it.title)}</h3>
  <dl class="dkfacts">${fact("Deadline", it.due ? esc(dshort(parse(it.due)) + (it.time ? " " + it.time : "")) + (l != null ? ` <small class="${l < 0 ? "red" : l <= 3 ? "warn" : ""}">${esc(relDue(l))}</small>` : "") : "none")}${fact("Estimate", est ? esc(effTxt(est)) + (kids.length ? " left" : "") : `<span class="mute">not set</span>`)}${fact("Planned", w.pl ? esc(effTxt(w.pl)) + (est && w.pl !== est && !w.un ? ` <small class="mute">(blocks)</small>` : "") : `<span class="mute">nothing yet</span>`)}${w.un ? fact("To plan", `<span class="warn">${esc(effTxt(w.un))}</span>`) : ""}</dl>
- <h4>${kids.length || liveSubs(it).length ? "Parts and scheduled work" : "Scheduled work"}</h4>
+ <h4 aria-level="3">${kids.length || liveSubs(it).length ? "Parts and scheduled work" : "Scheduled work"}</h4>
  <ul class="dkcard">${rowHtml(it, true)}</ul>
- ${it.note ? `<h4>Note</h4><p class="dknote">${esc(it.note)}</p>` : ""}
- ${hist.length ? `<h4>History</h4><ul class="dkhist">${hist.map((h) => `<li>${esc(h)}</li>`).join("")}</ul>` : ""}
+ ${it.note ? `<h4 aria-level="3">Note</h4><p class="dknote">${esc(it.note)}</p>` : ""}
+ ${hist.length ? `<h4 aria-level="3">History</h4><ul class="dkhist">${hist.map((h) => `<li>${esc(h)}</li>`).join("")}</ul>` : ""}
  <button type="button" class="linkb dktpl" data-tplsave="${esc(it.id)}" title="Save as a template for recurring work">Save as template for recurring work</button>`;
 }
 document.addEventListener(
@@ -219,6 +221,12 @@ document.addEventListener(
   },
   true,
 );
+/* a line under "need attention" */
+document.addEventListener("keydown", (e) => {
+  if (!e.target.matches?.("#list.desk [data-dksel]") || !["Enter", " "].includes(e.key)) return;
+  e.preventDefault();
+  if (!e.repeat) e.target.click();
+});
 document.addEventListener("keydown", (e) => {
   if (tab !== "aufgaben" || !e.target.matches?.("#list.desk tr[data-dsel]")) return;
   if (e.key === "Enter") {

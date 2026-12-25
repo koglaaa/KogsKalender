@@ -161,7 +161,7 @@ const lfWiShift = (d, n) => {
 };
 function lfWiEnd(c) {
   const btn = (n, t) =>
-    `<button type="button" class="tb" data-lf="wiEnd" data-by="${n}" aria-label="${n < 0 ? "One month earlier" : "One month later"}">${t}</button>`;
+    `<button type="button" class="tb" data-lf="wiEnd" data-by="${n}" aria-label="${t} ${n < 0 ? "earlier" : "later"}">${t}</button>`;
   return `<div class="lfwiC"><div><span>End date</span></div><div class="lfwiE">${btn(-1, "− 1 month")}<input type="date" id="lfWiTo" data-lfc="wiTo" aria-label="End date" value="${esc(c.to)}">${btn(1, "+ 1 month")}</div></div>`;
 }
 function lfWiStep(g, n) {
@@ -297,7 +297,7 @@ function lfWiPick(goals) {
   return goals
     .map(
       (g, i) =>
-        `${!i || goals[i - 1].area !== g.area ? `<h5>${esc(LF_AREA_NAMES[g.area] || "Other")}</h5>` : ""}<button type="button" class="lfLi${g.id === lfWi.id ? " on" : ""}" data-lf="wiGoal" data-id="${esc(g.id)}"><b>${esc(g.name)}</b><small>${esc(lfRule(g, lfStatsOf(g.id)))}</small></button>`,
+        `${!i || goals[i - 1].area !== g.area ? `<h5 aria-level="3">${esc(LF_AREA_NAMES[g.area] || "Other")}</h5>` : ""}<button type="button" class="lfLi${g.id === lfWi.id ? " on" : ""}" data-lf="wiGoal" data-id="${esc(g.id)}"><b>${esc(g.name)}</b><small>${esc(lfRule(g, lfStatsOf(g.id)))}</small></button>`,
     )
     .join("");
 }

@@ -134,18 +134,22 @@ const lfHtml = (el, html) => {
   return true;
 };
 /* Panels that sum up several things keep amounts of money to themselves until "Show amounts" is on. The one goal that was
-   opened, What if and Morrow Ledger show or hide their own. "+€50" on a button is no amount of yours. */
+   opened, What if and Morrow Ledger show or hide their own. "+€50" on a button is no amount of yours; a gain that
+   is one is masked where its "+" is added.
+   Names and notes can hold amounts too, also written "50 €" or "50 EUR". */
 const LF_SUMS = new Set(["lfGoalsP", "lfListP", "lfInsP", "lfWeekP", "ivBox", "ivPat", "ivBrf", "rvP", "rvLst", "wsDecide", "wsGoals"]);
-const lfMask = (text) => (wsSet().money ? text : String(text).replace(/(?<!\+)-?€\d+(?:[.,]\d+)*/g, "••••"));
+const lfMask = (text) => (wsSet().money ? text : String(text).replace(/(?<!\+)-?€\s?\d+(?:[.,]\d+)*|(?<![+\d.,])-?\d+(?:[.,]\d+)*\s?(?:€|EUR\b)/g, "••••"));
 function lfPanel(id, { title, mark = "", sub = "", actions = "", body = "", foot = "", cls = "", flush = false, scroll = false }) {
   /* scroll: nothing inside takes the focus, so the keyboard needs the list itself to scroll it */
   const keys = scroll ? ` tabindex="0" role="region" aria-label="${esc(title)}"` : "";
-  const html = `<section class="pn lfP ${cls}" id="${id}"><div class="pnh"><span class="lfPt">${esc(title)}</span>${mark}${
+  const html = `<section class="pn lfP ${cls}" id="${id}"><div class="pnh"><span class="lfPt" role="heading" aria-level="2">${esc(title)}</span>${mark}${
     sub ? `<small>${esc(sub)}</small>` : ""
   }${actions ? `<span class="pnr">${actions}</span>` : ""}</div><div class="pnb${flush ? " flush" : ""}" data-keep="${id}"${keys}>${body}</div>${
     foot ? `<div class="lfFt">${foot}</div>` : ""
   }</section>`;
-  return LF_SUMS.has(id) ? lfMask(html) : html;
+  if (!LF_SUMS.has(id)) return html;
+  /* what is being written stays as it was typed: it is read back from the field */
+  return html.split(/(<textarea[^]*?<\/textarea>)/).map((part, i) => (i % 2 ? part : lfMask(part))).join("");
 }
 const lfData = (data) =>
   Object.entries(data || {})
@@ -159,7 +163,7 @@ function lfCard({ title, text, area, bad, action, more = "", hide }) {
   const x = hide
     ? `<button type="button" class="lfX" data-lf="hideInsight"${lfData(hide)} aria-label="Hide: ${esc(title)}" title="Hide">×</button>`
     : "";
-  return `<article class="lfIns${bad ? " bad" : ""}"><h4 title="${esc(title)}">${esc(title)}</h4>${x}<p>${esc(text)}</p><div class="lfInsA">${go}${more}${
+  return `<article class="lfIns${bad ? " bad" : ""}"><h4 aria-level="3" title="${esc(title)}">${esc(title)}</h4>${x}<p>${esc(text)}</p><div class="lfInsA">${go}${more}${
     area ? lfAreaTag(area) : ""
   }</div></article>`;
 }

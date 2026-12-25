@@ -229,7 +229,7 @@ function waStartHtml() {
   const list = waStarters().map(
     (q) => `<button type="button" class="waQs" data-lf="waStart" data-q="${esc(q)}">${esc(q)}</button>`,
   );
-  return `<div class="waSt"><h3>What do you want to know?</h3><p>It reads your calendar, tasks, goals and food, answers questions and proposes events, tasks and sessions. Nothing is added until you click.</p><div class="waQl">${list.join("")}</div><p class="waWk">For a complete plan, answer a few questions: ${waGoBtn("week", "Open Your next week")}</p></div>`;
+  return `<div class="waSt"><h3 aria-level="2">What do you want to know?</h3><p>It reads your calendar, tasks, goals and food, answers questions and proposes events, tasks and sessions. Nothing is added until you click.</p><div class="waQl">${list.join("")}</div><p class="waWk">For a complete plan, answer a few questions: ${waGoBtn("week", "Open Your next week")}</p></div>`;
 }
 function waMsgHtml(m) {
   if (m.role === "user") return `<div class="waU">${esc(m.text)}</div>`;

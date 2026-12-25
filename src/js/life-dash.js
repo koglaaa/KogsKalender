@@ -439,7 +439,7 @@ function lfDueSteps(goals) {
   if (!list.length) return "";
   const row = ({ g, x }) =>
     `<li><button type="button" class="lfCk" data-once data-lf="step" data-id="${esc(g.id)}" data-step="${esc(x.id)}" aria-label="${esc(x.t || "Step")}: done"></button><button type="button" class="nm" data-lf="openGoal" data-id="${esc(g.id)}" title="${esc(g.name)}">${esc(x.t || "Step")}</button><small class="${x.due < lfToday() ? "red" : ""}">${lfDayText(x.due)}, ${lfInDays(x.due)}</small></li>`;
-  return `<h5>Next steps</h5><ul class="lfNs">${list.map(row).join("")}</ul>`;
+  return `<h5 aria-level="3">Next steps</h5><ul class="lfNs">${list.map(row).join("")}</ul>`;
 }
 function lfBoardFoot(sessions, more = "") {
   const next = sessions.find((x) => x.state === "planned" && x.s > Date.now()),
