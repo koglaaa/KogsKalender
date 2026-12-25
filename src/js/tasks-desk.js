@@ -188,9 +188,9 @@ const dkDayMonth = (d) => d.getDate() + "." + (d.getMonth() + 1) + ".";
 function dkWeekHtml(w, i, mx) {
   const bad = w.un > 0 && i < 2,
     lab = i === 0 ? "This week" : i === 1 ? "Next week" : "Week " + isoWeek(w.a);
-  return `<button type="button" class="dkw${bad ? " bad" : ""}${dkWeek === w.ka ? " on" : ""}" data-dkweek="${w.ka}" title="Planned: time that stands in the calendar for tasks in this week. Due: estimated work with a deadline in this week. Click to show the tasks due ${esc(dshort(w.a))}–${esc(dshort(addDays(w.b, -1)))}"><span class="dkwl"><b>${esc(lab)}</b><small>${esc(dkDayMonth(w.a) + "–" + dkDayMonth(addDays(w.b, -1)))}</small></span>
-   <span class="dkbars"><i class="pl" style="width:${((w.pl / mx) * 100).toFixed(1)}%"></i><i class="du" style="width:${((w.due / mx) * 100).toFixed(1)}%"></i></span>
-   <span class="dkwn"><span><i class="pl"></i>${esc(hTxt(w.pl))} in calendar</span><span><i class="du"></i>${esc(hTxt(w.due))} due</span>${w.un ? `<em>${esc(hTxt(w.un))} not scheduled</em>` : ""}</span></button>`;
+  const range = dshort(w.a) + "–" + dshort(addDays(w.b, -1)),
+    tip = `${lab}, ${range}: ${hTxt(w.pl)} in the calendar for tasks, ${hTxt(w.due)} of work due${w.un ? `, ${hTxt(w.un)} not scheduled` : ""}. Click to show the tasks due then`;
+  return `<button type="button" class="dkw${bad ? " bad" : ""}${dkWeek === w.ka ? " on" : ""}" data-dkweek="${w.ka}" aria-pressed="${dkWeek === w.ka}" title="${esc(tip)}"><b>${esc(lab)}</b><span class="dkbars"><i class="pl" style="width:${((w.pl / mx) * 100).toFixed(1)}%"></i><i class="du" style="width:${((w.due / mx) * 100).toFixed(1)}%"></i></span><span class="dkwn"><span><i class="pl"></i>${esc(hTxt(w.pl))} planned</span><span><i class="du"></i>${esc(hTxt(w.due))} due</span>${w.un ? `<em>${esc(hTxt(w.un))} to plan</em>` : ""}</span></button>`;
 }
 function dkLoadHtml(open) {
   const W = dkWeeks(open),

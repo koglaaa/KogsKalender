@@ -195,9 +195,13 @@ i.du {
   max-width: 520px;
 }
 .dktt {
-  overflow: hidden;
-  text-overflow: ellipsis;
+  min-width: 0;
+  overflow-wrap: anywhere;
+  hyphens: auto;
   font-weight: 550;
+}
+.dktbl td.dkt {
+  white-space: normal;
 }
 .dktbl .red {
   color: var(--red);
@@ -868,42 +872,49 @@ li.item.folded .pbar {
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 12px;
 }
+/* a shallow strip: one line a week (a narrow window folds it into two), so that the tasks begin high */
 .dkw {
-  display: grid;
-  gap: 6px;
-  align-content: start;
-  padding: 10px 12px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  align-content: center;
+  gap: 0 8px;
+  min-height: 36px;
+  padding: 3px 10px;
   border: 1px solid var(--line);
-  border-radius: 10px;
+  border-radius: 8px;
   background: var(--bg);
   color: var(--ink);
   font: inherit;
+  font-size: 13px;
+  line-height: 18px;
   text-align: left;
   cursor: pointer;
 }
-.dkwl {
-  display: flex;
-  justify-content: space-between;
-  align-items: baseline;
-  gap: 8px;
-  font-size: 14px;
-  line-height: 20px;
-}
-.dkwl small,
-.dkwn {
-  font-size: 13px;
-  line-height: 18px;
-  color: var(--mute);
-  font-variant-numeric: tabular-nums;
+.dkw b {
+  font-weight: 600;
+  white-space: nowrap;
 }
 .dkbars {
   display: grid;
   gap: 3px;
+  width: 28px;
+  flex: none;
 }
 .dkwn {
   display: flex;
   flex-wrap: wrap;
-  gap: 0 10px;
+  gap: 0 8px;
+  color: var(--mute);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+/* two even lines while a card is too narrow for one */
+@media (max-width: 1599px) {
+  .dkwn {
+    flex-basis: 100%;
+  }
 }
 .dkattn {
   border: 1px solid var(--line);
@@ -972,7 +983,6 @@ li.item.folded .pbar {
   grid-template-columns: minmax(0, 1fr);
 }
 .dkwn em {
-  flex-basis: 100%;
   font-style: normal;
   font-weight: 600;
   color: var(--warn);
@@ -1082,7 +1092,7 @@ section.dktpl .dktl {
 .dktbl {
   container-type: inline-size;
 }
-@container (max-width: 760px) {
+@container (max-width: 860px) {
   .dktbl :is(tr:not(.dkg) > :is(th, td):is(:nth-child(5), :nth-child(7))) {
     display: none;
   }
@@ -1090,6 +1100,17 @@ section.dktpl .dktl {
 @container (max-width: 640px) {
   .dktbl :is(tr:not(.dkg) > :is(th, td):nth-child(4)) {
     display: none;
+  }
+}
+/* the relative day goes under the date, and the cells stand closer */
+@container (max-width: 860px) {
+  .dktbl .dkrel {
+    display: block;
+    line-height: 16px;
+  }
+  .dktbl th,
+  .dktbl td {
+    padding-inline: 8px !important;
   }
 }
 /* a narrow table keeps its bar on one line */

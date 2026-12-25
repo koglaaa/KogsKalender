@@ -170,7 +170,7 @@ function dkDetail(it, close = "") {
   const est = estOf(it);
   return `<div class="dkdh"><span class="dot d-${esc(it.cat)}"></span><span>${esc(it.cat)}</span><button type="button" class="ghost sm" data-open="${esc(it.id)}">Edit task</button>${close}</div>
  <h3 aria-level="2">${esc(it.title)}</h3>
- <dl class="dkfacts">${fact("Deadline", it.due ? esc(dshort(parse(it.due)) + (it.time ? " " + it.time : "")) + (l != null ? ` <small class="${l < 0 ? "red" : l <= 3 ? "warn" : ""}">${esc(relDue(l))}</small>` : "") : "none")}${fact("Estimate", est ? esc(effTxt(est)) + (kids.length ? " left" : "") : `<span class="mute">not set</span>`)}${fact("Planned", w.pl ? esc(effTxt(w.pl)) + (est && w.pl !== est && !w.un ? ` <small class="mute">(blocks)</small>` : "") : `<span class="mute">nothing yet</span>`)}${w.un ? fact("To plan", `<span class="warn">${esc(effTxt(w.un))}</span>`) : ""}</dl>
+ <dl class="dkfacts">${fact("Deadline", it.due ? esc(dshort(parse(it.due)) + (it.time ? " " + it.time : "")) + (l != null ? ` <small class="${l < 0 ? "red" : l <= 3 ? "warn" : ""}">${esc(relDue(l))}</small>` : "") : "none")}${fact("Estimate", est ? esc(effTxt(est)) + (kids.length ? " left" : "") : `<span class="mute">not set</span>`)}${fact("Planned", w.pl ? esc(effTxt(w.pl)) + (est && w.pl !== est && !w.un ? ` <small class="mute">(blocks)</small>` : "") : `<span class="mute">nothing yet</span>`)}${w.un && !(w.un === est && !w.pl) ? fact("To plan", `<span class="warn">${esc(effTxt(w.un))}</span>`) : ""}</dl>
  <h4 aria-level="3">${kids.length || liveSubs(it).length ? "Parts and scheduled work" : "Scheduled work"}</h4>
  <ul class="dkcard">${rowHtml(it, true)}</ul>
  ${it.note ? `<h4 aria-level="3">Note</h4><p class="dknote">${esc(it.note)}</p>` : ""}
