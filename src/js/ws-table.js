@@ -14,7 +14,11 @@
      at        which of its pages is open; the tabs above the frame (wtHeadHtml) and the address follow
      added     how many things came onto the shopping list
      cooked    a recipe was cooked: {recipeId, portions}
-   And it is told: plan (what Meal planning has from yesterday to next week), go (open a page), theme, tabs (its own row of sections is not needed), stored, sheet, add, recipe (keep this recipe).
+     answer    to wtAsk()
+     open      "meals": back to Meal planning
+   And it is told: plan (what Meal planning has from yesterday to next week), go (open a page), theme, tabs (its own row of sections is not needed), stored, sheet, add, recipe (keep this recipe), ask.
+     wtAsk("state" | "shop", arg) → its answer; rejects when none comes in time. Nothing counts as done before
+     wtFood()       what is at home and on the list, as new as it is known; wtFreshFood() asks for it
    wtShow() is called by the page, wtPlace() with every redraw of the shell. */
 const WT_KEY = /^kogsnutrition-[a-z0-9-]{1,60}$/;
 const WT_FILES = { barcode: ["barcode-1", "barcode-2"], pdf: ["pdf-1", "pdf-2"] };
@@ -26,6 +30,12 @@ const WT_CHUNK = 45000;
 let wtApp = { frame: null, sheet: "", hash: "", ready: false, later: [] };
 let wtAt = wsReadHash(location.hash)?.page || "";
 const wtMem = new Map();
+/* the last summary from the frame itself; it is ahead of the sheet */
+let wtLive = null;
+const wtFood = () => {
+  const stored = wsDoc("_wn");
+  return wtLive && !(stored?.at > wtLive.at) ? wtLive : stored;
+};
 const wtFail = (code, text = "") => Object.assign(new Error(text || code), { code, text });
 
 /* ---------- storage ---------- */
@@ -156,12 +166,44 @@ async function wtSaveFile({ name, text }) {
   if (!dl) throw wtFail("unavailable");
   await dl.save({ filename: String(name).replace(/[^\w.-]/g, "-"), data: text });
 }
+const wtAsks = new Map();
+let wtAskN = 0;
+const WT_WAIT = { ms: 15000 };
+function wtAsk(ask, arg, ms = WT_WAIT.ms) {
+  return new Promise((yes, no) => {
+    const n = ++wtAskN,
+      end = (f) => (x) => {
+        clearTimeout(timer);
+        wtAsks.delete(n);
+        f(x);
+      },
+      timer = setTimeout(() => end(no)(wtFail("no_answer")), ms);
+    wtAsks.set(n, { yes: end(yes), no: end(no) });
+    wtTell({ say: "ask", n, ask, arg });
+  });
+}
+function wtAnswer({ n, ok, value, code } = {}) {
+  const w = wtAsks.get(n);
+  if (w) ok ? w.yes(value) : w.no(wtFail(code || "error"));
+}
+async function wtFreshFood() {
+  const read = wfParse(await wtAsk("state"));
+  if (!read.ok) throw wtFail("bad");
+  wtLive = read.summary;
+  wfLink.recipes = read.recipes;
+}
 /* Today shows what Morrow Table has. With a sheet that comes from the sheet, without one straight from here */
 async function wtSummary({ first, text }) {
-  if (wtApp.sheet) return;
   const read = wfParse(text);
   if (!read.ok) return;
+  /* an empty copy that still waits for the sheet knows nothing */
+  if (wtApp.sheet && first) return;
+  wtLive = read.summary;
   wfLink.recipes = read.recipes;
+  if (wtApp.sheet) {
+    if (tab === "life" && !typingIn()) lfDraw();
+    return;
+  }
   /* opening the app changes nothing, and another device may have told more */
   if (!first) await wsPut("_wn", { ...read.summary, readAt: Date.now() });
   if (tab === "life") lfDraw();
@@ -181,6 +223,8 @@ const WT_OPS = {
   copy: (text) => navigator.clipboard.writeText(String(text)),
   search: () => ckOpen(),
   at: wtNow,
+  answer: wtAnswer,
+  open: (to) => to === "meals" && lfGo("meals", mgOpenDraft()?.mon),
   cooked: (x) => mgCookedThere(x || {}),
   added: (n) => toast(`${lfCount(n, "items")} added to Shopping in Morrow Table`),
 };
@@ -273,24 +317,32 @@ function wtPlan() {
       const key = d + "." + meal,
         slot = slots[key];
       if (!slot || slot.ok || slot.kind === "none") return [];
-      return [{ d, meal, name: lmvSlotText(key, slot, batches).name, recipeId: batches.get(slot.batch)?.recipe }];
+      return [{ d, meal, name: lmvSlotText(key, slot, batches).name, recipeId: lmvTid(batches.get(slot.batch)?.recipe) }];
     });
   });
+}
+/* what only Morrow knows, for the pages of Morrow Table */
+function wtMore() {
+  if (!lfHasView("meals")) return {};
+  const draft = mgOpenDraft();
+  return { draft: draft && { label: draft.label, items: draft.items.map(({ name, q, u, need }) => ({ name, q, u, need })) } };
 }
 let wtPlanSaid = "";
 function wtPlanSay() {
   if (!wtApp.frame || !wtApp.ready) return;
   const plan = wtPlan(),
-    text = JSON.stringify(plan);
+    more = wtMore(),
+    text = JSON.stringify([plan, more]);
   if (text === wtPlanSaid) return;
   wtPlanSaid = text;
-  wtSay({ say: "plan", plan });
+  wtSay({ say: "plan", plan, more });
 }
 function wtMake(sheet) {
   const box = $("wtBox"),
     frame = document.createElement("iframe"),
-    boot = { store: wtStored(), sync: !!sheet, dark: wtDark(), hash: wtApp.hash || wtAt.replace(/^#?(?=.)/, "#"), tabs: wtTabs(), plan: wtPlan() };
-  wtPlanSaid = JSON.stringify(boot.plan);
+    boot = { store: wtStored(), sync: !!sheet, dark: wtDark(), hash: wtApp.hash || wtAt.replace(/^#?(?=.)/, "#"), tabs: wtTabs(), plan: wtPlan(), more: wtMore() };
+  wtPlanSaid = JSON.stringify([boot.plan, boot.more]);
+  wtLive = null;
   Object.assign(frame, { id: "wtFrame", title: PRODUCTS.table.name, className: "new" });
   frame.addEventListener("load", () => frame.classList.remove("new"));
   frame.setAttribute("sandbox", "allow-scripts allow-forms");

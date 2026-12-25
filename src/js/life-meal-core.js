@@ -24,12 +24,15 @@
        over = slots beyond the portions made. A slot changed to another kind, or removed, frees its portion.
    lmShopping(week,recipes,pantry,today) → [{aisle, items:[item]}] in LM_AISLES order
        item {key,n,aisle,need:[amount],have:[amount],uncertain,stock:[{q,u,at}],buy:[amount],
-             from:[recipe names],extra,ticked,bought,got:[amount]}
+             from:[recipe names],extra,ticked,bought,got:[amount],used:[amount]}
+       used = what the cooked batches of the week needed of it.
        bought = nothing is missing after what was bought (got); more of it needed later is in buy again.
        need = recipes (scaled portions/serves; done batches left out) plus week.extra.
        have = confirmed stock (at most 14 days old, not expired); it is not taken off extras.
        uncertain = there is stock that was NOT subtracted (old, expired, no amount, other unit): "please check";
        stock lists it. ticked = week.have[key], then buy is empty.
+   lmReserve(pantry,weeks,recipes) → the pantry without what the batches of these weeks, not cooked yet, will use:
+       one kilo of rice covers the week it is needed in first, not every week.
    lmSuggest(recipes,{maxMin,recent:[recipeId],pantry,tags:[],avoid:[word],today})
        → [{id,recipe,name,score,fits,reasons:[text]}], best first. avoid removes a recipe entirely (text match
        on recipe name, tags, ingredient names; no translation, not an allergen check). maxMin only ranks
@@ -390,6 +393,7 @@ function lmItem(line, stock, week, used) {
     ticked,
     bought,
     got,
+    used,
   };
 }
 function lmShopping(week, recipes, pantry, today = Date.now()) {
@@ -412,6 +416,32 @@ function lmShopping(week, recipes, pantry, today = Date.now()) {
   return LM_AISLES.map((aisle) => ({ aisle, items: items.filter((i) => i.aisle === aisle) })).filter(
     (g) => g.items.length,
   );
+}
+
+function lmReserve(pantry, weeks, recipes) {
+  const byId = new Map(lmRecipes(recipes)),
+    lines = new Map();
+  for (const week of lmList(weeks))
+    for (const b of Object.values(week?.batches || {})) {
+      const recipe = b && !b.done && byId.get(b.recipe),
+        portions = lmNumber(b?.portions),
+        serves = lmNumber(recipe?.serves);
+      if (!recipe || !portions) continue;
+      for (const ing of recipe.ing || []) lmNeed(lines, ing, serves ? portions / serves : 1, "");
+    }
+  if (!lines.size) return pantry;
+  const items = {};
+  for (const [key, item] of Object.entries(pantry?.items || {})) {
+    const have = item && lmUnit(item.q, item.u),
+      need = have && have.q !== null && lines.get(lmKey(item.n || key))?.recipe.find((a) => a.q !== null && a.u === have.u);
+    if (!need) items[key] = item;
+    else {
+      const take = Math.min(need.q, have.q);
+      need.q = lmRound(need.q - take);
+      items[key] = { ...item, n: item.n || key, q: lmRound(have.q - take), u: have.u };
+    }
+  }
+  return { ...pantry, items };
 }
 
 /* ---------- suggestions ---------- */

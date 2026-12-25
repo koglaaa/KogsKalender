@@ -255,9 +255,44 @@ const inTable = () => open({ docs: { ...docs, _mr_oats: undefined }, now: '2027-
   assert.equal((await all())[W].batches[breakfast[0]].portions, 2);
 });
 
+/* the shopping list in Morrow Table: exact amounts, nothing twice, own things stay, and only an answer counts as done */
+const shopping = () => open({ docs: { ...docs, _mr_omelette: rec('Omelette', 10, 1, '4 pcs eggs;1 can tomatoes;1 cup milk'),
+  [W]: { slots: { '2027-01-12.dinner': { kind: 'cook', batch: 'b' } }, batches: { b: { recipe: 'omelette', name: 'Omelette', portions: 4, d: '2027-01-12' } } } } },
+async ({ page, act, text, T, go, docs: all }) => {
+  const frame = () => page.frames().find(f => f !== page.mainFrame());
+  const op = o => frame().evaluate(o => void App.run(o, {}), o);
+  const list = () => frame().evaluate(() => Object.values(P.st().shop).filter(x => !x.del && !x.bought).map(x => [x.name.toLowerCase(), x.q, x.u]).sort());
+  await op({ t: 'shop.buy', name: 'Eggs', q: 6, u: 'pc', cents: null, d: '2027-01-02', stock: { loc: 'fridge', date: null } });
+  await op({ t: 'shop.add', items: [{ name: 'Soap', foodId: null, q: 1, u: 'pc', aisle: '', need: [], src: 'me' }] });
+  await go(1500);
+  const want = [['eggs', 10, 'pc'], ['milk', null, null], ['soap', 1, 'pc'], ['tomatoes', 4, 'pack']];
+  await T('(mg.tab = "prep", lfDraw(), 1)'); await go(1200);
+  // no answer: said, nothing counts as sent
+  await T('(window.__tell = wtTell, wtTell = () => {}, WT_WAIT.ms = 300, 1)');
+  await act('lmvSend'); await go(1500);
+  assert.equal((await all())[W].list, undefined);
+  await T('(wtTell = window.__tell, WT_WAIT.ms = 15000, 1)');
+  await T('LF_ACT.lmvSend()'); await go(1500);
+  assert.deepStrictEqual(await list(), want);
+  assert.equal((await all())[W].list.n, 3);
+  await T('LF_ACT.lmvSend()'); await go(1500);
+  assert.deepStrictEqual(await list(), want, 'sending again changes nothing');
+  assert.match(await text('.lmvShop'), /up to date/);
+  // four of the ten eggs are bought: six are left to buy, also after sending again
+  await frame().evaluate(() => { const i = Object.values(P.st().shop).find(x => /eggs/i.test(x.name)); App.run({ t: 'shop.buy', itemId: i.id, name: i.name, q: 4, u: 'pc', cents: null, d: '2027-01-07', stock: { loc: 'fridge', date: null } }, {}); });
+  await go(1500);
+  await T('LF_ACT.lmvSend()'); await go(1500);
+  assert.deepStrictEqual((await list()).find(x => x[0] === 'eggs'), ['eggs', 6, 'pc']);
+  // two portions less: the list follows, the own line stays
+  await T(`lmvWrite(() => ({ "${W}": { batches: { b: { recipe: "omelette", name: "Omelette", portions: 3, d: "2027-01-12" } } } }))`); await go(1500);
+  assert.match(await text('.lmvShop'), /Your plan changed/);
+  await T('LF_ACT.lmvSend()'); await go(1500);
+  assert.deepStrictEqual((await list()).map(x => x.slice(0, 2)), [['eggs', 2], ['milk', null], ['soap', 1], ['tomatoes', 3]]);
+});
+
 if (require.main === module) (async () => {
   const only = process.argv[2];
-  for (const t of [regular, busy, quickOnes, crossYear, blocked, hands, session, holiday, missing, stock, keyboard, nextWeek, inTable]) {
+  for (const t of [regular, busy, quickOnes, crossYear, blocked, hands, session, holiday, missing, stock, keyboard, nextWeek, inTable, shopping]) {
     if (only && t.name !== only) continue;
     await t();
     console.log('ok ' + t.name);

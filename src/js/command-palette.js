@@ -136,7 +136,7 @@ function ckRecords() {
   const recipes = lmvRecipes().map((r) => ({
     ...{ id: "recipe/" + r.id, icon: ckLine("food"), t: r.name || "Recipe", kind: "Recipe" },
     ...{ meta: lmvMinutes(r) === null ? "" : lmvMinutes(r) + " min", texts: (r.ing || []).map((i) => i.n) },
-    run: () => wtGo("#cook/" + String(r.id).replace(/^(_mr_)?kn-/, "")),
+    run: () => lmvOpenRecipe(r.id),
   }));
   return [...ckTasks(), ...ckEvents(), ...goals, ...recipes];
 }

@@ -30,6 +30,9 @@ const lmvWeekId = (day) => "_mw_" + lfWeekKey(day);
 function lmvWeek(id) {
   const d = lfDoc(id) || {};
   return {
+    id,
+    /* the shopping list as it was last confirmed by Morrow Table: {at, n} */
+    list: d.list || null,
     slots: d.slots || {},
     batches: d.batches || {},
     extra: d.extra || [],
@@ -50,6 +53,16 @@ function lmvRecipes() {
   const live = new Map((wfLink.recipes || []).map((r) => [r.id, r.n]));
   return [...all.values()].map((r) => ({ ...r, id: r.id.slice(4), n: live.get(r.id) || live.get("_mr_kn-" + r.id.slice(4)) || null }));
 }
+/* the id a recipe has in Morrow Table, "" while it is not known there. Ids differ: what Morrow stores must be safe as the
+   name of a document. Every link into Morrow Table goes through here */
+const lmvTid = (id) => (wfLink.recipes || []).find((r) => r.id === "_mr_" + id || r.id === "_mr_kn-" + id)?.tid || "";
+/* opens a recipe: in Morrow Table, or the copy kept here when it is not there (any more) */
+function lmvOpenRecipe(id) {
+  const tid = lmvTid(id);
+  if (tid) return wtGo("#cook/" + encodeURIComponent(tid));
+  if (lfDoc("_mr_" + id)) return lmvRecipeDialog(id);
+  return toast("This recipe is not in Morrow Table any more.");
+}
 /* fields for the copy of a recipe that has none yet, for a write together with what plans it */
 function lmvKeepRecipe(id) {
   const r = lfDoc("_mr_" + id) ? null : lmvRecipes().find((x) => x.id === id);
@@ -57,17 +70,20 @@ function lmvKeepRecipe(id) {
   const { id: own, n, ...data } = r;
   return { ["_mr_" + own]: data };
 }
-/* what is at home: the stock of Morrow Table, and what was noted here before it had one */
+/* what is at home: the stock of Morrow Table, and what was noted here before it had one. With a week: without what the
+   weeks before it still need */
 const lmvOwnStock = () => lfDoc("_mp")?.items || {};
-function lmvPantry() {
+function lmvPantry(weekId = "") {
   const items = {},
     today = lfToday();
-  (wsDoc("_wn")?.stock || []).forEach((x, i) => {
+  (wtFood()?.stock || []).forEach((x, i) => {
     if (x.kind !== "batch") items["table " + i] = { n: x.name, q: x.q, u: x.u, at: today, exp: x.date?.d };
   });
   const there = new Set(Object.values(items).map((x) => lmKey(x.n)));
   for (const [key, x] of Object.entries(lmvOwnStock())) if (x && !there.has(lmKey(x.n || key))) items[key] = x;
-  return { items };
+  const from = lmvWeekId(today),
+    before = weekId ? lmvWeeks().filter((w) => w.id >= from && w.id < weekId) : [];
+  return before.length ? lmReserve({ items }, before, lmvRecipes()) : { items };
 }
 /* a new year keeps the preferences of the one before until it has its own: words to avoid must not get lost */
 function lmvPrefs() {
@@ -135,7 +151,7 @@ function lmvChange(id, edit) {
 
 /* ---------- for the week planner ---------- */
 const lmvShopCount = (week) =>
-  lmShopping(week, lmvRecipes(), lmvPantry())
+  lmShopping(week, lmvRecipes(), lmvPantry(week.id))
     .flatMap((g) => g.items)
     .filter((i) => i.buy.length && !i.bought).length;
 function lfWeekMeals(weekKey) {
@@ -251,7 +267,7 @@ function lmvDayHead(d, ctx) {
     /* until when somebody is out, a guess in italics; days without a plan say so */
     known = d >= ctx.today && !isPhone() ? mgDay(d) : null,
     flex = d >= ctx.today && !LM_MEALS.some((m) => ctx.scope(d + "." + m) || ctx.week.slots[d + "." + m]);
-  const text = !known || !nwCal().ok ? "" : known.kitchen === "ask" ? "kitchen?" : known.home ? "home " + lwHm(known.home) : flex ? "Flexible" : "at home";
+  const text = !known || !nwCal().ok ? "" : mgKitchenText(known) ? mgKitchenText(known) : known.home ? "home " + lwHm(known.home) : flex ? "Flexible" : "at home";
   const chip = open
     ? `<button type="button" class="tb lmvMini" data-once data-lf="lmvAte" data-d="${d}" title="Mark this day as eaten as planned">✓ all eaten</button>`
     : text

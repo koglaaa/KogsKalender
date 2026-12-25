@@ -135,4 +135,16 @@ eq(rank([{ ...slow[0], n: { kcal: 600, protein: 15 } }, { ...slow[1], n: { kcal:
 const log = [1, 2, 3, 4].map((w) => ({ week: 'w' + w, strat: 'prep', days: [1, 2, 3, 4], took: ['a'], out: w > 2 ? ['b'] : [] }));
 eq([L.mpLearn(log).strat, L.mpLearn(log).days.v, L.mpLearn(log.slice(0, 2))], [{ v: 'prep', n: 4, of: 4 }, [1, 2, 3, 4], {}]);
 eq([L.mpAffinity(log).get('a'), L.mpAffinity(log).get('b')], [1, -1]);
+/* days somewhere else: what is said about the place, and only prepared food where there is just a microwave */
+const lake = { name: 'New Year at the lake (Day 1/3)', days: span('2026-12-30', 3) }, WED = '2026-12-30', THU = '2026-12-31';
+const there = L.mpDay({ d: WED, events: [ev(WED, 10, 12.5)], prefs: P, trip: lake, kitchen: 'full' });
+eq([there.home, there.est, there.why], [null, false, ['New Year at the lake.']], 'no time "at home" on a trip');
+const micro = L.mpDay({ d: WED, events: [], prefs: P, trip: lake, kitchen: 'reheat' });
+eq([!!L.mpFit(micro, L.mpTimes(slow[0], P), P), !!L.mpFit(micro, L.mpTimes(slow[0], P, 'left'), P)], [false, true]);
+r = plan({ slots: dinners(MON, 4), days: daysOf([], P, { [WED]: { trip: lake, kitchen: 'reheat' }, [THU]: { trip: lake, kitchen: 'reheat' } }) });
+for (const o of r.options) for (const d of [WED, THU]) ok(!o.meals[d + '.dinner'] || o.meals[d + '.dinner'].kind !== 'fresh', 'nothing is cooked fresh with only a microwave');
+ok(r.options.some((o) => ['prep', 'extra'].includes(o.meals[WED + '.dinner']?.kind)), 'food from home is planned for it');
+/* cleaning up belongs to the time before training */
+const tight = L.mpDay({ d: tue, events: [ev(tue, 20, 21, 'Gym')], prefs: { ...P, gymWay: 0, gymGap: 0 }, home: '18:00' });
+eq(L.mpFit(tight, { total: 90, eat: 25, clean: 10 }, P), null);
 console.log('ok life-meal-plan');

@@ -42,7 +42,7 @@ app({}, async ({ page, T, go, docs }) => {
   await frame.evaluate(() => App.go('#pantry')); await see();
   await T('setTab("today")'); await go(600);
   assert.ok(await page.locator('#wtBox').isHidden());
-  assert.match(await text('#wsFood'), /do not use: Minced meat[^]*Use soon: Cheese[^]*Portions ready: Chili[^]*1 thing to buy/);
+  assert.match(await text('#wsFood'), /do not use: Minced meat[^]*Use soon: Cheese[^]*Portions ready: Chili[^]*1 thing on your shopping list/);
   await T('setTab("food")'); await see();
   assert.match(await table.locator('#page').innerText(), /Minced meat/);
 

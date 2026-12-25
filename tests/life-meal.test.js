@@ -4,7 +4,7 @@ process.env.TZ = 'Europe/Vienna';
 const assert = require('assert'), fs = require('fs'), path = require('path');
 
 const read = (f) => fs.readFileSync(path.join(__dirname, '..', 'src', 'js', f), 'utf8');
-const names = 'lmKey,lmUnit,lmParseIng,lmQty,lmAisle,lmPortions,lmShopping,lmSuggest,lmLeft,lmCovered,lmCounts,' +
+const names = 'lmKey,lmUnit,lmParseIng,lmQty,lmAisle,lmPortions,lmShopping,lmReserve,lmSuggest,lmLeft,lmCovered,lmCounts,' +
   'LM_AISLES';
 const core = read('life-meal-core.js').split('/*LM-CORE-START*/')[1].split('/*LM-CORE-END*/')[0];
 const L = new Function(read('life-core.js') + core + ';return {' + names + '}')();
@@ -171,5 +171,14 @@ for (const empty of [undefined, null, {}, []]) {
   eq(L.lmCounts(empty), []);
 }
 eq(L.lmCovered('2027-01-04', undefined), []);
+
+// what an earlier week still needs is not at home for the next one
+{
+  const pantry = { items: { rice: { n: 'Rice', q: 500, u: 'g' }, salt: { n: 'Salt', q: null } } },
+    r = { pilaf: { name: 'Pilaf', serves: 2, ing: [{ n: 'rice', q: 200, u: 'g' }, { n: 'salt', q: 5, u: 'g' }] } },
+    left = (batch) => L.lmReserve(pantry, [{ batches: { b: { recipe: 'pilaf', portions: 4, ...batch } } }], r).items.rice.q;
+  eq([left({}), left({ done: true }), left({ portions: 10 })], [100, 500, 0]);
+  eq(pantry.items.rice.q, 500);
+}
 
 console.log('ok life-meal');

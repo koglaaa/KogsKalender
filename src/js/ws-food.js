@@ -56,8 +56,10 @@ function wfCardLines(food) {
   if (s.blocked.length) lines.push(`Use by passed, do not use: ${names(s.blocked)}`);
   if (due.length) lines.push(`Use soon: ${names(due)}`);
   if (s.portions.length) lines.push(`Portions ready: ${names(s.portions)}`);
-  if (buy) lines.push(`${lfCount(buy, "things")} to buy`);
-  return lines.length ? lines : ["Nothing to use soon and nothing to buy."];
+  if (buy) lines.push(`${lfCount(buy, "things")} on your shopping list`);
+  const draft = lfHasView("meals") && mgOpenDraft();
+  if (draft?.items.length) lines.push(`${buy ? "" : "Shopping list empty, "}${lfCount(draft.items.length, "ingredients")} in your draft for ${draft.label}`);
+  return lines.length ? lines : ["Nothing to use soon and nothing on your shopping list."];
 }
 wsAddCard({
   id: "food",

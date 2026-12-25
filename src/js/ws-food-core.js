@@ -10,7 +10,7 @@
 /*WF-CORE-START*/
 const WF_MAX = { text: 8 * 1024 * 1024, stock: 400, shop: 200, recipes: 300, ing: 100 };
 /* raise it when wfSummary changes: a stored summary is then made again from the same file */
-const WF_V = 3;
+const WF_V = 4;
 const WF_LOCS = ["pantry", "fridge", "freezer"];
 const WF_DATES = ["best_before", "use_by"];
 /* departments of Morrow Table, today's and those before 24.12.2026 → aisle here. "" = the name of the product decides */
@@ -103,6 +103,8 @@ function wfSummary(state, atMs, todayYmd) {
       u: wfStr(x.u, 20),
       aisle: wfAisle(x.aisle, wfStr(x.name)),
       checked: x.checked === true,
+      /* the week of the meal plan this line belongs to */
+      ...(wfObj(x.plan) && wfStr(x.plan.k, 20) && { week: wfStr(x.plan.k, 20) }),
     }));
   let logged = null;
   if (wfObj(state.diary)) {

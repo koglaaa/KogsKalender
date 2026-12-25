@@ -112,8 +112,11 @@ function mpDay({ d, events, prefs, home = "", kitchen = "", trip = null, shop = 
     const next = spans.find((x) => Math.abs(x.from - e) < LW_MIN && x.list[0].place.train);
     return { s, e, eatBy: next ? e - mpMin(prefs.gymGap) : e };
   });
-  const main = last?.list.filter((x) => !x.place.train).at(-1);
-  if (home) why.push(`Home at ${home}, as you said.`);
+  const main = last?.list.filter((x) => !x.place.train).at(-1),
+    /* days somewhere else: "home at 12:30" would be about the wrong kitchen */
+    there = trip && !home;
+  if (there) why.push(`${mpClean(trip.name)}.`);
+  else if (home) why.push(`Home at ${home}, as you said.`);
   else if (main) {
     const back = Math.round((last.till - main.e) / LW_MIN) - shop;
     why.push(`${mpClean(main.name)} ends at ${lwHm(main.e)}.`);
@@ -126,7 +129,7 @@ function mpDay({ d, events, prefs, home = "", kitchen = "", trip = null, shop = 
   if (train) why.push(`${mpClean(train.name)} ${lwHm(train.s)}–${lwHm(train.e)}${train.draft ? " (a draft in Your next week)" : ""}.`);
   return {
     ...{ d, free, spans, why, train: train ? { id: train.id, s: train.s, e: train.e, name: train.name, draft: !!train.draft } : null },
-    ...{ home: last ? last.till : null, est: !home && (main ? !main.place.sure : !day.length && !prefs.emptyKnown), empty: !day.length },
+    ...{ home: last && !there ? last.till : null, est: !home && !there && (main ? !main.place.sure : !day.length && !prefs.emptyKnown), empty: !day.length },
     ...{ kitchen: kitchen || (trip ? "ask" : "full"), trip, events: day },
   };
 }
@@ -224,7 +227,8 @@ function mpRank(pool, ctx) {
 
 /* ---------- one meal on one day ---------- */
 function mpFit(day, t, prefs, occ = "dinner") {
-  if (!["full", "reheat"].includes(day.kitchen)) return null;
+  /* with only a way to warm things up nothing is cooked; breakfast is assembled, not cooked */
+  if (day.kitchen !== "full" && !(day.kitchen === "reheat" && (t.left || occ === "breakfast"))) return null;
   const [from, to] = MP_OCC[occ] || [prefs.from, prefs.to],
     hard = mpHour(day.d, occ === "dinner" ? prefs.hard : to),
     a = mpHour(day.d, from),
@@ -232,7 +236,7 @@ function mpFit(day, t, prefs, occ = "dinner") {
   let best = null;
   for (const f of day.free) {
     const first = f.s + mpMin(t.total),
-      last = Math.min(hard, f.eatBy - mpMin(t.eat), f.e - mpMin(t.eat + (f.eatBy < f.e ? 0 : t.clean)));
+      last = Math.min(hard, f.eatBy - mpMin(t.eat), f.e - mpMin(t.eat + t.clean));
     if (last < first) continue;
     /* as early as the preferred time allows; before it only when nothing else is left, for example before training */
     const serve = Math.min(Math.max(first, a), last);
@@ -491,7 +495,7 @@ function mpBuild(ctx, { strat, cover = [], ses = null, variety = "auto", label, 
   };
   const later = [];
   for (const { key, list } of todo.map((key) => ({ key, list: choices(key) })).sort((a, b) => a.list.length - b.list.length || mpByDay(a.key, b.key))) {
-    const hard = hardness[level(key)] < 3;
+    const hard = hardness[level(key)] < 3 || days.get(mpDayOf(key)).kitchen === "reheat";
     if (strat === "extra" && hard) {
       later.push({ key, list });
       continue;
@@ -525,7 +529,9 @@ function mpBuild(ctx, { strat, cover = [], ses = null, variety = "auto", label, 
 }
 function mpWhyOpen(ctx, day, n) {
   if (day.kitchen === "ask") return "kitchen not known yet";
-  if (!["full", "reheat"].includes(day.kitchen)) return "no kitchen that day";
+  if (day.kitchen === "provided") return "meals are provided";
+  if (day.kitchen === "reheat") return "only warming up there, nothing cooked before keeps until then";
+  if (day.kitchen !== "full") return "no kitchen that day";
   if (!ctx.recipes.length) return "no recipes yet";
   if (!ctx.dinner.length) return "no recipe passes your preferences";
   if (n) return `every dish that fits is planned ${ctx.prefs.repeat} times already`;
@@ -574,8 +580,9 @@ function mpPlan(input) {
     { prefs, days } = ctx,
     dinners = input.slots.filter((k) => mpOccOf(k) !== "breakfast" && !input.locked?.[k]).sort(mpByDay);
   const evenings = Object.fromEntries(dinners.map((k) => [k, mpEvening(days.get(mpDayOf(k)), ctx.dinner, prefs, mpOccOf(k))]));
-  const hard = dinners.filter((k) => ["busy", "impossible", "tight"].includes(evenings[k].level)),
-    home = dinners.filter((k) => evenings[k].level !== "off");
+  const warm = (k) => days.get(mpDayOf(k)).kitchen === "reheat",
+    hard = dinners.filter((k) => ["busy", "impossible", "tight"].includes(evenings[k].level) || warm(k)),
+    home = dinners.filter((k) => evenings[k].level !== "off" || warm(k));
   const options = [mpBuild(ctx, { id: "fresh", strat: "fresh", label: "Cook fresh" })];
   if (hard.length) options.push(mpBuild(ctx, { id: "extra", strat: "extra", label: "Cook extra the evening before" }));
   const asks = [];

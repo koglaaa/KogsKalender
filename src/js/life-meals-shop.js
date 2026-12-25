@@ -101,7 +101,7 @@ LF_ACT.lmvDrop = (b) => {
 const lmvAmounts = (list) => list.map((a) => lmQty(a)).join(" + ");
 const lmvMissing = (item) => item.buy.length > 0 && !item.bought;
 /* names on the shopping list of Morrow Table, as keys */
-const lmvListed = () => new Set((wsDoc("_wn")?.shop || []).map((x) => lmKey(x.name)));
+const lmvListed = () => new Set((wtFood()?.shop || []).map((x) => lmKey(x.name)));
 function lmvItemHtml(item, listed, preview) {
   const k = esc(item.key),
     missing = lmvMissing(item),
@@ -136,20 +136,61 @@ function lmvPantryHtml() {
     : "";
 }
 function lmvShopData(week) {
-  return lmShopping(week, lmvRecipes(), lmvPantry());
+  return lmShopping(week, lmvRecipes(), lmvPantry(week.id));
 }
-/* missing and not yet on the list of Morrow Table */
-function lmvToSend(week) {
-  const listed = lmvListed();
-  return lmvShopData(week).flatMap((g) => g.items.filter((x) => lmvMissing(x) && !listed.has(x.key)).map((x) => ({ ...x, aisle: g.aisle })));
+/* ---------- the list in Morrow Table ----------
+   Morrow says everything a week needs, Morrow Table makes its list fit it and answers with what it has changed
+   ({added, changed, removed}, op "shop.plan" there). So sending twice, or again after a lost answer, adds nothing twice, own
+   lines and own amounts stay, and what was bought is not asked for again. Only an answer counts as done:
+   week.list = {at, n}.
+     lmvNeeds(week)              the needs as Morrow Table takes them
+     lmvSendList(weekId)         → the answer; throws when there was none
+     lmvListState(week)          what would change, {sig, state: "ask"|"ok"|"off", res}; asks in the background */
+const LMV_UNITS = { g: "g", ml: "ml", pcs: "pc", pack: "pack", can: "pack", bunch: "pc" };
+function lmvNeeds(week) {
+  return lmvShopData(week).flatMap((g) =>
+    g.items.filter(lmvMissing).flatMap((x) =>
+      /* two amounts that cannot be added up are two lines; one that Morrow Table cannot count goes without its number */
+      x.buy.map((a) => {
+        const u = a.q === null ? null : LMV_UNITS[a.u] || null,
+          used = u ? x.used?.find((y) => y.q !== null && y.u === a.u)?.q || 0 : 0;
+        return { key: `${x.key}|${a.q === null ? "" : a.u}`, name: x.n, q: u ? a.q : null, u, need: x.from, used };
+      }),
+    ),
+  );
 }
+const lmvAskList = (week, dry) => wtAsk("shop", { plan: week.id.slice(4), items: lmvNeeds(week), dry });
+async function lmvSendList(weekId) {
+  /* what is at home may have changed a second ago */
+  await wtFreshFood();
+  const res = await lmvAskList(lmvWeek(weekId), false),
+    n = lmvNeeds(lmvWeek(weekId)).length;
+  await lmvWrite(() => ({ [weekId]: { list: { at: Date.now(), n } } }));
+  await wtFreshFood();
+  return res;
+}
+let lmvAsked = { sig: "", state: "", res: null };
+function lmvListState(week) {
+  const sig = JSON.stringify([week.id, lmvNeeds(week), wtFood()?.shop]);
+  if (lmvAsked.sig !== sig && !isPhone()) {
+    const mine = (lmvAsked = { sig, state: "ask", res: lmvAsked.res && lmvAsked.id === week.id ? lmvAsked.res : null, id: week.id });
+    lmvAskList(week, true)
+      .then((res) => Object.assign(mine, { state: "ok", res }))
+      .catch((e) => Object.assign(mine, { state: "off", res: null, code: e?.code }))
+      .then(() => lmvAsked === mine && lfCurrentView()?.id === "meals" && !typingIn() && lfDraw());
+  }
+  return lmvAsked.sig === sig ? lmvAsked : { state: "off", res: null };
+}
+const lmvChanges = (res) => (res ? res.added + res.changed + res.removed : 0);
+/* "3 added, 1 changed" */
+const lmvResText = (r) => [r.added && `${r.added} added`, r.changed && `${r.changed} changed`, r.removed && `${r.removed} removed`].filter(Boolean).join(", ");
 function lmvShopPanel(ctx) {
   const groups = lmvShopData(ctx.week),
     listed = lmvListed(),
     all = groups.flatMap((g) => g.items),
     missing = all.filter(lmvMissing),
     rest = all.filter((x) => !lmvMissing(x)),
-    send = missing.filter((x) => !listed.has(x.key)).length;
+    sent = ctx.week.list;
   const list = groups
     .map((g) => [g.aisle, g.items.filter(lmvMissing)])
     .filter(([, items]) => items.length)
@@ -168,23 +209,38 @@ function lmvShopPanel(ctx) {
     sub: missing.length ? lfCount(missing.length, "items") : "",
     actions: missing.length && !ctx.preview ? `<button type="button" class="tb" data-lf="lmvCopy">Copy as text</button>` : "",
     body,
-    foot: missing.length
-      ? `<button type="button" class="tb" data-lf="wtTab" data-page="shopping">Open Shopping</button><span class="lfSp"></span>${
-          send && !ctx.preview ? `<button type="button" class="tb pri" data-lf="lmvSend">Add ${lfCount(send, "items")} to Shopping</button>` : ""
-        }`
-      : "",
+    foot: missing.length || (sent && !ctx.preview) ? lmvShopFoot(ctx, missing.length) : "",
     cls: `${all.length ? "lfGrow " : ""}lmvShop`,
     flush: true,
   });
 }
-LF_ACT.lmvSend = () => lmvTell(lmvToSend(lmvWeek(lmvShown())));
-function lmvTell(list) {
-  const items = list.flatMap((x) =>
-    /* two amounts that cannot be added up are two lines on the list */
-    x.buy.map((a) => ({ name: x.n, foodId: null, q: a.q, u: a.q === null ? null : a.u === "pcs" ? "pc" : a.u, aisle: "", need: x.from, src: "recipe" })),
-  );
-  if (items.length) wtTell({ say: "add", items });
+function lmvShopFoot(ctx, n) {
+  if (ctx.preview) return `<span class="lfQuiet">Goes on your shopping list when you save the plan.</span><span class="lfSp"></span><button type="button" class="tb" data-lf="wtTab" data-page="shopping">Open Shopping</button>`;
+  const now = lmvListState(ctx.week),
+    k = lmvChanges(now.res),
+    sent = ctx.week.list;
+  const text = lmvSending ? "Updating the list …" : now.state === "off" && !isPhone() ? "Morrow Table did not answer yet." : !k && now.res ? "Your shopping list is up to date." : sent && now.res ? `Your plan changed: ${lmvResText(now.res)}.` : "",
+    label = sent ? "Update shopping list" : `Put ${lfCount(now.res?.added || n, "items")} on the shopping list`;
+  const send = k || !now.res ? `<button type="button" class="tb pri" data-lf="lmvSend"${lmvSending ? " disabled" : ""}>${label}</button>` : "";
+  return `<span class="lfQuiet" role="status">${text}</span><span class="lfSp"></span>${send || `<button type="button" class="tb" data-lf="wtTab" data-page="shopping">Open Shopping</button>`}`;
 }
+let lmvSending = false;
+LF_ACT.lmvSend = async () => {
+  if (lmvSending) return;
+  lmvSending = true;
+  lfDraw();
+  try {
+    const r = await lmvSendList(lmvShown());
+    toast(lmvChanges(r) ? `Shopping list: ${lmvResText(r)}` : "Your shopping list is up to date already.");
+  } catch (e) {
+    console.error(e);
+    toast("Morrow Table did not answer, so the list may not be changed. Try again: nothing is added twice.", null, 8000);
+  }
+  lmvSending = false;
+  lfDraw();
+};
+/* single things for the list that belong to no plan */
+const lmvTell = (list) => list.length && wtTell({ say: "add", items: list.map((n) => ({ name: n, foodId: null, q: null, u: null, aisle: "", need: ["always at home"], src: "me" })) });
 const lmvShown = () => lmvWeekId(lmvMonday());
 const lmvItem = (key) =>
   lmvShopData(lmvWeek(lmvShown()))

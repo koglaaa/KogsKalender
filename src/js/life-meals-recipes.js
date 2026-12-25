@@ -127,17 +127,14 @@ function lmvRecipeDialog(id) {
   lmvForm = { id, old: r, aisles: new Map((r.ing || []).filter((i) => i.aisle).map((i) => [lmKey(i.n), i.aisle])) };
   const d = lfDlg("lmvRecDlg", {
     title: "Edit recipe",
+    sub: wfLink.recipes ? "Kept in Meal planning only. It is not in Morrow Table." : "",
     body: lmvRecipeBody(r),
     foot: `<button type="button" class="tb dng" data-lf="lmvDelete">Delete recipe</button><p class="lfErr" id="lmvErr" role="alert"></p><button type="button" class="tb" data-lf="close">Cancel</button><button type="button" class="tb pri" data-once data-lf="lmvSave">Save changes</button>`,
   });
   d.querySelector("#lmvName").focus();
 }
 /* a recipe of Morrow Table opens there */
-LF_ACT.lmvEdit = (el) => {
-  const { id } = el.dataset;
-  const live = (wfLink.recipes || []).find((r) => r.id === "_mr_" + id || r.id === "_mr_kn-" + id);
-  return live ? wtGo("#cook/" + encodeURIComponent(live.tid)) : lmvRecipeDialog(id);
-};
+LF_ACT.lmvEdit = (el) => lmvOpenRecipe(el.dataset.id);
 LF_ACT.lmvAisle = (s) => lmvForm.aisles.set(s.dataset.key, s.value);
 document.addEventListener("input", (e) => {
   if (e.target.id === "lmvIng") $("lmvPre").innerHTML = lmvPreviewHtml(e.target.value);

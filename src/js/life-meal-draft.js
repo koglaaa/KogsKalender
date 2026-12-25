@@ -3,7 +3,7 @@
    One draft per week in _mp_<week>, shared by the three ways of planning, by the grid, the Guide and the Prep tab:
      {v, way ""|"auto"|"guided"|"self", step, ans:{question:true}, status "draft"|"saved", at,
       days:[ymd], meals:["breakfast","lunch","dinner"], where:{slot:"home|packed|out|provided|skip|open"},
-      home:{ymd:"HH:MM"}, kitchen:{ymd:"full|reheat|provided|none"},
+      home:{ymd:"HH:MM"}, kitchen:{ymd:"full|reheat|provided|none"}, kitchenAt:{ymd: the trip it was said for, "" = none},
       strat, declined, cover:[slot]|null, ses:{d,s?,min}|null, ses2, variety, rest, pantryOnly, seed,
       plan:{slot:meal}, sessions:[session], open:[{key,why}], m, notes, replace:[slot],
       cal:{sessionId:{eventId,cal,s,e}}, wrote:{…}, fail:[…]}      meal, session and option: see life-meal-plan.js
@@ -35,7 +35,7 @@ async function mgPrefSave(fields) {
 }
 /* what the approved weeks have in common, unless that is switched off */
 const mgLearned = (p = mgPrefs()) => (p.learn ? mpLearn(p.log) : {});
-const mgShopDay = (p = mgPrefs()) => (p.learnShop ? mpShopDay(wsDoc("_wn")?.bought) : null);
+const mgShopDay = (p = mgPrefs()) => (p.learnShop ? mpShopDay(wtFood()?.bought) : null);
 /* recipes with what only this page knows about them */
 function mgRecipes(p = mgPrefs()) {
   return lmvRecipes().map((r) => ({ ...r, ...Object.fromEntries(Object.entries(p.recipes[r.id] || {}).filter(([, v]) => v != null)) }));
@@ -48,7 +48,7 @@ function mgNew(mon) {
     days = mgLearned(p).days?.v || p.days;
   return {
     ...{ v: 1, week: lfWeekKey(mon), way: "", step: "", ans: {}, status: "draft", at: Date.now(), born: Date.now().toString(36) },
-    ...{ days: lmvDays(mon).filter((d) => days.includes(lfParse(d).getDay())), meals: [...p.meals], where: {}, home: {}, kitchen: {} },
+    ...{ days: lmvDays(mon).filter((d) => days.includes(lfParse(d).getDay())), meals: [...p.meals], where: {}, home: {}, kitchen: {}, kitchenAt: {} },
     ...{ strat: "", declined: false, cover: null, ses: null, ses2: null, variety: "auto", rest: "usual", pantryOnly: false, seed: 0 },
     ...{ plan: {}, sessions: [], open: [], notes: [], m: null, pick: "", replace: [], cal: {}, fail: [] },
   };
@@ -63,6 +63,17 @@ function mgLoad(mon = lmvMonday()) {
   return mg.d;
 }
 const mgOn = (d = mg.d) => !!d && d.status === "draft" && !!d.way;
+/* the draft that is still open, of the shown week or of the next one that has one: what it needs is not on any list yet */
+function mgOpenDraft() {
+  const from = lfWeekKey(lfToday()),
+    open = (d) => d?.v && d.status === "draft" && d.way && d.week >= from && Object.keys(d.plan || {}).length > 0;
+  if (!(mg.key && open(mg.d)) && lfCurrentView()?.id !== "meals" && !mg.run) {
+    const next = lfDocs("_mp_").filter(open).sort((a, b) => (a.week < b.week ? -1 : 1))[0];
+    if (next) mgLoad(lmvMondayOf(next.week));
+  }
+  if (!mg.key || !open(mg.d)) return null;
+  return { mon: mg.mon, label: lmvWeekLabel(mg.mon).split(" · ")[0], items: lmvNeeds(mgWeekAfter(mg.d)) };
+}
 /* one write after the other, always the newest state */
 function mgStore() {
   const id = mgDocId(mg.key),
@@ -117,6 +128,17 @@ function mgTrips(events, from, to) {
     .map((t) => ({ ...t, is: said.find((x) => x.key === t.key || x.ids?.some((id) => t.ids.includes(id)))?.is || "" }))
     .filter((t) => t.is !== "usual");
 }
+/* the kitchen somebody told for a day. It belongs to the trip it was told for: when that has moved, it is asked again */
+const mgTripName = (t) => (t ? mpNameKey(t.name) : "");
+function mgKitchenOf(d, day, trip) {
+  const at = d.kitchenAt?.[day];
+  return at === undefined || at === mgTripName(trip) ? d.kitchen[day] || "" : "";
+}
+function mgKitchenSet(d, day, v) {
+  if (v) d.kitchen[day] = v;
+  else delete d.kitchen[day];
+  d.kitchenAt = { ...d.kitchenAt, [day]: mgTripName(mgDay(day)?.trip) };
+}
 /* the days from today, or from the Thursday before the week, to its Sunday */
 function mgKnown(fresh = null) {
   if (mg.known && !fresh) return mg.known;
@@ -130,7 +152,7 @@ function mgKnown(fresh = null) {
   const days = [];
   for (let d = from; d <= end; d = lfAdd(d, 1)) {
     const trip = trips.find((t) => t.days.includes(d)),
-      day = mpDay({ d, events: events.filter((x) => x.kind === "event" && lfYmd(x.s) <= d && lfYmd(x.e) >= d), prefs: p, home: mg.d.home[d] || "", kitchen: mg.d.kitchen[d] || "", trip: trip || null });
+      day = mpDay({ d, events: events.filter((x) => x.kind === "event" && lfYmd(x.s) <= d && lfYmd(x.e) >= d), prefs: p, home: mg.d.home[d] || "", kitchen: mgKitchenOf(mg.d, d, trip), trip: trip || null });
     if (!cal.ok) Object.assign(day, { est: true, why: ["The calendar could not be read.", ...day.why.slice(1)] });
     days.push(day);
   }
@@ -189,7 +211,7 @@ function mgPortions(p = mgPrefs()) {
     .map((b) => ({ id: b.id, recipe: b.recipe, name: b.name, left: b.left, d: b.d, until: b.frozen ? null : until(recipes.get(b.recipe), b.d), frozen: b.frozen }))
     .filter((b) => b.frozen || (b.until ? b.until >= today : lfDiff(b.d, today) <= 1));
   const names = new Set([...lmvBatches().values()].map((b) => lmFold(b.name)));
-  const table = (wsDoc("_wn")?.stock || [])
+  const table = (wtFood()?.stock || [])
     .filter((x) => x.kind === "batch" && x.q >= 1 && !names.has(lmFold(x.name)) && x.date?.d >= today)
     .map((x) => ({ id: "t" + lfSafe(x.name + x.date.d).split("_").at(-1), name: x.name, recipe: "", left: Math.floor(x.q), d: today, until: x.date.d, table: true }));
   return [...own, ...table];
@@ -197,11 +219,11 @@ function mgPortions(p = mgPrefs()) {
 function mgInput(d = mg.d, { locked = null, known = mgKnown() } = {}) {
   const p = mgPrefs(),
     slots = mgSlots(d),
-    has = !!wsDoc("_wn")?.stock?.length || Object.keys(lmvOwnStock()).length > 0;
+    has = !!wtFood()?.stock?.length || Object.keys(lmvOwnStock()).length > 0;
   const lock = locked || Object.fromEntries(Object.entries(d.plan).filter(([k, m]) => m.lock && slots.includes(k)));
   return {
     ...{ key: mg.key + d.born, mon: mg.mon, slots, days: known.days, recipes: mgRecipes(p), prefs: p, now: Date.now(), locked: lock, sessions: d.sessions },
-    ...{ portions: mgPortions(p), pantry: has ? lmvPantry() : null, recent: lmvRecent(mg.mon), affinity: p.learn ? mpAffinity(p.log) : new Map() },
+    ...{ portions: mgPortions(p), pantry: has ? lmvPantry("_mw_" + mg.key) : null, recent: lmvRecent(mg.mon), affinity: p.learn ? mpAffinity(p.log) : new Map() },
     ...{ seed: d.seed, strat: d.strat, declined: d.declined, cover: d.cover, ses: d.ses, ses2: d.ses2, variety: d.variety, rest: d.rest, pantryOnly: d.pantryOnly },
   };
 }

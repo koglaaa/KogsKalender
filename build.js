@@ -181,7 +181,7 @@ function checkAllListed() {
   for (const folder of ["styles", "js"]) {
     const listed = Object.values(PARTS).flatMap((p) => (p.folder === folder ? p.files : []));
     const extra = fs.readdirSync(path.join(SRC, folder)).filter((f) => !listed.includes(f));
-    if (extra.length) throw new Error("not listed in build.js: src/" + folder + "/" + extra.join(", "));
+    if (extra.length) throw new Error(`not listed in build.js: src/${folder}/${extra.join(", ")}. A new file belongs into PARTS; a file left over from an older version must be deleted.`);
   }
 }
 

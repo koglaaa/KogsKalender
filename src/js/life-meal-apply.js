@@ -5,7 +5,6 @@
    the plan does not fit any more, it says so and saves nothing.
    Everything written has an id from the draft (batches, sessions) or is looked up first (events, list), so saving twice, or
    again after a failure, adds nothing twice. d.fail lists what did not work: [{what:"cal"|"shop", id, text}]. */
-const MG_SEND_MS = 10 * 60000;
 const mgSesName = (s) => `Cook ahead: ${s.dishes.map((x) => x.name).join(", ")}`;
 const mgBoxes = (d) => ({ cal: true, shop: true, trip: false, ...d.box });
 
@@ -98,7 +97,7 @@ function mgCheckHtml(d) {
     box = mgBoxes(d),
     { items, needs } = mgShopNeed(d),
     { trip } = mgTripFor(needs),
-    fresh = items.filter((x) => !lmvListed().has(x.key));
+    listed = !!lmvWeek("_mw_" + mg.key).list;
   const row = (k) => {
     const m = d.plan[k];
     return `<li><b>${esc(mgWd(mpDayOf(k)))}</b><span>${esc(m.name)}<small>${esc(mgMealText(k, m))}</small></span></li>`;
@@ -108,7 +107,7 @@ function mgCheckHtml(d) {
   const boxes = [
     check("plan", "Meal plan", `${lfCount(keys.length, "meals")}${d.open.length ? `, ${d.open.length} not planned` : ""}`, true, true),
     d.sessions.length ? check("cal", d.sessions.length === 1 ? "Cooking session in the calendar" : "Cooking sessions in the calendar", d.sessions.map((s) => mgSpan(s.s, s.e)).join(", "), box.cal) : "",
-    fresh.length ? check("shop", "Shopping list", `${lfCount(fresh.length, "ingredients")} to Shopping in Morrow Table`, box.shop) : "",
+    items.length || listed ? check("shop", listed ? "Update the shopping list" : "Shopping list", `${lfCount(items.length, "ingredients")} to buy. Your own items stay.`, box.shop) : "",
     trip ? check("trip", "Shopping in the calendar", mgSpan(trip.s, trip.s + trip.min * LW_MIN), box.trip) : "",
   ].join("");
   const warn = [...(mg.warn || []), ...mgWarnings(d)].map((x) => `<li>${esc(x)}</li>`).join("");
@@ -191,7 +190,7 @@ function mgRecheck(d, list) {
     const day = mpDayOf(k),
       was = mgDay(day);
     if (mpOccOf(k) !== "dinner" || !was || m.bad) continue;
-    const now = mpDay({ d: day, events: [...known, ...drafts].filter((x) => x.kind === "event" && lfYmd(x.s) === day), prefs: p, home: d.home[day] || "", kitchen: d.kitchen[day] || "", trip: was.trip }),
+    const now = mpDay({ d: day, events: [...known, ...drafts].filter((x) => x.kind === "event" && lfYmd(x.s) === day), prefs: p, home: d.home[day] || "", kitchen: mgKitchenOf(d, day, was.trip), trip: was.trip }),
       t = mpTimes(recipes.get(m.recipe) || {}, p, m.kind === "fresh" ? "fresh" : "left");
     if (!mpFit(now, t, p)) out.push(`${lfDayText(day)}: ${m.name} does not fit any more.${now.home ? ` You are home at ${lwHm(now.home)}.` : ""}`);
   }
@@ -208,14 +207,17 @@ async function mgSaveCal(d, id, op, fresh) {
   d.cal[id] = { eventId: made.eventId, cal: made.cal || calFor(await getCalIds(), op.cat || "Privat"), s: op.s, e: op.e };
   await mgStore();
 }
-/* sent once: Morrow Table needs a moment until it says what is on its list */
-function mgSend(d) {
-  const now = Date.now(),
-    sent = d.sent || {},
-    items = lmvToSend(lmvWeek("_mw_" + mg.key)).filter((x) => !(sent[x.key] && now - sent[x.key] < MG_SEND_MS));
-  if (!items.length) return;
-  lmvTell(items);
-  d.sent = { ...sent, ...Object.fromEntries(items.map((x) => [x.key, now])) };
+/* the shopping list. d.shop = {state: "wait"|"ok"|"off", res, at}; "wait" is stored first, so that a page closed in the
+   middle does not say that all is well */
+async function mgSend(d) {
+  d.shop = { state: "wait", at: Date.now() };
+  await mgStore();
+  try {
+    d.shop = { state: "ok", res: await lmvSendList("_mw_" + mg.key), n: lmvNeeds(lmvWeek("_mw_" + mg.key)).length, at: Date.now() };
+  } catch (e) {
+    console.error(e);
+    d.shop = { state: "off", at: Date.now() };
+  }
 }
 /* what did not work stays in d.fail; only that is tried again */
 async function mgSaveRest(d, fresh) {
@@ -242,8 +244,13 @@ async function mgSaveRest(d, fresh) {
         return ["batches", "sessions"];
       }),
     );
-  if (box.shop) mgSend(d);
   d.fail = failed;
+  const week = lmvWeek("_mw_" + mg.key);
+  if (!box.shop) d.shop = null;
+  else if (d.shop?.state !== "ok" && (week.list || lmvNeeds(week).length)) {
+    mgSay("Updating the shopping list …");
+    await mgSend(d);
+  }
 }
 LF_ACT.mgSave = async () => {
   if (mg.run) return;
@@ -277,7 +284,7 @@ LF_ACT.mgSave = async () => {
       mg.warn = ["The plan could not be saved. Nothing was changed, please try again."];
       return;
     }
-    Object.assign(d, { status: "saved", step: "", savedAt: Date.now(), before });
+    Object.assign(d, { status: "saved", step: "", shop: null, savedAt: Date.now(), before });
     await mgStore();
     await mgSaveRest(d, fresh);
     mg.warn = null;
@@ -296,7 +303,9 @@ LF_ACT.mgRetry = async () => {
   if (mg.run) return;
   mgSay("Trying again …");
   try {
-    await mgSaveRest(mg.d, await nwFresh(lfParse(lfAdd(mg.mon, -7)), lfParse(lfAdd(mg.mon, 7))));
+    /* the list does not depend on the calendar */
+    if (!mg.d.fail.length) await mgSaveRest(mg.d, []);
+    else await mgSaveRest(mg.d, await nwFresh(lfParse(lfAdd(mg.mon, -7)), lfParse(lfAdd(mg.mon, 7))));
     refreshCalendar();
   } catch (e) {
     console.error(e);
@@ -332,13 +341,17 @@ function mgSavedHtml(d) {
         `<div class="mgHint warn"><span><b>${esc(lfDayText(mpDayOf(x.key)))}</b> changed: ${esc(x.name)} does not fit any more.${x.day.home ? ` You are home at ${mgHome(x.day)}.` : ""}</span><button type="button" class="tb" data-lf="mgFix" data-slot="${esc(x.key)}">Plan this day again</button><button type="button" class="tb" data-lf="mgKeep" data-slot="${esc(x.key)}">Keep it</button></div>`,
     )
     .join("");
-  const text = [`${lfCount(n, "meals")} planned.`, cal ? `${lfCount(cal, "cooking sessions")} in your calendar.` : "", Object.keys(d.sent || {}).length ? "The shopping list is in Morrow Table." : ""].filter(Boolean).join(" ");
+  const noList = !mg.run && ["wait", "off"].includes(d.shop?.state)
+    ? `<ul class="mgWarn" role="alert"><li>Your meal plan is saved. The shopping list is not confirmed yet, because Morrow Table did not answer.</li></ul>${d.fail.length ? "" : `<button type="button" class="tb pri" data-lf="mgRetry">Try the list again</button>`}`
+    : "";
+  const list = d.shop?.state === "ok" ? (d.shop.n ? `${lfCount(d.shop.n, "ingredients")} on your shopping list.` : "Nothing to buy for it.") : !d.shop && lmvNeeds(lmvWeek("_mw_" + mg.key)).length ? "The shopping list was not changed." : "";
+  const text = [`${lfCount(n, "meals")} planned.`, cal ? `${lfCount(cal, "cooking sessions")} in your calendar.` : "", mg.run || list].filter(Boolean).join(" ");
   return (
     off +
     mgCard(
       "Your meals are planned",
       text,
-      `${fail}${d.sessions.map((s) => mgSesHtml(s)).join("")}<div class="nwAs">${open ? mgBtn("mgAgain", "Plan the other meals", lfCount(open, "meals"), {}, "pri") : ""}${mgBtn("mgTab", "What to buy and cook", "", { tab: "prep" }, open ? "" : "pri")}${mgBtn("mgTakeBack", "Take the plan back", "out of the week and the calendar")}</div>`,
+      `${fail}${noList}${d.sessions.map((s) => mgSesHtml(s)).join("")}<div class="nwAs">${open ? mgBtn("mgAgain", "Plan the other meals", lfCount(open, "meals"), {}, "pri") : ""}${mgBtn("mgTab", "What to buy and cook", "", { tab: "prep" }, open ? "" : "pri")}${mgBtn("mgTakeBack", "Take the plan back", "out of the week and the calendar")}</div>`,
     )
   );
 }
@@ -346,7 +359,7 @@ function mgSavedHtml(d) {
 function mgFresh(replace = []) {
   const old = mg.d,
     d = mgNew(mg.mon);
-  Object.assign(d, { days: old.days, meals: old.meals, where: old.where, home: old.home, kitchen: old.kitchen, declined: old.declined, replace, way: "auto", kept: old.kept });
+  Object.assign(d, { days: old.days, meals: old.meals, where: old.where, home: old.home, kitchen: old.kitchen, kitchenAt: old.kitchenAt || {}, declined: old.declined, replace, way: "auto", kept: old.kept });
   /* one evening alone is no reason to cook ahead */
   if (replace.length) Object.assign(d, { days: [], where: { ...old.where, [replace[0]]: "home" }, declined: true });
   Object.assign(mg, { d, undo: [], redo: [], res: null, known: null, warn: null });
@@ -362,7 +375,7 @@ LF_ACT.mgTakeBack = async () => {
     events = Object.entries(d.cal);
   const yes = await lfAsk({
     title: "Take the plan back",
-    text: `The meals of this plan leave the week${events.length ? ` and ${lfCount(events.length, "blocks")} your calendar` : ""}. The plan stays here as a draft. What is on the shopping list stays there.`,
+    text: `The meals of this plan leave the week${events.length ? ` and ${lfCount(events.length, "blocks")} your calendar` : ""}. The plan stays here as a draft.${lmvWeek("_mw_" + mg.key).list ? " What it put on the shopping list and is not bought yet leaves the list; your own items stay." : ""}`,
     yes: "Take it back",
   });
   if (!yes || mg.run) return;
@@ -399,12 +412,21 @@ LF_ACT.mgTakeBack = async () => {
       ),
     ),
   );
-  if (ok) Object.assign(d, { status: "draft", step: "", fail: [] });
+  let listOk = true;
+  if (ok) {
+    Object.assign(d, { status: "draft", step: "", fail: [], shop: null });
+    if (lmvWeek("_mw_" + mg.key).list)
+      listOk = await lmvSendList("_mw_" + mg.key).then(
+        () => true,
+        (e) => (console.error(e), false),
+      );
+  }
   Object.assign(mg, { run: "", known: null });
   await mgStore();
   refreshCalendar();
   lfDraw();
   if (!ok) toast("The meals could not be taken back. Please try again.");
   else if (left.length) toast(`Still in your calendar: ${lfCount(left.length, "blocks")}. Please delete it there.`, null, 9000);
+  else if (!listOk) toast("Taken back, but Morrow Table did not answer: the shopping list still has the items of this plan.", null, 9000);
   else toast("Taken back. The plan is a draft again.");
 };

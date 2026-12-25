@@ -129,7 +129,7 @@ function mgFits(key) {
   const ranked = mpRank(ok, { prefs: p, used, recent: input.recent, stock: input.pantry ? lmStock(input.pantry, Date.now()) : null, affinity: input.affinity });
   const rows = ranked.map((x) => {
     const fit = occ === "breakfast" ? { tier: 0 } : day && mpFit(day, mpTimes(x.r, p), p, occ);
-    return { ...x, fit, no: fit ? "" : "does not fit the time at home" };
+    return { ...x, fit, no: fit ? "" : day?.kitchen === "reheat" ? "needs a kitchen, only warming up is possible" : "does not fit the time at home" };
   });
   return [...rows.sort((a, b) => (a.fit ? a.fit.tier : 9) - (b.fit ? b.fit.tier : 9)), ...out.map((x) => ({ r: x.recipe, why: [], no: x.why }))];
 }
@@ -155,8 +155,8 @@ LF_ACT.mgSlotOff = () => {
 /* ---------- the Prep tab ---------- */
 /* opens the recipe in Morrow Table, step by step */
 function mgCookLink(recipeId, label = "Start cooking") {
-  const live = (wfLink.recipes || []).find((r) => r.id === "_mr_" + recipeId || r.id === "_mr_kn-" + recipeId);
-  return live ? `<button type="button" class="tb lmvMini" data-lf="mgCookNow" data-id="${esc(live.tid)}">${label}</button>` : "";
+  const tid = lmvTid(recipeId);
+  return tid ? `<button type="button" class="tb lmvMini" data-lf="mgCookNow" data-id="${esc(tid)}">${label}</button>` : "";
 }
 LF_ACT.mgCookNow = (b) => {
   lfPopClose();
@@ -285,7 +285,7 @@ LF_ACT.mgUseOn = (b) => {
 /* what the usual breakfast needs is always at home: here is what is missing, beside what the week needs */
 function mgStaples(ctx) {
   const r = ctx.recipes.find((x) => x.id === mgPrefs().breakfast);
-  if (!r || !wsDoc("_wn")) return [];
+  if (!r || !wtFood()) return [];
   const stock = lmStock(lmvPantry(), Date.now()),
     listed = lmvListed(),
     week = new Set(lmvShopData(ctx.week).flatMap((g) => g.items.filter(lmvMissing).map((i) => i.key)));
@@ -305,7 +305,7 @@ const mgStaplesHtml = (ctx) => {
 };
 LF_ACT.mgStaple = () => {
   const list = mgStaples(lmvCtx());
-  lmvTell(list.map((i) => ({ n: i.n, buy: [{ q: null, u: "" }], from: ["always at home"] })));
+  lmvTell(list.map((i) => i.n));
 };
 /* while a draft is open, the list shows what it would need; nothing of it is sent before the plan is saved */
 const mgDraftShop = (ctx) => (mgOn() && Object.keys(mg.d.plan).length ? { ...ctx, week: mgWeekAfter(mg.d), preview: true } : null);

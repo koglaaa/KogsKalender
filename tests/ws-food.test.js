@@ -26,7 +26,7 @@ assert.match(error(undefined), /could not be read/);
 /* the summary */
 const r = F.wfParse(JSON.stringify(file())), s = r.summary;
 assert.ok(r.ok);
-eq([r.at, s.v, s.at, s.recipes], [at, 3, at, 2]);
+eq([r.at, s.v, s.at, s.recipes], [at, 4, at, 2]);
 eq(s.stock.find((x) => x.name === 'Milk'),
   { name: 'Milk', q: 750, u: 'ml', loc: 'fridge', kind: 'food', date: { kind: 'use_by', d: '2026-12-23' } });
 assert.ok(!names(s.stock).includes('Empty jar'), 'used up stock is left out');
