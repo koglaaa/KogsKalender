@@ -1,11 +1,12 @@
 /* edit an event */
 let edit = null;
+/* the text of a description. It can come with an invitation from outside, so it is read in a document of its own,
+   where nothing is loaded or run */
 const strip = (h) => {
-  const d = document.createElement("div");
-  d.innerHTML = String(h || "")
+  const html = String(h || "")
     .replace(/<br\s*\/?>/gi, "\n")
     .replace(/<\/p>/gi, "\n");
-  return (d.textContent || "").trim();
+  return (new DOMParser().parseFromString(html, "text/html").body.textContent || "").trim();
 };
 let det = null;
 function openEvDetails(cat, id) {
