@@ -22,7 +22,7 @@ const tabAndKeys = () => open(spring, async ({ page, go, T, text, click }) => {
   await click('#wsNav [data-to="calendar"]');
   assert.ok(await page.locator('#life').isHidden());
   await page.keyboard.press('4'); await go();
-  assert.equal(await T('tab + location.hash'), 'life#life');
+  assert.equal(await T('tab + location.hash'), 'life#goals');
   await page.keyboard.press('ArrowRight'); await go();
   assert.equal(await T('tab'), 'life', 'arrows do nothing here');
   assert.equal(await T('LF_VIEWS.map(v => v.id).slice(0,1)[0]'), 'dash');
@@ -147,6 +147,9 @@ const stepsWaysDelete = () => open(spring, async ({ page, go, T, text, click, un
   g = await goal('savings');
   assert.deepStrictEqual([g.catchUp.per, g.catchUp.n, g.target], ['month', 385, 4000]);
   await T('lfGo("dash")'); await go();
+  assert.match(await text(row('savings')), /Catching up: •••• a month/, 'amounts are hidden in the list');
+  assert.doesNotMatch(await page.locator('#lfGoalsP').innerHTML(), /(?<!\+)€\d/, 'not even in a tooltip');
+  await T('wsChange({ money: true })'); await go(600);
   assert.match(await text(row('savings')), /Catching up: €385 a month/);
 
   await T('lfGo("goals","books")'); await go();

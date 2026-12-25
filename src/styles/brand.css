@@ -356,3 +356,10 @@ html {
     --acc: #172633;
   }
 }
+/* pressing is offered in every state: darker under the pointer, pale when it is not possible */
+:is(.tb.pri, .aib:not(.sec)):not(:disabled):hover {
+  background: var(--accHover, color-mix(in srgb, var(--acc) 84%, var(--ink)));
+}
+.ghost:disabled {
+  opacity: 0.5;
+}

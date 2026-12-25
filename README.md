@@ -22,7 +22,7 @@ Opening `index.html` directly in a browser shows the interface only; nothing is 
 - **Track:** a timer on every tab, or add time afterwards.
 - **Compare:** the Time tab shows each day's plan next to what you worked.
 - **Report:** hours by week, month, quarter and year, as CSV or printed timesheet.
-- **Live:** goals for the year, a planner for the next week, meals, insights and reviews in the Life tab.
+- **Live:** goals for the year, a planner for the next week, meals, insights and reviews.
 - **Add with AI:** type or dictate tasks, events and worked time in plain words.
 
 ## What you need
@@ -73,8 +73,8 @@ To use the app you only need `index.html` (and `icon-512.png`); you can skip thi
 | `src/js/tasks-*.js`, `calendar*.js`, `planner*.js` | task lists and form; week and month view; slot finder and parts |
 | `src/js/timer*.js`, `time-*.js`, `archive*.js` | timer and log; Time tab and time fields; reports, CSV and files on the computer |
 | `src/js/ai*.js` | "Add with AI" |
-| `src/js/life-core.js`, `life-week-core.js`, `life-meal-core.js` | calculations of the Life tab, without page or database access |
-| `src/js/life-*.js` | Life tab: storage (`life-store.js`), frame (`life-tab.js`) and one group of files per view |
+| `src/js/life-core.js`, `life-week-core.js`, `life-meal-core.js` | calculations of goals, week and meals, without page or database access |
+| `src/js/life-*.js` | goals, next week, meals and insights: storage (`life-store.js`), frame (`life-tab.js`) and one group of files per view |
 | `src/js/ws-*.js` | sidebar, Today, the page of Morrow Table and Guide; how to add a page, card or product is at the top of `ws-core.js` |
 | `src/js/releases.js`, `tour.js` | "What's new": the texts of each release (add one entry per release) and the tour that shows them |
 | `src/js/brand.js`, `src/styles/brand.css` | names, colours and logos of the Morrow products, in one place |

@@ -27,7 +27,7 @@ const seed = {
     await T("setTab('aufgaben')"); await go();
 
     // template form: typed text and focus survive, the other change appears once the field is left
-    await page.click('[data-tpl="0"]'); await go();
+    await page.click('[data-dktpls]'); await go(); await page.click('[data-tpl="0"]'); await go();
     const title = '[data-tplform] input[name="t"]';
     await page.fill(title, '');
     await type(title, 'Half typed');

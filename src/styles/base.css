@@ -464,7 +464,8 @@ textarea {
 #toast {
   position: fixed;
   left: 50%;
-  bottom: 18px;
+  /* above the row of buttons at the foot of a panel: a message never covers the next step */
+  bottom: 86px;
   transform: translateX(-50%);
   background: var(--ink);
   color: var(--bg);

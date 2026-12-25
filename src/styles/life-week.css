@@ -861,6 +861,16 @@
 .nwCn {
   flex: 1;
 }
+/* two buttons: the figures stand above them, in full */
+.nwFt:has(.tb ~ .tb) {
+  flex-wrap: wrap;
+}
+.nwFt:has(.tb ~ .tb) .nwCn {
+  flex: 1 0 100%;
+}
+.nwFt:has(.tb ~ .tb) .tb:last-child {
+  flex: 1;
+}
 .nwCn > * {
   display: block;
   line-height: 19px;

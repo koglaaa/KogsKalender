@@ -1,6 +1,6 @@
 # The features, explained
 
-Sections 1 to 11 came with version 2.0. Sections 12 to 20 describe the **Life** tab of version 3.0 and sections 21 to 23 the workspace of versions 3.1 and 3.2. Both are betas on the `experimental` branch.
+Sections 1 to 11 came with version 2.0. Sections 12 to 24 describe Morrow as it is since version 3.5, a beta on the `experimental` branch.
 
 Version 1.0 planned your tasks. Version 2.0 also tracks what you really worked, compares it with the plan and moves the plan along when something changes. This page explains each new feature and how to use it. The short list is in the [changelog](CHANGELOG.md), and updating an existing copy is described in [SETUP.md](SETUP.md#updating-an-existing-copy).
 
@@ -17,11 +17,11 @@ Everything works on the computer and, since 3.3, on the phone: see [Morrow on th
 9. [Tasks with parts](#9-tasks-with-parts)
 10. [Add with AI](#10-add-with-ai)
 11. [Reliability](#11-reliability)
-12. [Life: overview](#12-life-overview)
+12. [Goals and the week: overview](#12-goals-and-the-week-overview)
 13. [Goals](#13-goals)
 14. [Questionnaire](#14-questionnaire)
-15. [Dashboard](#15-dashboard)
-16. [Next week and life modes](#16-next-week-and-life-modes)
+15. [Overview of Morrow Goals](#15-overview-of-morrow-goals)
+16. [Your next week and week modes](#16-your-next-week-and-week-modes)
 17. [What if](#17-what-if)
 18. [Meals](#18-meals)
 19. [Insights and notifications](#19-insights-and-notifications)
@@ -131,11 +131,11 @@ You get a card to check before anything is logged. Only times you mentioned are 
 - The clock change, the day change after midnight and monthly repeats are handled correctly.
 - After an update, a short tour shows what changed. **⚙ → What's new** opens it again.
 
-## 12. Life: overview
+## 12. Goals and the week: overview
 
-The **Life** tab connects what you want from a year with what you do each week. It uses what the app already knows: logged time, finished tasks, and sessions from your calendar.
+The Life tab of version 3.0 is gone. Its parts are places of their own now, with all goals, entries and addresses kept: **Morrow Goals** for the goals, **Your next week** for planning, **Insights** for what needs a decision, and **Meal planning** in Morrow Table. Together they connect what you want from a year with what you do each week. It uses what the app already knows: logged time, finished tasks, and sessions from your calendar.
 
-A normal week looks like this: on Thursday or later, open **Next week** and accept or change the proposals. During the week, answer "Did it happen?" under Insights. On Sunday, spend two minutes on the review.
+A normal week looks like this: on Thursday or later, open **Your next week** and accept or change the proposals. During the week, answer "Did it happen?" under Insights. On Sunday, spend two minutes on the review.
 
 ## 13. Goals
 
@@ -155,18 +155,18 @@ A normal week looks like this: on Thursday or later, open **Next week** and acce
 
 ## 14. Questionnaire
 
-**Life → Start the questions** asks one thing per screen, mostly by click, and takes about three minutes. The number keys choose an answer, and every question can be skipped. At the end you see whether the goals fit into a week next to sleep, daily life and appointments, and a table in which every goal can be adjusted. Nothing is saved until you press **Start**. An unfinished questionnaire is kept on the device.
+**Morrow Goals → Overview → Start the questions** asks one thing per screen, mostly by click, and takes about three minutes. The number keys choose an answer, and every question can be skipped. At the end you see whether the goals fit into a week next to sleep, daily life and appointments, and a table in which every goal can be adjusted. Nothing is saved until you press **Start**. An unfinished questionnaire is kept on the device.
 
-## 15. Dashboard
+## 15. Overview of Morrow Goals
 
 - **To decide:** the most important insights, with buttons.
 - **Goals:** progress, where you should be today, and the state in words.
 - **This week:** planned and done sessions by day, and the next steps of your projects.
 - **Time this week** and **Consistency**, a calendar of the days with an entry.
 
-## 16. Next week and life modes
+## 16. Your next week and week modes
 
-**Next week** shows the calendar of the coming week on the left and one question at a time on the right: what kind of week it is, which tasks, meals, routines and rest. Each question has a proposal in your free times.
+**Your next week** is the third entry of the sidebar. It shows one question at a time on the left and the coming week on the right, as **Days** (what stands on each day and how much is free) or **Hours** (a grid to drag in). It asks what kind of week it is, which tasks, meals, routines and rest. Each question has a proposal in your free times. A started plan is kept: come back later and go on where you were.
 
 For a **travel week** the first question is which days you are away. Only these days pause and stay without proposals; the other days run at the minimum of each routine. The evening before can be kept free for packing.
 
@@ -174,7 +174,7 @@ For a **travel week** the first question is which days you are away. Only these 
 - Type special wishes, for example "Keep Friday free" or "Gym on Tuesday at 18". Common sentences are understood directly; for others the app asks Claude and shows the change before it applies.
 - **Review** lists everything. Overlaps are shown in red and have to be solved or allowed.
 - **Add to Google Calendar** is the only step that writes. The calendar is read again right before it, one Undo removes the new blocks, and if some fail, only those are tried again.
-- **Life modes** (exams, holidays, recovery) change the weekly targets of some days. Yearly targets stay.
+- **Week modes** (exams, holidays, recovery) change the weekly targets of some days. Yearly targets stay.
 
 ## 17. What if
 
@@ -182,7 +182,7 @@ Choose a goal, move the amount, target or end date, and the chart shows where yo
 
 ## 18. Meals
 
-Switch meals on in the questionnaire. Then plan breakfast, lunch and dinner, cook once and use the portions for several meals.
+Open **Morrow Table → Meal planning**. Plan breakfast, lunch and dinner, cook once and use the portions for several meals.
 
 - **Suggest a week** proposes up to three dishes that fit your time, preferences and what is at home.
 - **Shopping list** adds up the ingredients by aisle. Stock you confirmed in the last 14 days is taken off, older stock is marked "please check".
@@ -198,16 +198,18 @@ System notifications work in the **installed desktop app while it is open**. In 
 
 - **Week, month, quarter:** what happened, one or two questions, and which goals to keep, lower or raise from the next Monday.
 - **The year:** one page with figures, hours and the outcome of every goal, to print or save as PDF.
-- **Your data:** export goals and entries as CSV or everything as JSON. **Delete all Life data** removes it from the app; sessions already in Google Calendar stay there.
+- **Your data:** export goals and entries as CSV or everything as JSON. **Delete all goal data** removes it from the app; sessions already in Google Calendar stay there.
 - Other apps can hand over workouts and recipes: see [INTEGRATIONS.md](INTEGRATIONS.md).
 
 ## 21. Workspace: sidebar and Today
 
 The **sidebar** leads to Today, Your next week, Guide and Insights, and to the products: Morrow Plan (all tabs as before, formerly KogsKalender), Morrow Table (formerly KogsNutrition), Morrow Train (sessions and training goals; there is no app for workouts yet), Morrow Ledger (savings goals and spending limits with what remains, the plan and the latest entries) and Morrow Utility (its one tool so far, the Markdown converter, formerly KogsKonverter, opens from there in the installed app on Windows). The arrow folds it. **Connections** shows what is linked and how old it is, can save a daily backup to your Google Drive, and can switch the sidebar off on this computer; **⚙ > Sidebar** brings it back.
 
-**Settings** holds the text size, the appearance, the cards of Today, money and working hours.
+**Search** (`Ctrl+K`) finds pages, commands, tasks, goals and appointments; the words can be typed in any order.
 
-**Today** (key `0`) starts with one line: what is next, what to do first and what needs a decision. Below it shows three days of appointments, tasks that are late or due soon, open decisions, the goals of the week, the next training, food and money goals. **Settings** hides or reorders the cards. Money goals (Morrow Ledger) show what remains and how far they are ahead or behind. Amounts of money are masked until you press **Show**, here and in Morrow Ledger.
+**Settings** holds the text size, the spacing (compact, standard or comfortable; it never changes the text), the appearance, the cards of Today, money and working hours.
+
+**Today** (key `0`) starts with one line: what is next, what to do first and what needs a decision. Below it shows three days of appointments, tasks that are late or due soon, open decisions, the goals of the week, the next training, food and money goals. **Settings** hides or reorders the cards. Money goals (Morrow Ledger) show what remains and how far they are ahead or behind. Amounts of money are masked in every summary until you press **Show**; the page of a single goal and its entries show them.
 
 ## 22. Guide
 
@@ -219,11 +221,11 @@ The conversation is kept in your own database (the last 40 messages). **New conv
 
 ## 23. Morrow Table page
 
-Morrow Table keeps its data on the phone. Save a backup there (**More > Backup > Save**), bring the file to the computer and drop it on the page. You then see what to use soon, cooked portions, the shopping list by aisle and the pantry, with the date of the copy.
+The whole of Morrow Table runs inside this page, with the tabs **Overview** (what was eaten today, what to use soon), **Meal planning** ([section 18](#18-meals)), **Recipes**, **Pantry** and **Shopping**. **Scan a product** and **Add a receipt** stand at the top.
 
-With a private Google Sheet the page **updates by itself**: Morrow Table saves its data there, and this page reads it about every minute while it is open. Enter the link of the sheet under **Update by itself**. The page only reads; stock and shopping are changed in Morrow Table. Without a sheet, the copy stays as it was until you read a new file.
+Beside the name it says where the data is kept. **Kept on this device only** means that the phone does not know it yet. Connect both under **More > Sync** with the address and key of your own Google Sheet; from then on each sends its changes and looks for new ones about every minute while it is open. A backup file (**More > Backup**) works without a sheet.
 
-Recipes in the backup can be taken over into [Meals](#18-meals); one Undo removes them again. Of the diary only the number of logged days is kept, never what was eaten.
+Today, Guide and Meal planning use the recipes, the stock and the shopping list of Morrow Table. Of the diary they only get the number of logged days, never what was eaten.
 
 ## 24. Morrow on the phone
 
@@ -232,5 +234,5 @@ Open the same page on a phone (up to 700 px wide). It shows the same data; nothi
 - **Bar at the bottom:** Today, Calendar (three days at a time), Tasks, Goals. A second tap on the open place goes to its top.
 - **More:** Guide, Your next week, Insights, Time, Meals, Morrow Table, Morrow Ledger, Morrow Train, Connections and Settings. The number shows what waits for a decision.
 - **Goals and reviews:** first the list, then one of them. "All goals" leads back.
-- **Direct addresses:** `#today`, `#calendar`, `#plan`, `#life`, `#time`, `#guide` and `#table` open a page.
+- **Direct addresses:** `#today`, `#next-week`, `#guide`, `#insights`, `#calendar`, `#tasks`, `#time`, `#goals`, `#table`, `#table/meals`, `#train` and `#ledger` open a page. Addresses from before 3.5, such as `#life`, still work.
 - **Not on the phone:** Morrow Utility runs only on Windows; the feature tour is made for the computer.

@@ -32,7 +32,8 @@ app({}, async ({ page, T, go, docs, calls }) => {
   await T('setTab("food")'); await see();
   assert.deepStrictEqual(await watched(), [], 'nothing is read before a sheet is entered');
   await send(rows(file(), 3, 500));
-  await click('[data-lf="wfSheetDlg"]');
+  const sheet = async () => { await click('[data-lf="wtMore"]'); await click('[data-lf="wfSheetDlg"]'); };
+  await sheet();
   await page.fill('#wfSheet', 'no link');
   await click('[data-lf="wfConnect"]');
   assert.match(await text('#tMsg'), /not the link/);
@@ -86,10 +87,8 @@ app({}, async ({ page, T, go, docs, calls }) => {
   assert.match(await text('.wsHead'), /Last change/);
   if (process.argv[2]) await page.screenshot({ path: process.argv[2] });
 
-  await click('[data-lf="wfRecipesOf"]');
-  assert.match(await text('#wfDlg'), /Take over 2 recipes/i);
-  await click('#wfDlg [data-lf="close"] >> nth=1');
-  await click('[data-lf="wfSheetDlg"]');
+  assert.strictEqual(await T('lmvRecipes().length'), 2, 'the recipes of the sheet are there for the meals');
+  await sheet();
   await click('[data-lf="wfUnlink"]');
   assert.strictEqual((await docs())._ws.foodSheet, '');
   const writes = (await calls('update_values')).length;

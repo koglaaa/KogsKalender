@@ -62,7 +62,7 @@ const addresses = () => open(async ({ page, T, see, at }) => {
     assert.deepEqual([await T('tab'), (await at()).replace(/\d/g, '').trim()], [tab, bar], hash);
   }
   await T('setTab("train")'); await see();
-  assert.match(await page.locator('#ws').innerText(), /Planned sessions[\s\S]*Training goals/);
+  assert.match(await page.locator('#ws').innerText(), /Training this week[\s\S]*Next sessions/);
   await T('[...lf.goals.values()].forEach(g => { if (g.area === "fitness") lf.goals.delete(g.id); }),wsDraw()'); await see();
   assert.match(await page.locator('#ws').innerText(), /No training goal yet/);
 });

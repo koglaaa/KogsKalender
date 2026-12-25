@@ -13,7 +13,7 @@ app({}, async ({ page, T, go, docs }) => {
   assert.ok(await shown('header'));
   await click('#wsNav [data-to="today"]');
   assert.strictEqual(await T('tab'), 'today');
-  assert.ok(!(await shown('header')) && await shown('#wsAgenda') && await shown('#wsTasksP'));
+  assert.ok(!(await shown('header')) && await shown('#wsAgenda') && await shown('.wsLead'));
   await click('#wsNav [data-to="train"]');
   assert.match(await current(), /Morrow Train/);
   await click('#wsNav [data-to="today"]');
@@ -22,14 +22,14 @@ app({}, async ({ page, T, go, docs }) => {
   await page.evaluate(() => setTab('aufgaben')); await see();
   await click('#wsNav [data-to="today"]');
   await click('#wsNav [data-to="calendar"]');
-  assert.strictEqual(await T('tab'), 'aufgaben');
+  assert.strictEqual(await T('tab'), 'plan', 'a product opens where it starts');
 
   // cards: hidden and moved, stored in _ws
   await click('#wsNav [data-to="today"]');
   await click('#wsNav [data-lf="wsSettings"]');
   await click('#wsC_agenda');
   assert.ok(!(await shown('#wsAgenda')));
-  await click('[data-lf="wsUp"][data-id="food"]');
+  await click('[data-lf="wsUp"][data-id="food"][data-by="-1"]');
   const set = (await docs())._ws;
   assert.strictEqual(set.cards.agenda, false);
   assert.ok(set.order.includes('food'));

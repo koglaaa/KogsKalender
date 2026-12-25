@@ -259,8 +259,17 @@
 .wsCol > .pn {
   flex: none;
 }
+.wsCol {
+  container-type: inline-size;
+}
 .wsCol .lfBr {
   grid-template-columns: minmax(0, 1fr) repeat(7, 31px) 54px;
+}
+/* a narrow column keeps the names readable: smaller days, the date under the weekday */
+@container (max-width: 430px) {
+  .wsCol .lfBr {
+    grid-template-columns: minmax(0, 1fr) repeat(7, 25px) 46px;
+  }
 }
 .wsCol .lfBr.hd small {
   margin-left: 2px;

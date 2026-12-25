@@ -1,6 +1,6 @@
-# Connecting other apps to Life
+# Connecting other apps to Morrow Goals
 
-All Life data sits in the app's own database, collection `todos`, in documents whose id starts with `_`. An app or script that may write there (for example Claude, on your request, or a companion page that shares the database) can hand over data in the formats below. Nothing connects by itself: there is no server, and no training app is connected yet (Morrow Train is a name without an app so far; its sessions would come through the inbox below).
+All data of goals, weeks and meals sits in the app's own database, collection `todos`, in documents whose id starts with `_`. An app or script that may write there (for example Claude, on your request, or a companion page that shares the database) can hand over data in the formats below. Nothing connects by itself: there is no server, and no training app is connected yet (Morrow Train is a name without an app so far; its sessions would come through the inbox below).
 
 General rules
 

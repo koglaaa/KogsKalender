@@ -2,6 +2,31 @@
 
 Versions follow the pattern major.minor.patch. The new features are explained in [FEATURES.md](FEATURES.md).
 
+## 3.5.0-beta.1 (2026-12-25, experimental)
+
+### Changed
+- **Life is no longer a page.** What it held now stands where it belongs: goals, What if and reviews in **Morrow Goals**, meal planning in **Morrow Table**, **Your next week** and **Insights** beside Today. Entries, exports and old addresses (`#life`, `#meals` and so on) keep working; the stored names are unchanged.
+- **Morrow Plan is Calendar, Tasks, Time and Projects.** Tasks are a table with the details of the chosen task beside it.
+- **Your next week** is a guided review: questions on the left, the draft by day on the right, then a list from which only the chosen blocks are added. It resumes where it was left. The grid by hour is one click away.
+- The standard text size is larger. "Compact" gives the former size.
+- Amounts of money are hidden in every summary (goals list, insights, reviews, notifications) until "Show amounts" is on. The goal you open shows its own.
+- Cards no longer grow on hover, because that moved their text.
+
+### Added
+- **Morrow Table inside Morrow**: overview, meal planning, recipes, pantry and shopping as tabs of the page.
+- **Search and commands** (Ctrl+K or Search in the sidebar): tasks, goals, pages and actions, with the matched letters in bold.
+- **Spacing** (compact, standard, comfortable) under Settings, and cards on Today that can be moved both ways.
+- **Training this week** in one table: target, scheduled, done.
+- Connections state in words what is linked, off or in need of attention.
+- `node tests/showcase.js <file>` writes a page with every shared component in all its states, for development only.
+
+### Fixed
+- All seven days of the calendar fit into a small window; tables hide side columns before they cut dates.
+- At 200 % zoom or in half a window all buttons of a page head stay in the window, and the meal plan stays readable.
+- "Delete all goal data" lists what is deleted and what stays.
+
+---
+
 ## 3.4.0-beta.1 (2026-12-24, experimental)
 
 ### Added

@@ -480,7 +480,7 @@ LF_ACT.insWhy = (b) => {
   const i = lfNiNow().all.find((x) => x.key === b.dataset.key);
   if (!i) return toast("No longer needed.");
   const facts = lfNiFacts(i).map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`);
-  lfPop(b, `<h4>${esc(i.title)}</h4><p class="lfAskT">${esc(i.why)}</p><dl class="lfAb">${facts.join("")}</dl>`, "Why");
+  lfPop(b, lfMask(`<h4>${esc(i.title)}</h4><p class="lfAskT">${esc(i.why)}</p><dl class="lfAb">${facts.join("")}</dl>`), "Why");
 };
 
 /* ---------- panel: inbox ---------- */
@@ -506,7 +506,7 @@ function lfNiRow(i) {
     ? ""
     : `<button type="button" class="tb ivL" data-lf="insLater"${key} aria-label="Later: ${name}">Later ▾</button><button type="button" class="lfX" data-once data-lf="hideInsight"${key} aria-label="Dismiss: ${name}" title="Dismiss">×</button>`;
   const area = i.goalId || i.area === "food" ? lfAreaTag(i.area) : `<span class="lfAr">Plan</span>`;
-  return `<li class="ivR${lfNiBad(i) ? " ivBad" : ""}">${area}<div class="ivT"><b title="${name}">${name}</b><span title="${esc(i.text)}">${esc(i.text)}</span></div><small>${snoozed ? "back " + lfDayText(lfYmd(i.until)) : lfNiSince(i)}</small><button type="button" class="lfTx" data-lf="insWhy"${key} aria-label="Why: ${name}">Why?</button><span class="ivA">${act}${end}</span></li>`;
+  return `<li class="ivR${lfNiBad(i) ? " ivBad" : ""}${snoozed ? " ivZ" : ""}">${area}<div class="ivT"><b title="${name}">${name}</b><span title="${esc(i.text)}">${esc(i.text)}</span></div><small>${snoozed ? "back " + lfDayText(lfYmd(i.until)) : lfNiSince(i)}</small><button type="button" class="lfTx" data-lf="insWhy"${key} aria-label="Why: ${name}">Why?</button><span class="ivA">${act}${end}</span></li>`;
 }
 function lfNiInbox() {
   const { list } = lfNiNow(),

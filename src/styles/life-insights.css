@@ -507,7 +507,13 @@
     display: none;
   }
   .rvPick th:last-child {
-    width: 300px;
+    width: 190px;
+  }
+  .rvPick th:nth-child(4) {
+    width: 84px;
+  }
+  .rvPick .rvAct .dkgrp {
+    margin-left: 0;
   }
   .rvPick .rvTo {
     display: block;
@@ -817,12 +823,15 @@
   margin-bottom: 10px;
 }
 /* the text of a line comes before its age */
-@media (min-width: 701px) and (max-width: 1350px) {
+@media (min-width: 701px) and (max-width: 1599px) {
   .ivR {
     grid-template-columns: 74px minmax(0, 1fr) 40px auto;
   }
-  .ivR > small {
+  .ivR:not(.ivZ) > small {
     display: none;
+  }
+  .ivR.ivZ {
+    grid-template-columns: 74px minmax(0, 1fr) auto 40px auto;
   }
   .ivT span,
   .rvT td :is(b, small) {

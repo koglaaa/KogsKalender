@@ -642,6 +642,12 @@
   :root[data-product="table"] .wsHead .lfHr > [data-lf="wsNew"] {
     display: none;
   }
+  .wtT :is(th, td) {
+    padding-left: 10px;
+  }
+  .wtT :is(th, td):first-child {
+    width: 38%;
+  }
   .lfHead [data-view="week"].tb {
     display: none;
   }
@@ -967,5 +973,15 @@
   }
   body:has(#tlChip:not([hidden])) #toast {
     bottom: calc(var(--bar) + 122px);
+  }
+}
+/* very narrow phones */
+@media (max-width: 360px) {
+  .wsHead h2 {
+    font-size: 21px;
+  }
+  .lfHead,
+  .lfHead .lfHr {
+    flex-wrap: wrap;
   }
 }

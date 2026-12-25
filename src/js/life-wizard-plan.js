@@ -44,7 +44,7 @@ function lfBalanceBar(c) {
 }
 const lfBalanceKey = () =>
   `<span class="lfBalK">${LF_BAL.map(([cls, name]) => `<span><i class="${cls}"></i>${name}</span>`).join("")}</span>`;
-const lfBalanceText = (c) => (c.over ? `${lfNum(-c.left)} h more than a week has` : `${lfNum(c.left)} h stay open`);
+const lfBalanceText = (c) => (c.over ? `${lfNum(-c.left)} h more than a week has` : `${lfNum(c.left)} h stay open after your goals`);
 
 /* ---------- number fields with − and + ---------- */
 /* k names the value; act gets (field or button) with data-k and, for a button, data-by */

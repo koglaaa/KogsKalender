@@ -21,11 +21,16 @@ const WS_HASH = {
 };
 /* names from before 3.5 and other words for the same place */
 const WS_OLD_HASH = { life: "life/dash", overview: "plan", heute: "plan", kalender: "plan", zeit: "time", assistant: "assistant", food: "food", gym: "train", scan: "food/scan" };
-const wsHashOf = (at) => WS_HASH[at] || at.replace(/^food\//, "table/");
+/* on a phone the calendar is the view by day and the first tab holds the tasks */
+const WS_PHONE = { kalender: "calendar", plan: "tasks" };
+const wsSmallScreen = () => matchMedia("(max-width:700px)").matches;
+const wsHashOf = (at) => (wsSmallScreen() && WS_PHONE[at]) || WS_HASH[at] || at.replace(/^food\//, "table/");
 function wsReadHash(hash) {
   const h = decodeURIComponent(String(hash || "").replace(/^#/, "")).toLowerCase();
   if (!h) return null;
   if (h === "projects") return { tab: "aufgaben", projects: true };
+  const small = wsSmallScreen() && Object.keys(WS_PHONE).find((k) => WS_PHONE[k] === h);
+  if (small) return { tab: small };
   const at = Object.keys(WS_HASH).find((k) => WS_HASH[k] === h) || WS_OLD_HASH[h] || h.replace(/^table\//, "food/"),
     [name, view] = at.split("/");
   if (name === "life") return { tab: "life", view };

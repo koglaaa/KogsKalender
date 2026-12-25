@@ -17,7 +17,7 @@ const seed = (ids = ['gym', 'run'], extra = {}) => ({ now: spring.now, docs: doc
 
 const open = (s, fn, extra = {}) => app(s.docs, async ctx => {
   const { page, go, T, docs } = ctx;
-  await go(1000); await T('lfGo("week")'); await go(1000);
+  await go(1000); await T('nwLookNow = "hours"'); await T('lfGo("week")'); await go(1000);
   const h = { ...ctx,
     text: sel => page.locator(sel).first().innerText(),
     count: sel => page.locator(sel).count(),
@@ -31,11 +31,11 @@ const open = (s, fn, extra = {}) => app(s.docs, async ctx => {
     written: async () => (await ctx.calls()).filter(c => /create|update|delete/.test(c[0])),
     sessions: async () => Object.values(await docs()).flatMap(d => Object.entries(d)).filter(([k, v]) => /^b_/.test(k) && v) };
   /* answers everything with its first proposal until the review */
+  const go1 = '.nwC [data-lf="nwTasks"], .nwC [data-lf="nwTake"], .nwC [data-lf="nwMeals"]';
   h.takeAll = async () => {
     await h.click('[data-lf="nwType"][data-type="normal"]');
-    if (await h.count('[data-lf="nwTasks"]')) await h.click('[data-lf="nwTasks"]');
-    for (let i = 0; i < 12 && await h.count('.nwC [data-lf="nwTake"]'); i++) await h.click('.nwC [data-lf="nwTake"]');
-    assert.match(await h.text('.nwC h3'), /Review/);
+    for (let i = 0; i < 14 && await h.count(go1); i++) await h.click(go1);
+    assert.equal(await T('nw.step'), 'review');
   };
   await fn(h);
 }, { now: s.now, events: s.events, hash: '#life', ...extra });
@@ -53,12 +53,12 @@ const travel = () => open(seed(['gym'], {}), async h => {
   assert.deepEqual(await T('nw.answers.away'), [thu, '2027-04-09']);
   assert.deepEqual(await T('nwModes().filter(m => m.kind === "holiday").map(m => m.from)'), [thu, '2027-04-09'], 'only these days pause');
   assert.ok((await T('nw.answers.keepfree')).some(k => k.d === '2027-04-07' && k.from === '18:00'), 'packing');
-  if (await count('[data-lf="nwTasks"]')) await click('[data-lf="nwTasks"]');
-  for (let i = 0; i < 8 && await count('.nwC [data-lf="nwTake"]'); i++) await click('.nwC [data-lf="nwTake"]');
+  const next = '.nwC [data-lf="nwTasks"], .nwC [data-lf="nwTake"]';
+  for (let i = 0; i < 9 && await count(next); i++) await click(next);
   const days = (await h.ops()).map(o => new Date(o.s + 2 * 36e5).toISOString().slice(0, 10));
   assert.ok(!days.includes(thu) && !days.includes('2027-04-09'), 'nothing is proposed while away');
   assert.equal((await h.all()).length, before, 'the calendar is untouched');
-  await click('.nwR[data-q="week"]'); await click('[data-type="normal"]');
+  await T('nwGoTo("week")'); await click('[data-type="normal"]');
   assert.deepEqual(await T('nw.answers.keepfree'), [], 'a normal week has all its days again');
 });
 
@@ -69,6 +69,9 @@ const flow = () => open(seed(['gym', 'run', 'paper'], { late: task('Return the b
   assert.equal(await count('.nwEv'), 5);
   assert.match(await text('#nwAskP .pnh'), /step 1 of 6/);
   await click('[data-type="normal"]');
+  // rest comes first, so that nothing is put into it; it stays a draft unless the box is ticked
+  assert.match(await text('.nwC h3'), /protect/);
+  await click('.nwC [data-lf="nwTake"]');
   // tasks: overdue and due ones, a step of a goal; one is put off, one left
   assert.match(await text('.nwC'), /Return the books[\s\S]*overdue since Tue 30\.3\./);
   assert.match(await text('.nwC'), /Write the outline[\s\S]*Hand in the seminar paper/);
@@ -90,12 +93,11 @@ const flow = () => open(seed(['gym', 'run', 'paper'], { late: task('Return the b
   // skipping, then changing one's mind through the earlier answer
   assert.match(await text('.nwC h3'), /Run outside/);
   await click('[data-lf="nwNone"]');
-  assert.match(await text('.nwR[data-q="goal:run"]'), /skipped this week/);
-  await click('.nwR[data-q="goal:run"]'); await click('.nwC [data-lf="nwTake"]');
+  assert.equal(await T('nw.step'), 'review');
+  await click('[data-lf="nwQs"]');
+  assert.match(await text('.nwR[data-q="goal:run"], .nwC h3'), /skipped this week|Run outside/);
+  await T('nwGoTo("goal:run")'); await go(); await click('.nwC [data-lf="nwTake"]');
   assert.equal((await h.ops()).filter(o => o.goalId === 'run').length, 2);
-  // rest stays a draft unless the box is ticked
-  assert.match(await text('.nwC h3'), /protect/);
-  await click('.nwC [data-lf="nwTake"]');
   assert.match(await text('.nwC'), /Protected\s+.*not written to the calendar/);
   assert.equal((await h.written()).length, 0, 'nothing is written before the click');
   const before = await h.all();
@@ -159,7 +161,7 @@ const undoAndOver = () => open(seed(), async ({ page, T, go, click, count, ops, 
 
 const resume = () => open(seed(), async h => {
   const { page, go, T, click, text } = h;
-  await click('[data-type="normal"]'); await click('[data-lf="nwTasks"]'); await click('.nwC [data-lf="nwTake"]');
+  await click('[data-type="normal"]'); await click('.nwC [data-lf="nwTake"]'); await click('[data-lf="nwTasks"]'); await click('.nwC [data-lf="nwTake"]');
   const writes = await page.evaluate(k => window.__log.filter(x => x[1] === k).length, KEY);
   assert.equal(writes, 0, 'quick answers are stored together');
   const ops = await h.ops(); await go(1500);
@@ -344,9 +346,8 @@ const restLater = () => open(seed(['gym']), async h => {
 const offline = () => open(seed(['gym']), async h => {
   const { page, text, click, count, go } = h;
   assert.match(await text('#nwCalP .pnh'), /not reachable|not connected|Calendar error/i);
-  await click('[data-type="normal"]'); await click('[data-lf="nwTasks"]'); await click('.nwC [data-lf="nwTake"]');
+  await click('[data-type="normal"]'); await click('.nwC [data-lf="nwTake"]'); await click('[data-lf="nwTasks"]'); await click('.nwC [data-lf="nwTake"]');
   assert.ok(await count('.nwOp') > 0, 'a draft works without the calendar');
-  await click('[data-lf="nwStep"][data-q="review"]');
   assert.equal(await count('[data-lf="nwApply"]:disabled'), 1);
   assert.match(await text('#nwWhy'), /not connected, this stays a draft/);
   await page.evaluate(() => 1); await go();
@@ -371,12 +372,12 @@ const grid = () => open(seed(['gym']), async h => {
   const hour = body.height / await page.evaluate(() => { const g = document.querySelector('.nwG').dataset; return g.h1 - g.h0; });
   const drag = async (x, y, dx, dy) => { await page.mouse.move(x, y); await page.mouse.down(); await page.mouse.move(x + dx / 2, y + dy / 2); await page.mouse.move(x + dx, y + dy); await page.mouse.up(); await go(); };
   const before = await op();
-  await drag(box.x + 40, box.y + 8, -body.width, -hour);
+  await drag(box.x + box.width / 2, box.y + 8, -body.width, -hour);
   assert.equal((await op()).s, before.s - DAY - 36e5);
   assert.equal(await count('#lfPop'), 0, 'a drag is not a click');
   const b2 = await page.locator(sel).boundingBox();
   await go(400);
-  await drag(b2.x + 40, b2.y + b2.height - 2, 0, hour / 2);
+  await drag(b2.x + b2.width / 2, b2.y + b2.height - 4, 0, hour / 2);
   assert.equal((await op()).e - (await op()).s, 75 * 6e4);
   // popover: typed time, lock
   await go(400); await click(sel);
@@ -437,11 +438,11 @@ const christmas = () => {
     await click('.nwC [data-lf="nwTake"]');
     const gift = (await ops()).find(o => o.kind === 'shop');
     assert.ok(gift.s < at('2026-12-24', 0));
-    while (!await count('.nwR[data-q="goal:gym"]')) await click('.nwC .nwA.pri');
-    assert.equal((await ops()).filter(o => o.goalId === 'gym').length, 2, 'the minimum');
     assert.match(await text('.nwC h3'), /protect/);
+    for (let i = 0; i < 9 && !(await ops()).some(o => o.goalId === 'gym'); i++) await click('.nwC .nwA.pri');
+    assert.equal((await ops()).filter(o => o.goalId === 'gym').length, 2, 'the minimum');
     // exam, holiday and recovery can be kept as a life mode
-    await click('.nwR[data-q="week"]'); await click('[data-type="holiday"]'); await click('.nwR[data-q="week"]');
+    await h.T('nwGoTo("week")'); await click('[data-type="holiday"]'); await h.T('nwGoTo("week")'); await h.go();
     await click('[data-lf="nwKeepMode"]'); await click('[data-lf="lfModeStore"]');
     const m = (await h.docs())._life_2027.modes.find(x => x.kind === 'holiday');
     assert.deepStrictEqual([m.from, m.to], ['2026-12-21', '2026-12-27']);
@@ -450,13 +451,14 @@ const christmas = () => {
 
 const meals = () => open(seed(['gym'], { '_mw_2027-W14': { slots: {}, extra: [{ n: 'milk', q: 1, u: 'l' }, { n: 'bread' }], batches: { b1: { name: 'Lentil soup', portions: 3, d: '2027-04-08' } } } }), async h => {
   const { text, click, ops, docs, go } = h;
-  await click('[data-type="normal"]'); await click('[data-lf="nwTasks"]');
+  await click('[data-type="normal"]');
+  for (let i = 0; i < 9 && !await h.count('[data-lf="nwMeals"]'); i++) await click('.nwC .nwA.pri');
   assert.match(await text('.nwC'), /1 meal to cook and one trip for 2 items/);
   await click('[data-lf="nwMeals"]');
   const [shop, cook] = ['shop', 'cook'].map(k => ops().then(l => l.find(o => o.kind === k)));
   assert.ok((await shop).e <= (await cook).s, 'shopping first');
   assert.equal(new Date((await cook).s).toDateString(), 'Thu Apr 08 2027', 'on the day chosen in the meal plan');
-  await click('[data-lf="nwStep"][data-q="review"]'); await h.apply();
+  await h.apply();
   const id = (await docs())['_mw_2027-W14'].batches.b1.eventId;
   assert.ok((await h.all()).some(e => e.id === id));
   await click('[data-lf="nwTakeBack"]'); await go(3000);
@@ -468,7 +470,7 @@ const lookalike = () => {
   s.events.p.push(ev('own', 'Gym', '2027-04-06', 18, 19));
   return open(s, async h => {
     const { text, click } = h;
-    await click('[data-type="normal"]'); await click('[data-lf="nwTasks"]');
+    await click('[data-type="normal"]'); await click('.nwC [data-lf="nwTake"]'); await click('[data-lf="nwTasks"]');
     await click('[data-lf="nwCount"]');
     assert.match(await text('.nwC'), /1 of 3 done or planned, 2 to place/);
     assert.equal((await h.written()).length, 0);
@@ -507,7 +509,7 @@ const modes = () => {
     await page.keyboard.press('Escape');
     // a mode over the week is known: it is the suggestion, and the targets follow it
     await T('lfModeSave({kind:"recovery",from:"2027-04-01",to:"2027-04-20"})'); await go(800);
-    assert.match(await text('.nwA.pri'), /Recovery week\s+.*from your life modes/);
+    assert.match(await text('.nwA.pri'), /Recovery week\s+.*from your special periods/);
     await click('.nwA.pri'); await T('nwGoTo("goal:gym")'); await go();
     assert.match(await text('.nwC'), /2 to place/);
   });

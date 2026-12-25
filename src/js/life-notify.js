@@ -198,7 +198,7 @@ function lfNtBriefs(ctx, n) {
   return n.morning ? [{ key: "briefing:" + today, area: "plan", score: 100, body: lfNtMorning(ctx, false) }] : [];
 }
 /* what may be read by others: amounts and names of money goals stay out */
-const lfNtText = (i) => (i.body || i.private || `${i.title}. ${i.text}`).replace(/\s+/g, " ").slice(0, 300);
+const lfNtText = (i) => lfMask(i.body || i.private || `${i.title}. ${i.text}`).replace(/\s+/g, " ").slice(0, 300);
 function lfNtDue() {
   const { ctx, list } = lfNiNow(),
     notify = lfNtOf(ctx.plan);

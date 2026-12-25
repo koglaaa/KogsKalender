@@ -251,3 +251,57 @@ body.boot > * {
     visibility: visible;
   }
 }
+
+/* half a window, or 200 % zoom: a smaller logo leaves the room to the buttons, which keep their words */
+@media (min-width: 701px) and (max-width: 900px) {
+  .wsHead h2,
+  body.deskchrome .htop h1 {
+    --bh: 24px;
+    font-size: 24px;
+  }
+  .wsHead,
+  body.deskchrome .htop {
+    gap: 10px;
+  }
+  body.deskchrome .htop :is(.aib, #mic, .gear) {
+    flex: none;
+  }
+  body.deskchrome .htop #mic {
+    padding-inline: 8px;
+  }
+  body.deskchrome .htop #aiq {
+    min-width: 72px;
+  }
+  body.deskchrome .htop :is(.aib, .tb, .chip) {
+    padding-inline: 12px;
+    font-size: 14px;
+  }
+  /* the line beside the title gives way first, then the buttons take a second row */
+  .wsHead:has(.lfHr .tb) h2 small {
+    display: none;
+  }
+  .wsHead {
+    height: auto;
+    min-height: var(--hdRow);
+    flex-wrap: wrap;
+  }
+  .wsHead .lfHr {
+    flex-wrap: wrap;
+    margin-left: auto;
+  }
+  /* meals: the week first and wide enough to read, shopping and recipes below it */
+  .lmvView {
+    grid-template-columns: minmax(0, 1fr);
+    height: auto;
+  }
+  #lmvGridP > .pnb {
+    overflow-x: auto;
+  }
+  .lmvGrid {
+    min-width: 760px;
+  }
+  .lfInsG {
+    grid-auto-flow: row !important;
+    grid-template-columns: minmax(0, 1fr) !important;
+  }
+}

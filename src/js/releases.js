@@ -73,9 +73,86 @@ const TOUR_ART = {
     '<div class="trBox"><b>Did Run outside happen?</b><span>Planned Tue 18:00 to 18:45</span>' +
     '<div class="trEnd"><span class="trBtn">No</span><span class="trBtn on">Yes</span></div></div>',
 };
-const lfHeadBtn = (view) => [`#life .lfTop [data-view="${view}"]`, `#wsNav [data-to="${view}"]`];
+const lfHeadBtn = (view) => (["week", "insights"].includes(view) ? wsNavBtn(view) : [`#life .lfTop [data-view="${view}"]`]);
 const wsNavBtn = (to) => [`#wsNav [data-to="${to}"]`];
 const RELEASES = [
+  {
+    id: "2027-01-d",
+    title: "What's new: Morrow 3.5",
+    steps: [
+      {
+        tab: "today",
+        targets: ["#wsNav"],
+        title: "A new order",
+        text:
+          "Today, Your next week, Guide and Insights stand on top, your products below. " +
+          "Life is gone as a page; everything in it has a place here, with all entries.",
+      },
+      {
+        tab: "life",
+        targets: wsNavBtn("goals"),
+        title: "Morrow Goals",
+        text:
+          "Goals, What if and Reviews are a product of their own, in mulberry. " +
+          "Morrow made this logo from the shape of the others.",
+      },
+      {
+        tab: "today",
+        targets: wsNavBtn("week"),
+        art: "lifeWeek",
+        title: "Your next week",
+        text:
+          "A guided review instead of a second calendar: answer, read the draft day by day, then add only what you chose.",
+      },
+      {
+        tab: "food",
+        targets: wsNavBtn("food"),
+        art: "lifeMeals",
+        title: "Meal planning is in Morrow Table",
+        text: "The week, recipes, pantry and shopping list are tabs of one product now.",
+      },
+      {
+        tab: "aufgaben",
+        targets: ["#list .dkmain", "#tabs"],
+        title: "A quieter Plan",
+        text:
+          "Calendar, Tasks, Time and Projects, nothing else. " +
+          "Choose a task to see its details beside the table.",
+      },
+      {
+        tab: "today",
+        targets: ['#wsNav [data-lf="ckOpen"]'],
+        title: "Search everything",
+        text: "Ctrl+K finds tasks, goals and pages, and starts a task or a check-in. The best match stands on top.",
+      },
+      {
+        tab: "today",
+        targets: ['#wsNav [data-lf="wsSettings"]'],
+        title: "Text size and spacing",
+        text:
+          "The text is larger than before. If you prefer the old size, choose Compact here. " +
+          "Spacing changes only how close the rows stand.",
+      },
+    ],
+    changes: {
+      new: [
+        "Morrow Goals with its own logo, colour and address.",
+        "Your next week shows each day as a line with free hours; the full grid is one click away under Hours.",
+        "Search and commands with Ctrl+K for tasks, goals, pages and actions.",
+        "Spacing in three steps, and cards on Today that move up and down.",
+        "Training this week in one table: target, scheduled, done.",
+        "Connections say in words what is linked, what is off and what needs you.",
+      ],
+      fixed: [
+        "The calendar shows all seven days in a small window.",
+        "Texts in tables, insights and reviews are readable in full instead of being cut.",
+        "Amounts of money stay hidden in every summary, not only on Today, until you show them.",
+        "Text no longer moves on hover, and every page keeps its head in the same place.",
+        "An interrupted week review goes on where you left it.",
+      ],
+      inside: ["Old addresses such as #life still open the right page.", "Your entries and their stored names have not changed."],
+    },
+  },
   {
     id: "2027-01-c",
     title: "What's new: Morrow",
@@ -115,7 +192,7 @@ const RELEASES = [
       },
       {
         tab: "plan",
-        targets: ["#wPlan"],
+        targets: ["#wPlan", ...wsNavBtn("week")],
         title: "A travel week",
         text:
           "“Plan next week” asks which days you are away. " +
@@ -137,7 +214,7 @@ const RELEASES = [
       },
       {
         tab: "food",
-        targets: ["#ws .wsBody .pn"],
+        targets: wsNavBtn("food"),
         title: "Morrow Table",
         text:
           "A dated copy of your stock and shopping list. " +
@@ -226,7 +303,7 @@ const RELEASES = [
       },
       {
         tab: "food",
-        targets: ["#ws .wsBody .pn"],
+        targets: wsNavBtn("food"),
         title: "KogsNutrition",
         text:
           "Read a backup file of KogsNutrition to see stock, dates and shopping here. " +
@@ -261,7 +338,7 @@ const RELEASES = [
     steps: [
       {
         tab: "life",
-        targets: ['#wsNav [data-to="life"]', '#tabs [data-tab="life"]'],
+        targets: wsNavBtn("goals"),
         art: "lifeGoals",
         title: "A new tab for the year",
         text:
@@ -287,7 +364,7 @@ const RELEASES = [
       },
       {
         tab: "plan",
-        targets: ["#wPlan"],
+        targets: ["#wPlan", ...wsNavBtn("week")],
         art: "lifeWeek",
         title: "Plan next week",
         text:

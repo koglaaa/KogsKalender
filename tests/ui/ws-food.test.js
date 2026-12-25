@@ -33,12 +33,8 @@ app({}, async ({ page, T, go, docs }) => {
   const stored = (await docs())._wn;
   assert.doesNotMatch(JSON.stringify(stored), /Secret cake|kcal|4321/);
   assert.ok(await page.evaluate(() => /Minced meat/.test(localStorage.getItem('kogsnutrition-v1'))));
-  await until('the recipes button', () => page.locator('[data-lf="wfRecipesOf"]').count());
-  await click('[data-lf="wfRecipesOf"]');
-  assert.match(await text('#wfDlg'), /Take over 2 recipes/i);
-  await click('[data-lf="wfTake"]');
-  assert.strictEqual((await recipes()).length, 2);
-  await click('#tUndo');
+  // its recipes are there for the meals at once, without copies
+  assert.strictEqual(await T('lmvRecipes().length'), 2);
   assert.deepStrictEqual(await recipes(), []);
   if (process.argv[2]) await page.screenshot({ path: process.argv[2] });
 
@@ -70,8 +66,7 @@ app({}, async ({ page, T, go, docs }) => {
   const bad = '<img src=x onerror="window.__hit=1">', evil = file();
   evil.state.recipes = { q: { id: 'q', name: bad, serves: 1, ing: [], steps: [] } };
   await T(`wtSummary({ text: ${JSON.stringify(JSON.stringify(evil))} })`); await see();
-  await click('[data-lf="wfRecipesOf"]');
-  assert.match(await text('#wfDlg'), /<img src=x/);
-  assert.strictEqual(await page.locator('#ws img, #wfDlg img').count(), 0);
+  await T('(lf.plans.get(lfYear()) || {}).meals'); await T('lfGo("meals")'); await see();
+  assert.strictEqual(await page.locator('#life img, #ws img').count(), 0);
   assert.strictEqual(await page.evaluate(() => window.__hit), undefined);
 }, { now: '2026-12-22T14:00:00+01:00' }).then(() => console.log('ok ws-food page')).catch(app.die);

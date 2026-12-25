@@ -133,14 +133,19 @@ const lfHtml = (el, html) => {
   el.innerHTML = html;
   return true;
 };
+/* Panels that sum up several things keep amounts of money to themselves until "Show amounts" is on. The one goal that was
+   opened, What if and Morrow Ledger show or hide their own. "+€50" on a button is no amount of yours. */
+const LF_SUMS = new Set(["lfGoalsP", "lfListP", "lfInsP", "lfWeekP", "ivBox", "ivPat", "ivBrf", "rvP", "rvLst", "wsDecide", "wsGoals"]);
+const lfMask = (text) => (wsSet().money ? text : String(text).replace(/(?<!\+)-?€\d+(?:[.,]\d+)*/g, "••••"));
 function lfPanel(id, { title, mark = "", sub = "", actions = "", body = "", foot = "", cls = "", flush = false, scroll = false }) {
   /* scroll: nothing inside takes the focus, so the keyboard needs the list itself to scroll it */
   const keys = scroll ? ` tabindex="0" role="region" aria-label="${esc(title)}"` : "";
-  return `<section class="pn lfP ${cls}" id="${id}"><div class="pnh"><span class="lfPt">${esc(title)}</span>${mark}${
+  const html = `<section class="pn lfP ${cls}" id="${id}"><div class="pnh"><span class="lfPt">${esc(title)}</span>${mark}${
     sub ? `<small>${esc(sub)}</small>` : ""
   }${actions ? `<span class="pnr">${actions}</span>` : ""}</div><div class="pnb${flush ? " flush" : ""}" data-keep="${id}"${keys}>${body}</div>${
     foot ? `<div class="lfFt">${foot}</div>` : ""
   }</section>`;
+  return LF_SUMS.has(id) ? lfMask(html) : html;
 }
 const lfData = (data) =>
   Object.entries(data || {})
@@ -199,6 +204,9 @@ function lfHeadHtml() {
   const line = `<h2 class="lfH">${lfYearPick(year)}<small>${esc(lfYearLine(year))}</small></h2>`,
     chips = isPhone() ? wsPhoneChips(views) : `<div class="dkgrp lfVs">${views}</div>`,
     acts = `${pill}${LF_SLOTS.head?.() || ""}${check}`;
+  /* on a phone the bar above already names the page; the row holds only what belongs to it */
+  if (isPhone() && at === "meals") return `<div class="lfHead">${wtTabsHtml("meals")}</div>`;
+  if (isPhone() && (at === "week" || at === "insights")) return `<div class="lfHead"><span class="lfHr">${at === "week" ? pill : LF_SLOTS.insightActs?.() || ""}</span></div>`;
   if (isPhone() || !wsOn()) return `<div class="lfHead">${chips}${line}<span class="lfHr">${acts}</span></div>`;
   /* three views stand elsewhere in the map of places */
   if (at === "week") return wsHeadHtml({ title: "Your next week", note: "Answer, adjust the draft, then put it into your calendar", acts: pill });

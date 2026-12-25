@@ -1082,3 +1082,27 @@ section.dktpl .dktl {
     display: none;
   }
 }
+/* a narrow table keeps its bar on one line */
+.dkl {
+  container-type: inline-size;
+}
+@container (max-width: 640px) {
+  .dkbar > span:first-child:not(.dkcnt) {
+    display: none;
+  }
+  .dkbar .dkgrp,
+  .dkbar .ghost {
+    flex: none;
+    white-space: nowrap;
+  }
+  .dkbar .dkcnt {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+@container (max-width: 480px) {
+  .dkbar .dkcnt {
+    visibility: hidden;
+  }
+}

@@ -4,21 +4,18 @@
      --d-pad   inner distance of a panel  --d-gap   distance between two panels */
 @media (min-width: 701px) {
   :root {
-    --d-text: 15px;
     --d-row: 40px;
     --d-btn: 36px;
     --d-pad: 16px;
     --d-gap: 24px;
   }
   :root[data-density="compact"] {
-    --d-text: 14px;
     --d-row: 32px;
     --d-btn: 32px;
     --d-pad: 12px;
     --d-gap: 16px;
   }
   :root[data-density="comfortable"] {
-    --d-text: 16px;
     --d-row: 48px;
     --d-btn: 44px;
     --d-pad: 24px;
@@ -39,7 +36,14 @@
   }
   :is(.wsEv, .wsMny) > li {
     min-height: var(--d-row);
-    font-size: var(--d-text);
+    font-size: 15px;
+  }
+  /* tables: Standard is the look they were drawn in */
+  .dktbl tbody tr:not(.dkg) > td {
+    padding-block: calc((var(--d-row) - 22px) / 2) !important;
+  }
+  .lfT tbody td {
+    height: calc(var(--d-row) + 15px);
   }
 }
 /* a window that is not wide gets less air between the panels, never smaller text */

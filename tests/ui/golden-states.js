@@ -33,12 +33,12 @@ async function desk(s) {
   await s.click('[data-dkpick="c"]', 'bulk bar');
   await s.click('[data-dkall]');
   await s.click('[data-dkweek]:not([data-dkweek=""])', 'one week');
-  await s.click('[data-dkweek=""]');
+  await s.click('[data-dkweek].on', 'all weeks');
+  await s.click('[data-dktpls]', 'templates');
   await s.click('[data-tpl="0"]', 'template open');
   await s.click('[data-tpl="1"]', 'second template');
   for (const v of ['week', 'done', 'all', 'open']) await s.click(`#views [data-view="${v}"]`);
-  await s.click('#views [data-compact]', 'compact');
-  await s.click('#views [data-view="done"]', 'done compact');
+  await s.click('#views [data-view="done"]', 'done');
 }
 
 /* ---------- the bulk bar's buttons ---------- */

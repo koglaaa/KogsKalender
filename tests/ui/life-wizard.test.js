@@ -373,7 +373,7 @@ const levels = () => open(spring, async x => {
   await click('[data-lfc="wiLv"][data-id="gym"][value="stretch"] + span');
   await click('[data-lfc="wiLv"][data-id="run"][value="min"] + span');
   assert.ok(Math.abs(await left() - (was - 1 + 0.75)) < 0.01);
-  assert.match(await text('[data-lf="wiLvApply"]'), /Apply \(2\)/);
+  assert.match(await text('[data-lf="wiLvApply"]'), /Change weekly targets \(2\)/);
   await failNthWrite(page, 2);
   await click('[data-lf="wiLvApply"]');
   assert.equal((await goals()).find(g => g.id === 'gym').level, 'std', 'all or nothing');

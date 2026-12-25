@@ -189,13 +189,13 @@ const exporting = () => open(evil, async ({ page, review, click, files, toast, d
   for (const v of ['goals', 'entries', 'all']) await click(`[data-lf="rvExport"][data-v="${v}"]`);
   assert.equal(await toast(), 'File saved');
   const f = await files();
-  assert.deepStrictEqual(Object.keys(f), ['life-goals-2027-04-01.csv', 'life-entries-2027-04-01.csv', 'life-data-2027-04-01.json']);
-  const g = f['life-goals-2027-04-01.csv'], e = f['life-entries-2027-04-01.csv'];
+  assert.deepStrictEqual(Object.keys(f), ['morrow-goals-2027-04-01.csv', 'morrow-goal-entries-2027-04-01.csv', 'morrow-goals-data-2027-04-01.json']);
+  const g = f['morrow-goals-2027-04-01.csv'], e = f['morrow-goal-entries-2027-04-01.csv'];
   assert.equal(g.split('\r\n').length, 1 + Object.keys(goals).length + 1);
   assert.match(g, /^\uFEFFGoal;Area;/); assert.match(g, /Go to the gym/);
   for (const cell of (g + e).split(/;|\r\n/)) assert.doesNotMatch(cell, /^"?[=+@]/, 'a cell that would be a formula: ' + cell);
   assert.match(e, /2027-04-01"?;"?Go to the gym"?;"?Fitness"?;1,5;/); assert.match(e, /""two""/);
-  const all = JSON.parse(f['life-data-2027-04-01.json']).documents, stored = await docs();
+  const all = JSON.parse(f['morrow-goals-data-2027-04-01.json']).documents, stored = await docs();
   const life = Object.keys(stored).filter(k => /^_(life_|lg_|lc_|lv_|ls)/.test(k)).sort();
   assert.deepStrictEqual(Object.keys(all).sort(), life); assert.deepStrictEqual(all._lg_gym, stored._lg_gym);
   await page.evaluate(() => { window.__declined = 1; });

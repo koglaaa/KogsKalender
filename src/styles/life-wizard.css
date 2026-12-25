@@ -1200,3 +1200,44 @@ button.lfzO {
 #lfWiCapP .lfFt {
   padding-block: 8px;
 }
+/* the plan as a table: units and notes take two lines before the last column leaves the window */
+@media (min-width: 1001px) and (max-width: 1450px) {
+  .lfzMain {
+    grid-template-columns: minmax(0, 1fr) 320px;
+  }
+  .lfzSt td.nm {
+    min-width: 128px;
+  }
+  .lfzSt td.nm small,
+  .lfzSt .lfzNum em {
+    white-space: normal;
+    line-height: 16px;
+  }
+  .lfzSt .lfzNum em {
+    max-width: 66px;
+  }
+}
+/* the summary takes the full width; the list beside it says the same, so only the balance of the week stays, below */
+@media (min-width: 1001px) and (max-width: 1180px) {
+  .lfzMain:has(> .lfzQ[data-q="summary"]) {
+    grid-template: minmax(0, 1fr) auto / minmax(0, 1fr);
+  }
+  .lfzMain:has(> .lfzQ[data-q="summary"]) .lfzSide > :not(footer) {
+    display: none;
+  }
+  .lfzQ[data-q="summary"] {
+    padding-inline: 14px;
+  }
+  .lfzSt td {
+    padding-right: 6px;
+  }
+  #lfWzDlg .lfzSt td:nth-child(n) select {
+    width: 92px;
+  }
+  #lfWzDlg .lfzSt td:nth-child(5) select {
+    width: 128px;
+  }
+  #lfWzDlg .lfzSt td:nth-child(7) select {
+    width: 78px;
+  }
+}

@@ -208,7 +208,7 @@ function wtNow(hash) {
   wsAddress();
   wsDraw();
 }
-const wtTabs = () => !isPhone() && wsOn();
+const wtTabs = () => wsOn();
 const WT_PAGES = [
   ["today", "Overview"],
   ["meals", "Meal planning"],
@@ -217,16 +217,19 @@ const WT_PAGES = [
   ["shopping", "Shopping"],
 ];
 /* at: the page that is open, "meals" for the one that Morrow draws itself */
-function wtHeadHtml(at) {
+function wtTabsHtml(at) {
   const tabs = WT_PAGES.map(
     ([id, label]) =>
       `<button type="button" class="chip" data-lf="wtTab" data-page="${id}" aria-pressed="${id === at || (id === "pantry" && at === "receipt")}">${label}</button>`,
   ).join("");
+  return `<div class="dkgrp lfVs">${tabs}</div>`;
+}
+function wtHeadHtml(at) {
   const more = `<button type="button" class="tb" data-lf="wtMore" aria-haspopup="dialog">More ▾</button>`;
   return wsHeadHtml({
     note: wfStateHtml(wsDoc("_wn")),
     acts: `<button type="button" class="tb" data-lf="wtTab" data-page="scan">Scan a product</button><button type="button" class="tb" data-lf="wtTab" data-page="receipt">Add a receipt</button>${more}`,
-    tabs: `<div class="dkgrp lfVs">${tabs}</div>`,
+    tabs: wtTabsHtml(at),
   });
 }
 LF_ACT.wtTab = (b) => {

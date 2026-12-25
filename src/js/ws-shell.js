@@ -51,7 +51,7 @@ function wsNavHtml() {
     wsNarrow()
       ? ""
       : `<button type="button" class="wsFold" data-lf="wsFold" aria-expanded="${!folded}" aria-label="${folded ? "Open the sidebar" : "Fold the sidebar"}" title="${folded ? "Open the sidebar" : "Fold the sidebar"}">${wsIcon(WS_ICONS.fold)}</button>`
-  }</div><ul>${items(true).join("")}</ul><h2><span>Products</span></h2><ul>${items(false).join("")}</ul><ul class="wsEnd">${wsFoot("ckOpen", "find", "Search and commands")}${wsFoot("wsLinks", "link", "Connections", wsConnections().some(([, cls]) => cls === "bad"))}${wsFoot("wsSettings", "set", "Settings")}</ul>`;
+  }</div><ul>${items(true).join("")}</ul><h2><span>Products</span></h2><ul>${items(false).join("")}</ul><ul class="wsEnd">${wsFoot("ckOpen", "find", "Search")}${wsFoot("wsLinks", "link", "Connections", wsConnections().some(([, cls]) => cls === "bad"))}${wsFoot("wsSettings", "set", "Settings")}</ul>`;
 }
 LF_ACT.wsFold = () => {
   wsFolded = wsLocal(WS_FOLD_KEY, !wsFolded);

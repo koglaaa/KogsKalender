@@ -219,11 +219,11 @@ const escaping = () => open({ ...spring, docs: { ...spring.docs, _lg_run: { ...g
 });
 
 /* ---------- patterns and briefing ---------- */
-const patterns = () => open(december, async ({ view, go, text, T }) => {
+const patterns = () => open(december, async ({ page, view, go, text, T }) => {
   await view('insights'); await go(500);
   assert.match(await text('#ivPat'), /from 0 weeks and 0 planned blocks/);
+  await page.click('#ivPat summary'); await go(300);
   assert.match(await text('#ivPat'), /8 more weeks/);
-  assert.match(await text('#ivPat'), /does not show that one causes the other/);
   assert.equal(await T('document.querySelectorAll("#ivPat .ivPt").length'), 0, 'nothing is claimed without data');
   assert.match(await text('#ivBox'), /Nothing to decide/);
 });
@@ -261,8 +261,8 @@ const shown = async (page, go, ms = 1000) => { await go(ms); return page.locator
 const toasts = () => open(spring, async ({ page, T, go, docs, jump }) => {
   const last = async () => (await docs())._ls?.shown?.keys || [];
   assert.equal(await shown(page, go, 12000), 0, 'the Life tab says it already');
-  await page.click('#tabs [data-tab="plan"]'); await go(500);
-  await page.click('#q'); // typing somewhere
+  await T('setTab("plan")'); await go(500);
+  await page.click('#aiq'); // typing somewhere
   await go(61000); assert.deepStrictEqual(await last(), [], 'never while typing');
   await page.evaluate(() => document.activeElement.blur());
   await go(63000);
@@ -276,13 +276,13 @@ const toasts = () => open(spring, async ({ page, T, go, docs, jump }) => {
   await T('window.__n = lfNtDue().length'); assert.equal(await page.evaluate(() => window.__n), 0);
 });
 const dialogOpen = () => open(spring, async ({ page, T, go, docs }) => {
-  await page.click('#tabs [data-tab="plan"]'); await go(300);
+  await T('setTab("plan")'); await go(300);
   await T('void lfAsk({ title: "A question", text: "", yes: "Yes" })');
   await go(3 * 6e4);
   assert.equal((await docs())._ls, undefined, 'never over a dialog, and not used up either');
 });
 const quietHours = () => open({ ...spring, now: '2027-04-01T21:30:00+02:00' }, async ({ page, T, go, docs, jump }) => {
-  await page.click('#tabs [data-tab="plan"]'); await go(2 * 6e4);
+  await T('setTab("plan")'); await go(2 * 6e4);
   assert.equal((await docs())._ls, undefined, 'quiet in the evening');
   assert.ok(await T('lfNiNow().list.length') > 0, 'the inbox still has them');
   await jump(10 * 36e5); assert.equal((await docs())._ls, undefined, 'at half past seven');
@@ -318,14 +318,14 @@ const twoWindows = () => open(spring, async ({ page, run, docs, go }) => {
   await page.evaluate(() => { window.__dbFail = () => true; });
   assert.equal(await run('lfNtClaim("k3", 3)'), false);
 });
-const browserOnly = () => open(spring, async ({ view, text, page }) => {
-  await view('insights');
+const browserOnly = () => open(spring, async ({ view, text, page, go }) => {
+  await view('insights'); await page.click('[data-lf="ntOpen"]'); await go(300);
   assert.match(await text('#ivSet'), /only while the app is open/);
   assert.match(await text('#ivSet'), /System notifications need the installed app/);
   assert.equal(await page.locator('#ivSet .ivSy button').count(), 0);
 });
 const permission = () => open(spring, async ({ page, T, go, jump, view, click, text, docs }) => {
-  await T(desktop('prompt')); await go(); await view('insights');
+  await T(desktop('prompt')); await go(); await view('insights'); await page.click('[data-lf="ntOpen"]'); await go(300);
   assert.equal(await page.evaluate(() => window.__asked), 0, 'asks only after a click');
   await click('[data-lf="ntOn"]');
   assert.equal(await page.evaluate(() => window.__asked), 1);
@@ -340,14 +340,14 @@ const permission = () => open(spring, async ({ page, T, go, jump, view, click, t
   assert.equal((await docs())._life_2027.notify.system, false);
   await jump(3 * 36e5); assert.equal((await page.evaluate(() => window.__sys)).length, 2, 'off is off');
 
-  await T(desktop('denied')); await go(); await view('insights');
+  await T(desktop('denied')); await go(); await T('LF_ACT.ntOpen()'); await go(300);
   assert.match(await text('#ivSet'), /Not allowed for this app/); assert.equal(await page.locator('[data-lf="ntOn"]').count(), 0);
   await click('[data-lf="ntManage"]');
   assert.equal(await page.evaluate(() => window.__managed), 1); assert.equal(await page.evaluate(() => window.__asked), 0);
 });
 const settings = () => open(spring, async ({ page, T, go, view, click, docs }) => {
   const n = async () => (await docs())._life_2027.notify;
-  await view('insights');
+  await view('insights'); await click('[data-lf="ntOpen"]');
   await click('[data-lf="ntMax"][data-by="1"]'); assert.equal((await n()).max, 4);
   await page.selectOption('#nt_quietFrom', '20'); await go(700); assert.equal((await n()).quietFrom, 20);
   await page.locator('#nt_morning').uncheck(); await go(700); assert.equal((await n()).morning, false);

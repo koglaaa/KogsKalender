@@ -153,6 +153,13 @@ span.lfMode {
   font-size: 14px;
   color: var(--mute);
 }
+.lfQuiet:has(+ :is(.tb, .wsPick)),
+.wsPick + .lfQuiet {
+  margin-block: 0 12px;
+}
+.wsPick + .lfQuiet {
+  margin-block: 8px 0;
+}
 .lfP .flush .lfQuiet {
   padding: 12px 14px;
 }
@@ -291,6 +298,8 @@ span.lfMode {
 }
 .lfInsA {
   margin-top: auto;
+  padding-top: 8px;
+  flex-wrap: wrap;
   display: flex;
   align-items: center;
   gap: 6px;
@@ -1842,21 +1851,18 @@ span.lfMode {
   height: auto;
   min-height: 114px;
 }
-@media (min-width: 701px) and (max-width: 1350px) {
-  .lfDash {
-    grid-template-columns: minmax(0, 62fr) minmax(0, 38fr);
-  }
+@media (min-width: 701px) and (max-width: 1599px) {
   .lfT :is(col.a, .lfTa) {
     display: none;
   }
   .lfT col.f {
-    width: 30%;
+    width: 28%;
   }
   .lfT col.q {
     width: 104px;
   }
   .lfT col.s {
-    width: 124px;
+    width: 138px;
   }
   .lfBr.hd .c {
     flex-direction: column;
@@ -1868,8 +1874,14 @@ span.lfMode {
   .lfBr.hd {
     height: 40px;
   }
-  .lfT .lfTn b,
-  .lfT .lfTf :is(b, small) {
+  .lfT col.p {
+    width: 12%;
+  }
+  .lfT .lfTf,
+  .lfT .lfTp {
+    padding-left: 4px;
+  }
+  .lfT :is(.lfTn, .lfTf) :is(b, small) {
     white-space: normal;
   }
   .lfT td {
@@ -1879,14 +1891,28 @@ span.lfMode {
     grid-template-columns: minmax(0, 1fr) repeat(7, 26px) 52px;
     flex-basis: 40px;
   }
-  .lfLow {
-    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
-  }
   .lfLow .lfAb {
     display: block;
   }
   .lfLow .lfAb dd {
     margin: 0 0 8px;
+  }
+}
+/* entries: where an entry came from gives way before its buttons */
+.lfLow > .pn {
+  container-type: inline-size;
+}
+@container (max-width: 400px) {
+  .lfEt .mu {
+    display: none;
+  }
+}
+@media (min-width: 1001px) and (max-width: 1599px) {
+  .lfDash {
+    grid-template-columns: minmax(0, 62fr) minmax(0, 38fr);
+  }
+  .lfLow {
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
   }
   .lfwi {
     grid-template-columns: minmax(0, 27fr) minmax(0, 36fr) minmax(0, 37fr);

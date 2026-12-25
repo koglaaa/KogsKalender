@@ -478,7 +478,8 @@ textarea {
 #toast {
   position: fixed;
   left: 50%;
-  bottom: 18px;
+  /* above the row of buttons at the foot of a panel: a message never covers the next step */
+  bottom: 86px;
   transform: translateX(-50%);
   background: var(--ink);
   color: var(--bg);
@@ -3468,6 +3469,15 @@ ul.kids > li.item {
   font-weight: 600;
   color: var(--mute);
 }
+/* the whole week stays in view beside today's tasks */
+@media (min-width: 1001px) {
+  .pwrap.ov {
+    grid-template-columns: minmax(0, 1fr) minmax(300px, 34%);
+  }
+  .pwrap.ov .pgrid {
+    grid-template-columns: 52px repeat(7, minmax(60px, 1fr));
+  }
+}
 /* Tasks desk */
 #list.desk {
   columns: auto !important;
@@ -4536,6 +4546,44 @@ section.dktpl .dktl {
     bottom: 0;
     width: min(380px, 100%);
     box-shadow: -8px 0 24px rgb(0 0 0 / 0.12);
+  }
+}
+/* a narrow table keeps what decides: when, how long, what is left, what comes next */
+.dktbl {
+  container-type: inline-size;
+}
+@container (max-width: 760px) {
+  .dktbl :is(tr:not(.dkg) > :is(th, td):is(:nth-child(5), :nth-child(7))) {
+    display: none;
+  }
+}
+@container (max-width: 640px) {
+  .dktbl :is(tr:not(.dkg) > :is(th, td):nth-child(4)) {
+    display: none;
+  }
+}
+/* a narrow table keeps its bar on one line */
+.dkl {
+  container-type: inline-size;
+}
+@container (max-width: 640px) {
+  .dkbar > span:first-child:not(.dkcnt) {
+    display: none;
+  }
+  .dkbar .dkgrp,
+  .dkbar .ghost {
+    flex: none;
+    white-space: nowrap;
+  }
+  .dkbar .dkcnt {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+@container (max-width: 480px) {
+  .dkbar .dkcnt {
+    visibility: hidden;
   }
 }
 /* v12 google-like calendar */
@@ -5733,8 +5781,8 @@ section.dktpl .dktl {
   cursor: pointer;
   font-size: 14.5px;
 }
-#ckl li b {
-  font-weight: 500;
+#ckl .ckt {
+  font-weight: 400;
   flex: 1;
   min-width: 0;
   white-space: nowrap;
@@ -5743,6 +5791,16 @@ section.dktpl .dktl {
 }
 #ckl li[aria-selected="true"] {
   background: color-mix(in srgb, var(--acc) 10%, var(--bg));
+}
+#ckl .sx {
+  font-weight: 650;
+}
+#ckl .ckh {
+  padding: 8px 10px 4px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--mute);
+  cursor: default;
 }
 #ckl .cki {
   width: 10px;
@@ -8599,6 +8657,13 @@ span.lfMode {
   font-size: 14px;
   color: var(--mute);
 }
+.lfQuiet:has(+ :is(.tb, .wsPick)),
+.wsPick + .lfQuiet {
+  margin-block: 0 12px;
+}
+.wsPick + .lfQuiet {
+  margin-block: 8px 0;
+}
 .lfP .flush .lfQuiet {
   padding: 12px 14px;
 }
@@ -8737,6 +8802,8 @@ span.lfMode {
 }
 .lfInsA {
   margin-top: auto;
+  padding-top: 8px;
+  flex-wrap: wrap;
   display: flex;
   align-items: center;
   gap: 6px;
@@ -10273,6 +10340,88 @@ span.lfMode {
     height: 260px;
   }
 }
+/* names are read in full: two lines rather than an ellipsis */
+.lfBr > button.nm,
+.lfIns h4 {
+  white-space: normal;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+.lfBr > button.nm {
+  line-height: 16px;
+}
+.lfInsG {
+  height: auto;
+  min-height: 114px;
+}
+@media (min-width: 701px) and (max-width: 1599px) {
+  .lfT :is(col.a, .lfTa) {
+    display: none;
+  }
+  .lfT col.f {
+    width: 28%;
+  }
+  .lfT col.q {
+    width: 104px;
+  }
+  .lfT col.s {
+    width: 138px;
+  }
+  .lfBr.hd .c {
+    flex-direction: column;
+    line-height: 16px;
+  }
+  .lfBr.hd small {
+    margin: 0;
+  }
+  .lfBr.hd {
+    height: 40px;
+  }
+  .lfT col.p {
+    width: 12%;
+  }
+  .lfT .lfTf,
+  .lfT .lfTp {
+    padding-left: 4px;
+  }
+  .lfT :is(.lfTn, .lfTf) :is(b, small) {
+    white-space: normal;
+  }
+  .lfT td {
+    padding-block: 6px;
+  }
+  .lfBr {
+    grid-template-columns: minmax(0, 1fr) repeat(7, 26px) 52px;
+    flex-basis: 40px;
+  }
+  .lfLow .lfAb {
+    display: block;
+  }
+  .lfLow .lfAb dd {
+    margin: 0 0 8px;
+  }
+}
+/* entries: where an entry came from gives way before its buttons */
+.lfLow > .pn {
+  container-type: inline-size;
+}
+@container (max-width: 400px) {
+  .lfEt .mu {
+    display: none;
+  }
+}
+@media (min-width: 1001px) and (max-width: 1599px) {
+  .lfDash {
+    grid-template-columns: minmax(0, 62fr) minmax(0, 38fr);
+  }
+  .lfLow {
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
+  }
+  .lfwi {
+    grid-template-columns: minmax(0, 27fr) minmax(0, 36fr) minmax(0, 37fr);
+  }
+}
 /* ---- Life: next week (nw) and life modes (lfMode) ---- */
 .nwV {
   display: grid;
@@ -11134,6 +11283,16 @@ span.lfMode {
   font-size: 14px;
 }
 .nwCn {
+  flex: 1;
+}
+/* two buttons: the figures stand above them, in full */
+.nwFt:has(.tb ~ .tb) {
+  flex-wrap: wrap;
+}
+.nwFt:has(.tb ~ .tb) .nwCn {
+  flex: 1 0 100%;
+}
+.nwFt:has(.tb ~ .tb) .tb:last-child {
   flex: 1;
 }
 .nwCn > * {
@@ -12440,6 +12599,61 @@ button.lfzO {
     height: 300px;
   }
 }
+.lfwiLg {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  padding: 8px 16px 0;
+}
+.lfwiA,
+#lfWiCapP .lfFt {
+  flex-wrap: wrap;
+  row-gap: 8px;
+}
+#lfWiCapP .lfFt {
+  padding-block: 8px;
+}
+/* the plan as a table: units and notes take two lines before the last column leaves the window */
+@media (min-width: 1001px) and (max-width: 1450px) {
+  .lfzMain {
+    grid-template-columns: minmax(0, 1fr) 320px;
+  }
+  .lfzSt td.nm {
+    min-width: 128px;
+  }
+  .lfzSt td.nm small,
+  .lfzSt .lfzNum em {
+    white-space: normal;
+    line-height: 16px;
+  }
+  .lfzSt .lfzNum em {
+    max-width: 66px;
+  }
+}
+/* the summary takes the full width; the list beside it says the same, so only the balance of the week stays, below */
+@media (min-width: 1001px) and (max-width: 1180px) {
+  .lfzMain:has(> .lfzQ[data-q="summary"]) {
+    grid-template: minmax(0, 1fr) auto / minmax(0, 1fr);
+  }
+  .lfzMain:has(> .lfzQ[data-q="summary"]) .lfzSide > :not(footer) {
+    display: none;
+  }
+  .lfzQ[data-q="summary"] {
+    padding-inline: 14px;
+  }
+  .lfzSt td {
+    padding-right: 6px;
+  }
+  #lfWzDlg .lfzSt td:nth-child(n) select {
+    width: 92px;
+  }
+  #lfWzDlg .lfzSt td:nth-child(5) select {
+    width: 128px;
+  }
+  #lfWzDlg .lfzSt td:nth-child(7) select {
+    width: 78px;
+  }
+}
 /* ---- Life: Meals view (week grid, cooking, shopping list, recipes) ---- */
 .lmvView {
   display: grid;
@@ -12447,10 +12661,10 @@ button.lfzO {
   gap: 14px;
   height: 100%;
 }
-.lmvView .lfCol > .lmvShop {
+.lmvView .lfCol > .lfGrow.lmvShop {
   flex: 1.25 1 0;
 }
-.lmvView .lfCol > .lmvRecipes {
+.lmvView .lfCol > .lfGrow.lmvRecipes {
   flex: 1 1 0;
 }
 .lmvView ul {
@@ -13053,6 +13267,11 @@ button.lfzO {
     height: 48px;
   }
 }
+.lmvCell .lmvMini {
+  max-width: 100%;
+  white-space: normal;
+  line-height: 14px;
+}
 /* ---- Life insights: inbox, patterns, briefing, notification settings ---- */
 .ivV .lfCol > #ivPat {
   flex: none;
@@ -13562,7 +13781,13 @@ button.lfzO {
     display: none;
   }
   .rvPick th:last-child {
-    width: 300px;
+    width: 190px;
+  }
+  .rvPick th:nth-child(4) {
+    width: 84px;
+  }
+  .rvPick .rvAct .dkgrp {
+    margin-left: 0;
   }
   .rvPick .rvTo {
     display: block;
@@ -13871,6 +14096,25 @@ button.lfzO {
 .ivWt[open] > summary {
   margin-bottom: 10px;
 }
+/* the text of a line comes before its age */
+@media (min-width: 701px) and (max-width: 1599px) {
+  .ivR {
+    grid-template-columns: 74px minmax(0, 1fr) 40px auto;
+  }
+  .ivR:not(.ivZ) > small {
+    display: none;
+  }
+  .ivR.ivZ {
+    grid-template-columns: 74px minmax(0, 1fr) auto 40px auto;
+  }
+  .ivT span,
+  .rvT td :is(b, small) {
+    white-space: normal;
+  }
+  .rvPick th:nth-child(1) {
+    width: 28%;
+  }
+}
 /* ---- Workspace: sidebar and its pages; panels and buttons come from time.css and life.css ---- */
 :root {
   --wsW: 232px;
@@ -14132,8 +14376,17 @@ button.lfzO {
 .wsCol > .pn {
   flex: none;
 }
+.wsCol {
+  container-type: inline-size;
+}
 .wsCol .lfBr {
   grid-template-columns: minmax(0, 1fr) repeat(7, 31px) 54px;
+}
+/* a narrow column keeps the names readable: smaller days, the date under the weekday */
+@container (max-width: 430px) {
+  .wsCol .lfBr {
+    grid-template-columns: minmax(0, 1fr) repeat(7, 25px) 46px;
+  }
 }
 .wsCol .lfBr.hd small {
   margin-left: 2px;
@@ -15231,28 +15484,22 @@ html {
   zoom: var(--z, 1);
 }
 @media (min-width: 1001px) {
-  html,
+  html {
+    --z: 0.9;
+  }
   :root[data-size="compact"] {
     --z: 0.8;
   }
   :root[data-size="large"] {
-    --z: 0.9;
+    --z: 1;
   }
 }
 @media (min-width: 1380px) {
   html {
-    --z: 0.9;
-  }
-  :root[data-size="large"] {
-    --z: 1;
-  }
-}
-@media (min-width: 1760px) {
-  html {
     --z: 1;
   }
   :root[data-size="compact"] {
-    --z: 0.8;
+    --z: 0.9;
   }
   :root[data-size="large"] {
     --z: 1.12;
@@ -15262,6 +15509,13 @@ html {
   :root {
     --acc: #172633;
   }
+}
+/* pressing is offered in every state: darker under the pointer, pale when it is not possible */
+:is(.tb.pri, .aib:not(.sec)):not(:disabled):hover {
+  background: var(--accHover, color-mix(in srgb, var(--acc) 84%, var(--ink)));
+}
+.ghost:disabled {
+  opacity: 0.5;
 }
 /* ---- the head of every page: first row logo (or title) and buttons, second row tabs with a line below ----
    Morrow Plan keeps its own <header> with capture and filters; it gets the same measures here, so that nothing moves
@@ -15514,6 +15768,60 @@ body.boot > * {
 @keyframes bootOver {
   to {
     visibility: visible;
+  }
+}
+
+/* half a window, or 200 % zoom: a smaller logo leaves the room to the buttons, which keep their words */
+@media (min-width: 701px) and (max-width: 900px) {
+  .wsHead h2,
+  body.deskchrome .htop h1 {
+    --bh: 24px;
+    font-size: 24px;
+  }
+  .wsHead,
+  body.deskchrome .htop {
+    gap: 10px;
+  }
+  body.deskchrome .htop :is(.aib, #mic, .gear) {
+    flex: none;
+  }
+  body.deskchrome .htop #mic {
+    padding-inline: 8px;
+  }
+  body.deskchrome .htop #aiq {
+    min-width: 72px;
+  }
+  body.deskchrome .htop :is(.aib, .tb, .chip) {
+    padding-inline: 12px;
+    font-size: 14px;
+  }
+  /* the line beside the title gives way first, then the buttons take a second row */
+  .wsHead:has(.lfHr .tb) h2 small {
+    display: none;
+  }
+  .wsHead {
+    height: auto;
+    min-height: var(--hdRow);
+    flex-wrap: wrap;
+  }
+  .wsHead .lfHr {
+    flex-wrap: wrap;
+    margin-left: auto;
+  }
+  /* meals: the week first and wide enough to read, shopping and recipes below it */
+  .lmvView {
+    grid-template-columns: minmax(0, 1fr);
+    height: auto;
+  }
+  #lmvGridP > .pnb {
+    overflow-x: auto;
+  }
+  .lmvGrid {
+    min-width: 760px;
+  }
+  .lfInsG {
+    grid-auto-flow: row !important;
+    grid-template-columns: minmax(0, 1fr) !important;
   }
 }
 /* ---- F7: feature tour ---- */
@@ -16024,21 +16332,18 @@ body.boot > * {
      --d-pad   inner distance of a panel  --d-gap   distance between two panels */
 @media (min-width: 701px) {
   :root {
-    --d-text: 15px;
     --d-row: 40px;
     --d-btn: 36px;
     --d-pad: 16px;
     --d-gap: 24px;
   }
   :root[data-density="compact"] {
-    --d-text: 14px;
     --d-row: 32px;
     --d-btn: 32px;
     --d-pad: 12px;
     --d-gap: 16px;
   }
   :root[data-density="comfortable"] {
-    --d-text: 16px;
     --d-row: 48px;
     --d-btn: 44px;
     --d-pad: 24px;
@@ -16059,7 +16364,14 @@ body.boot > * {
   }
   :is(.wsEv, .wsMny) > li {
     min-height: var(--d-row);
-    font-size: var(--d-text);
+    font-size: 15px;
+  }
+  /* tables: Standard is the look they were drawn in */
+  .dktbl tbody tr:not(.dkg) > td {
+    padding-block: calc((var(--d-row) - 22px) / 2) !important;
+  }
+  .lfT tbody td {
+    height: calc(var(--d-row) + 15px);
   }
 }
 /* a window that is not wide gets less air between the panels, never smaller text */
@@ -16718,6 +17030,12 @@ body.boot > * {
   :root[data-product="table"] .wsHead .lfHr > [data-lf="wsNew"] {
     display: none;
   }
+  .wtT :is(th, td) {
+    padding-left: 10px;
+  }
+  .wtT :is(th, td):first-child {
+    width: 38%;
+  }
   .lfHead [data-view="week"].tb {
     display: none;
   }
@@ -17045,6 +17363,16 @@ body.boot > * {
     bottom: calc(var(--bar) + 122px);
   }
 }
+/* very narrow phones */
+@media (max-width: 360px) {
+  .wsHead h2 {
+    font-size: 21px;
+  }
+  .lfHead,
+  .lfHead .lfHr {
+    flex-wrap: wrap;
+  }
+}
 </style>
 </head>
 <body class="boot">
@@ -17081,7 +17409,7 @@ body.boot > * {
 <main><div class="wrap" id="list"></div><div class="wrap" id="cal" hidden></div><div class="wrap" id="plan" hidden></div><div class="wrap" id="time" hidden></div><div class="wrap" id="life" hidden></div><div class="wrap" id="ws" hidden></div><div class="wrap" id="wtBox" hidden></div></main>
 <button class="add fab" id="addFab" type="button">+ New task</button>
 
-<dialog id="cmdk" class="cmdk" aria-label="Command palette"><div class="ckw"><input id="ckq" placeholder="Search tasks or type a command …" autocomplete="off" aria-label="Command" role="combobox" aria-controls="ckl" aria-expanded="true"><kbd>Esc</kbd></div><ul id="ckl" role="listbox"></ul><div class="ckf"><span><kbd>↑</kbd><kbd>↓</kbd> move</span><span><kbd>Enter</kbd> open</span><span><kbd>Ctrl</kbd><kbd>K</kbd> toggle</span></div></dialog>
+<dialog id="cmdk" class="cmdk" aria-label="Search and commands"><div class="ckw"><input id="ckq" placeholder="Find a task, goal or page, or start something" autocomplete="off" aria-label="Search and commands" aria-autocomplete="list" role="combobox" aria-controls="ckl" aria-expanded="true"><kbd>Esc</kbd></div><ul id="ckl" role="listbox" aria-label="Results"></ul><p id="ckS" class="trSr" role="status"></p><div class="ckf"><span><kbd>↑</kbd><kbd>↓</kbd> move</span><span><kbd>Enter</kbd> open</span><span><kbd>Ctrl</kbd><kbd>K</kbd> close</span></div></dialog>
 <dialog id="dlg">
 <form id="f" novalidate>
 <h3 id="fh">New task</h3>
@@ -22453,7 +22781,7 @@ function renderDesk() {
     keepDet = L.querySelector(".dkdet")?.scrollTop || 0;
   const top = dkProjects ? "" : `<div class="dktop">${dkLoadHtml(mine)}${dkAttnHtml(mine)}</div>`,
     /* nothing to show details of: the table takes the width */
-    shut = dkShut || (!rows.length && !dkSel),
+    shut = dkShut || !rows.length,
     side = shut
       ? ""
       : `<div class="dkgrip" role="separator" tabindex="0" aria-orientation="vertical" aria-label="Width of the details" aria-valuemin="${DK_WIDE.min}" aria-valuemax="${DK_WIDE.max}" aria-valuenow="${dkWidth}"></div><aside class="dkdet" data-fit aria-label="Details">${dkInspectorHtml(shown)}</aside>`;
@@ -23509,7 +23837,7 @@ function lfCommit(build, { quiet = false } = {}) {
     const changes = lfClean(plan.changes),
       steps = await lfStore(changes);
     if (!steps) {
-      if (!quiet) fail(new Error("Life: not stored"));
+      if (!quiet) fail(new Error("Goals: not stored"));
       return false;
     }
     const back = lfInverse(changes, steps);
@@ -29058,11 +29386,16 @@ const WS_HASH = {
 };
 /* names from before 3.5 and other words for the same place */
 const WS_OLD_HASH = { life: "life/dash", overview: "plan", heute: "plan", kalender: "plan", zeit: "time", assistant: "assistant", food: "food", gym: "train", scan: "food/scan" };
-const wsHashOf = (at) => WS_HASH[at] || at.replace(/^food\//, "table/");
+/* on a phone the calendar is the view by day and the first tab holds the tasks */
+const WS_PHONE = { kalender: "calendar", plan: "tasks" };
+const wsSmallScreen = () => matchMedia("(max-width:700px)").matches;
+const wsHashOf = (at) => (wsSmallScreen() && WS_PHONE[at]) || WS_HASH[at] || at.replace(/^food\//, "table/");
 function wsReadHash(hash) {
   const h = decodeURIComponent(String(hash || "").replace(/^#/, "")).toLowerCase();
   if (!h) return null;
   if (h === "projects") return { tab: "aufgaben", projects: true };
+  const small = wsSmallScreen() && Object.keys(WS_PHONE).find((k) => WS_PHONE[k] === h);
+  if (small) return { tab: small };
   const at = Object.keys(WS_HASH).find((k) => WS_HASH[k] === h) || WS_OLD_HASH[h] || h.replace(/^table\//, "food/"),
     [name, view] = at.split("/");
   if (name === "life") return { tab: "life", view };
@@ -31065,96 +31398,128 @@ function newEventAt(day, startMin, dur, anchor) {
 }
 let ckSel = 0,
   ckItems = [];
+/* ---- Search and commands (Ctrl+K, or the button in the sidebar) ----
+   One list for everything Morrow can open or start: pages, tasks, goals, recipes and actions. An action that writes only
+   opens its form. It is apart from the filter of the task table and from the Guide.
+   Without a query: what was used last, then the most common actions. Ranking: tasks-search.js. */
+const CK_USED = "todo-palette";
+const CK_MAX = 8;
+let ckUsed = [];
+try {
+  ckUsed = JSON.parse(localStorage.getItem(CK_USED) || "[]").filter((x) => typeof x === "string");
+} catch {
+  /* not readable: the list starts empty */
+}
+/* [id, text, words that also find it, key, what it does] */
+function ckActions() {
+  const form = (kind) => () => {
+    openForm();
+    if (kind) setKind(kind);
+  };
+  return [
+    ["new-task", "New task", "add create", "n", form()],
+    ["new-event", "New event", "add create appointment calendar", "", form("event")],
+    ["add-time", "Add time you worked", "log hours worked", "", () => {
+      setTab("time");
+      document.querySelector('#time [data-tlgo="log"]')?.click();
+    }],
+    ["start-work", "Start the timer", "work timer", "w", () => !tlTimer && tlGoNow()],
+    ["new-goal", "Add a goal", "new create", "", () => {
+      wsGo("goals");
+      lfGoalForm(null);
+    }],
+    ["ask", "Ask the Guide", "question assistant", "a", () => {
+      setTab("assistant");
+      $("waQ")?.focus();
+    }],
+    ["scan", "Scan a product", "barcode food pantry", "", () => wtGo("#scan")],
+    ["month", "Show the month", "calendar view", "3", () => {
+      calMode = "month";
+      setTab("kalender");
+    }],
+    ["now", "Go to today in the calendar", "date now", "t", () => {
+      anchor = today();
+      save();
+      if (calIds) watchRange();
+      setTab("plan");
+    }],
+    ["settings", "Settings", "text size spacing appearance dark light cards", "", () => LF_ACT.wsSettings()],
+    ["links", "Connections", "google calendar sheet backup drive", "", () => LF_ACT.wsLinks()],
+  ].map(([id, t, more, k, run]) => ({ id: "do/" + id, t, more, k, kind: "Action", run }));
+}
+function ckPages() {
+  const places = WS_PLACES.filter((p) => wsOn() || !p.shared).map((p) => [p.id, wsPlaceText(p), p.tip, () => wsGo(p.id)]);
+  const parts = [
+    ["tasks", "Tasks", PRODUCTS.plan.name],
+    ["time", "Time", PRODUCTS.plan.name],
+    ["projects", "Projects", PRODUCTS.plan.name],
+    ["goals/list", "All goals", PRODUCTS.goals.name],
+    ["goals/what-if", "What if", PRODUCTS.goals.name + ", forecast"],
+    ["goals/reviews", "Reviews", PRODUCTS.goals.name],
+    ["table/meals", "Meal planning", PRODUCTS.table.name],
+    ["table/recipes", "Recipes", PRODUCTS.table.name],
+    ["table/pantry", "Pantry", PRODUCTS.table.name],
+    ["table/shopping", "Shopping", PRODUCTS.table.name],
+  ].map(([hash, text, of]) => [hash, text, of, () => wsOpen("#" + hash)]);
+  return [...places, ...parts].map(([id, t, more, run]) => ({ id: "go/" + id, t, more, k: "", kind: "Page", run }));
+}
+function ckRecords() {
+  const tasks = [...items.values()]
+    .filter((it) => !it.done)
+    .sort(cmp)
+    .map((it) => ({
+      ...{ id: "task/" + it.id, t: it.title || "", more: "", kind: "Task", cat: it.cat, rank: (q) => tqRank(it, q) },
+      k: it.due ? dshort(parse(it.due)) : "",
+      run: () => {
+        wsOpen("#tasks");
+        dkSelect(it.id);
+      },
+    }));
+  const goals = lfGoals().map((g) => ({
+    ...{ id: "goal/" + g.id, t: g.name || "Goal", more: "", k: "", kind: "Goal", run: () => lfGo("goals", g.id) },
+  }));
+  const recipes = (wfLink.recipes || []).map((r) => ({
+    ...{ id: "recipe/" + r.id, t: r.name || "Recipe", more: "", k: "", kind: "Recipe" },
+    run: () => wtGo("#cook/" + String(r.id).replace(/^(_mr_)?kn-/, "")),
+  }));
+  return [...tasks, ...goals, ...recipes];
+}
+/* the hits, best first; a name counts more than the words that also find something */
+function ckFind(q) {
+  const all = [...ckPages(), ...ckActions(), ...ckRecords()];
+  if (!q) {
+    const byId = new Map(all.map((x) => [x.id, x])),
+      used = ckUsed.map((id) => byId.get(id)).filter(Boolean).slice(0, 4);
+    const rest = [...ckActions(), ...ckPages()].filter((x) => !used.some((u) => u.id === x.id)).slice(0, CK_MAX - used.length);
+    return [...used.map((x) => ({ ...x, part: "Used last" })), ...rest.map((x) => ({ ...x, part: used.length ? "Actions" : "" }))];
+  }
+  const rank = (x) => {
+    const name = x.rank ? x.rank(q) : sxRank(q, x.t) && sxRank(q, x.t) + 1;
+    return name || (x.more && sxRank(q, x.t + " " + x.more) ? 1 : 0);
+  };
+  return all
+    .map((x, i) => ({ x, i, r: rank(x) }))
+    .filter((h) => h.r)
+    .sort((a, b) => b.r - a.r || a.i - b.i)
+    .map((h) => h.x);
+}
 function ckBuild() {
-  const q = $("ckq").value.trim().toLowerCase();
-  const cmds = [
-    ["New task", "n", () => openForm()],
-    [
-      "New event",
-      null,
-      () => {
-        openForm();
-        setKind("event");
-      },
-    ],
-    ["Go to Overview", "1", () => setTab("plan")],
-    ["Go to Tasks", "2", () => setTab("aufgaben")],
-    ["Go to Morrow Life", "4", () => wsGo("life")],
-    ...(wsOn()
-      ? [
-          ["Go to Today", "0", () => setTab("today")],
-          ["Go to Guide", "a", () => setTab("assistant")],
-          ["Go to Morrow Table", null, () => setTab("food")],
-          ["Go to Morrow Train", null, () => setTab("train")],
-          ["Go to Morrow Ledger", null, () => setTab("ledger")],
-          ["Go to Morrow Utility", null, () => setTab("utility")],
-          ["Plan next week", null, () => wsGo("week")],
-        ]
-      : []),
-    [
-      "Month view",
-      "3",
-      () => {
-        calMode = "month";
-        setTab("kalender");
-      },
-    ],
-    [
-      "Jump to today",
-      "t",
-      () => {
-        anchor = today();
-        save();
-        if (calIds) watchRange();
-        render();
-      },
-    ],
-    [
-      "Open filters",
-      null,
-      () => {
-        $("fMenu").open = true;
-        $("fBtn").focus();
-      },
-    ],
-    ["Switch theme", null, () => $("theme").click()],
-    ["Zoom in calendar", "+", () => setZoom(zoomF * 1.25)],
-    ["Zoom out calendar", "−", () => setZoom(zoomF / 1.25)],
-  ];
-  const tk = [...items.values()].filter((it) => !it.done).sort(cmp);
-  ckItems = [
-    ...cmds
-      .filter((c) => !q || c[0].toLowerCase().includes(q))
-      .map((c) => ({ t: c[0], k: c[1], kind: "Command", run: c[2] })),
-    ...tk
-      .filter((it) => !q || (it.title || "").toLowerCase().includes(q))
-      .slice(0, q ? 20 : 6)
-      .map((it) => ({
-        t: it.title,
-        k: it.due ? dshort(parse(it.due)) : "",
-        kind: it.cat,
-        cat: it.cat,
-        run: () => {
-          if (isPhone() || tab === "kalender") setTab("plan");
-          selId = it.id;
-          render();
-          setTimeout(() => {
-            const r = document.querySelector(".selrow");
-            r && r.scrollIntoView({ block: "center", behavior: "smooth" });
-          }, 50);
-        },
-      })),
-  ];
+  const q = $("ckq").value.trim(),
+    found = ckFind(q);
+  ckItems = found.slice(0, CK_MAX);
   ckSel = Math.min(ckSel, Math.max(0, ckItems.length - 1));
+  const row = (c, i) => {
+    const head = c.part && c.part !== ckItems[i - 1]?.part ? `<li role="presentation" class="ckh">${c.part}</li>` : "";
+    const place = c.kind === "Page" && c.id.includes("/") && c.more && !q ? "" : c.kind;
+    return `${head}<li role="option" id="ck${i}" aria-selected="${i === ckSel}" data-cki="${i}">${c.cat ? `<span class="dot d-${esc(c.cat)}"></span>` : '<span class="cki"></span>'}<span class="ckt">${sxMarkHtml(q, c.t)}</span><span class="ckk">${esc([place, c.k].filter(Boolean).join("  "))}</span></li>`;
+  };
+  const more = found.length > CK_MAX ? `<li role="presentation" class="cke">${found.length - CK_MAX} more. Type another word to narrow it down.</li>` : "";
   $("ckl").innerHTML = ckItems.length
-    ? ckItems
-        .map(
-          (c, i) =>
-            `<li role="option" id="ck${i}" aria-selected="${i === ckSel}" data-cki="${i}">${c.cat ? `<span class="dot d-${esc(c.cat)}"></span>` : `<span class="cki">›</span>`}<b>${esc(c.t)}</b><span class="ckk">${esc(c.k || "")}</span></li>`,
-        )
-        .join("")
-    : `<li class="cke">Nothing found for “${esc(q)}”.</li>`;
-  $("ckq").setAttribute("aria-activedescendant", "ck" + ckSel);
+    ? ckItems.map(row).join("") + more
+    : `<li role="presentation" class="cke">Nothing found for “${esc(q)}”. Try a task, a goal or a page such as Time.</li>`;
+  $("ckS").textContent = q ? `${found.length} found` : "";
+  if (ckItems.length) $("ckq").setAttribute("aria-activedescendant", "ck" + ckSel);
+  else $("ckq").removeAttribute("aria-activedescendant");
 }
 function ckOpen() {
   if ($("cmdk").open) return $("cmdk").close();
@@ -31168,6 +31533,12 @@ function ckRun(i) {
   const c = ckItems[i];
   if (!c) return;
   $("cmdk").close();
+  ckUsed = [c.id, ...ckUsed.filter((id) => id !== c.id)].slice(0, 12);
+  try {
+    localStorage.setItem(CK_USED, JSON.stringify(ckUsed));
+  } catch {
+    /* not remembered on this device */
+  }
   c.run();
 }
 $("ckq").addEventListener("input", () => {
@@ -31180,7 +31551,7 @@ $("ckq").addEventListener("keydown", (e) => {
     ckSel = (ckSel + (e.key === "ArrowDown" ? 1 : -1) + ckItems.length) % Math.max(1, ckItems.length);
     ckBuild();
     document.getElementById("ck" + ckSel)?.scrollIntoView({ block: "nearest" });
-  } else if (e.key === "Enter") {
+  } else if (e.key === "Enter" && !e.isComposing) {
     e.preventDefault();
     ckRun(ckSel);
   }
@@ -36044,14 +36415,19 @@ const lfHtml = (el, html) => {
   el.innerHTML = html;
   return true;
 };
+/* Panels that sum up several things keep amounts of money to themselves until "Show amounts" is on. The one goal that was
+   opened, What if and Morrow Ledger show or hide their own. "+€50" on a button is no amount of yours. */
+const LF_SUMS = new Set(["lfGoalsP", "lfListP", "lfInsP", "lfWeekP", "ivBox", "ivPat", "ivBrf", "rvP", "rvLst", "wsDecide", "wsGoals"]);
+const lfMask = (text) => (wsSet().money ? text : String(text).replace(/(?<!\+)-?€\d+(?:[.,]\d+)*/g, "••••"));
 function lfPanel(id, { title, mark = "", sub = "", actions = "", body = "", foot = "", cls = "", flush = false, scroll = false }) {
   /* scroll: nothing inside takes the focus, so the keyboard needs the list itself to scroll it */
   const keys = scroll ? ` tabindex="0" role="region" aria-label="${esc(title)}"` : "";
-  return `<section class="pn lfP ${cls}" id="${id}"><div class="pnh"><span class="lfPt">${esc(title)}</span>${mark}${
+  const html = `<section class="pn lfP ${cls}" id="${id}"><div class="pnh"><span class="lfPt">${esc(title)}</span>${mark}${
     sub ? `<small>${esc(sub)}</small>` : ""
   }${actions ? `<span class="pnr">${actions}</span>` : ""}</div><div class="pnb${flush ? " flush" : ""}" data-keep="${id}"${keys}>${body}</div>${
     foot ? `<div class="lfFt">${foot}</div>` : ""
   }</section>`;
+  return LF_SUMS.has(id) ? lfMask(html) : html;
 }
 const lfData = (data) =>
   Object.entries(data || {})
@@ -36100,7 +36476,7 @@ function lfHeadHtml() {
     .join("");
   const name = LF_MODE_NAMES[mode] || mode;
   const pill = LF_ACT.mode
-    ? `<button type="button" class="tb lfMode" data-lf="mode" title="Change the life mode">${esc(name)} ▾</button>`
+    ? `<button type="button" class="tb lfMode" data-lf="mode" title="Choose exam, holiday or recovery weeks">${esc(name)} ▾</button>`
     : mode === "normal"
       ? ""
       : `<span class="lfMode">${esc(name)}</span>`;
@@ -36110,6 +36486,9 @@ function lfHeadHtml() {
   const line = `<h2 class="lfH">${lfYearPick(year)}<small>${esc(lfYearLine(year))}</small></h2>`,
     chips = isPhone() ? wsPhoneChips(views) : `<div class="dkgrp lfVs">${views}</div>`,
     acts = `${pill}${LF_SLOTS.head?.() || ""}${check}`;
+  /* on a phone the bar above already names the page; the row holds only what belongs to it */
+  if (isPhone() && at === "meals") return `<div class="lfHead">${wtTabsHtml("meals")}</div>`;
+  if (isPhone() && (at === "week" || at === "insights")) return `<div class="lfHead"><span class="lfHr">${at === "week" ? pill : LF_SLOTS.insightActs?.() || ""}</span></div>`;
   if (isPhone() || !wsOn()) return `<div class="lfHead">${chips}${line}<span class="lfHr">${acts}</span></div>`;
   /* three views stand elsewhere in the map of places */
   if (at === "week") return wsHeadHtml({ title: "Your next week", note: "Answer, adjust the draft, then put it into your calendar", acts: pill });
@@ -38685,7 +39064,7 @@ function nwTypeChoice(ctx) {
   const own = nwLifeMode(),
     special = nwSpecial(ctx);
   if (nw.mode) return { type: nw.mode, why: "chosen" };
-  if (own !== "normal") return { type: own, why: "from your life modes" };
+  if (own !== "normal") return { type: own, why: "from your special periods" };
   const type = { christmas: "special", travel: "travel", exam: "exam" }[special.kind];
   return type ? { type, why: "suggested", name: special.name } : { type: "normal", why: "" };
 }
@@ -38718,7 +39097,7 @@ function nwWeekCard(ctx) {
     .join("");
   const keep = ["exam", "holiday", "recovery"].includes(nw.mode) && nwLifeMode() !== nw.mode;
   const foot = keep
-    ? `<p class="nwMore">Counts for this week only. <button type="button" class="nwLk" data-lf="nwKeepMode">Save it as a life mode</button></p>`
+    ? `<p class="nwMore">Counts for this week only. <button type="button" class="nwLk" data-lf="nwKeepMode">Save it as a special period</button></p>`
     : "";
   const ask = pick.why === "suggested" ? "Is this a special week?" : "What kind of week is it?";
   const text = pick.name ? `${pick.name}. You decide what it means for your plan.` : "";
@@ -41068,7 +41447,7 @@ const LF_QUESTIONS = [
     hint: "In exam periods study comes first and the rest drops to its minimum. In holidays routines pause.",
   },
   {
-    ...{ id: "notify", type: "notify", secs: 10, text: "How often should Life speak up?" },
+    ...{ id: "notify", type: "notify", secs: 10, text: "How often should Morrow remind you?" },
     hint: "While the app is open. This can be changed at any time.",
   },
   { id: "summary", type: "summary", secs: 25, text: "Your plan" },
@@ -41622,7 +42001,7 @@ function lfBalanceBar(c) {
 }
 const lfBalanceKey = () =>
   `<span class="lfBalK">${LF_BAL.map(([cls, name]) => `<span><i class="${cls}"></i>${name}</span>`).join("")}</span>`;
-const lfBalanceText = (c) => (c.over ? `${lfNum(-c.left)} h more than a week has` : `${lfNum(c.left)} h stay open`);
+const lfBalanceText = (c) => (c.over ? `${lfNum(-c.left)} h more than a week has` : `${lfNum(c.left)} h stay open after your goals`);
 
 /* ---------- number fields with − and + ---------- */
 /* k names the value; act gets (field or button) with data-k and, for a button, data-by */
@@ -42462,7 +42841,7 @@ function lfWiPick(goals) {
     .join("");
 }
 const lfWiResult = (p) =>
-  `<div class="lfwiT"><p>${esc(p.text)}</p><small>${esc(p.basis)}</small></div>${p.kpis}<div class="lfwiCh">${p.chart}</div>`;
+  `<div class="lfwiT"><p>${esc(p.text)}</p><small>${esc(p.basis)}</small></div>${p.kpis}${p.legend.length ? `<div class="lfwiLg" id="lfWiLeg">${lfLegend(p.legend)}</div>` : ""}<div class="lfwiCh">${p.chart}</div>`;
 function lfWiHtml() {
   const goal = lfWiGoal();
   if (!goal)
@@ -42488,7 +42867,6 @@ function lfWiHtml() {
       : "");
   const mid = lfPanel("lfChartP", {
     title: goal.name,
-    actions: `<span id="lfWiLeg">${lfLegend(p.legend)}</span>`,
     body: `<div id="lfWiOut">${lfWiResult(p)}</div>`,
     cls: "lfGrow lfwiM",
   });
@@ -42511,7 +42889,6 @@ lfAddView({
 function lfWiShow(k, v) {
   const p = lfWiParts(lfWiGoal());
   $("lfWiOut").innerHTML = lfWiResult(p);
-  $("lfWiLeg").innerHTML = lfLegend(p.legend);
   $("lfWiApply").innerHTML = lfWiApplyRow({ g: { from: lfFill(p.g, lfToday()).from } }, p.changes);
   const field = $("lfWiCtlP").querySelector(`input[data-k="${k}"]`);
   if (field) field.value = lfNum(v);
@@ -42931,8 +43308,7 @@ function lmvGridPanel(ctx) {
     now = mon === lfWeekStart(lfToday());
   const nav = `<button type="button" class="tb" data-lf="lmvSuggest">Suggest a week</button><button type="button" class="tb" data-lf="lmvPrefs">Preferences</button><span class="lmvNav"><button type="button" class="tb" data-lf="lmvShift" data-by="-7" aria-label="Previous week">‹</button><button type="button" class="tb" data-lf="lmvShift" data-by="0"${now ? " disabled" : ""}>This week</button><button type="button" class="tb" data-lf="lmvShift" data-by="7" aria-label="Next week">›</button></span>`;
   return lfPanel("lmvGridP", {
-    title: "This week’s meals",
-    sub: lmvWeekLabel(mon),
+    title: lmvWeekLabel(mon),
     actions: nav,
     body: lmvGridHtml(ctx),
     flush: true,
@@ -42965,7 +43341,7 @@ function lmvRender(el) {
     };
   lfHtml(
     el,
-    `<div class="lmvView"><div class="lfCol">${lmvGridPanel(ctx)}${lmvCookPanel(ctx)}</div><div class="lfCol">${lmvShopPanel(ctx)}${lmvRecipePanel(ctx)}</div></div>`,
+    `<div class="lmvView"><div class="lfCol">${lmvGridPanel(ctx)}${lmvCookPanel(ctx)}</div><div class="lfCol">${Object.keys(ctx.week.batches).length ? lmvShopPanel(ctx) + lmvRecipePanel(ctx) : lmvRecipePanel(ctx) + lmvShopPanel(ctx)}</div></div>`,
   );
 }
 lfAddView({
@@ -43343,7 +43719,7 @@ function lmvCookPanel(ctx) {
     sub: own.length ? "Drag a dish onto a meal to use a portion" : "",
     actions: open ? `<span class="lmvCount">${lfCount(open, "open meals")}</span>` : "",
     body,
-    cls: "lfGrow",
+    cls: rows ? "lfGrow" : "",
     flush: true,
   });
 }
@@ -43472,7 +43848,7 @@ function lmvShopPanel(ctx) {
           send ? `<button type="button" class="tb pri" data-lf="lmvSend">Add ${lfCount(send, "items")} to Shopping</button>` : ""
         }`
       : "",
-    cls: "lfGrow lmvShop",
+    cls: `${all.length ? "lfGrow " : ""}lmvShop`,
     flush: true,
   });
 }
@@ -43603,7 +43979,7 @@ function lmvRecipePanel(ctx) {
     sub: n ? String(n) : "",
     actions: `<button type="button" class="tb" data-lf="wtTab" data-page="cook/new">New recipe</button>`,
     body: filters + `<div id="lmvList">${n ? lmvListHtml(ctx.recipes) : LMV_NO_RECIPES}</div>`,
-    cls: "lfGrow lmvRecipes",
+    cls: `${n ? "lfGrow " : ""}lmvRecipes`,
     flush: true,
   });
 }
@@ -44244,7 +44620,7 @@ LF_ACT.insWhy = (b) => {
   const i = lfNiNow().all.find((x) => x.key === b.dataset.key);
   if (!i) return toast("No longer needed.");
   const facts = lfNiFacts(i).map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`);
-  lfPop(b, `<h4>${esc(i.title)}</h4><p class="lfAskT">${esc(i.why)}</p><dl class="lfAb">${facts.join("")}</dl>`, "Why");
+  lfPop(b, lfMask(`<h4>${esc(i.title)}</h4><p class="lfAskT">${esc(i.why)}</p><dl class="lfAb">${facts.join("")}</dl>`), "Why");
 };
 
 /* ---------- panel: inbox ---------- */
@@ -44270,7 +44646,7 @@ function lfNiRow(i) {
     ? ""
     : `<button type="button" class="tb ivL" data-lf="insLater"${key} aria-label="Later: ${name}">Later ▾</button><button type="button" class="lfX" data-once data-lf="hideInsight"${key} aria-label="Dismiss: ${name}" title="Dismiss">×</button>`;
   const area = i.goalId || i.area === "food" ? lfAreaTag(i.area) : `<span class="lfAr">Plan</span>`;
-  return `<li class="ivR${lfNiBad(i) ? " ivBad" : ""}">${area}<div class="ivT"><b title="${name}">${name}</b><span title="${esc(i.text)}">${esc(i.text)}</span></div><small>${snoozed ? "back " + lfDayText(lfYmd(i.until)) : lfNiSince(i)}</small><button type="button" class="lfTx" data-lf="insWhy"${key} aria-label="Why: ${name}">Why?</button><span class="ivA">${act}${end}</span></li>`;
+  return `<li class="ivR${lfNiBad(i) ? " ivBad" : ""}${snoozed ? " ivZ" : ""}">${area}<div class="ivT"><b title="${name}">${name}</b><span title="${esc(i.text)}">${esc(i.text)}</span></div><small>${snoozed ? "back " + lfDayText(lfYmd(i.until)) : lfNiSince(i)}</small><button type="button" class="lfTx" data-lf="insWhy"${key} aria-label="Why: ${name}">Why?</button><span class="ivA">${act}${end}</span></li>`;
 }
 function lfNiInbox() {
   const { list } = lfNiNow(),
@@ -44651,7 +45027,7 @@ function lfNtBriefs(ctx, n) {
   return n.morning ? [{ key: "briefing:" + today, area: "plan", score: 100, body: lfNtMorning(ctx, false) }] : [];
 }
 /* what may be read by others: amounts and names of money goals stay out */
-const lfNtText = (i) => (i.body || i.private || `${i.title}. ${i.text}`).replace(/\s+/g, " ").slice(0, 300);
+const lfNtText = (i) => lfMask(i.body || i.private || `${i.title}. ${i.text}`).replace(/\s+/g, " ").slice(0, 300);
 function lfNtDue() {
   const { ctx, list } = lfNiNow(),
     notify = lfNtOf(ctx.plan);
@@ -45856,7 +46232,7 @@ function lfModeForm(values = {}) {
   const from = values.from || lfToday();
   const m = { kind: "exam", note: "", ...values, from, to: values.to || lfAdd(from, 6) };
   const dlg = lfDlg("lfModeDlg", {
-    title: "Life modes",
+    title: "Special periods",
     sub: "They change the weekly targets of these days. Your yearly targets stay as they are.",
     body: `${lfModeFormHtml(m)}<h4>Your periods</h4><div id="lfModeL">${lfModeListHtml()}</div><h4>From your calendar</h4><div id="lfModeI">${lfModeIdeasHtml()}</div>`,
     foot: `<p class="lfErr" id="lfModeE" role="alert"></p>${m.id ? '<button type="button" class="tb" data-lf="lfModeNew">New period instead</button>' : ""}<button type="button" class="tb" data-lf="close">Close</button><button type="button" class="tb pri" data-once data-lf="lfModeStore">${m.id ? "Save changes" : "Add period"}</button>`,
@@ -45928,7 +46304,7 @@ const WS_PAGES = [];
 const WS_CARDS = [];
 const WS_TABS = ["today", "assistant", "food", "train", "ledger", "utility"];
 /* the same as in package.json (tests/build.test.js); shown under Settings */
-const APP_VERSION = "3.4.0-beta.1";
+const APP_VERSION = "3.5.0-beta.1";
 const WS_FOLD_KEY = "todo-ws-fold";
 const WS_OFF_KEY = "todo-ws-off";
 const wsDocs = new Map();
@@ -46153,7 +46529,7 @@ function wsNavHtml() {
     wsNarrow()
       ? ""
       : `<button type="button" class="wsFold" data-lf="wsFold" aria-expanded="${!folded}" aria-label="${folded ? "Open the sidebar" : "Fold the sidebar"}" title="${folded ? "Open the sidebar" : "Fold the sidebar"}">${wsIcon(WS_ICONS.fold)}</button>`
-  }</div><ul>${items(true).join("")}</ul><h2><span>Products</span></h2><ul>${items(false).join("")}</ul><ul class="wsEnd">${wsFoot("ckOpen", "find", "Search and commands")}${wsFoot("wsLinks", "link", "Connections", wsConnections().some(([, cls]) => cls === "bad"))}${wsFoot("wsSettings", "set", "Settings")}</ul>`;
+  }</div><ul>${items(true).join("")}</ul><h2><span>Products</span></h2><ul>${items(false).join("")}</ul><ul class="wsEnd">${wsFoot("ckOpen", "find", "Search")}${wsFoot("wsLinks", "link", "Connections", wsConnections().some(([, cls]) => cls === "bad"))}${wsFoot("wsSettings", "set", "Settings")}</ul>`;
 }
 LF_ACT.wsFold = () => {
   wsFolded = wsLocal(WS_FOLD_KEY, !wsFolded);
@@ -46333,6 +46709,7 @@ $("wsShow").addEventListener("click", () => {
   $("setM").open = false;
   wsSwitch(wsOff);
 });
+LF_ACT.ckOpen = () => ckOpen();
 /* ---- Workspace on a phone: the bar at the bottom and the sheet "More" ----
    Same pages, same data as on the computer. The bar has the four places of every day; everything else is one tap further
    under More. The bar is drawn into #wsNav by wsShell(). */
@@ -46363,7 +46740,7 @@ function wsBarHtml() {
 /* what stands at the top of the page; the four places are named as in the bar */
 const wsPhoneTitle = () => {
   if (tab === "plan") return "Tasks";
-  if (tab === "life") return { dash: "Goals", goals: "Goals", week: "Plan next week" }[lfCurrentView()?.id] || lfCurrentView()?.label || "Goals";
+  if (tab === "life") return { dash: "Goals", goals: "Goals", week: "Your next week" }[lfCurrentView()?.id] || lfCurrentView()?.label || "Goals";
   return WS_TITLES[tab] || "";
 };
 /* goals = the dashboard of Life; a second tap on the open place leads back to its top */
@@ -46386,11 +46763,11 @@ function wsMoreHtml() {
     `<li><button type="button" class="wsMi" data-lf="wsMoreGo" data-to="${to}">${mark(to, icon)}<span><b>${esc(text)}</b><small>${esc(note)}</small></span>${badge}</button></li>`;
   const own = [
     ["assistant", "ask", "Guide", "Ask about your week, goals or food", lfBadgeHtml(wsOpenProposals())],
-    ...(lfHasView("week") ? [["week", "week", "Plan next week", "In a few steps"]] : []),
+    ...(lfHasView("week") ? [["week", "week", "Your next week", "In a few steps"]] : []),
     ["insights", "bell", "Insights", "What needs a decision", lfBadgeHtml(lfBadge())],
     ["time", "clock", "Time", "Timer, today’s log and hours"],
     ["food", "food", PRODUCTS.table.name, "Stock, portions and shopping"],
-    ...(lfHasView("meals") ? [["meals", "food", "Meals", "What you cook this week"]] : []),
+    ...(lfHasView("meals") ? [["meals", "food", "Meal planning", "What you cook this week"]] : []),
     ["train", "gym", PRODUCTS.train.name, "Sessions and training goals"],
     ["ledger", "coin", PRODUCTS.ledger.name, "Savings goals and spending limits"],
   ];
@@ -47701,7 +48078,7 @@ function wtNow(hash) {
   wsAddress();
   wsDraw();
 }
-const wtTabs = () => !isPhone() && wsOn();
+const wtTabs = () => wsOn();
 const WT_PAGES = [
   ["today", "Overview"],
   ["meals", "Meal planning"],
@@ -47710,16 +48087,19 @@ const WT_PAGES = [
   ["shopping", "Shopping"],
 ];
 /* at: the page that is open, "meals" for the one that Morrow draws itself */
-function wtHeadHtml(at) {
+function wtTabsHtml(at) {
   const tabs = WT_PAGES.map(
     ([id, label]) =>
       `<button type="button" class="chip" data-lf="wtTab" data-page="${id}" aria-pressed="${id === at || (id === "pantry" && at === "receipt")}">${label}</button>`,
   ).join("");
+  return `<div class="dkgrp lfVs">${tabs}</div>`;
+}
+function wtHeadHtml(at) {
   const more = `<button type="button" class="tb" data-lf="wtMore" aria-haspopup="dialog">More ▾</button>`;
   return wsHeadHtml({
     note: wfStateHtml(wsDoc("_wn")),
     acts: `<button type="button" class="tb" data-lf="wtTab" data-page="scan">Scan a product</button><button type="button" class="tb" data-lf="wtTab" data-page="receipt">Add a receipt</button>${more}`,
-    tabs: `<div class="dkgrp lfVs">${tabs}</div>`,
+    tabs: wtTabsHtml(at),
   });
 }
 LF_ACT.wtTab = (b) => {
@@ -49282,7 +49662,7 @@ function waWhere(a) {
   if (a.type === "buy") return `Shopping list, week ${+a.week.slice(-2)}`;
   const cal = `Google Calendar “${a.cat}”`;
   if (a.type === "task") return a.s ? `Tasks, ${cal}` : `Tasks, ${a.cat}`;
-  return a.type === "session" ? `${cal}, Life` : cal;
+  return a.type === "session" ? `${cal}, ${PRODUCTS.goals.name}` : cal;
 }
 const waCap = (s) => s[0].toUpperCase() + s.slice(1);
 function waNotes(a, pairs) {
@@ -49750,9 +50130,86 @@ const TOUR_ART = {
     '<div class="trBox"><b>Did Run outside happen?</b><span>Planned Tue 18:00 to 18:45</span>' +
     '<div class="trEnd"><span class="trBtn">No</span><span class="trBtn on">Yes</span></div></div>',
 };
-const lfHeadBtn = (view) => [`#life .lfTop [data-view="${view}"]`, `#wsNav [data-to="${view}"]`];
+const lfHeadBtn = (view) => (["week", "insights"].includes(view) ? wsNavBtn(view) : [`#life .lfTop [data-view="${view}"]`]);
 const wsNavBtn = (to) => [`#wsNav [data-to="${to}"]`];
 const RELEASES = [
+  {
+    id: "2027-01-d",
+    title: "What's new: Morrow 3.5",
+    steps: [
+      {
+        tab: "today",
+        targets: ["#wsNav"],
+        title: "A new order",
+        text:
+          "Today, Your next week, Guide and Insights stand on top, your products below. " +
+          "Life is gone as a page; everything in it has a place here, with all entries.",
+      },
+      {
+        tab: "life",
+        targets: wsNavBtn("goals"),
+        title: "Morrow Goals",
+        text:
+          "Goals, What if and Reviews are a product of their own, in mulberry. " +
+          "Morrow made this logo from the shape of the others.",
+      },
+      {
+        tab: "today",
+        targets: wsNavBtn("week"),
+        art: "lifeWeek",
+        title: "Your next week",
+        text:
+          "A guided review instead of a second calendar: answer, read the draft day by day, then add only what you chose.",
+      },
+      {
+        tab: "food",
+        targets: wsNavBtn("food"),
+        art: "lifeMeals",
+        title: "Meal planning is in Morrow Table",
+        text: "The week, recipes, pantry and shopping list are tabs of one product now.",
+      },
+      {
+        tab: "aufgaben",
+        targets: ["#list .dkmain", "#tabs"],
+        title: "A quieter Plan",
+        text:
+          "Calendar, Tasks, Time and Projects, nothing else. " +
+          "Choose a task to see its details beside the table.",
+      },
+      {
+        tab: "today",
+        targets: ['#wsNav [data-lf="ckOpen"]'],
+        title: "Search everything",
+        text: "Ctrl+K finds tasks, goals and pages, and starts a task or a check-in. The best match stands on top.",
+      },
+      {
+        tab: "today",
+        targets: ['#wsNav [data-lf="wsSettings"]'],
+        title: "Text size and spacing",
+        text:
+          "The text is larger than before. If you prefer the old size, choose Compact here. " +
+          "Spacing changes only how close the rows stand.",
+      },
+    ],
+    changes: {
+      new: [
+        "Morrow Goals with its own logo, colour and address.",
+        "Your next week shows each day as a line with free hours; the full grid is one click away under Hours.",
+        "Search and commands with Ctrl+K for tasks, goals, pages and actions.",
+        "Spacing in three steps, and cards on Today that move up and down.",
+        "Training this week in one table: target, scheduled, done.",
+        "Connections say in words what is linked, what is off and what needs you.",
+      ],
+      fixed: [
+        "The calendar shows all seven days in a small window.",
+        "Texts in tables, insights and reviews are readable in full instead of being cut.",
+        "Amounts of money stay hidden in every summary, not only on Today, until you show them.",
+        "Text no longer moves on hover, and every page keeps its head in the same place.",
+        "An interrupted week review goes on where you left it.",
+      ],
+      inside: ["Old addresses such as #life still open the right page.", "Your entries and their stored names have not changed."],
+    },
+  },
   {
     id: "2027-01-c",
     title: "What's new: Morrow",
@@ -49792,7 +50249,7 @@ const RELEASES = [
       },
       {
         tab: "plan",
-        targets: ["#wPlan"],
+        targets: ["#wPlan", ...wsNavBtn("week")],
         title: "A travel week",
         text:
           "“Plan next week” asks which days you are away. " +
@@ -49814,7 +50271,7 @@ const RELEASES = [
       },
       {
         tab: "food",
-        targets: ["#ws .wsBody .pn"],
+        targets: wsNavBtn("food"),
         title: "Morrow Table",
         text:
           "A dated copy of your stock and shopping list. " +
@@ -49863,7 +50320,7 @@ const RELEASES = [
         title: "Everything in one place",
         text:
           "The sidebar leads to your apps and to three new pages. " +
-          "The calendar, tasks, time and Life work as before.",
+          "The calendar, tasks and time work as before.",
       },
       {
         tab: "today",
@@ -49903,7 +50360,7 @@ const RELEASES = [
       },
       {
         tab: "food",
-        targets: ["#ws .wsBody .pn"],
+        targets: wsNavBtn("food"),
         title: "KogsNutrition",
         text:
           "Read a backup file of KogsNutrition to see stock, dates and shopping here. " +
@@ -49934,15 +50391,15 @@ const RELEASES = [
   },
   {
     id: "2027-01-a",
-    title: "What's new: Life",
+    title: "What's new: goals",
     steps: [
       {
         tab: "life",
-        targets: ['#wsNav [data-to="life"]', '#tabs [data-tab="life"]'],
+        targets: wsNavBtn("goals"),
         art: "lifeGoals",
         title: "A new tab for the year",
         text:
-          "Life holds your goals for 2027 and shows what is due this week. " +
+          "This part holds your goals for 2027 and shows what is due this week. " +
           "It uses the time and tasks you already log.",
       },
       {
@@ -49964,7 +50421,7 @@ const RELEASES = [
       },
       {
         tab: "plan",
-        targets: ["#wPlan"],
+        targets: ["#wPlan", ...wsNavBtn("week")],
         art: "lifeWeek",
         title: "Plan next week",
         text:
@@ -50007,16 +50464,16 @@ const RELEASES = [
     ],
     changes: {
       new: [
-        "The Life tab has goals for eight areas: routines, totals, balances, limits and projects with steps.",
+        "There are goals for eight areas: routines, totals, balances, limits and projects with steps.",
         "A questionnaire of about three minutes builds the plan for a year.",
         "The dashboard shows progress, forecast, this week and a calendar of active days.",
         "Next week plans tasks and routines around your appointments and asks before it writes.",
-        "Life modes for exams, holidays and recovery change the weekly targets of those days.",
+        "Special periods for exams, holidays and recovery change the weekly targets of those days.",
         "“What if” shows forecasts and the weekly capacity before you change a goal.",
         "Meals has recipes, portions, leftovers and a shopping list.",
         "Insights shows what needs a decision, a daily briefing and patterns with enough data.",
         "Reviews for week, month and quarter, and a page for the whole year.",
-        "Life data can be exported as CSV or JSON, and deleted.",
+        "Goal data can be exported as CSV or JSON, and deleted.",
         "Other apps can hand over workouts through a documented format.",
       ],
       fixed: [],
