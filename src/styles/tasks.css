@@ -1033,6 +1033,10 @@ li.item.folded .pbar {
 .dkcnt {
   margin-right: auto;
 }
+/* no project yet: nothing on the left, the buttons keep their place on the right */
+.dkbar > [data-dktpls]:first-child {
+  margin-left: auto;
+}
 .dktt small {
   display: block;
   font-size: 13px;
@@ -1093,14 +1097,24 @@ section.dktpl .dktl {
   container-type: inline-size;
 }
 @container (max-width: 860px) {
-  .dktbl :is(tr:not(.dkg) > :is(th, td):is(:nth-child(5), :nth-child(7))) {
+  .dktbl:not(.proj) :is(tr:not(.dkg) > :is(th, td):is(:nth-child(5), :nth-child(7))),
+  .dktbl.proj :is(tr:not(.dkg) > :is(th, td):nth-child(4)) {
     display: none;
   }
 }
 @container (max-width: 640px) {
-  .dktbl :is(tr:not(.dkg) > :is(th, td):nth-child(4)) {
+  .dktbl:not(.proj) :is(tr:not(.dkg) > :is(th, td):nth-child(4)),
+  .dktbl.proj :is(tr:not(.dkg) > :is(th, td):is(:nth-child(5), :nth-child(6))) {
     display: none;
   }
+}
+/* two lines of a long title and no more; the whole of it is in the tooltip and the details */
+.dktbl td.dkt .dktt {
+  overflow: hidden;
+}
+/* the next part's name may be long: the line in the details wraps */
+.dkdet .meta > .planned {
+  white-space: normal;
 }
 /* the relative day goes under the date, and the cells stand closer */
 @container (max-width: 860px) {
@@ -1135,5 +1149,11 @@ section.dktpl .dktl {
 @container (max-width: 480px) {
   .dkbar .dkcnt {
     visibility: hidden;
+  }
+}
+/* projects show parts too: a little earlier, the planned time goes to the details */
+@container (max-width: 700px) {
+  .dktbl.proj :is(tr:not(.dkg) > :is(th, td):nth-child(5)) {
+    display: none;
   }
 }

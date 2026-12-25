@@ -113,6 +113,7 @@ const DESK_CLICKS = [
   ["[data-dkpick]", dkTogglePick],
   ["[data-dkall]", dkPickAll],
   ["[data-dkshut]", dkToggleShut],
+  ["[data-dknewproj]", dkNewProject],
   ["[data-dkclear]", (el) => dkClear(el.dataset.dkclear)],
   [
     "[data-dktpls]",

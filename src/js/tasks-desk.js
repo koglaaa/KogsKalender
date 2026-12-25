@@ -266,7 +266,7 @@ function dkRowHtml({ it, w }, shown) {
   const snippet = tqSnippet(it, tqAs);
   return `<tr class="${shown === it.id ? "on" : ""}" data-dsel="${esc(it.id)}" tabindex="0" aria-selected="${shown === it.id}">
   <td class="dkpk"><input type="checkbox" data-dkpick="${esc(it.id)}" aria-label="Select ${esc(it.title)}" ${dkPick.has(it.id) ? "checked" : ""}></td>
-  <td class="dkt"><span class="dkti"><span class="dot d-${esc(it.cat)}"></span><span class="dktt">${sxMarkHtml(tqAs, it.title)}${snippet ? `<small>${snippet}</small>` : ""}</span>${progHtml(it)}</span></td>
+  <td class="dkt"><span class="dkti"><span class="dot d-${esc(it.cat)}"></span><span class="dktt" title="${esc(it.title)}">${sxMarkHtml(tqAs, it.title)}${snippet ? `<small>${snippet}</small>` : ""}</span>${progHtml(it)}</span></td>
   <td>${dkDueCell(it)}</td>
   <td class="num">${dkEffortCell(it)}</td><td class="num">${w.pl ? esc(effTxt(w.pl)) : DK_DASH}</td>
   <td class="num ${w.un ? "warn" : ""}">${dkUnplannedCell(w)}</td>
@@ -289,7 +289,7 @@ function dkHeadCell([k, l], rows) {
   return `<th data-dksort="${k}" class="${cls}" aria-sort="${order}"><button type="button" data-dkhead="${k}" title="Sort by this column">${l}${on ? `<span aria-hidden="true">${up ? " ↑" : " ↓"}</span>` : ""}</button></th>`;
 }
 const dkTableHtml = (rows, shown) =>
-  `<div class="dktbl"><table><thead><tr>${DKC.map((c) => dkHeadCell(c, rows)).join("")}</tr></thead>${st.q.trim() ? `<tbody>${rows.map((r) => dkRowHtml(r, shown)).join("")}</tbody>` : DKG[dkGroup].map((g) => dkGroupHtml(rows, g, shown)).join("")}</table></div>`;
+  `<div class="dktbl${dkProjects ? " proj" : ""}"><table><thead><tr>${DKC.map((c) => dkHeadCell(c, rows)).join("")}</tr></thead>${st.q.trim() ? `<tbody>${rows.map((r) => dkRowHtml(r, shown)).join("")}</tbody>` : DKG[dkGroup].map((g) => dkGroupHtml(rows, g, shown)).join("")}</table></div>`;
 const dkGroupChips = () =>
   [
     ["due", "Deadline"],
@@ -312,11 +312,17 @@ function dkFilterWords() {
     dkWeek ? "due in the week of " + dkDayMonth(parse(dkWeek)) : "",
   ].filter(Boolean);
 }
+const DK_NEW_PROJECT = '<button type="button" class="ghost sm" data-dknewproj>+ New project</button>';
+/* the usual task form, with the field for the parts in view: two lines there make a project */
+function dkNewProject() {
+  openForm();
+  $("fSubs").scrollIntoView({ block: "nearest" });
+}
 function dkEmptyHtml() {
   const q = st.q.trim(),
     on = dkFilterWords();
   if (!q && !on.length)
-    return `<div class="empty">${dkProjects ? "<b>No projects yet.</b><span>A project is a task with parts. Open a task, choose Edit task and add its parts.</span>" : "<b>No open tasks.</b><span>Type one at the top, or press “New task”.</span>"}</div>`;
+    return `<div class="empty">${dkProjects ? `<b>No projects yet.</b><span>A project is a task with parts. Start one here, or add parts to a task with Edit task.</span><span class="dkz">${DK_NEW_PROJECT}</span>` : "<b>No open tasks.</b><span>Type one at the top, or press “New task”.</span>"}</div>`;
   return `<div class="empty"><b>No open ${dkProjects ? "projects" : "tasks"} ${q ? `match “${esc(q)}”` : "here"}.</b>${on.length ? `<span>Filters: ${esc(on.join(", "))}</span>` : ""}<span class="dkz">${q ? '<button type="button" class="ghost sm" data-dkclear="q">Clear search</button>' : ""}${on.length ? '<button type="button" class="ghost sm" data-dkclear="f">Clear filters</button>' : ""}</span></div>`;
 }
 function dkCountText(rows, open) {
@@ -343,6 +349,8 @@ function renderDesk() {
   const key = L.contains(document.activeElement) ? focusKey(document.activeElement) : "";
   const keepScroll = L.querySelector(".dktbl")?.scrollTop || 0,
     keepDet = L.querySelector(".dkdet")?.scrollTop || 0;
+  /* no project at all: nothing to group or count */
+  const none = dkProjects && !rows.length && !open.some((it) => liveSubs(it).length);
   const top = dkProjects ? "" : `<div class="dktop">${dkLoadHtml(mine)}${dkAttnHtml(mine)}</div>`,
     /* nothing to show details of: the table takes the width */
     shut = dkShut || !rows.length,
@@ -350,8 +358,8 @@ function renderDesk() {
       ? ""
       : `<div class="dkgrip" role="separator" tabindex="0" aria-orientation="vertical" aria-label="Width of the details" aria-valuemin="${DK_WIDE.min}" aria-valuemax="${DK_WIDE.max}" aria-valuenow="${dkWidth}"></div><aside class="dkdet" data-fit aria-label="Details">${dkInspectorHtml(shown)}</aside>`;
   L.innerHTML = `${top}<div class="dkmain${shut ? " shut" : ""}" style="--dkw:${dkWidth}px"><section class="dkl" data-fit><div class="dkbar">${
-    st.q.trim() ? `<span class="dkcnt" role="status">${dkCountText(rows, open)}${esc(tqNearText() && rows.length ? ". " + tqNearText() : ", best match first")}</span>` : `<span>Group by</span><div class="segc dkgrp">${dkGroupChips()}</div><span class="dkcnt">${dkCountText(rows, open)}</span>`
-  }<button type="button" class="ghost sm" data-dktpls aria-expanded="${dkTplShow}">New from template</button>${dkShut ? `<button type="button" class="ghost sm" data-dkshut>Show details</button>` : ""}</div>${dkTplShow ? dkTplHtml() : ""}${dkBulkBar(rows)}
+    st.q.trim() ? `<span class="dkcnt" role="status">${dkCountText(rows, open)}${esc(tqNearText() && rows.length ? ". " + tqNearText() : ", best match first")}</span>` : none ? "" : `<span>Group by</span><div class="segc dkgrp">${dkGroupChips()}</div><span class="dkcnt">${dkCountText(rows, open)}</span>`
+  }<button type="button" class="ghost sm" data-dktpls aria-expanded="${dkTplShow}">New from template</button>${dkProjects ? DK_NEW_PROJECT : ""}${dkShut ? `<button type="button" class="ghost sm" data-dkshut>Show details</button>` : ""}</div>${dkTplShow ? dkTplHtml() : ""}${dkBulkBar(rows)}
   ${rows.length ? dkTableHtml(rows, shown) : dkEmptyHtml()}</section>${side}</div>`;
   fitPanes(L);
   const t = L.querySelector(".dktbl");
