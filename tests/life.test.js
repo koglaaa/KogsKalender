@@ -6,7 +6,7 @@ const assert = require('assert'), fs = require('fs'), path = require('path');
 const src = fs.readFileSync(path.join(__dirname, '..', 'src', 'js', 'life-core.js'), 'utf8');
 const names = 'lfYmd,lfAdd,lfDiff,lfWeekStart,lfWeekKey,lfWeeks,lfModeOn,lfLevel,lfRampLevel,lfWeekTarget,lfExpected,' +
   'lfStats,lfSimulate,lfCapacity,lfHeat,lfRandom,lfFisher,lfSpearman,lfPatterns,lfPatternNeeds,lfCandidates,lfInsights,lfPush,' +
-  'lfCoverState,lfWrapped,lfQty,lfDayText,lfDeltas,lfAsOf,lfChange,LF_SOURCES,LF_AREAS';
+  'lfCoverState,lfSteadyWords,lfWrapped,lfQty,lfDayText,lfDeltas,lfAsOf,lfChange,LF_SOURCES,LF_AREAS';
 const L = new Function(src + ';return {' + names + '}')();
 
 const eq = assert.deepStrictEqual;
@@ -294,6 +294,10 @@ eq(i.private, 'A finance goal needs a look.');
 assert.ok(i.why.includes('€3,050') && !/[€\d]/.test(i.private));
 eq(of(ctx(thu, [gym], { gym: weekly('gym', '2027-01-04', 9, 3) }), 'warning'), undefined, 'this week reached');
 eq(of(ctx(at('2027-01-10'), [gym]), 'warning'), undefined, 'early');
+
+/* an amount with a part of one as something to do; the weeks must average the figure shown */
+eq([1.8, 3.6, 2.5, 1.2, 0.4, 2, 1.96].map(L.lfSteadyWords), ['about 2 a week, with one lighter week in five', 'about 4 a week, with two lighter weeks in five',
+  '2 and 3 in turns', 'about 1 a week, with one fuller week in five', 'about 4 weeks in ten with one', '', '']);
 
 // capacity: next week's plan plus goal time that is not in it yet
 i = of(ctx(thu, [gym], full, { week: { plannedH: 40, capacityH: 41 } }), 'capacity');

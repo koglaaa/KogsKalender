@@ -916,6 +916,23 @@ function lfPlanned(sessions, goal, monday) {
   );
   return goal.unit === "h" ? lfSum(own.map((b) => (b.e - b.s) / 36e5)) : own.length;
 }
+/* 1.8 a week as something one can do: "about 2 a week, with one lighter week in five". "" for whole numbers.
+   Tenths, so the weeks average exactly the figure beside it */
+function lfSteadyWords(rate) {
+  const tenths = Math.round(rate * 10),
+    over = tenths % 10;
+  if (!over || tenths <= 0) return "";
+  const lo = (tenths - over) / 10,
+    part = { 1: [1, "ten"], 2: [1, "five"], 3: [3, "ten"], 4: [2, "five"], 5: [1, "two"] }[over <= 5 ? over : 10 - over],
+    word = ["", "one", "two", "three"][part[0]],
+    weeks = part[0] > 1 ? " weeks" : " week";
+  if (!lo) return `about ${tenths} weeks in ten with one`;
+  return over < 5
+    ? `about ${lo} a week, with ${word} fuller${weeks} in ${part[1]}`
+    : over > 5
+      ? `about ${lo + 1} a week, with ${word} lighter${weeks} in ${part[1]}`
+      : `${lo} and ${lo + 1} in turns`;
+}
 /* ---------- this week: covered or not ---------- */
 /* the one rule for a weekly goal, on Today and in Goals: done plus what is still to come against the week's target */
 const lfCoverState = (done, ahead, target, over = false) =>

@@ -24,6 +24,7 @@ function lfWiGoal() {
 const lfWiTouched = () => ["amount", "target", "to", "level"].some((k) => lfWi[k] != null);
 /* totals with a small weekly rate read better per month */
 const lfWiPer = (g) => (g.kind === "total" ? "month" : "week");
+const lfWiSteady = (c, n) => (c.per === "week" && lfWhole(c.g) && c.g.unit !== "€" ? lfSteadyWords(n) : "");
 /* everything the panels show, for the goal as it is and for the scenario */
 function lfWiCalc(goal) {
   const g = lfFill(lfNowGoal(goal), lfToday()),
@@ -99,7 +100,10 @@ function lfWiBasis(c) {
       : "There are too few entries for a pace of your own yet.";
   if (c.own == null)
     return `${early} ${lfWi.amount == null ? "Shown: you do exactly what the plan needs" : "Shown: the amount you set"}, ${lfWiRate(c, c.amount)}.`;
-  if (lfWi.amount == null && !lfWi.level) return `At the pace of your last weeks, ${lfWiRate(c, c.own)}.`;
+  if (lfWi.amount == null && !lfWi.level) {
+    const words = lfWiSteady(c, c.own);
+    return `At the pace of your last weeks, ${lfWiRate(c, c.own)}${words ? `: ${words}` : ""}.`;
+  }
   return `With ${lfWiRate(c, c.amount)}. Your pace now is ${lfWiRate(c, c.own)}.`;
 }
 function lfWiKpis(c) {
@@ -107,11 +111,11 @@ function lfWiKpis(c) {
     known = base.forecast != null;
   const now = (text) => (known ? "at your pace: " + text : "no pace of your own yet");
   const same = lfWiSame(c),
-    diff = (n) => (same ? lfQty(g, 0) : (n > 0 ? "+" : "") + lfWiQty(g, n));
+    diff = (n) => (same ? "On it" : `${g.unit === "€" ? lfWiQty(g, Math.abs(n)) : lfNum(Math.abs(lfWhole(g) ? Math.round(n) : n))} ${n > 0 ? "above" : "below"}`);
   const cell = (name, v, sub, cls) => lfKpi(name, v, sub, cls);
   const off = sim.surplus < 0 && !same ? (sim.forecast < c.target * 0.9 ? "kBad" : "kWarn") : "";
   const total = g.kind === "total";
-  return `<div class="kpis lfKp" style="--n:${total ? 4 : 3}">${cell("Projected", lfWiQty(g, sim.forecast), now(lfWiQty(g, base.forecast)), off)}${cell("Against the target", diff(sim.surplus), `of ${lfWiQty(g, c.target)}`)}${cell(`Needed a ${c.per}`, stats.value >= c.target ? "–" : lfQty(g, c.g.unit === "€" ? c.need : lfRound(c.need, 1)), `until ${lfDM(c.to)}`)}${total ? cell("Target reached", sim.finish ? lfDM(sim.finish) : "–", base.finish ? now(lfDM(base.finish)) : known ? "not at your pace" : "no pace of your own yet") : ""}</div>`;
+  return `<div class="kpis lfKp" style="--n:${total ? 4 : 3}">${cell("Projected", lfWiQty(g, sim.forecast), now(lfWiQty(g, base.forecast)), off)}${cell("Against the target", diff(sim.surplus), `the target of ${lfWiQty(g, c.target)}`)}${cell(`Needed a ${c.per}`, stats.value >= c.target ? "–" : lfQty(g, c.g.unit === "€" ? c.need : lfRound(c.need, 1)), `until ${lfDM(c.to)}`)}${total ? cell("Target reached", sim.finish ? lfDM(sim.finish) : "–", base.finish ? now(lfDM(base.finish)) : known ? "not at your pace" : "no pace of your own yet") : ""}</div>`;
 }
 
 /* ---------- chart ---------- */
@@ -174,18 +178,21 @@ function lfWiControls(c) {
     rhythm = lfRhythm(g),
     n = lfRound(c.amount, g.unit === "€" ? 0 : 1);
   const word = g.unit === "€" ? "€" : g.unit || "sessions";
+  /* two levels with the same amount are one choice */
+  const one = rhythm && g.min > 0 && g.min === g.std,
+    at = lfWi.amount == null ? lfWi.level || (own == null ? g.level || "std" : "") : "";
   const levels = rhythm
     ? `<div class="lfwiC"><div><span>Level</span></div>${lfRadios(
         "wiLevel",
-        LF_LEVELS.filter((l) => g[l] > 0).map((l) => [l, `${LF_LEVEL_NAMES[l]} ${lfNum(g[l])}`]),
-        lfWi.amount == null ? lfWi.level || (own == null ? g.level || "std" : "") : "",
+        LF_LEVELS.filter((l) => g[l] > 0 && !(one && l === "min")).map((l) => [l, `${one && l === "std" ? "Minimum and standard" : LF_LEVEL_NAMES[l]} ${lfNum(g[l])}`]),
+        one && at === "min" ? "std" : at,
         'data-lfc="wiLevel"',
       )}</div>`
     : "";
   const amount = lfWiSlide("amount", rhythm ? "Amount a week" : "Amount a month", n, {
     ...{ by: lfWiStep(g, c.need), top: lfWiTop(Math.max(c.need, own || 0) * 2, false), unit: `${word} a ${c.per}` },
     sub: own == null ? "" : `your pace ${lfQty(g, g.unit === "€" ? own : lfRound(own, 1))}`,
-  });
+  }) + (lfWiSteady(c, n) && lfWi.amount != null ? `<small class="lfwiW">${esc(lfWiSteady(c, n))}</small>` : "");
   const target =
     g.kind === "total"
       ? lfWiSlide("target", "Target", c.target, {
@@ -293,13 +300,14 @@ function lfWiParts(goal) {
 }
 
 /* ---------- panels ---------- */
+/* two names a line, so the usual number of goals is seen at once; the resolution is in the title and beside the result */
 function lfWiPick(goals) {
-  return goals
+  return `<div class="lfwiP">${goals
     .map(
-      (g, i) =>
-        `${!i || goals[i - 1].area !== g.area ? `<h5 aria-level="3">${esc(LF_AREA_NAMES[g.area] || "Other")}</h5>` : ""}<button type="button" class="lfLi${g.id === lfWi.id ? " on" : ""}" data-lf="wiGoal" data-id="${esc(g.id)}"><b>${esc(g.name)}</b><small>${esc(lfRule(g, lfStatsOf(g.id)))}</small></button>`,
+      (g) =>
+        `<button type="button" class="lfLi${g.id === lfWi.id ? " on" : ""}" data-lf="wiGoal" data-id="${esc(g.id)}" aria-pressed="${g.id === lfWi.id}" title="${esc(`${g.name}: ${lfRule(g, lfStatsOf(g.id))}`)}"><b>${esc(g.name)}</b></button>`,
     )
-    .join("");
+    .join("")}</div>`;
 }
 const lfWiResult = (p) =>
   `<div class="lfwiT"><p>${esc(p.text)}</p><small>${esc(p.basis)}</small></div>${p.kpis}${p.legend.length ? `<div class="lfwiLg" id="lfWiLeg">${lfLegend(p.legend)}</div>` : ""}<div class="lfwiCh">${p.chart}</div>`;
@@ -441,12 +449,15 @@ const lfWiCap = () => ({ ...LF_CAP, ...lfPlan()?.capacity });
 const lfWiMoved = (goals) => goals.filter((g) => lfWiLv[g.id] && lfWiLv[g.id] !== (lfNowGoal(g).level || "std"));
 function lfWiLevels(g) {
   const now = lfNowGoal(g),
-    at = lfWiLv[g.id] || now.level || "std";
-  return `<span class="lfRd">${LF_LEVELS.map((l) =>
-    now[l] > 0
-      ? `<label title="${LF_LEVEL_NAMES[l]}"><input type="radio" name="wiL_${esc(g.id)}" value="${l}" data-lfc="wiLv" data-id="${esc(g.id)}" aria-label="${esc(g.name)}: ${LF_LEVEL_NAMES[l].toLowerCase()}, ${lfNum(now[l])}"${l === at ? " checked" : ""}><span>${lfNum(now[l])}</span></label>`
-      : `<label><span class="no">–</span></label>`,
-  ).join("")}</span>`;
+    one = now.min > 0 && now.min === now.std,
+    set = lfWiLv[g.id] || now.level || "std",
+    at = one && set === "min" ? "std" : set;
+  return `<span class="lfRd">${LF_LEVELS.filter((l) => !(one && l === "min")).map((l) => {
+    const name = one && l === "std" ? "minimum and standard" : LF_LEVEL_NAMES[l].toLowerCase();
+    return now[l] > 0
+      ? `<label title="${name[0].toUpperCase() + name.slice(1)}"${one && l === "std" ? ' class="two"' : ""}><input type="radio" name="wiL_${esc(g.id)}" value="${l}" data-lfc="wiLv" data-id="${esc(g.id)}" aria-label="${esc(g.name)}: ${name}, ${lfNum(now[l])}"${l === at ? " checked" : ""}><span>${lfNum(now[l])}</span></label>`
+      : `<label><span class="no">–</span></label>`;
+  }).join("")}</span>`;
 }
 function lfWiCapPanel(all) {
   const goals = all.map(lfNowGoal),
