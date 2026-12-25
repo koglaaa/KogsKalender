@@ -67,7 +67,7 @@ const areas = () => open(async h => {
   assert.match(r.food_get.ok.kogsNutrition, /unknown/);
   assert.match(await text('.waUs'), /Used: Calendar 2\.4\.–3\.4\. \(read 10:00\), Tasks, Goals, Insights, Hours 22\.3\.–28\.3\., Food \(meal plan/);
   assert.equal((await h.asked())[0].cache, false);
-  await click('[data-id="money"]'); await click('[data-id="tasks"]'); await click('[data-id="calendar"]');
+  await click('#waOn_money'); await click('#waOn_tasks'); await click('#waOn_calendar');
   r = await ask('Again?', all);
   assert.match(JSON.stringify(r.goals_get), /Save for a reserve/);
   assert.equal(r.tasks_list.error, 'no such tool'); assert.equal(r.calendar_free_time.error, 'no such tool');

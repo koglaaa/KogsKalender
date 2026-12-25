@@ -51,7 +51,7 @@ function dueWithoutBlock(it) {
 function alertHtml(open) {
   const list = open.filter(dueWithoutBlock);
   if (!list.length) return "";
-  return `<div class="alert" tabindex="0" title="${esc(list.map((it) => it.title).join(", "))}"><b>${list.length} due within 3 days without a block in time:</b> ${list.map((it) => esc(it.title)).join(", ")}</div>`;
+  return `<div class="alert" tabindex="0" title="${esc(list.map((it) => it.title).join(", "))}"><span class="alTx"><b>${list.length} due within 3 days without a block in time:</b> ${list.map((it) => esc(it.title)).join(", ")}</span></div>`;
 }
 /* "Later" opens and closes its list */
 const listHead = (t, l) =>

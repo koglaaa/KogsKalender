@@ -73,7 +73,7 @@ function rowWarnMeta(it) {
     );
   if (rowNeedsBlock(it)) {
     const n = days(it.due);
-    out.push(`<span class="tag warn">not scheduled · due in ${n === 1 ? "1 day" : n + " days"}</span>`);
+    out.push(`<span class="tag warn">not scheduled · due ${n === 0 ? "today" : n === 1 ? "in 1 day" : `in ${n} days`}</span>`);
   }
   return out;
 }

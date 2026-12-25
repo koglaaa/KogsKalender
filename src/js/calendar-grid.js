@@ -119,7 +119,7 @@ function gridEventText(x, height, linked) {
   const grips =
     x.ev.id && endsSameDay(x) && height > 26 ? `<i class="eg t" data-eg="s"></i><i class="eg b" data-eg="e"></i>` : "";
   /* two lines of room: the name on top, the time below it. Less: one line, the time first, as it lies on the scale */
-  const time = `<b class="pt">${hm(x.s)}${height > 40 ? "–" + hm(x.end) : ""}</b>`,
+  const time = `<b class="pt">${hm(x.s)}${height > 40 ? `<span class="pe">–${hm(x.end)}</span>` : ""}</b>`,
     name = `<span class="pn1">${gridEventName(x)}</span>`;
   return `${height > 40 ? name + time : time + " " + name}${place}${linked ? `<i class="tk">task</i>` : ""}${grips}`;
 }

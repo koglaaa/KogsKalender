@@ -814,11 +814,13 @@ li.item .body:focus-visible {
     border-radius: 10px;
     font-size: 13px;
     line-height: 1.45;
+    cursor: pointer;
+  }
+  .oside > .alert:not(.open) > .alTx {
     display: -webkit-box;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
     overflow: hidden;
-    cursor: pointer;
   }
   .oside > .alert.open {
     display: block;

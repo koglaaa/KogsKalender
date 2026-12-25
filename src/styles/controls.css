@@ -122,3 +122,161 @@
 #wsSetDlg input {
   accent-color: var(--ink);
 }
+/* ---------- narrow windows and zoomed pages ---------- */
+/* where start and end do not fit side by side, the start stands alone: no half a time */
+.pev:not(.sm) > .pn1 + .pt {
+  height: 1.3em;
+  overflow: hidden;
+  line-height: 1.3;
+  white-space: normal;
+}
+.pev .pe {
+  display: inline-block;
+  white-space: nowrap;
+}
+/* long names take a second line or end in "…"; what stands beside them keeps its place */
+.nextup > span:not(.dot):not(.tm) {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.nextup > .tm,
+.wsEv li > small {
+  flex: none;
+  white-space: nowrap;
+}
+.wtT .nm {
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+.pnh:has(> .pnr > .lfQ) > .lfPt {
+  flex: 0 1 auto;
+  min-width: 60px;
+}
+.pnh:has(> .pnr > .lfQ) > :not(.lfPt) {
+  flex: none;
+}
+.ivDl dt {
+  white-space: normal;
+}
+#life td > small {
+  white-space: normal;
+}
+@media (min-width: 701px) and (max-width: 1200px) {
+  /* figures in two rows of two: the same left edge in both */
+  .kpis.lfKp.wlK {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px 0;
+  }
+  .kpis.lfKp.wlK .kpi {
+    padding: 0;
+    border: 0;
+  }
+  .lfwiL th:nth-child(3) {
+    width: 62px;
+  }
+}
+@media (min-width: 701px) and (max-width: 1000px) {
+  .wsCols.n2 {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .tlTop {
+    flex-wrap: wrap;
+  }
+  .tlTop > * {
+    flex: none;
+  }
+  .tlTop > .segc {
+    flex-wrap: nowrap;
+  }
+  .wsLead .nm {
+    white-space: normal;
+  }
+  /* the hours stay in front of the days that scroll under them, also in the first row */
+  .pgrid > .ptimes {
+    z-index: 5;
+    background: var(--bg);
+  }
+}
+/* a long start text begins at its first line */
+.waLog:has(> .waSt) {
+  justify-content: safe flex-end;
+}
+/* Guide: the proposals scroll in their own panel, what it may read stays whole below them */
+@media (min-width: 1001px) {
+  .waS {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    overflow: visible;
+  }
+  .waS > .pn {
+    height: auto;
+    flex: 0 0 auto;
+  }
+  .waS > #waProps {
+    flex: 0 1 auto;
+    min-height: 0;
+  }
+  .waS > #waProps > .pnb {
+    min-height: 0;
+    overflow: auto;
+  }
+  .waS:has(> #waProps) .waFr li {
+    min-height: 36px;
+    padding-block: 0;
+  }
+  .waS:has(> #waProps) .waFr .chk {
+    min-height: 34px;
+  }
+}
+/* the name takes what the figures leave and ends in "…": Schedule is never pushed out of the table */
+.dktbl thead th:nth-child(2) {
+  width: 100%;
+  min-width: 170px;
+}
+.dktbl td.dkt {
+  max-width: 0;
+}
+.dktbl .dkti {
+  max-width: none;
+}
+.dktbl .dktt {
+  min-width: 0;
+}
+.dkdet h3 {
+  overflow-wrap: anywhere;
+}
+.pev:not(.sm) > .pn1 + .pt {
+  letter-spacing: -0.03em;
+}
+@media (min-width: 701px) {
+  .todaybox .tbh span {
+    white-space: nowrap;
+  }
+}
+/* the long name of an open goal may use two lines */
+.pnh:has(> .pnr > .lfQ) > .lfPt {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-height: 1.2;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.dktbl .dktt,
+.wsLead .nm {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  line-height: 1.3;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.dktbl .dktt small {
+  display: block;
+}
+@container (max-width: 760px) {
+  .dktbl :is(th, td):not(.dkpk) {
+    padding-inline: 9px !important;
+  }
+}

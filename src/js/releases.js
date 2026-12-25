@@ -289,7 +289,7 @@ const RELEASES = [
       },
       {
         tab: "assistant",
-        targets: ["#waSc"],
+        targets: ["#waRead", "#waSc"],
         title: "You decide what it reads",
         text: "Switch each area on or off here. Money is off until you switch it on.",
       },
