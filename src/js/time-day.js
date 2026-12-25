@@ -122,59 +122,95 @@ function tlWorkRowHtml(m) {
   const stack = tlStack(m.acts);
   return m.acts.map((e) => tlSessionHtml(m, e, stack)).join("") + m.gaps.map((g) => tlGapHtml(m, g)).join("");
 }
-const TL_LEGEND = `<span class="tlLeg"><i class="lg ev"></i>Calendar event <i class="lg tk"></i>Task block <i class="lg mv"></i>Moved <i class="lg ac"></i>Worked <i class="lg lt"></i>Late (own) <i class="lg ih"></i>Carried over <i class="lg ea"></i>Early</span>`;
+/* the legend names only what is on screen */
+function tlLegendHtml(m) {
+  const z = [...m.stats.values()],
+    has = [
+      ["ev", "Calendar event", m.plan.some((x) => x.kind !== "task")],
+      ["tk", "Task block", m.plan.some((x) => x.kind === "task")],
+      ["mv", "Moved", m.plan.some((x) => x.moved)],
+      ["ac", "Worked", m.acts.length],
+      ["lt", "Late (own)", z.some((x) => x.own >= TL_LATE_MIN)],
+      ["ih", "Carried over", z.some((x) => x.inh)],
+      ["ea", "Early", z.some((x) => x.delay != null && x.delay <= -1)],
+    ].filter((x) => x[2]);
+  return has.length ? `<span class="tlLeg">${has.map(([c, l]) => `<i class="lg ${c}"></i>${l}`).join(" ")}</span>` : "";
+}
+/* the hours the fitted timeline shows: 07–22, wider when something is planned, worked or running outside them */
+function tlWindow(m) {
+  const spans = [...m.plan.filter((x) => x.kind !== "multi"), ...m.acts.map((e) => ({ s: e.startMs, e: e.endMs }))];
+  if (m.isToday) spans.push({ s: m.now, e: m.now });
+  const hours = tlHoursIn(m),
+    hour = (ms) => Math.min(Math.max((ms - m.d0) / 36e5, 0), hours);
+  const from = Math.floor(Math.min(7, ...spans.map((x) => hour(x.s)))),
+    to = Math.ceil(Math.max(22, ...spans.map((x) => hour(x.e))));
+  return { from, span: to - from };
+}
 function timelineHtml(m) {
   const hEv = tlPlanHeight(m),
     hAc = TL_ROW + TL_TOP * 2,
+    w = tlWindow(m),
     nowL = m.isToday ? `<div class="tlNow" style="left:${tlPct(m, m.now)}"><span>${hmMs(m.now)}</span></div>` : "";
-  return `<section class="pn"><div class="pnh">Day timeline<span class="pnr"><button type="button" class="tb" data-tlgo="full">${tlFull ? "Show 07–22" : "Show whole day"}</button></span></div>
+  return `<section class="pn"><div class="pnh">Day timeline<span class="pnr"><button type="button" class="tb" data-tlgo="full">${tlFull ? "Show working hours" : "Show whole day"}</button></span></div>
   <div class="tlWrap"><div class="tlLbls"><div style="height:29px"></div><div style="height:${hEv}px">Plan</div><div class="tlMkL" style="height:${TL_MARKS}px"><span title="Start: how far the first session started from the planned start (late, carried over, early)">Start</span><span title="End: how much longer than planned the block ran">End</span></div><div style="height:${hAc}px">Worked</div></div>
-  <div class="tlScroll"><div class="tlIn${tlFull ? " full" : ""}" style="--hours:${tlHoursIn(m)}"><div class="tlAxis">${tlAxisHtml(m)}</div>
+  <div class="tlScroll"><div class="tlIn${tlFull ? " full" : ""}" style="--hours:${tlHoursIn(m)};--from:${w.from};--span:${w.span}"><div class="tlAxis">${tlAxisHtml(m)}</div>
    <div class="tlLane ev" style="height:${hEv}px">${tlPlanRowHtml(m)}</div>
    <div class="tlMk" style="height:${TL_MARKS}px">${tlMarksHtml(m)}</div>
    <div class="tlLane ac" style="height:${hAc}px" data-tladd="1">${tlWorkRowHtml(m)}<div class="tlDrag" hidden></div></div>${nowL}</div></div></div>
-  <div class="tlHint">${TL_LEGEND}<b>Click or drag in the Worked row to add time you forgot</b></div></section>`;
+  <div class="tlHint">${tlLegendHtml(m)}<b>Click or drag in the Worked row to add time you forgot</b></div></section>`;
 }
 
 /* ----- figures ----- */
 const tlKpi = (l, v, sub, cls, ttl) =>
   `<div class="kpi${cls ? " " + cls : ""}"${ttl ? ` title="${esc(ttl)}"` : ""}><span>${l}</span><b>${v}</b>${sub ? `<small>${sub}</small>` : ""}</div>`;
+/* the running timer counts as worked but is not in the work log yet: say how much that is */
 function tlWorkedKpi(m) {
+  const run = m.run ? m.kpis.actual - tlSum(m.log) : 0;
+  const h = Math.floor(run / 60);
+  return tlKpi("Worked", tlFmt(m.kpis.actual), run > 0 ? "incl. " + (h ? h + "h " : "") + (run % 60) + "m running" : "");
+}
+/* worked against the plan up to now; a day still to come has nothing to compare */
+function tlDiffKpi(m) {
   const k = m.kpis,
-    compare = (m.isToday || m.d1 <= m.now) && k.plannedSoFar;
+    known = (m.isToday || m.d1 <= m.now) && k.plannedSoFar,
+    diff = k.actual - k.plannedSoFar;
   return tlKpi(
-    "Worked",
-    tlFmt(k.actual),
-    compare ? tlSigned(k.actual - k.plannedSoFar) + " vs plan" : "",
-    compare && k.actual < k.plannedSoFar - 15 ? "warn" : "",
+    "Difference",
+    known ? tlSigned(diff) : "–",
+    known ? "worked against plan" : "nothing to compare yet",
+    known && diff < -15 ? "warn" : "",
   );
 }
 function tlLateKpi(k) {
-  const sub =
-    (k.late ? "⌀ +" + k.lateAvg + " min own" : "own delay from 5 min") +
-    (k.carried ? " · " + k.carried + " min carried" : "") +
-    (k.early ? " · " + k.early + " early" : "");
-  const about = "Only your own delay counts. Delay carried over from a block that ran late is shown separately.";
+  const sub = [
+    k.late && "⌀ +" + k.lateAvg + " min own",
+    k.carried && k.carried + " min carried",
+    k.early && k.early + " early",
+  ]
+    .filter(Boolean)
+    .join(" · ");
+  const about = "Only your own delay counts, from 5 minutes. Delay carried over from a block that ran late is shown separately.";
   return tlKpi("Late starts", String(k.late), sub, k.late ? "bad" : "", about);
 }
 function kpiHtml(m) {
   const k = m.kpis,
     today = m.isToday;
-  return `<div class="kpis">${tlKpi(today ? "Planned so far" : "Planned", tlFmt(today ? k.plannedSoFar : k.planned), today ? "of " + tlFmt(k.planned) + " today" : "")}
+  return `<div class="kpis tlKp">${tlKpi(today ? "Planned so far" : "Planned", tlFmt(today ? k.plannedSoFar : k.planned), today ? "of " + tlFmt(k.planned) + " today" : "")}
   ${tlWorkedKpi(m)}
-  ${tlKpi("On plan", k.plannedSoFar ? Math.round((k.onPlan / k.plannedSoFar) * 100) + " %" : "–", "worked inside planned blocks", "", "Share of the planned time so far that you actually worked during the block")}
+  ${tlDiffKpi(m)}
+  <div class="tlKp2">${tlKpi("On plan", k.plannedSoFar ? Math.round((k.onPlan / k.plannedSoFar) * 100) + " %" : "–", "", "", "Share of the planned time so far that you actually worked during the block")}
   ${tlLateKpi(k)}
   ${tlKpi("Pauses", tlFmt(k.pauses))}
   ${tlKpi("Not logged", String(k.missed), k.missed ? "past blocks" : "", k.missed ? "warn" : "")}
-  ${tlKpi("Outside hours", tlFmt(k.outside), "", k.outside ? "bad" : "")}</div>`;
+  ${tlKpi("Outside hours", tlFmt(k.outside), "", k.outside ? "bad" : "")}</div></div>`;
 }
 
 /* ----- side column ----- */
 function tlRunningCardHtml(m) {
   const t = tlTimer,
     min = tlMinutes({ startMs: t.startMs, endMs: t.pausedAt || m.now, pauses: t.pauses || [] });
-  return `<section class="pn"><div class="pnh">${t.pausedAt ? "Paused" : "Working on"}<span class="pnr"><span class="tlLive${t.pausedAt ? " off" : ""}"></span></span></div><div class="pnb"><div class="tlNowT">${esc(t.title || "General work")}</div><div class="tlBig">${tlFmt(min)}</div>
-  <div class="muted">since <button type="button" class="tlLink" data-tlgo="since" title="Change start time">${hmMs(t.startMs)} ✎</button> · pause or end it in the timer bar</div></div></section>`;
+  return `<section class="pn"><div class="pnh">${t.pausedAt ? "Paused" : "Working on"}<span class="pnr"><span class="tlLive${t.pausedAt ? " off" : ""}"></span></span></div><div class="pnb"><div class="tlNowT">${esc(t.title || "General work")}</div>
+  <div class="muted"><b class="tlRun">${tlFmt(min)}</b> since <button type="button" class="tlLink" data-tlgo="since" title="Change start time">${hmMs(t.startMs)} ✎</button></div></div></section>`;
 }
 function tlNextCardHtml(m) {
   const nx = m.blocks.filter((b) => !b.done && b.e > m.now).sort((a, b) => a.s - b.s)[0];
@@ -336,7 +372,7 @@ function workLogHtml(ents) {
 /* ----- the whole day ----- */
 const tlDayTopHtml = (m) =>
   `<div class="tlTop">${isPhone() ? tlViewSeg() : ""}<div class="segc"><button type="button" class="chip" data-tlday="-1" aria-label="Previous day">‹</button><button type="button" class="chip" data-tlday="0">Today</button><button type="button" class="chip" data-tlday="1" aria-label="Next day">›</button></div><h2>${esc(dshort(m.day))} ${m.day.getFullYear()}${m.isToday ? " <small>today</small>" : ""}</h2>
-  <span class="pnr">${isPhone() ? '<button type="button" class="tb" data-tlgo="report">Week report</button>' : ""}<button type="button" class="tb" data-tlgo="save" title="Check, clean up and save the weekly, monthly, quarterly and yearly files">Save logs</button><button type="button" class="tb pri" data-tlgo="log">+ Add time</button></span></div>`;
+  <span class="pnr">${isPhone() ? '<button type="button" class="tb" data-tlgo="report">Week report</button>' : ""}<button type="button" class="tb" data-tlgo="save" title="Tidy very short pauses and sessions (with Undo), then save the weekly, monthly, quarterly and yearly files">Save logs</button><button type="button" class="tb pri" data-tlgo="log">+ Add time</button></span></div>`;
 function dayHtml(m, review) {
   return `${tlDayTopHtml(m)}${tlDisk.state === "ready" ? "" : tlDiskBar()}
  ${kpiHtml(m)}

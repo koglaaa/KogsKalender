@@ -51,15 +51,16 @@ function tlHeldKey() {
   const held = document.activeElement;
   return held?.matches?.("#time .tlIn [tabindex],#time tr[data-tledit]") ? focusKey(held) : "";
 }
-/* the side column and the timeline stay where they were scrolled; a new timeline starts at 07:00 */
+/* the side column and a scrolled timeline stay where they were */
 function tlRestoreView(el, m, keep, keepSide, heldKey) {
   const sd = el.querySelector(".tlSide");
   if (sd && keepSide) sd.scrollTop = keepSide;
   const sc = el.querySelector(".tlScroll");
-  if (sc) {
+  /* desktop fits the working hours by CSS; a narrow window scrolls and starts at 07:00 */
+  if (sc && !tlFull && sc.scrollWidth > sc.clientWidth) {
     const seven = (sc.scrollWidth * parseFloat(tlPct(m, new Date(m.day).setHours(7)))) / 100;
     /* the label of the hour stands on its line, half of it before it */
-    sc.scrollLeft = tlFull ? 0 : keep != null ? keep : seven - 18;
+    sc.scrollLeft = keep ?? seven - 18;
   }
   if (heldKey) el.querySelector(heldKey)?.focus({ preventScroll: true });
 }

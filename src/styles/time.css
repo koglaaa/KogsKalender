@@ -114,6 +114,45 @@
 .kpi.warn b {
   color: var(--warn);
 }
+/* the day's figures: the three that answer "am I on plan", the others quiet beside them */
+.kpis.tlKp {
+  grid-template-columns: repeat(3, minmax(118px, 170px)) minmax(0, 1fr);
+}
+.tlKp2 {
+  display: flex;
+  flex-wrap: wrap;
+  align-content: center;
+  gap: 4px 20px;
+  padding: 8px 16px;
+  border-left: 1px solid var(--line);
+  min-width: 0;
+}
+.tlKp2 .kpi {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  padding: 0;
+  border: 0;
+}
+.tlKp2 .kpi span {
+  font-size: 12.5px;
+}
+.tlKp2 .kpi b {
+  font-size: 14px;
+}
+@media (max-width: 1000px) {
+  .tlKp2 {
+    grid-column: 1 / -1;
+    border-left: 0;
+    border-top: 1px solid var(--line);
+  }
+}
+.tlRun {
+  font-size: 18px;
+  color: var(--ink);
+  font-variant-numeric: tabular-nums;
+  margin-right: 4px;
+}
 .tlTop {
   display: flex;
   align-items: center;
@@ -249,12 +288,6 @@
   font-weight: 600;
   font-size: 15px;
   margin-bottom: 2px;
-}
-.tlBig {
-  font-size: 30px;
-  font-weight: 650;
-  font-variant-numeric: tabular-nums;
-  margin: 2px 0;
 }
 .tlLive {
   width: 9px;
@@ -533,6 +566,22 @@
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
+/* desktop: the working hours fill the panel, nothing to scroll; "Show whole day" has all 24 */
+@media (min-width: 1001px) {
+  .tlScroll:has(> .tlIn:not(.full)) {
+    overflow-x: clip;
+  }
+  .tlIn:not(.full) {
+    width: calc((100% - 36px) * 24 / var(--span, 15));
+    min-width: 0;
+    margin-left: calc((100% - 36px) * var(--from, 7) / var(--span, 15) * -1);
+  }
+}
+@media (min-width: 1001px) and (max-width: 1499px) {
+  .tlGrid {
+    grid-template-columns: minmax(0, 1fr) 320px;
+  }
+}
 .tlLane {
   position: relative;
   border-bottom: 1px solid var(--line);
@@ -576,6 +625,27 @@
 }
 .tlB b {
   flex: none;
+}
+.tlB {
+  container-type: inline-size;
+}
+@container (max-width: 149px) {
+  .tlB span {
+    white-space: normal;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+    font-size: 12px;
+    line-height: 15px;
+  }
+  .tlB small {
+    display: none;
+  }
+}
+@container (max-width: 55px) {
+  .tlB span {
+    display: none;
+  }
 }
 .tlP.task {
   background: color-mix(in srgb, var(--c) 15%, var(--bg));
