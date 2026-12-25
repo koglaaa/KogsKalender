@@ -1092,3 +1092,76 @@ body.tlOn {
 #time {
   padding-top: 10px;
 }
+/* what comparable work took, under Effort in the task form */
+#dlg .tonly:has(> #fUsual) {
+  margin-top: -8px;
+}
+#dlg .tonly:has(> #fUsual[hidden]) {
+  display: none;
+}
+.fUsual p {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  align-items: baseline;
+  align-content: flex-start;
+  margin: 0;
+  min-height: 48px;
+  font-size: 13px;
+  color: var(--mute);
+}
+/* the sentence has its own row, so nothing below moves while the title is typed */
+#fUsualT {
+  flex: 1 0 100%;
+}
+.fUsual .linkb {
+  font-size: 13px;
+  min-height: 24px;
+}
+.fUsual ul {
+  list-style: none;
+  margin: 4px 0 0;
+  padding: 0;
+  max-height: 180px;
+  overflow: auto;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+}
+.fUsual li {
+  display: grid;
+  grid-template-columns: 1fr 70px 90px 110px;
+  gap: 8px;
+  align-items: baseline;
+  padding: 5px 0;
+  border-bottom: 1px solid var(--line);
+  font-variant-numeric: tabular-nums;
+}
+.fUsual li b,
+.fUsual li small {
+  text-align: right;
+  white-space: nowrap;
+}
+.fUsual li b {
+  font-weight: 600;
+}
+.fUsual li small {
+  font-size: 12px;
+  color: var(--mute);
+}
+.fUsual li span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+@media (max-width: 760px) {
+  .fUsual li {
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 2px 8px;
+  }
+  .fUsual li span {
+    grid-column: 1 / -1;
+  }
+  .fUsual li span + small {
+    text-align: left;
+  }
+}

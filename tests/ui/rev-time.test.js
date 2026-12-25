@@ -133,7 +133,47 @@ const worked = () => app({ a: task('Walk', 'Privat', ''), b: task('Read', 'Uni',
   assert.strictEqual(await T(`lfRvWorked('2026-12-21','2026-12-27')`), 180, 'planned work is compared with work, not with a walk');
 });
 
-const tests = { redraws, figures, forgotten, midnight, queue, worked };
+/* ---------- what comparable work took ---------- */
+const usual = () => {
+  const done = (n, effort, extra = {}) => task('Grade ICA ' + n, 'Tutoring', '2026-12-1' + n, { done: true, doneAt: at(10 + n, 18), effort, ...extra });
+  const seed = { a1: done(1, 180), a2: done(2, 180), a3: done(3, 0, { subs: [{ t: 'Second half', child: 'k' }] }), k: task('Second half', 'Tutoring', '', { parent: 'a3', done: true, doneAt: at(13, 17) }),
+    open: task('Grade ICA 4', 'Tutoring', '2026-12-28', { effort: 60 }), other: task('Read chapter 3', 'Uni', ''),
+    _tl_1: entry(11, 9, 0, 12, 0, 'a1', ''), _tl_2: entry(12, 9, 0, 12, 45, 'a2', ''), _tl_3: entry(13, 9, 0, 11, 0, 'a3', ''), _tl_4: entry(13, 13, 0, 16, 0, 'k', ''), _tl_5: entry(20, 9, 0, 10, 0, 'open', '') };
+  return app(seed, async ({ page, T, go, docs }) => {
+    const line = async () => (await page.locator('#fUsual').innerText()).replace(/\s+/g, ' ').trim();
+    const eff = () => page.locator('#fEff').inputValue();
+    await T(`openForm('open')`); await go();
+    assert.strictEqual(await line(), 'Usually 3 h 45 min (median of 3 finished, 3 h planned) Use 3 h 45 min Why?', 'parts count with their task');
+    assert.strictEqual(await eff(), '60', 'the value does not change by itself');
+    await page.click('#fUsualWhy');
+    assert.deepStrictEqual((await page.locator('#fUsualL li').allInnerTexts()).map(t => t.replace(/\s+/g, ' ')),
+      ['Grade ICA 3 Sun 13.12. 5 h 1 h planned', 'Grade ICA 2 Sat 12.12. 3 h 45 min 3 h planned', 'Grade ICA 1 Fri 11.12. 3 h 3 h planned']);
+    await page.click('#fUsualUse'); await go();
+    assert.strictEqual(await eff(), '225');
+    assert.ok(!(await page.locator('#fUsualUse').isVisible()), 'nothing left to use');
+    assert.ok((await docs()).open.effort === 60, 'nothing is stored before Save');
+    await page.click('#fSave'); await go(1000);
+    assert.strictEqual((await docs()).open.effort, 225);
+    /* a new task: the line fills while typing and nothing moves */
+    await T(`openForm(null)`); await go();
+    const y = () => page.locator('#fFlex').evaluate(e => { let y = 0; for (; e; e = e.offsetParent) y += e.offsetTop; return y; });
+    const y0 = await y();
+    assert.strictEqual(await line(), '');
+    await page.fill('#fTitle', 'Grade ICA 5');
+    assert.match(await line(), /^Usually 3 h 45 min/);
+    assert.strictEqual(await y(), y0, 'no layout shift');
+    assert.strictEqual(await eff(), '0');
+    await page.fill('#fTitle', 'Grade essays');
+    assert.strictEqual(await line(), '');
+    await page.click('[data-tk="event"]'); await page.click('[data-tk="task"]'); await go();
+    assert.ok(!(await page.locator('#fUsual').isVisible()), 'an event has no effort');
+    await page.click('#fCancel'); await go();
+    await T(`openForm('a1')`); await go();
+    assert.ok(!(await page.locator('#fUsual').isVisible()), 'a finished task needs no estimate');
+  });
+};
+
+const tests = { redraws, figures, forgotten, midnight, queue, worked, usual };
 (async () => {
   for (const [name, fn] of Object.entries(tests)) if (!process.argv[2] || process.argv[2] === name) { await fn(); console.log('ok ' + name); }
 })().catch(app.die);
