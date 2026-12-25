@@ -2,6 +2,38 @@
 
 Versions follow the pattern major.minor.patch. The new features are explained in [FEATURES.md](FEATURES.md).
 
+## 3.5.0-beta.2 (2026-12-25, experimental)
+
+An independent review of the whole workspace: three rounds, each tested.
+
+### Added
+- **Search (Ctrl+K)** also finds finished tasks, appointments, settings and ingredients, forgives a typing mistake, says why something was found, and offers "New task" and "Ask Guide" when nothing fits.
+- **What Guide may read** stands beside the conversation, each area with what it holds.
+- **Planned meals** of Meal planning appear under Overview in Morrow Table.
+- Did you train? is answered with Yes or No on the page of Morrow Train.
+
+### Changed
+- One shape for buttons, fields and panels; one right edge and one first line on every page.
+- In the calendar the name of an event comes first, its time below.
+- Long names take a second line. They no longer push Schedule, Archive or Delete out of view.
+- Yes stands before No everywhere. "Effort" in the task form is called "Estimate", as in the list.
+- The large text size, windows from 720 px and pages at 200 % show every button and name.
+- The calendar, goals and the start of the page are faster.
+
+### Fixed
+- A description of a Google event can no longer run code in the details window.
+- Changes from two devices or two windows no longer overwrite each other when a form is saved.
+- A day or time that does not exist is not saved as something else; the form stays open and says why.
+- Escape asks once before typed text is lost.
+- "Continue later" counts as planned time on Today.
+- Your next week counts only the ticked blocks and no longer says "nothing is written yet" after writing.
+- A session over midnight is counted once; a timer forgotten overnight asks for its end.
+- Amounts keep their cents in entries and messages.
+- After a click by keyboard the focus stays in the list.
+- Morrow Table: the same receipt from two devices counts once, a deleted food no longer blocks cooking, and a backup keeps values typed on another device.
+
+---
+
 ## 3.5.0-beta.1 (2026-12-25, experimental)
 
 ### Changed

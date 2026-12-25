@@ -205,7 +205,7 @@ System notifications work in the **installed desktop app while it is open**. In 
 
 The **sidebar** leads to Today, Your next week, Guide and Insights, and to the products: Morrow Plan (all tabs as before, formerly KogsKalender), Morrow Table (formerly KogsNutrition), Morrow Train (sessions and training goals; there is no app for workouts yet), Morrow Ledger (savings goals and spending limits with what remains, the plan and the latest entries) and Morrow Utility (its one tool so far, the Markdown converter, formerly KogsKonverter, opens from there in the installed app on Windows). The arrow folds it. **Connections** shows what is linked and how old it is, can save a daily backup to your Google Drive, and can switch the sidebar off on this computer; **⚙ > Sidebar** brings it back.
 
-**Search** (`Ctrl+K`) finds pages, commands, tasks, goals and appointments; the words can be typed in any order.
+**Search** (`Ctrl+K`) finds pages, commands, tasks (finished ones too), goals, appointments, settings and ingredients. The words can be typed in any order, a typing mistake is forgiven, and each result says why it was found.
 
 **Settings** holds the text size, the spacing (compact, standard or comfortable; it never changes the text), the appearance, the cards of Today, money and working hours.
 
@@ -213,7 +213,7 @@ The **sidebar** leads to Today, Your next week, Guide and Insights, and to the p
 
 ## 22. Guide
 
-Ask in your own words (key `a`, or the field on Today). Guide reads only the areas that are switched on under the field, and says below each answer what it used. The calendar is read from Google for every answer.
+Ask in your own words (key `a`, or the field on Today). Guide reads only the areas that are switched on under **What Guide may read**, and says below each answer what it used. The calendar is read from Google for every answer.
 
 It cannot change anything. When you ask it to plan something, **proposals** appear on the right: events, tasks, times for tasks, sessions of a goal or shopping lines. Untick or change what does not fit, then press **Add**. The calendar is checked again first, and a proposal that no longer fits stops with the reason. **Take back** removes what was added, unless you have changed it since.
 
@@ -221,7 +221,7 @@ The conversation is kept in your own database (the last 40 messages). **New conv
 
 ## 23. Morrow Table page
 
-The whole of Morrow Table runs inside this page, with the tabs **Overview** (what was eaten today, what to use soon), **Meal planning** ([section 18](#18-meals)), **Recipes**, **Pantry** and **Shopping**. **Scan a product** and **Add a receipt** stand at the top.
+The whole of Morrow Table runs inside this page, with the tabs **Overview** (what is planned and was eaten today, what to use soon), **Meal planning** ([section 18](#18-meals)), **Recipes**, **Pantry** and **Shopping**. **Scan a product** and **Add a receipt** stand at the top.
 
 Beside the name it says where the data is kept. **Kept on this device only** means that the phone does not know it yet. Connect both under **More > Sync** with the address and key of your own Google Sheet; from then on each sends its changes and looks for new ones about every minute while it is open. A backup file (**More > Backup**) works without a sheet.
 

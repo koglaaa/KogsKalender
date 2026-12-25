@@ -47500,7 +47500,7 @@ const WS_PAGES = [];
 const WS_CARDS = [];
 const WS_TABS = ["today", "assistant", "food", "train", "ledger", "utility"];
 /* the same as in package.json (tests/build.test.js); shown under Settings */
-const APP_VERSION = "3.5.0-beta.1";
+const APP_VERSION = "3.5.0-beta.2";
 const WS_FOLD_KEY = "todo-ws-fold";
 const WS_OFF_KEY = "todo-ws-off";
 const wsDocs = new Map();
@@ -51474,6 +51474,76 @@ const TOUR_ART = {
 const lfHeadBtn = (view) => (["week", "insights"].includes(view) ? wsNavBtn(view) : [`#life .lfTop [data-view="${view}"]`]);
 const wsNavBtn = (to) => [`#wsNav [data-to="${to}"]`];
 const RELEASES = [
+  {
+    id: "2027-01-e",
+    title: "What's new: Morrow 3.5, reviewed",
+    steps: [
+      {
+        tab: "today",
+        targets: ["#ws .wsLead"],
+        title: "Now, first, decide",
+        text:
+          "Long names are written out. The running task is not offered a second time, and a rest from “Continue later” " +
+          "counts as planned.",
+      },
+      {
+        tab: "plan",
+        targets: [".pgrid"],
+        title: "Names first",
+        text: "In the calendar the name of an event stands on top, its time below. A time is never cut in half.",
+      },
+      {
+        tab: "aufgaben",
+        targets: ["#list .dkmain", "#tabs"],
+        title: "Schedule is always in reach",
+        text: "Long task names take a second line and no longer push the hours and Schedule out of the table.",
+      },
+      {
+        targets: ['#wsNav [data-lf="ckOpen"]'],
+        title: "Search finds more",
+        text:
+          "Ctrl+K also finds finished tasks, appointments, settings and ingredients, forgives a typing mistake and says " +
+          "why something was found.",
+      },
+      {
+        tab: "assistant",
+        targets: ["#waRead", "#waSc"],
+        title: "What Guide may read",
+        text: "Each area with what it holds, switched on or off with one click.",
+      },
+      {
+        tab: "food",
+        targets: wsNavBtn("food"),
+        title: "Planned meals in Morrow Table",
+        text: "What Meal planning has for today now stands under Overview in Morrow Table.",
+      },
+      {
+        targets: ["#wsNav"],
+        title: "Safer entries",
+        text:
+          "A day that does not exist is no longer saved as another one. Escape asks once before typed text is lost. " +
+          "Changes from two devices no longer overwrite each other.",
+      },
+    ],
+    changes: {
+      new: [
+        "Finished tasks, appointments, settings and ingredients in the search",
+        "What Guide may read, beside the conversation",
+        "Planned meals under Overview in Morrow Table",
+        "Yes or No for a session on the page of Morrow Train",
+        "One shape for buttons, fields and panels",
+        "Small windows, large text and pages at 200 % show every button",
+        "A faster start, calendar and goals page",
+        "Amounts keep their cents in entries",
+      ],
+      fixed: [
+        "Changes from two devices overwrote each other",
+        "A session over midnight counted twice",
+        "The same receipt from two devices counted twice in Morrow Table",
+        "“nothing is written yet” after the week was written",
+      ],
+    },
+  },
   {
     id: "2027-01-d",
     title: "What's new: Morrow 3.5",
