@@ -54,9 +54,18 @@
   font-size: 13px;
   text-align: left;
 }
+/* a title that needs two lines gets them */
+.ivT b {
+  white-space: normal;
+}
 .ivA {
   display: flex;
   align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+}
+.ivA > span {
+  display: flex;
   justify-content: flex-end;
   gap: 6px;
 }
@@ -825,7 +834,7 @@
 /* the text of a line comes before its age */
 @media (min-width: 701px) and (max-width: 1599px) {
   .ivR {
-    grid-template-columns: 74px minmax(0, 1fr) 40px auto;
+    grid-template-columns: 74px minmax(0, 1fr) 40px 256px;
   }
   .ivR:not(.ivZ) > small {
     display: none;

@@ -1914,7 +1914,4 @@ span.lfMode {
   .lfLow {
     grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
   }
-  .lfwi {
-    grid-template-columns: minmax(0, 27fr) minmax(0, 36fr) minmax(0, 37fr);
-  }
 }

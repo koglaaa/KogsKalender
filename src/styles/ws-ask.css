@@ -8,12 +8,28 @@
 .waS {
   min-height: 0;
 }
+/* before the first question the card is as high as what is in it: greeting, questions and field stay together */
+.waB:has(.waSt) .waC {
+  align-self: start;
+  max-height: 100%;
+}
+.waB:has(.waSt) .waLog {
+  flex: 0 1 auto;
+}
 .waS {
   display: grid;
   align-items: start;
 }
-.waS > * {
-  max-height: 100%;
+.waS {
+  align-content: start;
+  gap: var(--d-gap, 16px);
+  overflow: auto;
+}
+/* on the desktop the switches stand beside the conversation, with what each area holds */
+@media (min-width: 701px) {
+  #waF > .waSc {
+    display: none;
+  }
 }
 .waLog {
   padding: 18px 22px 24px;
@@ -320,6 +336,7 @@
 }
 .waFr li {
   display: flex;
+  align-items: center;
   justify-content: space-between;
   gap: 14px;
   padding: 9px 0;

@@ -44,7 +44,7 @@ function wsNavHtml() {
     WS_PLACES.filter((p) => !!p.shared === shared).map((p) =>
       wsItem({
         ...{ to: p.id, product: p.shared ? "" : p.product, icon: p.icon, text: wsPlaceText(p) },
-        ...{ tip: p.tip, on: p === here, badge: p.badge ? lfBadgeHtml(p.badge()) : "" },
+        ...{ tip: p.tip, on: p === here, badge: p.badge ? lfBadgeHtml(p.badge(), p.badgeText) : "" },
       }),
     );
   return `<div class="wsTop">${wsBrandHtml(folded)}${
@@ -122,8 +122,8 @@ function wsConnections() {
       wfLink.id
         ? wfSyncText() + (food ? ` Last change taken over ${wsAgo(food.at)}. It is only read here; Morrow Table sends its own changes.` : "")
         : food
-        ? `Kept on this device only. Last change ${wsAgo(food.at)}.`
-        : "Kept on this device only. Connect the Google Sheet your iPhone uses, and both have the same.",
+        ? `Last change ${wsAgo(food.at)}. Connect the Google Sheet your iPhone uses, and both have the same.`
+        : "Connect the Google Sheet your iPhone uses, and both have the same.",
       `<button type="button" class="tb" data-lf="wsFromSet" data-to="food">Open Morrow Table</button>`,
       wfLink.id ? { error: "Unavailable", ok: "Connected", empty: "Connected, nothing in it" }[wfLink.state] || "Reading" : "On this device only",
     ],

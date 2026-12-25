@@ -884,7 +884,7 @@ button.lfzO {
 /* What if */
 .lfwi {
   display: grid;
-  grid-template-columns: 350px minmax(0, 1fr) 430px;
+  grid-template-columns: minmax(280px, 27fr) minmax(0, 36fr) minmax(360px, 37fr);
   gap: 14px;
   height: 100%;
 }
@@ -1172,9 +1172,6 @@ button.lfzO {
   }
   .lfzSt td {
     padding-right: 8px;
-  }
-  .lfwi {
-    grid-template-columns: 330px minmax(0, 1fr) 410px;
   }
 }
 @media (max-width: 1000px) {

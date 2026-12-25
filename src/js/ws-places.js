@@ -15,7 +15,7 @@ const WS_PLACES = [
   { id: "today", at: ["today"], product: "morrow", shared: true, icon: "today", text: "Today", tip: "What comes next and what to do first" },
   { id: "week", at: ["life/week"], product: "morrow", shared: true, icon: "week", text: "Your next week", tip: "A few questions, then a draft to check" },
   { id: "assistant", at: ["assistant"], product: "guide", shared: true, icon: "ask", text: "Guide", tip: "Ask about your week, goals or food", badge: () => wsOpenProposals() },
-  { id: "insights", at: ["life/insights"], product: "morrow", shared: true, icon: "bell", text: "Insights", tip: "What needs a decision", badge: () => lfBadge() },
+  { id: "insights", at: ["life/insights"], product: "morrow", shared: true, icon: "bell", text: "Insights", tip: "What needs a decision", badge: () => lfBadge(), badgeText: "should not wait" },
   { id: "calendar", at: ["plan", "kalender", "aufgaben", "time"], product: "plan", icon: "cal", tip: "Calendar, tasks, time and projects" },
   { id: "goals", at: ["life"], product: "goals", icon: "goal", tip: "Goals, forecasts and reviews" },
   { id: "food", at: ["food", "life/meals"], product: "table", icon: "food", tip: "Meals, recipes, pantry and shopping" },

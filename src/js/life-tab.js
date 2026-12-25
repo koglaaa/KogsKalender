@@ -103,7 +103,7 @@ function lfBadge() {
     return 0;
   }
 }
-const lfBadgeHtml = (n) => (n ? `<span class="lfBdg" title="${n} to decide">${n > 9 ? "9+" : n}</span>` : "");
+const lfBadgeHtml = (n, what = "to decide") => (n ? `<span class="lfBdg" title="${n} ${what}">${n > 9 ? "9+" : n}</span>` : "");
 /* the number on the tab; the tab row is only rebuilt when it changed */
 function lfPaintBadge() {
   const b = document.querySelector('#tabs [data-tab="life"]');

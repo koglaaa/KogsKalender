@@ -36,6 +36,7 @@ const PARTS = {
       "cards.css",
       "brand.css",
       "head.css",
+      "controls.css",
       "tour.css",
       "print.css",
       "density.css",

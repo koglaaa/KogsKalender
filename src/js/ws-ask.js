@@ -278,7 +278,7 @@ function waRender(el) {
   const busy = !!waRun;
   lfHtml(
     $("waHr"),
-    waMsgs().length ? `${WS_NEW}<button type="button" class="tb" data-lf="waNew">New conversation</button>` : WS_NEW,
+    waMsgs().length ? `<button type="button" class="tb" data-lf="waNew">New conversation</button>` : "",
   );
   lfHtml($("waSc"), waChipsHtml());
   lfHtml(

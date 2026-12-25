@@ -506,7 +506,12 @@ function lfNiRow(i) {
     ? ""
     : `<button type="button" class="tb ivL" data-lf="insLater"${key} aria-label="Later: ${name}">Later ▾</button><button type="button" class="lfX" data-once data-lf="hideInsight"${key} aria-label="Dismiss: ${name}" title="Dismiss">×</button>`;
   const area = i.goalId || i.area === "food" ? lfAreaTag(i.area) : `<span class="lfAr">Plan</span>`;
-  return `<li class="ivR${lfNiBad(i) ? " ivBad" : ""}${snoozed ? " ivZ" : ""}">${area}<div class="ivT"><b title="${name}">${name}</b><span title="${esc(i.text)}">${esc(i.text)}</span></div><small>${snoozed ? "back " + lfDayText(lfYmd(i.until)) : lfNiSince(i)}</small><button type="button" class="lfTx" data-lf="insWhy"${key} aria-label="Why: ${name}">Why?</button><span class="ivA">${act}${end}</span></li>`;
+  return `<li class="ivR${lfNiBad(i) ? " ivBad" : ""}${snoozed ? " ivZ" : ""}">${area}<div class="ivT"><b title="${name}">${name}</b><span title="${esc(i.text)}">${esc(i.text)}</span></div><small>${snoozed ? "back " + lfDayText(lfYmd(i.until)) : lfNiSince(i)}</small><button type="button" class="lfTx" data-lf="insWhy"${key} aria-label="Why: ${name}">Why?</button><span class="ivA"><span>${act}</span>${end}</span></li>`;
+}
+/* the number in the sidebar counts only what should not wait; the list says so, or the two would seem to disagree */
+function lfNiInboxNote() {
+  const n = lfNiLoud().length;
+  return n ? `${n} should not wait, these come first` : "most important first";
 }
 function lfNiInbox() {
   const { list } = lfNiNow(),
@@ -523,7 +528,7 @@ function lfNiInbox() {
       : "Nothing is snoozed. With “Later” a suggestion goes away until tomorrow or next Monday.";
   return lfPanel("ivBox", {
     title: "Inbox",
-    sub: lfNiTab === "open" && open.length ? "most important first" : "",
+    sub: lfNiTab === "open" && open.length ? lfNiInboxNote() : "",
     actions: `<span class="dkgrp">${chip("open", "Open", open.length)}${chip("later", "Snoozed", later.length)}</span>`,
     body: rows.length ? `<ul class="ivU">${rows.map(lfNiRow).join("")}</ul>` : `<p class="lfQuiet ivNo">${none}</p>`,
     flush: true,

@@ -404,9 +404,9 @@ function waFreshHtml() {
     food: food ? "Last change " + wsAgo(food.at) : "Nothing in Morrow Table yet",
     money: "Money goals with amounts",
   };
-  const row = ([id, label]) =>
-    `<li class="${on[id] ? "" : "off"}"><b>${label}</b><span>${esc(on[id] ? text[id] : "Switched off, not read")}</span></li>`;
-  return `<ul class="waFr">${WA_AREAS.map(row).join("")}</ul><p class="lfQuiet">When you ask it to plan something, its proposals stand here for you to check first.</p>`;
+  const row = ([id, label, tip]) =>
+    `<li class="${on[id] ? "" : "off"}"><label class="chk" title="${esc(tip)}"><input type="checkbox" id="waOn_${id}" data-lfc="waScope" data-id="${id}"${on[id] ? " checked" : ""}${waRun ? " disabled" : ""}>${label}</label><span>${esc(on[id] ? text[id] : "Switched off, not read")}</span></li>`;
+  return `<ul class="waFr">${WA_AREAS.map(row).join("")}</ul>`;
 }
 function waSideHtml() {
   const msgs = waMsgs(),
@@ -417,10 +417,8 @@ function waSideHtml() {
   for (let i = msgs.length - 1; i > 0; i--)
     if (waGroup(msgs[i].id).length) groups.push(waGroupHtml(msgs[i], msgs[i - 1].text, pairs, false));
   const open = waActions().filter(waIsOpen).length;
-  return lfPanel("waProps", {
-    ...(groups.length ? { title: "Proposals", sub: open ? `${open} not added yet` : "" } : { title: "What it can read", sub: "switch areas on and off below" }),
-    body: groups.join("") || waFreshHtml(),
-  });
+  const read = lfPanel("waRead", { title: "What Guide may read", body: waFreshHtml() });
+  return (groups.length ? lfPanel("waProps", { title: "Proposals", sub: open ? `${open} not added yet` : "", body: groups.join("") }) : "") + read;
 }
 LF_ACT.waTick = (f) => {
   if (f.checked) waOff.delete(f.dataset.id);

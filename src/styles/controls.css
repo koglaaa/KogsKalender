@@ -1,0 +1,81 @@
+/* ---- one shape for every control of the desktop pages ----
+   A button, a field and a group of choices have the same corners, the same text and the same height, on every page.
+   Colours stay where they are: here are only shapes. */
+@media (min-width: 701px) {
+  :root {
+    --r-ctl: 8px;
+    --r-in: 6px;
+  }
+  body.deskchrome .htop :is(#aiq, .aib, #mic),
+  :is(.tb, .ghost, .fmenu > summary.chip, .wsHead input) {
+    border-radius: var(--r-ctl) !important;
+  }
+  :is(.dkgrp, .segc:not(#tabs), .tlVs) {
+    padding: 2px;
+    border-radius: var(--r-ctl) !important;
+  }
+  :is(.dkgrp, .segc:not(#tabs), .tlVs) :is(.chip, .ind) {
+    border-radius: var(--r-in) !important;
+  }
+  .calslot #calCtl > .chip,
+  .calslot #zoomC .chip,
+  .oside .vwm > summary.chip {
+    height: 34px;
+    min-height: 0;
+    border: 1px solid var(--line);
+    border-radius: var(--r-ctl);
+    background: var(--bg);
+    font-size: 14px;
+  }
+  .calslot #calMode .chip {
+    min-height: 28px;
+    height: 28px;
+    font-size: 14px;
+  }
+  body.deskchrome .htop :is(.aib, #aiq) {
+    font-size: 14px;
+  }
+  body.deskchrome .htop .aib {
+    padding-inline: 14px;
+    font-weight: 600;
+  }
+  body.deskchrome .filters :is(.chip, #q, .fmenu > summary) {
+    font-size: 14px;
+  }
+  /* the title of a panel is never cut for the line beside it */
+  .lfP > .pnh > .lfPt {
+    flex: 0 0 auto;
+    max-width: 70%;
+  }
+  .lfP > .pnh > small {
+    flex: 0 1 auto;
+    min-width: 0;
+  }
+}
+@media (min-width: 701px) {
+  .oside .ovtg {
+    margin: 18px 0 0;
+  }
+  .oside .ovtg > span {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  /* the open task: what stands about it, then what to do, in one row */
+  .dkcard > li.item:only-child {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 8px;
+  }
+  .dkcard > li.item:only-child > div:not(.acts2) {
+    order: -1;
+    flex: 1 0 100%;
+  }
+  .dkcard > li.item:only-child > .acts2 {
+    order: 0;
+  }
+  .dkcard > li.item:only-child > .ck {
+    order: 1;
+  }
+}

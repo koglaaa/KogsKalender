@@ -449,7 +449,9 @@ function nwMainButton(ctx, step) {
   if (step === "done" && !nw.ops.some((o) => nwOpen(o) && o.kind !== "rest")) return ["", ""];
   if (step !== "review")
     return [
-      '<button type="button" class="tb pri" data-lf="nwStep" data-q="review">Review and apply</button>',
+      nw.ops.some((o) => nwOpen(o) && o.kind !== "rest")
+        ? '<button type="button" class="tb pri" data-lf="nwStep" data-q="review">Review and apply</button>'
+        : '<button type="button" class="tb" data-lf="nwStep" data-q="review">Skip to the review</button>',
       "nothing is written yet",
     ];
   const list = nwChosen(),

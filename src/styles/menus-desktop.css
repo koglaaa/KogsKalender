@@ -810,17 +810,18 @@ li.item .body:focus-visible {
   }
   .oside > .alert {
     margin: 0 0 10px;
+    padding: 7px 12px;
+    border-radius: 10px;
     font-size: 13px;
-    border-radius: 12px;
-    padding: 0 12px;
-    height: 36px;
-    line-height: 34px;
-    white-space: nowrap;
+    line-height: 1.45;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
     overflow: hidden;
-    text-overflow: ellipsis;
     cursor: pointer;
   }
   .oside > .alert.open {
+    display: block;
     height: auto;
     white-space: normal;
     line-height: 1.45;

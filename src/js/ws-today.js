@@ -65,7 +65,8 @@ function wsNowNext(now) {
 }
 const wsIn = (d, now) => {
   const m = Math.round((d - now) / 6e4);
-  return m < 1 ? "now" : "in " + effTxt(m);
+  /* a number never stands apart from its unit */
+  return m < 1 ? "now" : ("in " + effTxt(m)).replace(/ /g, "\u00a0");
 };
 const wsEvButton = (x) =>
   x.ev.id
@@ -200,7 +201,7 @@ wsAddCard({
     return {
       rows: Math.max(1, top.length) * 1.4 + 1,
       html: lfPanel("wsTasksP", {
-        ...{ title: "Tasks after that", sub: "late, due within 3 days or planned today" },
+        ...{ title: "Next tasks", sub: "due soon or planned today" },
         body: `<ul class="wsTk">${top.map(wsTaskRow).join("")}</ul>${more}`,
         actions: `<button type="button" class="tb" data-lf="wsGo" data-to="aufgaben">All</button>`,
       }),

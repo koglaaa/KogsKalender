@@ -1,8 +1,14 @@
 /* ---- Workspace: the page of Morrow Train ----
    There is no app for workouts yet. The page gathers what Morrow Plan already knows about training: the sessions in the
    calendar and the fitness goals. It keeps no data of its own; wsTraining() is in ws-today.js. */
-const wtRow = (x, goals) =>
-  `<li><span class="tm">${lfDayText(lfYmd(x.s))}</span><span>${esc(goals.get(x.g).name)}</span><small>${hmMs(x.s)}–${hmMs(x.e)}</small></li>`;
+const wtRow = (x, goals, ask = false) => {
+  const name = esc(goals.get(x.g).name),
+    day = lfDayText(lfYmd(x.s));
+  const answer = (yes, text) =>
+    `<button type="button" class="tb" data-once data-lf="wtDone" data-id="${esc(x.id)}" data-yes="${yes}" aria-label="${text}: ${name}, ${day}">${text}</button>`;
+  return `<li><span class="tm">${day}</span><span>${name}</span><small>${hmMs(x.s)}–${hmMs(x.e)}</small>${ask ? `<span class="wtYn">${answer(1, "Yes")}${answer("", "No")}</span>` : ""}</li>`;
+};
+LF_ACT.wtDone = (b) => lfConfirmSession(b.dataset.id, !!b.dataset.yes);
 /* one line for each training goal of the running week: what is wanted, what stands in the calendar, what is done */
 function wtWeek(list) {
   const week = lfWeekStart(lfToday()),
@@ -47,7 +53,7 @@ function wtBody() {
       })
     : "";
   const open = ask.length
-    ? lfPanel("wtAsk", { title: "Did you train?", body: `<ul class="wsEv">${ask.map((x) => wtRow(x, goals)).join("")}</ul><p class="lfQuiet">Choose the day marked “?” under This week to confirm it.</p>` })
+    ? lfPanel("wtAsk", { title: "Did you train?", body: `<ul class="wsEv">${ask.map((x) => wtRow(x, goals, true)).join("")}</ul>` })
     : "";
   return [[wtWeek(list), open, next], [lfWeekPanel(list), note]];
 }
@@ -60,7 +66,7 @@ wsAddPage({
     const html = (one ? [cols.flat()] : cols).map((c) => `<div class="wsCol">${c.join("")}</div>`).join("");
     lfHtml(
       el,
-      `${wsHeadHtml({ acts: WS_NEW })}
+      `${wsHeadHtml({})}
 <div class="wsBody" data-fit><div class="wsCols n${one ? 1 : 2}" data-keep="wtCols">${html}</div></div>`,
     );
   },

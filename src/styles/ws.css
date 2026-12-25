@@ -543,6 +543,11 @@
 }
 
 /* ---------- Morrow Train: the week in one table ---------- */
+.wsEv .wtYn {
+  display: flex;
+  gap: 6px;
+  margin-left: auto;
+}
 .wtT {
   width: 100%;
   border-collapse: collapse;

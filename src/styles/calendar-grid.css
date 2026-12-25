@@ -149,3 +149,16 @@
     scrollbar-width: thin;
   }
 }
+/* the name of an entry leads; its time is one piece and never breaks */
+.pev > .pn1 {
+  font-weight: 600;
+}
+.pev > .pt {
+  font-weight: 500;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.pev:not(.sm) > .pn1 + .pt {
+  display: block;
+  opacity: 0.85;
+}

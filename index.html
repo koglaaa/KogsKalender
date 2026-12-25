@@ -4014,9 +4014,6 @@ i.du {
 #list.desk {
   padding-top: 10px;
 }
-.dktop section,
-.dktop h2,
-.dktop h2 small,
 .dkl {
   display: flex;
   flex-direction: column;
@@ -4749,6 +4746,19 @@ section.dktpl .dktl {
   .pwrap.ov > .pgrid {
     scrollbar-width: thin;
   }
+}
+/* the name of an entry leads; its time is one piece and never breaks */
+.pev > .pn1 {
+  font-weight: 600;
+}
+.pev > .pt {
+  font-weight: 500;
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+.pev:not(.sm) > .pn1 + .pt {
+  display: block;
+  opacity: 0.85;
 }
 /* note fold */
 .nfold {
@@ -6261,17 +6271,18 @@ li.item .body:focus-visible {
   }
   .oside > .alert {
     margin: 0 0 10px;
+    padding: 7px 12px;
+    border-radius: 10px;
     font-size: 13px;
-    border-radius: 12px;
-    padding: 0 12px;
-    height: 36px;
-    line-height: 34px;
-    white-space: nowrap;
+    line-height: 1.45;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
     overflow: hidden;
-    text-overflow: ellipsis;
     cursor: pointer;
   }
   .oside > .alert.open {
+    display: block;
     height: auto;
     white-space: normal;
     line-height: 1.45;
@@ -10572,9 +10583,6 @@ span.lfMode {
   .lfLow {
     grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr);
   }
-  .lfwi {
-    grid-template-columns: minmax(0, 27fr) minmax(0, 36fr) minmax(0, 37fr);
-  }
 }
 /* ---- Life: next week (nw) and life modes (lfMode) ---- */
 .nwV {
@@ -12451,7 +12459,7 @@ button.lfzO {
 /* What if */
 .lfwi {
   display: grid;
-  grid-template-columns: 350px minmax(0, 1fr) 430px;
+  grid-template-columns: minmax(280px, 27fr) minmax(0, 36fr) minmax(360px, 37fr);
   gap: 14px;
   height: 100%;
 }
@@ -12739,9 +12747,6 @@ button.lfzO {
   }
   .lfzSt td {
     padding-right: 8px;
-  }
-  .lfwi {
-    grid-template-columns: 330px minmax(0, 1fr) 410px;
   }
 }
 @media (max-width: 1000px) {
@@ -13486,9 +13491,18 @@ button.lfzO {
   font-size: 13px;
   text-align: left;
 }
+/* a title that needs two lines gets them */
+.ivT b {
+  white-space: normal;
+}
 .ivA {
   display: flex;
   align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+}
+.ivA > span {
+  display: flex;
   justify-content: flex-end;
   gap: 6px;
 }
@@ -14257,7 +14271,7 @@ button.lfzO {
 /* the text of a line comes before its age */
 @media (min-width: 701px) and (max-width: 1599px) {
   .ivR {
-    grid-template-columns: 74px minmax(0, 1fr) 40px auto;
+    grid-template-columns: 74px minmax(0, 1fr) 40px 256px;
   }
   .ivR:not(.ivZ) > small {
     display: none;
@@ -14818,6 +14832,11 @@ button.lfzO {
 }
 
 /* ---------- Morrow Train: the week in one table ---------- */
+.wsEv .wtYn {
+  display: flex;
+  gap: 6px;
+  margin-left: auto;
+}
 .wtT {
   width: 100%;
   border-collapse: collapse;
@@ -14941,12 +14960,28 @@ button.lfzO {
 .waS {
   min-height: 0;
 }
+/* before the first question the card is as high as what is in it: greeting, questions and field stay together */
+.waB:has(.waSt) .waC {
+  align-self: start;
+  max-height: 100%;
+}
+.waB:has(.waSt) .waLog {
+  flex: 0 1 auto;
+}
 .waS {
   display: grid;
   align-items: start;
 }
-.waS > * {
-  max-height: 100%;
+.waS {
+  align-content: start;
+  gap: var(--d-gap, 16px);
+  overflow: auto;
+}
+/* on the desktop the switches stand beside the conversation, with what each area holds */
+@media (min-width: 701px) {
+  #waF > .waSc {
+    display: none;
+  }
 }
 .waLog {
   padding: 18px 22px 24px;
@@ -15253,6 +15288,7 @@ button.lfzO {
 }
 .waFr li {
   display: flex;
+  align-items: center;
   justify-content: space-between;
   gap: 14px;
   padding: 9px 0;
@@ -15980,6 +16016,87 @@ body.boot > * {
   .lfInsG {
     grid-auto-flow: row !important;
     grid-template-columns: minmax(0, 1fr) !important;
+  }
+}
+/* ---- one shape for every control of the desktop pages ----
+   A button, a field and a group of choices have the same corners, the same text and the same height, on every page.
+   Colours stay where they are: here are only shapes. */
+@media (min-width: 701px) {
+  :root {
+    --r-ctl: 8px;
+    --r-in: 6px;
+  }
+  body.deskchrome .htop :is(#aiq, .aib, #mic),
+  :is(.tb, .ghost, .fmenu > summary.chip, .wsHead input) {
+    border-radius: var(--r-ctl) !important;
+  }
+  :is(.dkgrp, .segc:not(#tabs), .tlVs) {
+    padding: 2px;
+    border-radius: var(--r-ctl) !important;
+  }
+  :is(.dkgrp, .segc:not(#tabs), .tlVs) :is(.chip, .ind) {
+    border-radius: var(--r-in) !important;
+  }
+  .calslot #calCtl > .chip,
+  .calslot #zoomC .chip,
+  .oside .vwm > summary.chip {
+    height: 34px;
+    min-height: 0;
+    border: 1px solid var(--line);
+    border-radius: var(--r-ctl);
+    background: var(--bg);
+    font-size: 14px;
+  }
+  .calslot #calMode .chip {
+    min-height: 28px;
+    height: 28px;
+    font-size: 14px;
+  }
+  body.deskchrome .htop :is(.aib, #aiq) {
+    font-size: 14px;
+  }
+  body.deskchrome .htop .aib {
+    padding-inline: 14px;
+    font-weight: 600;
+  }
+  body.deskchrome .filters :is(.chip, #q, .fmenu > summary) {
+    font-size: 14px;
+  }
+  /* the title of a panel is never cut for the line beside it */
+  .lfP > .pnh > .lfPt {
+    flex: 0 0 auto;
+    max-width: 70%;
+  }
+  .lfP > .pnh > small {
+    flex: 0 1 auto;
+    min-width: 0;
+  }
+}
+@media (min-width: 701px) {
+  .oside .ovtg {
+    margin: 18px 0 0;
+  }
+  .oside .ovtg > span {
+    font-size: 16px;
+    font-weight: 600;
+    color: var(--ink);
+  }
+  /* the open task: what stands about it, then what to do, in one row */
+  .dkcard > li.item:only-child {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 8px;
+  }
+  .dkcard > li.item:only-child > div:not(.acts2) {
+    order: -1;
+    flex: 1 0 100%;
+  }
+  .dkcard > li.item:only-child > .acts2 {
+    order: 0;
+  }
+  .dkcard > li.item:only-child > .ck {
+    order: 1;
   }
 }
 /* ---- F7: feature tour ---- */
@@ -31297,7 +31414,10 @@ function gridEventText(x, height, linked) {
   const place = height > 60 && x.ev.location ? `<small>${esc(x.ev.location)}</small>` : "";
   const grips =
     x.ev.id && endsSameDay(x) && height > 26 ? `<i class="eg t" data-eg="s"></i><i class="eg b" data-eg="e"></i>` : "";
-  return `<b>${hm(x.s)}${height > 40 ? "–" + hm(x.end) : ""}</b> ${gridEventName(x)}${place}${linked ? `<i class="tk">task</i>` : ""}${grips}`;
+  /* two lines of room: the name on top, the time below it. Less: one line, the time first, as it lies on the scale */
+  const time = `<b class="pt">${hm(x.s)}${height > 40 ? "–" + hm(x.end) : ""}</b>`,
+    name = `<span class="pn1">${gridEventName(x)}</span>`;
+  return `${height > 40 ? name + time : time + " " + name}${place}${linked ? `<i class="tk">task</i>` : ""}${grips}`;
 }
 function gridEditBtn(x, L, top) {
   if (!x.ev.id) return "";
@@ -37138,7 +37258,7 @@ function lfBadge() {
     return 0;
   }
 }
-const lfBadgeHtml = (n) => (n ? `<span class="lfBdg" title="${n} to decide">${n > 9 ? "9+" : n}</span>` : "");
+const lfBadgeHtml = (n, what = "to decide") => (n ? `<span class="lfBdg" title="${n} ${what}">${n > 9 ? "9+" : n}</span>` : "");
 /* the number on the tab; the tab row is only rebuilt when it changed */
 function lfPaintBadge() {
   const b = document.querySelector('#tabs [data-tab="life"]');
@@ -41534,7 +41654,9 @@ function nwMainButton(ctx, step) {
   if (step === "done" && !nw.ops.some((o) => nwOpen(o) && o.kind !== "rest")) return ["", ""];
   if (step !== "review")
     return [
-      '<button type="button" class="tb pri" data-lf="nwStep" data-q="review">Review and apply</button>',
+      nw.ops.some((o) => nwOpen(o) && o.kind !== "rest")
+        ? '<button type="button" class="tb pri" data-lf="nwStep" data-q="review">Review and apply</button>'
+        : '<button type="button" class="tb" data-lf="nwStep" data-q="review">Skip to the review</button>',
       "nothing is written yet",
     ];
   const list = nwChosen(),
@@ -45409,7 +45531,12 @@ function lfNiRow(i) {
     ? ""
     : `<button type="button" class="tb ivL" data-lf="insLater"${key} aria-label="Later: ${name}">Later ▾</button><button type="button" class="lfX" data-once data-lf="hideInsight"${key} aria-label="Dismiss: ${name}" title="Dismiss">×</button>`;
   const area = i.goalId || i.area === "food" ? lfAreaTag(i.area) : `<span class="lfAr">Plan</span>`;
-  return `<li class="ivR${lfNiBad(i) ? " ivBad" : ""}${snoozed ? " ivZ" : ""}">${area}<div class="ivT"><b title="${name}">${name}</b><span title="${esc(i.text)}">${esc(i.text)}</span></div><small>${snoozed ? "back " + lfDayText(lfYmd(i.until)) : lfNiSince(i)}</small><button type="button" class="lfTx" data-lf="insWhy"${key} aria-label="Why: ${name}">Why?</button><span class="ivA">${act}${end}</span></li>`;
+  return `<li class="ivR${lfNiBad(i) ? " ivBad" : ""}${snoozed ? " ivZ" : ""}">${area}<div class="ivT"><b title="${name}">${name}</b><span title="${esc(i.text)}">${esc(i.text)}</span></div><small>${snoozed ? "back " + lfDayText(lfYmd(i.until)) : lfNiSince(i)}</small><button type="button" class="lfTx" data-lf="insWhy"${key} aria-label="Why: ${name}">Why?</button><span class="ivA"><span>${act}</span>${end}</span></li>`;
+}
+/* the number in the sidebar counts only what should not wait; the list says so, or the two would seem to disagree */
+function lfNiInboxNote() {
+  const n = lfNiLoud().length;
+  return n ? `${n} should not wait, these come first` : "most important first";
 }
 function lfNiInbox() {
   const { list } = lfNiNow(),
@@ -45426,7 +45553,7 @@ function lfNiInbox() {
       : "Nothing is snoozed. With “Later” a suggestion goes away until tomorrow or next Monday.";
   return lfPanel("ivBox", {
     title: "Inbox",
-    sub: lfNiTab === "open" && open.length ? "most important first" : "",
+    sub: lfNiTab === "open" && open.length ? lfNiInboxNote() : "",
     actions: `<span class="dkgrp">${chip("open", "Open", open.length)}${chip("later", "Snoozed", later.length)}</span>`,
     body: rows.length ? `<ul class="ivU">${rows.map(lfNiRow).join("")}</ul>` : `<p class="lfQuiet ivNo">${none}</p>`,
     flush: true,
@@ -47165,7 +47292,7 @@ const WS_PLACES = [
   { id: "today", at: ["today"], product: "morrow", shared: true, icon: "today", text: "Today", tip: "What comes next and what to do first" },
   { id: "week", at: ["life/week"], product: "morrow", shared: true, icon: "week", text: "Your next week", tip: "A few questions, then a draft to check" },
   { id: "assistant", at: ["assistant"], product: "guide", shared: true, icon: "ask", text: "Guide", tip: "Ask about your week, goals or food", badge: () => wsOpenProposals() },
-  { id: "insights", at: ["life/insights"], product: "morrow", shared: true, icon: "bell", text: "Insights", tip: "What needs a decision", badge: () => lfBadge() },
+  { id: "insights", at: ["life/insights"], product: "morrow", shared: true, icon: "bell", text: "Insights", tip: "What needs a decision", badge: () => lfBadge(), badgeText: "should not wait" },
   { id: "calendar", at: ["plan", "kalender", "aufgaben", "time"], product: "plan", icon: "cal", tip: "Calendar, tasks, time and projects" },
   { id: "goals", at: ["life"], product: "goals", icon: "goal", tip: "Goals, forecasts and reviews" },
   { id: "food", at: ["food", "life/meals"], product: "table", icon: "food", tip: "Meals, recipes, pantry and shopping" },
@@ -47293,7 +47420,7 @@ function wsNavHtml() {
     WS_PLACES.filter((p) => !!p.shared === shared).map((p) =>
       wsItem({
         ...{ to: p.id, product: p.shared ? "" : p.product, icon: p.icon, text: wsPlaceText(p) },
-        ...{ tip: p.tip, on: p === here, badge: p.badge ? lfBadgeHtml(p.badge()) : "" },
+        ...{ tip: p.tip, on: p === here, badge: p.badge ? lfBadgeHtml(p.badge(), p.badgeText) : "" },
       }),
     );
   return `<div class="wsTop">${wsBrandHtml(folded)}${
@@ -47647,7 +47774,8 @@ function wsNowNext(now) {
 }
 const wsIn = (d, now) => {
   const m = Math.round((d - now) / 6e4);
-  return m < 1 ? "now" : "in " + effTxt(m);
+  /* a number never stands apart from its unit */
+  return m < 1 ? "now" : ("in " + effTxt(m)).replace(/ /g, "\u00a0");
 };
 const wsEvButton = (x) =>
   x.ev.id
@@ -47782,7 +47910,7 @@ wsAddCard({
     return {
       rows: Math.max(1, top.length) * 1.4 + 1,
       html: lfPanel("wsTasksP", {
-        ...{ title: "Tasks after that", sub: "late, due within 3 days or planned today" },
+        ...{ title: "Next tasks", sub: "due soon or planned today" },
         body: `<ul class="wsTk">${top.map(wsTaskRow).join("")}</ul>${more}`,
         actions: `<button type="button" class="tb" data-lf="wsGo" data-to="aufgaben">All</button>`,
       }),
@@ -48183,8 +48311,14 @@ wsAddCard({
 /* ---- Workspace: the page of Morrow Train ----
    There is no app for workouts yet. The page gathers what Morrow Plan already knows about training: the sessions in the
    calendar and the fitness goals. It keeps no data of its own; wsTraining() is in ws-today.js. */
-const wtRow = (x, goals) =>
-  `<li><span class="tm">${lfDayText(lfYmd(x.s))}</span><span>${esc(goals.get(x.g).name)}</span><small>${hmMs(x.s)}–${hmMs(x.e)}</small></li>`;
+const wtRow = (x, goals, ask = false) => {
+  const name = esc(goals.get(x.g).name),
+    day = lfDayText(lfYmd(x.s));
+  const answer = (yes, text) =>
+    `<button type="button" class="tb" data-once data-lf="wtDone" data-id="${esc(x.id)}" data-yes="${yes}" aria-label="${text}: ${name}, ${day}">${text}</button>`;
+  return `<li><span class="tm">${day}</span><span>${name}</span><small>${hmMs(x.s)}–${hmMs(x.e)}</small>${ask ? `<span class="wtYn">${answer(1, "Yes")}${answer("", "No")}</span>` : ""}</li>`;
+};
+LF_ACT.wtDone = (b) => lfConfirmSession(b.dataset.id, !!b.dataset.yes);
 /* one line for each training goal of the running week: what is wanted, what stands in the calendar, what is done */
 function wtWeek(list) {
   const week = lfWeekStart(lfToday()),
@@ -48229,7 +48363,7 @@ function wtBody() {
       })
     : "";
   const open = ask.length
-    ? lfPanel("wtAsk", { title: "Did you train?", body: `<ul class="wsEv">${ask.map((x) => wtRow(x, goals)).join("")}</ul><p class="lfQuiet">Choose the day marked “?” under This week to confirm it.</p>` })
+    ? lfPanel("wtAsk", { title: "Did you train?", body: `<ul class="wsEv">${ask.map((x) => wtRow(x, goals, true)).join("")}</ul>` })
     : "";
   return [[wtWeek(list), open, next], [lfWeekPanel(list), note]];
 }
@@ -48242,7 +48376,7 @@ wsAddPage({
     const html = (one ? [cols.flat()] : cols).map((c) => `<div class="wsCol">${c.join("")}</div>`).join("");
     lfHtml(
       el,
-      `${wsHeadHtml({ acts: WS_NEW })}
+      `${wsHeadHtml({})}
 <div class="wsBody" data-fit><div class="wsCols n${one ? 1 : 2}" data-keep="wtCols">${html}</div></div>`,
     );
   },
@@ -49605,7 +49739,7 @@ function waRender(el) {
   const busy = !!waRun;
   lfHtml(
     $("waHr"),
-    waMsgs().length ? `${WS_NEW}<button type="button" class="tb" data-lf="waNew">New conversation</button>` : WS_NEW,
+    waMsgs().length ? `<button type="button" class="tb" data-lf="waNew">New conversation</button>` : "",
   );
   lfHtml($("waSc"), waChipsHtml());
   lfHtml(
@@ -50528,9 +50662,9 @@ function waFreshHtml() {
     food: food ? "Last change " + wsAgo(food.at) : "Nothing in Morrow Table yet",
     money: "Money goals with amounts",
   };
-  const row = ([id, label]) =>
-    `<li class="${on[id] ? "" : "off"}"><b>${label}</b><span>${esc(on[id] ? text[id] : "Switched off, not read")}</span></li>`;
-  return `<ul class="waFr">${WA_AREAS.map(row).join("")}</ul><p class="lfQuiet">When you ask it to plan something, its proposals stand here for you to check first.</p>`;
+  const row = ([id, label, tip]) =>
+    `<li class="${on[id] ? "" : "off"}"><label class="chk" title="${esc(tip)}"><input type="checkbox" id="waOn_${id}" data-lfc="waScope" data-id="${id}"${on[id] ? " checked" : ""}${waRun ? " disabled" : ""}>${label}</label><span>${esc(on[id] ? text[id] : "Switched off, not read")}</span></li>`;
+  return `<ul class="waFr">${WA_AREAS.map(row).join("")}</ul>`;
 }
 function waSideHtml() {
   const msgs = waMsgs(),
@@ -50541,10 +50675,8 @@ function waSideHtml() {
   for (let i = msgs.length - 1; i > 0; i--)
     if (waGroup(msgs[i].id).length) groups.push(waGroupHtml(msgs[i], msgs[i - 1].text, pairs, false));
   const open = waActions().filter(waIsOpen).length;
-  return lfPanel("waProps", {
-    ...(groups.length ? { title: "Proposals", sub: open ? `${open} not added yet` : "" } : { title: "What it can read", sub: "switch areas on and off below" }),
-    body: groups.join("") || waFreshHtml(),
-  });
+  const read = lfPanel("waRead", { title: "What Guide may read", body: waFreshHtml() });
+  return (groups.length ? lfPanel("waProps", { title: "Proposals", sub: open ? `${open} not added yet` : "", body: groups.join("") }) : "") + read;
 }
 LF_ACT.waTick = (f) => {
   if (f.checked) waOff.delete(f.dataset.id);

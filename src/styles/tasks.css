@@ -534,9 +534,6 @@ i.du {
 #list.desk {
   padding-top: 10px;
 }
-.dktop section,
-.dktop h2,
-.dktop h2 small,
 .dkl {
   display: flex;
   flex-direction: column;
