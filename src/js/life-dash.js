@@ -67,8 +67,33 @@ function lfStateOf(goal, s) {
     return ["sOk", lfCount(s.bufferDays, "days") + " ahead"];
   return ["sOk", s.state === "ahead" ? "Ahead" : "On track"];
 }
+/* a routine in one week, the answer Today and Goals share: {goal, unit, target, entries, done, mine, ahead, state} */
+function lfGoalWeek(goal, week, sessions) {
+  const g = lfNowGoal(goal),
+    end = lfAdd(week, 6),
+    { target } = lfWeekTarget(goal, week, lfModes()),
+    entries = lfOwn(lfFill(goal, lfToday()), lfEntries(goal)).filter((e) => e.d >= week && e.d <= end),
+    done = lfTotalV(entries),
+    mine = sessions.filter((x) => x.g === goal.id && lfYmd(x.s) >= week && lfYmd(x.s) <= end),
+    next = mine.filter((x) => x.state === "planned" && x.e > Date.now()),
+    ahead = g.unit === "h" ? lfRound(lfSum(next.map((x) => (x.e - x.s) / 36e5))) : next.length;
+  const state = lfCoverState(done, ahead, target, end < lfToday());
+  return { goal, unit: g.unit === "h" ? "h" : "", target, entries, done, mine, ahead, state };
+}
+/* [class, words] for where the goal stands now. A weekly routine answers whether this week is covered; how the weeks
+   before went (lfStateOf) stays in its figures and in the ways back */
+function lfStandOf(goal, s) {
+  const g = lfNowGoal(goal);
+  if (!lfRhythm(g) || !["behind", "risk", "on", "ahead"].includes(s.state)) return lfStateOf(goal, s);
+  if (g.to && g.to < lfToday()) return ["sMute", "Ended"];
+  const x = lfGoalWeek(goal, lfWeekStart(lfToday()), lfSessions());
+  if (!x.target) return ["sMute", "No target this week"];
+  if (x.state === "hit") return ["sOk", "Reached"];
+  if (x.state === "ok") return ["sOk", "On track"];
+  return ["sWarn", lfQty(g, lfRound(x.target - x.done - x.ahead)) + " to plan"];
+}
 function lfStateHtml(goal, s) {
-  const [cls, text] = lfStateOf(goal, s);
+  const [cls, text] = lfStandOf(goal, s);
   return `<span class="lfSt ${cls}">${esc(text)}</span>`;
 }
 function lfWaitingFigures(g) {
@@ -306,13 +331,13 @@ function lfGoalRow(goal, i, list) {
     name = goal.name || "Goal";
   return `<tr class="${first ? "first" : ""}" tabindex="0" data-lf="openGoal" data-id="${esc(goal.id)}"><td class="lfTa">${first ? lfAreaTag(goal.area) : ""}</td><td class="lfTn"><b title="${esc(name)}">${esc(name)}</b><small>${esc(lfRowRule(goal, s))}</small></td><td class="lfTp">${lfBarHtml(goal, s)}</td><td class="lfTf"${main ? ` title="${esc(main + (sub ? ", " + sub : ""))}"` : ""}>${main ? `<b>${esc(main)}</b>` : ""}${sub ? `<small>${esc(sub)}</small>` : ""}</td><td class="lfTs">${lfStateHtml(goal, s)}</td><td class="lfTq">${lfQuickHtml(goal, s)}</td></tr>`;
 }
-const lfNeedsYou = (s) => ["behind", "risk", "nodata"].includes(s.state);
+const lfNeedsYou = (goal, s) => s.state === "nodata" || /^s(Bad|Warn)$/.test(lfStandOf(goal, s)[0]);
 function lfGoalsPanel(goals) {
-  const off = goals.filter((g) => lfNeedsYou(lfStatsOf(g.id))).length,
+  const off = goals.filter((g) => lfNeedsYou(g, lfStatsOf(g.id))).length,
     waiting = goals.every((g) => lfStatsOf(g.id).state === "waiting"),
     /* one start for all stands here once instead of in every row */
     starts = waiting ? [...new Set(goals.map((g) => g.from || lfYear() + "-01-01"))] : [];
-  const sub = `${goals.length} ${waiting ? "ready" : "active"}${waiting ? (starts.length === 1 ? `, ${goals.length > 1 ? "all start" : "starts"} on ${lfDM(starts[0])}` : "") : off ? `, ${off} need attention` : ", all on track"}`;
+  const sub = `${goals.length} ${waiting ? "ready" : "active"}${waiting ? (starts.length === 1 ? `, ${goals.length > 1 ? "all start" : "starts"} on ${lfDM(starts[0])}` : "") : off ? `, ${off} ${off === 1 ? "needs" : "need"} a decision` : ", all on track"}`;
   const key = waiting ? "" : `<span class="lfKey"><i></i>should be here</span>`;
   const body = goals.length
     ? `<table class="lfT${starts.length === 1 ? " soon" : ""}" style="--n:${goals.length}"><colgroup><col class="a"><col class="n"><col class="p"><col class="f"><col class="s"><col class="q"></colgroup><tbody>${goals.map(lfGoalRow).join("")}</tbody></table>`
@@ -356,10 +381,11 @@ function lfStartCards(goals) {
 /* used until life-insights.js fills the slot: the goals that are off, worst first */
 function lfPlainCards(goals) {
   if (goals.length && goals.every((g) => lfStatsOf(g.id).state === "waiting")) return lfStartCards(goals);
-  const rank = { risk: 0, behind: 1, nodata: 2 };
+  const rank = { sBad: 0, sWarn: 1 },
+    of = (g) => lfStandOf(g, lfStatsOf(g.id));
   return goals
-    .filter((g) => lfNeedsYou(lfStatsOf(g.id)))
-    .sort((a, b) => rank[lfStatsOf(a.id).state] - rank[lfStatsOf(b.id).state])
+    .filter((g) => lfNeedsYou(g, lfStatsOf(g.id)))
+    .sort((a, b) => (rank[of(a)[0]] ?? 2) - (rank[of(b)[0]] ?? 2))
     .slice(0, 3)
     .map((g) => {
       const s = lfStatsOf(g.id),
@@ -369,13 +395,15 @@ function lfPlainCards(goals) {
         ? "Log the first one, or adjust the goal."
         : now.kind === "limit"
           ? lfFigures(g, s).join(", ") + "."
-          : lfWarningWhy(now, s, lfToday());
+          : lfRhythm(now)
+            ? lfFigures(g, s)[0] + "."
+            : lfWarningWhy(now, s, lfToday());
       return lfCard({
-        title: none ? `${g.name}: no entries yet` : `${g.name}: ${lfStateOf(g, s)[1].toLowerCase()}`,
+        title: none ? `${g.name}: no entries yet` : `${g.name}: ${of(g)[1].toLowerCase()}`,
         text,
         area: g.area,
-        bad: s.state === "risk",
-        action: { lf: "openGoal", label: none ? "Open goal" : "Rebalance", data: { id: g.id } },
+        bad: of(g)[0] === "sBad",
+        action: { lf: "openGoal", label: "Open goal", data: { id: g.id } },
       });
     })
     .join("");
@@ -388,6 +416,7 @@ function lfInsightsPanel(goals) {
     ? "Nothing to decide. Your goals are on track."
     : "Suggestions appear here once you have goals.";
   return lfPanel("lfInsP", {
+    cls: "lfStrip",
     title: "To decide",
     actions: all,
     body: `<div class="lfInsG">${cards || `<p class="lfQuiet">${quiet}</p>`}</div>`,

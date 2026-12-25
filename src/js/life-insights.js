@@ -209,16 +209,11 @@ function lfNiValid() {
   const signs = lfNiSigns();
   return signs.length === lfNiKept.signs.length && signs.every((x, i) => x === lfNiKept.signs[i]);
 }
-/* a weekly goal is no longer at risk once enough sessions for the week are planned; Today shows it as "on track" */
-function lfNiCovered(i) {
-  const goal = i.type === "warning" && lfGoal(i.goalId);
-  return !!goal && lfRhythm(goal) && hmGoalState(goal, lfWeekStart(lfToday()), lfSessions()).state === "ok";
-}
 function lfNiNow(again = false) {
   if (!again && lfNiValid()) return lfNiKept;
   const ctx = lfNiBuild(Date.now()),
     any = ctx.goals.length || lf.plans.size;
-  lfNiKept = { ctx, signs: lfNiSigns(), all: any ? lfCandidates(ctx) : [], list: any ? lfInsights(ctx).filter((i) => !lfNiCovered(i)) : [] };
+  lfNiKept = { ctx, signs: lfNiSigns(), all: any ? lfCandidates(ctx) : [], list: any ? lfInsights(ctx) : [] };
   lf.cache.set("insights", true);
   lfNiFirstSeen(lfNiKept.all);
   return lfNiKept;

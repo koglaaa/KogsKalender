@@ -81,7 +81,6 @@ function lfRhythmKpis(g, s) {
       n > 1 ? `Last ${n} weeks` : "Last week",
       n ? `${lfNum(done)} of ${lfNum(all)}` : "–",
       n ? `${Math.round((done / all) * 100)}% of the target` : "no finished week yet",
-      lfOffCls(s),
     ),
     lfKpi("Weeks kept", of ? `${hit} of ${of}` : "–", "target reached"),
     lfKpi("This year", lfNum(s.value), `${lfNum(s.expected)} planned until now`),
