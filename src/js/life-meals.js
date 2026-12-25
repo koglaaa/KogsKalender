@@ -260,7 +260,7 @@ function lmvCellHtml(key, ctx) {
     attrs = `tabindex="0" role="button" data-lf="lmvSlot" data-slot="${esc(key)}" data-lmvdrop="${esc(key)}"`;
   if (slot) {
     const t = lmvSlotText(key, slot, ctx.batches);
-    const marks = `${slot.ok ? '<i class="lmvOk">✓ ${slot.log ? "logged" : "eaten"}</i>' : ""}${slot.bal ? '<i class="lmvBal">balanced</i>' : ""}`;
+    const marks = `${slot.ok ? `<i class="lmvOk">✓ ${slot.log ? "logged" : "eaten"}</i>` : ""}${slot.bal ? '<i class="lmvBal">balanced</i>' : ""}`;
     return `<div class="${cls} full k-${esc(slot.kind)}${slot.ok ? " ate" : ""}" ${attrs} aria-label="${esc(label + ": " + t.name)}"><b>${esc(t.name)}</b><small>${
       t.warn ? `<i class="lmvWarn">${esc(t.warn)}</i>` : marks || `<i>${esc(t.kind)}</i>`
     }</small></div>`;

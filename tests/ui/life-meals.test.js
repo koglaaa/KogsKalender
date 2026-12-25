@@ -166,6 +166,12 @@ const goals = () => open(meals, async ({ page, go, click, text, doc, cell, T }) 
   await click('#lfPop [data-field="ok"]'); await click('#lfPop [data-field="ok"]');
   assert.deepStrictEqual([await count('cook'), await count('bal')], [4, 2], 'once only');
   await page.keyboard.press('Escape');
+  // the mark says how it is known: ticked here, or logged in Morrow Table
+  const mark = (slot) => text(cell(slot) + ' .lmvOk');
+  assert.equal(await mark('2027-03-29.breakfast'), '✓ eaten');
+  await T('(window.__wt = wtLive, wtLive = { at: 9e15, ate: ["2027-03-31.dinner"] }, lfDraw(), 0)'); await go(600);
+  assert.equal(await mark('2027-03-31.dinner'), '✓ logged');
+  await T('(wtLive = window.__wt, lfDraw(), 0)'); await go(600);
   // one click for a past day; the future cannot be ticked
   await click('[data-lf="lmvAte"][data-d="2027-03-31"]');
   assert.equal(await count('cook'), 5);
