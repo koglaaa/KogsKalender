@@ -2,7 +2,21 @@
 let logTask = null,
   logEdit = null,
   logWarned = false;
-const tlFor = (taskId) => [...tlMap.values()].filter((e) => e.taskId === taskId).sort((a, b) => b.startMs - a.startMs);
+/* the entries by task, sorted once per snapshot: rows, cards and forms ask for every task on the page */
+let tlByTaskOf = null,
+  tlByTask = new Map();
+function tlTaskEntries(taskId) {
+  if (tlByTaskOf !== tlMap) {
+    tlByTaskOf = tlMap;
+    tlByTask = new Map();
+    for (const e of [...tlMap.values()].sort((a, b) => b.startMs - a.startMs)) {
+      if (!tlByTask.has(e.taskId)) tlByTask.set(e.taskId, []);
+      tlByTask.get(e.taskId).push(e);
+    }
+  }
+  return tlByTask.get(taskId) || [];
+}
+const tlFor = (taskId) => [...tlTaskEntries(taskId)];
 const tlWhen = (e) => {
   const d = new Date(e.startMs),
     f = new Date(e.endMs);
