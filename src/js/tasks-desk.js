@@ -382,6 +382,12 @@ function dkClear(what) {
   render();
   if (what === "q") $("q").focus();
 }
+/* shows every open task with this text, without the filters that are on */
+function dkSearch(q) {
+  dkClear("all");
+  st.q = $("q").value = q;
+  render();
+}
 /* closing gives the focus back to the row */
 function dkToggleShut() {
   const id = dkSel;

@@ -83,7 +83,89 @@ const hidden = () => open(seed, async ({ page, T, go }) => {
   assert.strictEqual(await T('dkPicked().length'), 0);
 });
 
-const parts = { matching, lists, hidden };
+const palette = () => {
+  const docs = { x1: task('Goal essay', 'Uni', '2027-04-09', { note: 'A chapter on motivation' }), x2: task('Old gym contract', 'Privat', '', { done: true, doneAt: Date.parse('2027-03-01') }),
+    x3: task('Pay the rent €850', 'Privat', '2027-04-03'), x4: task('Kitchen', 'Privat', '', { note: 'The landlord says 900 € is the limit' }),
+    q: task('Thesis chapter', 'Uni', '2027-04-20', { subs: [{ t: 'Literature', child: 'p' }, { t: 'Text', done: false }] }), p: task('Literature', 'Uni', '', { parent: 'q' }),
+    _mr_a: { name: 'Kürbissuppe', serves: 2, total: 35, ing: [{ n: 'Blattspinat', q: 1, u: 'pc' }] } };
+  for (let i = 0; i < 12; i++) docs['g' + i] = task('Grade exam paper ' + i, 'Uni', '2027-04-12');
+  return inSpring(async ({ page, T, go, calls }) => {
+    const rows = () => page.locator('#ckl [role="option"]').allInnerTexts(), press = async k => { await page.keyboard.press(k); await go(300); };
+    const find = async q => { if (!await page.locator('#cmdk[open]').count()) await press('Control+k'); await page.fill('#ckq', q); await go(100); return rows(); };
+    const any = (list, re) => assert.ok(list.some(t => re.test(t)), re + ' in ' + JSON.stringify(list));
+    // S01: a hit shows why it is one
+    const goa = (await find('goa')).slice(0, -2);
+    assert.ok(goa.length >= 3 && goa.every(t => /goa/i.test(t)), JSON.stringify(goa));
+    any(await find('barcode'), /Scan a product\s+barcode/);
+    any(await find('motivation'), /Goal essay\s+A chapter on motivation/);
+    any(await find('spinat'), /Kürbissuppe\s+with Blattspinat/);
+    // every kind of record, with what tells it from others
+    const gym = await find('gym');
+    any(gym, /Go to the gym[^]*Privat, Thu 1\.4\. 17:30 · Event/); any(gym, /Go to the gym[^]*Goal/); any(gym, /Old gym contract[^]*Done Mon 1\.3\. · Task/);
+    assert.ok(gym.findIndex(t => /Old gym/.test(t)) > gym.findIndex(t => /Goal/.test(t)), 'finished ones last');
+    any(await find('dark light'), /Appearance[^]*Setting/); any(await find('kuerbis'), /Kürbissuppe[^]*35 min · Recipe/); any(await find('recipes'), /Morrow Table · Page/);
+    any(await find('kitchn'), /Kitchen/); assert.match(await page.locator('#ckE').innerText(), /Nothing matches “kitchn”\. Shown: “kitchen”/);
+    // no amounts, and no hit that gives one away
+    any(await find('rent'), /Pay the rent ••••/); any(await find('landlord'), /says •••• is the limit/);
+    assert.ok((await find('850')).every(t => !/rent/.test(t)) && (await find('900')).every(t => !/Kitchen/.test(t)));
+    // all tasks of a long list
+    const many = await find('grade exam');
+    assert.ok(many.length === 8, 'rows'); any(many, /Show all 12 open tasks with “grade exam”/);
+    await page.locator('#ckl [role="option"]', { hasText: 'Show all' }).click(); await go(500);
+    assert.strictEqual(await page.locator('#list tr[data-dsel]').count(), 12); assert.strictEqual(await page.inputValue('#q'), 'grade exam');
+    // the keys: the mark moves, the list stays, both ends lead round; an input method keeps its own keys
+    await find('grade');
+    const at = () => page.evaluate(() => { const a = document.getElementById(document.getElementById('ckq').getAttribute('aria-activedescendant')); return [a.id, a.getAttribute('aria-selected'), document.querySelectorAll('#ckl [aria-selected="true"]').length]; });
+    await page.evaluate(() => { window.__row = document.getElementById('ck0'); });
+    await press('ArrowDown'); assert.deepStrictEqual(await at(), ['ck1', 'true', 1]);
+    await press('ArrowUp'); await press('ArrowUp'); assert.deepStrictEqual(await at(), ['ck7', 'true', 1]);
+    assert.ok(await page.evaluate(() => window.__row.isConnected), 'not drawn again');
+    assert.ok(await page.evaluate(() => { const l = document.getElementById('ckl').getBoundingClientRect(), r = document.getElementById('ck7').getBoundingClientRect(); return r.bottom <= l.bottom + 1 && r.top >= l.top - 1; }), 'in view');
+    for (const key of ['ArrowDown', 'Enter']) await page.evaluate(k => document.getElementById('ckq').dispatchEvent(new KeyboardEvent('keydown', { key: k, isComposing: true, bubbles: true, cancelable: true })), key);
+    assert.deepStrictEqual(await at(), ['ck7', 'true', 1]); assert.strictEqual(await page.locator('#cmdk[open]').count(), 1);
+    // Escape gives the focus back
+    await press('Escape');
+    await page.focus('#wsNav [data-lf="ckOpen"]'); await press('Enter'); assert.strictEqual(await T('document.activeElement.id'), 'ckq');
+    await press('Escape'); assert.strictEqual(await page.evaluate(() => document.activeElement.dataset.lf), 'ckOpen');
+    // what each kind opens
+    await find('literature'); await press('Enter'); assert.match(await page.locator('.dkdet h3').innerText(), /Thesis chapter/, 'a part opens its task');
+    await find('old gym'); await press('Enter'); assert.strictEqual(await page.inputValue('#fTitle'), 'Old gym contract');
+    // S05: a form that is open is not replaced
+    await page.fill('#fTitle', 'typed'); await press('Control+k');
+    assert.strictEqual(await page.locator('#cmdk[open]').count(), 0); assert.strictEqual(await page.inputValue('#fTitle'), 'typed'); await press('Escape');
+    await find('show amounts'); await press('Enter'); assert.strictEqual(await T('document.activeElement.id'), 'wsMoney'); await press('Escape');
+    await find('go to the gym'); await page.locator('#ckl [role="option"]', { hasText: 'Event' }).first().click(); await go(300);
+    assert.match(await page.locator('#ddlg').innerText(), /Go to the gym/); await press('Escape');
+    // with the text itself
+    await find('buy a lamp'); assert.match(await page.locator('#ckE').innerText(), /Nothing found for “buy a lamp”/);
+    await press('Enter'); assert.strictEqual(await page.inputValue('#fTitle'), 'buy a lamp'); assert.strictEqual(await T('fKind'), 'task'); await press('Escape');
+    await find('<b>x</b>'); assert.strictEqual(await page.locator('#ckl b:not(.sx):not([aria-hidden])').count(), 0);
+    await page.locator('#ckl [role="option"]', { hasText: 'Ask Guide: <b>x</b>' }).click(); await go(500);
+    assert.strictEqual(await T('tab'), 'assistant'); assert.strictEqual(await page.inputValue('#waQ'), '<b>x</b>', 'without Claude the question is kept');
+    // used last, without the texts of new tasks
+    await press('Control+k'); const last = await rows();
+    assert.match(last[0], /Go to the gym[^]*Event/); assert.match(last[1], /Show amounts of money/); assert.ok(last.length <= 8);
+    // the calendar cannot be read: said, not hidden
+    await T('calErr = "Google Calendar is not reachable right now."'); await find('gym');
+    assert.match(await page.locator('#ckE').innerText(), /the calendar could not be read/);
+    assert.ok(!(await calls()).some(c => /create|update|delete/.test(c[0])));
+  }, docs);
+};
+/* 2000 tasks: one key in the palette and in the search of the table, without drawing the rows (real time) */
+const fast = () => {
+  const docs = {};
+  for (let i = 0; i < 2000; i++) docs['h' + i] = task('Übung Nummer ' + i + ' für Projektgruppe', 'Uni', i % 2 ? '2027-02-01' : '', { note: 'A longer note about the seminar and its Zusammenfassung ' + i });
+  return open(docs, async ({ page, T, go }) => {
+    const cdp = await page.context().newCDPSession(page);
+    const ms = async code => { const all = []; for (let i = 0; i < 5; i++) { const from = process.hrtime.bigint(); await cdp.send('Runtime.evaluate', { expression: `window.T(${JSON.stringify(code)}); 0` }); all.push(Number(process.hrtime.bigint() - from) / 1e6); } return Math.min(...all); };
+    await T('ckOpen()'); await go(100);
+    const took = { palette: await ms('$("ckq").value = "projekt 19"; ckBuild()'), one: await ms('$("ckq").value = "u"; ckBuild()'), table: await ms('st.q = "projekt 19"; visible()'), mistake: await ms('st.q = "projektgrupe"; visible()') };
+    console.log(Object.entries(took).map(([k, v]) => `${k} ${v.toFixed(0)} ms`).join(', '));
+    for (const [k, v] of Object.entries(took)) assert.ok(v < 150, k + ' ' + v);       // 50 on an idle machine
+  });
+};
+
+const parts = { matching, lists, hidden, palette, fast };
 (async () => {
   for (const [name, t] of Object.entries(parts)) { if (process.argv[2] && name !== process.argv[2]) continue; await t(); console.log('ok ' + name); }
 })().catch(app.die);

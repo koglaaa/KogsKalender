@@ -1,130 +1,259 @@
 /* ---- Search and commands (Ctrl+K, or the button in the sidebar) ----
-   One list for everything Morrow can open or start: pages, tasks, goals, recipes and actions. An action that writes only
-   opens its form. It is apart from the filter of the task table and from the Guide.
-   Without a query: what was used last, then the most common actions. Ranking: tasks-search.js. */
+   One list for everything Morrow can open or start: pages, tasks (finished ones too), events of the days that are read,
+   goals, recipes, settings and actions. An action that writes only opens its form. It is apart from the filter of the
+   task table; "Show all" leads there.
+   Without a query: what was used last, then the most common actions. Ranking: tasks-search.js.
+     an entry: {id, t: name, kind, icon: HTML, meta: what tells it from others, k: its key, run}, and what finds it when
+     the name does not:  more: other words, used only while no name fits well   texts: notes, parts, ingredients
+     old: finished or past, below the others
+   Amounts of money are hidden here before anything is compared, unless "Show amounts" is on. */
 const CK_USED = "todo-palette";
 const CK_MAX = 8;
-let ckUsed = [];
+let ckUsed = [],
+  ckAll = [];
 try {
   ckUsed = JSON.parse(localStorage.getItem(CK_USED) || "[]").filter((x) => typeof x === "string");
 } catch {
   /* not readable: the list starts empty */
 }
-/* [id, text, words that also find it, key, what it does] */
+const ckLine = (name) => wsIcon(WS_ICONS[name]);
+/* [id, icon, text, words that also find it, key, what it does] */
 function ckActions() {
   const form = (kind) => () => {
     openForm();
     if (kind) setKind(kind);
   };
   return [
-    ["new-task", "New task", "add create", "n", form()],
-    ["new-event", "New event", "add create appointment calendar", "", form("event")],
-    ["add-time", "Add time you worked", "log hours worked", "", () => {
+    ["new-task", "cal", "New task", "add create", "n", form()],
+    ["new-event", "week", "New event", "add create appointment calendar", "", form("event")],
+    ["add-time", "clock", "Add time you worked", "log hours worked", "", () => {
       setTab("time");
       document.querySelector('#time [data-tlgo="log"]')?.click();
     }],
-    ["start-work", "Start the timer", "work timer", "w", () => !tlTimer && tlGoNow()],
-    ["new-goal", "Add a goal", "new create", "", () => {
+    ["start-work", "clock", "Start the timer", "work timer", "w", () => !tlTimer && tlGoNow()],
+    ["new-goal", "goal", "Add a goal", "new create", "", () => {
       wsGo("goals");
       lfGoalForm(null);
     }],
-    ["ask", "Ask the Guide", "question assistant", "a", () => {
+    ["ask", "ask", "Ask the Guide", "question assistant", "a", () => {
       setTab("assistant");
       $("waQ")?.focus();
     }],
-    ["scan", "Scan a product", "barcode food pantry", "", () => wtGo("#scan")],
-    ["month", "Show the month", "calendar view", "3", () => {
+    ["scan", "food", "Scan a product", "barcode food pantry", "", () => wtGo("#scan")],
+    ["month", "cal", "Show the month", "calendar view", "3", () => {
       calMode = "month";
       setTab("kalender");
     }],
-    ["now", "Go to today in the calendar", "date now", "t", () => {
+    ["now", "cal", "Go to today in the calendar", "date now", "t", () => {
       anchor = today();
       save();
       if (calIds) watchRange();
       setTab("plan");
     }],
-    ["settings", "Settings", "text size spacing appearance dark light cards", "", () => LF_ACT.wsSettings()],
-    ["links", "Connections", "google calendar sheet backup drive", "", () => LF_ACT.wsLinks()],
-  ].map(([id, t, more, k, run]) => ({ id: "do/" + id, t, more, k, kind: "Action", run }));
+  ].map(([id, icon, t, more, k, run]) => ({ id: "do/" + id, icon: ckLine(icon), t, more, k, kind: "Action", run }));
+}
+/* [id, text, words that also find it, the control that takes the focus or what opens it] */
+function ckSettings() {
+  const at = (field) => () => {
+    LF_ACT.wsSettings();
+    $(field)?.focus();
+  };
+  return [
+    ["settings", "Settings", "options preferences", () => LF_ACT.wsSettings()],
+    ["links", "Connections", "google calendar sheet backup drive", () => LF_ACT.wsLinks()],
+    ...(isPhone() ? [] : [
+      ["size", "Text size", "font larger smaller zoom", at("wsSize_" + uiSize)],
+      ["dense", "Spacing", "density compact comfortable", at("wsDense_" + uiDense)],
+    ]),
+    ["theme", "Appearance", "dark light theme colours", at("wsTheme_" + theme)],
+    ["cards", "Cards on Today", "order hide", at("wsC_" + wsCardList()[0]?.id)],
+    ["money", "Show amounts of money", "hide ledger", at("wsMoney")],
+    ["hours", "Working hours", "day limit block", () => $("hrsB").click()],
+    ["notify", "Notifications", "remind reminder", () => LF_ACT.ntOpen()],
+  ].map(([id, t, more, run]) => ({ id: "do/" + id, icon: ckLine("set"), t, more, kind: "Setting", run }));
 }
 function ckPages() {
-  const places = WS_PLACES.filter((p) => wsOn() || !p.shared).map((p) => [p.id, wsPlaceText(p), p.tip, () => wsGo(p.id)]);
+  const places = WS_PLACES.filter((p) => wsOn() || !p.shared).map((p) => ({
+    ...{ id: "go/" + p.id, icon: p.shared ? ckLine(p.icon) : wsTile(p.product), t: wsPlaceText(p), more: p.tip, kind: "Page" },
+    run: () => wsGo(p.id),
+  }));
   const parts = [
-    ["tasks", "Tasks", PRODUCTS.plan.name],
-    ["time", "Time", PRODUCTS.plan.name],
-    ["projects", "Projects", PRODUCTS.plan.name],
-    ["goals/list", "All goals", PRODUCTS.goals.name],
-    ["goals/what-if", "What if", PRODUCTS.goals.name + ", forecast"],
-    ["goals/reviews", "Reviews", PRODUCTS.goals.name],
-    ["table/meals", "Meal planning", PRODUCTS.table.name],
-    ["table/recipes", "Recipes", PRODUCTS.table.name],
-    ["table/pantry", "Pantry", PRODUCTS.table.name],
-    ["table/shopping", "Shopping", PRODUCTS.table.name],
-  ].map(([hash, text, of]) => [hash, text, of, () => wsOpen("#" + hash)]);
-  return [...places, ...parts].map(([id, t, more, run]) => ({ id: "go/" + id, t, more, k: "", kind: "Page", run }));
+    ["tasks", "Tasks", "plan"],
+    ["time", "Time", "plan"],
+    ["projects", "Projects", "plan"],
+    ["goals/list", "All goals", "goals"],
+    ["goals/what-if", "What if", "goals", "forecast simulation"],
+    ["goals/reviews", "Reviews", "goals"],
+    ["table/meals", "Meal planning", "table"],
+    ["table/recipes", "Recipes", "table"],
+    ["table/pantry", "Pantry", "table"],
+    ["table/shopping", "Shopping", "table"],
+  ].map(([hash, t, product, more = ""]) => ({
+    ...{ id: "go/" + hash, icon: wsTile(product), t, meta: PRODUCTS[product].name, more, kind: "Page" },
+    run: () => wsOpen("#" + hash),
+  }));
+  return [...places, ...parts];
 }
-function ckRecords() {
-  const tasks = [...items.values()]
-    .filter((it) => !it.done)
-    .sort(cmp)
-    .map((it) => ({
-      ...{ id: "task/" + it.id, t: it.title || "", more: "", kind: "Task", cat: it.cat, rank: (q) => tqRank(it, q) },
-      k: it.due ? dshort(parse(it.due)) : "",
+/* a part has no row of its own in the table: its task is opened there. A finished task opens its form */
+function ckTaskGo(it) {
+  if (it.done || isPhone()) return openForm(it.id);
+  wsOpen("#tasks");
+  return dkSelect((partOf(it) || it).id);
+}
+function ckTasks() {
+  return [...items.values()].sort(cmp).map((it) => {
+    const when = it.done ? (it.doneAt ? "Done " + dshort(new Date(it.doneAt)) : "Done") : it.due ? "Due " + dshort(parse(it.due)) : "",
+      of = partOf(it);
+    return {
+      ...{ id: "task/" + it.id, icon: `<span class="dot d-${esc(it.cat)}"></span>`, t: it.title || "", kind: "Task", old: !!it.done },
+      ...{ meta: [of ? "Part of " + of.title : "", when].filter(Boolean).join(", "), texts: [...tqParts(it), it.note || ""] },
+      run: () => items.has(it.id) && ckTaskGo(it),
+    };
+  });
+}
+/* what the calendar has read for the page on screen; the block of a task is found as its task */
+function ckEvents() {
+  const blocks = new Set([...items.values()].map((it) => it.plan?.eventId).filter(Boolean)),
+    now = Date.now();
+  return allEvents(false)
+    .filter((x) => x.ev.summary && !blocks.has(x.ev.id))
+    .sort((a, b) => a.s - b.s)
+    .map((x) => ({
+      ...{ id: "event/" + x.cat + "/" + x.ev.id, icon: ckLine("clock"), t: x.ev.summary, kind: "Event", old: +x.end < now },
+      ...{ meta: `${x.cat}, ${dshort(x.s)}${x.allDay ? "" : " " + hm(x.s)}`, texts: [x.ev.location || ""] },
       run: () => {
-        wsOpen("#tasks");
-        dkSelect(it.id);
+        if (findEv(x.cat, x.ev.id)) return openEvDetails(x.cat, x.ev.id);
+        anchor = new Date(x.s);
+        return setTab("plan");
       },
     }));
+}
+function ckRecords() {
   const goals = lfGoals().map((g) => ({
-    ...{ id: "goal/" + g.id, t: g.name || "Goal", more: "", k: "", kind: "Goal", run: () => lfGo("goals", g.id) },
+    ...{ id: "goal/" + g.id, icon: ckLine("goal"), t: g.name || "Goal", meta: LF_AREA_NAMES[g.area] || "", kind: "Goal" },
+    run: () => lfGo("goals", g.id),
   }));
-  const recipes = (wfLink.recipes || []).map((r) => ({
-    ...{ id: "recipe/" + r.id, t: r.name || "Recipe", more: "", k: "", kind: "Recipe" },
+  const recipes = lmvRecipes().map((r) => ({
+    ...{ id: "recipe/" + r.id, icon: ckLine("food"), t: r.name || "Recipe", kind: "Recipe" },
+    ...{ meta: lmvMinutes(r) === null ? "" : lmvMinutes(r) + " min", texts: (r.ing || []).map((i) => i.n) },
     run: () => wtGo("#cook/" + String(r.id).replace(/^(_mr_)?kn-/, "")),
   }));
-  return [...tasks, ...goals, ...recipes];
+  return [...ckTasks(), ...ckEvents(), ...goals, ...recipes];
 }
-/* the hits, best first; a name counts more than the words that also find something */
+/* everything that can be found, read once when the list opens */
+function ckRead() {
+  const plain = [...ckPages(), ...ckActions(), ...ckSettings()],
+    own = ckRecords().map((x) => {
+      const t = lfMask(x.t),
+        texts = (x.texts || []).filter(Boolean).map(lfMask);
+      return { ...x, t, texts, meta: lfMask(x.meta || ""), all: texts.length ? [t, ...texts].join(" ") : "" };
+    });
+  return [...plain, ...own];
+}
+/* the hits, best first: names, then other words of pages and actions, then notes, parts and ingredients */
+function ckHits(q) {
+  const score = (x) => {
+    const name = sxRank(q, x.t);
+    if (name) return name + 2;
+    if (x.more && sxWords(q).every((w) => sxRank(w, x.t) > 2 || sxRank(w, x.more) > 2)) return 2;
+    return x.all && sxRank(q, x.all) ? 1 : 0;
+  };
+  const hits = ckAll.map((x, i) => ({ x, i, r: score(x) })).filter((h) => h.r),
+    named = hits.some((h) => h.r >= 5);
+  return hits
+    .filter((h) => h.r !== 2 || !named)
+    .sort((a, b) => b.r - a.r || !!a.x.old - !!b.x.old || a.i - b.i)
+    .map((h) => h.x);
+}
+/* why an entry is there when its name does not say it */
+function ckWhy(x, q) {
+  if (!q || sxRank(q, x.t)) return "";
+  return x.more ? sxMarkHtml(q, x.more) : (x.kind === "Recipe" ? "with " : "") + sxSnippet(x.t, x.texts || [], q);
+}
+/* → {hits, as: what was searched for}. When nothing is found at all, the closest known words are tried */
 function ckFind(q) {
-  const all = [...ckPages(), ...ckActions(), ...ckRecords()];
   if (!q) {
-    const byId = new Map(all.map((x) => [x.id, x])),
+    const byId = new Map(ckAll.map((x) => [x.id, x])),
       used = ckUsed.map((id) => byId.get(id)).filter(Boolean).slice(0, 4);
     const rest = [...ckActions(), ...ckPages()].filter((x) => !used.some((u) => u.id === x.id)).slice(0, CK_MAX - used.length);
-    return [...used.map((x) => ({ ...x, part: "Used last" })), ...rest.map((x) => ({ ...x, part: used.length ? "Actions" : "" }))];
+    return { as: q, hits: [...used.map((x) => ({ ...x, part: "Used last" })), ...rest.map((x) => ({ ...x, part: used.length ? "Actions" : "" }))] };
   }
-  const rank = (x) => {
-    const name = x.rank ? x.rank(q) : sxRank(q, x.t) && sxRank(q, x.t) + 1;
-    return name || (x.more && sxRank(q, x.t + " " + x.more) ? 1 : 0);
+  const hits = ckHits(q);
+  if (hits.length) return { as: q, hits };
+  const near = sxCorrect(q, ckAll.map((x) => x.t)),
+    more = near ? ckHits(near) : [];
+  return more.length ? { as: near, hits: more } : { as: q, hits };
+}
+/* what can be done with the text itself; as: what was searched for, all: not every task has room in the list */
+function ckWith(q, as, tasks, all) {
+  const list = {
+    ...{ id: "", icon: ckLine("find"), t: `Show all ${tasks} open tasks with “${as}”`, kind: "Page" },
+    run: () => {
+      wsOpen("#tasks");
+      dkSearch(as);
+    },
   };
-  return all
-    .map((x, i) => ({ x, i, r: rank(x) }))
-    .filter((h) => h.r)
-    .sort((a, b) => b.r - a.r || a.i - b.i)
-    .map((h) => h.x);
+  const own = [
+    {
+      ...{ id: "", icon: ckLine("cal"), t: `New task: ${q}`, kind: "Action" },
+      run: () => {
+        openForm();
+        $("fTitle").value = q;
+      },
+    },
+    {
+      ...{ id: "", icon: ckLine("ask"), t: `Ask Guide: ${q}`, kind: "Action" },
+      run: () => {
+        setTab("assistant");
+        wsAsk(q);
+      },
+    },
+  ].filter((x, i) => !i || wsOn());
+  return all ? [list, ...own] : own;
+}
+function ckNote(q, as, n) {
+  const lost = calErr ? " Events are missing: the calendar could not be read." : "";
+  if (!q) return "";
+  if (!n) return `Nothing found for “${q}” in pages, tasks, goals, recipes, settings and the calendar days on screen.${lost}`;
+  return (as === q ? "" : `Nothing matches “${q}”. Shown: “${as}”.`) + lost;
 }
 function ckBuild() {
   const q = $("ckq").value.trim(),
-    found = ckFind(q);
-  ckItems = found.slice(0, CK_MAX);
-  ckSel = Math.min(ckSel, Math.max(0, ckItems.length - 1));
+    { hits, as } = ckFind(q),
+    tasks = (list) => list.filter((x) => x.kind === "Task" && !x.old).length,
+    own = q ? ckWith(q, as, tasks(hits), hits.length > CK_MAX - 2 && tasks(hits) > 1) : [],
+    shown = hits.slice(0, CK_MAX - own.length),
+    note = ckNote(q, as, hits.length);
+  ckItems = [...shown, ...own];
+  ckSel = 0;
   const row = (c, i) => {
-    const head = c.part && c.part !== ckItems[i - 1]?.part ? `<li role="presentation" class="ckh">${c.part}</li>` : "";
-    const place = c.kind === "Page" && c.id.includes("/") && c.more && !q ? "" : c.kind;
-    return `${head}<li role="option" id="ck${i}" aria-selected="${i === ckSel}" data-cki="${i}">${c.cat ? `<span class="dot d-${esc(c.cat)}"></span>` : '<span class="cki"></span>'}<span class="ckt">${sxMarkHtml(q, c.t)}</span><span class="ckk">${esc([place, c.k].filter(Boolean).join("  "))}</span></li>`;
+    const head = c.part && c.part !== ckItems[i - 1]?.part ? `<li aria-hidden="true" class="ckh">${c.part}</li>` : "",
+      first = q && i === shown.length ? " ckown" : "",
+      why = i < shown.length ? ckWhy(c, as) : "";
+    return `${head}<li role="option" id="ck${i}" class="cko${first}" aria-selected="${!i}" data-cki="${i}"><span class="cki">${c.icon}</span><span class="ckt">${i < shown.length ? sxMarkHtml(as, c.t) : esc(c.t)}${why ? `<small>${why}</small>` : ""}</span><span class="ckk">${c.k ? `<kbd>${c.k}</kbd> ` : ""}${esc([c.meta, c.kind].filter(Boolean).join(" · "))}</span></li>`;
   };
-  const more = found.length > CK_MAX ? `<li role="presentation" class="cke">${found.length - CK_MAX} more. Type another word to narrow it down.</li>` : "";
-  $("ckl").innerHTML = ckItems.length
-    ? ckItems.map(row).join("") + more
-    : `<li role="presentation" class="cke">Nothing found for “${esc(q)}”. Try a task, a goal or a page such as Time.</li>`;
-  $("ckS").textContent = q ? `${found.length} found` : "";
-  if (ckItems.length) $("ckq").setAttribute("aria-activedescendant", "ck" + ckSel);
-  else $("ckq").removeAttribute("aria-activedescendant");
+  $("ckl").innerHTML = ckItems.map(row).join("");
+  $("ckl").scrollTop = 0;
+  $("ckE").textContent = note;
+  $("ckE").hidden = !note;
+  $("ckN").textContent = q && hits.length > shown.length ? `${shown.length} of ${hits.length} results` : "";
+  $("ckS").textContent = q ? note || lfCount(hits.length, "results") : "";
+  $("ckq").setAttribute("aria-activedescendant", "ck0");
+}
+/* the mark moves, the list stays as it is */
+function ckMove(to) {
+  $("ck" + ckSel)?.setAttribute("aria-selected", "false");
+  ckSel = (to + ckItems.length) % ckItems.length;
+  $("ck" + ckSel).setAttribute("aria-selected", "true");
+  $("ck" + ckSel).scrollIntoView({ block: "nearest" });
+  $("ckq").setAttribute("aria-activedescendant", "ck" + ckSel);
 }
 function ckOpen() {
   if ($("cmdk").open) return $("cmdk").close();
+  /* a form that is open stays as it is, like with every other shortcut */
+  if (document.querySelector("dialog[open]")) return;
+  ckAll = ckRead();
   $("ckq").value = "";
-  ckSel = 0;
   ckBuild();
   $("cmdk").showModal();
   $("ckq").focus();
@@ -133,7 +262,7 @@ function ckRun(i) {
   const c = ckItems[i];
   if (!c) return;
   $("cmdk").close();
-  ckUsed = [c.id, ...ckUsed.filter((id) => id !== c.id)].slice(0, 12);
+  if (c.id) ckUsed = [c.id, ...ckUsed.filter((id) => id !== c.id)].slice(0, 12);
   try {
     localStorage.setItem(CK_USED, JSON.stringify(ckUsed));
   } catch {
@@ -141,21 +270,20 @@ function ckRun(i) {
   }
   c.run();
 }
-$("ckq").addEventListener("input", () => {
-  ckSel = 0;
-  ckBuild();
-});
+$("ckq").addEventListener("input", ckBuild);
 $("ckq").addEventListener("keydown", (e) => {
+  /* the keys of an input method belong to it */
+  if (e.isComposing || e.keyCode === 229) return;
   if (e.key === "ArrowDown" || e.key === "ArrowUp") {
     e.preventDefault();
-    ckSel = (ckSel + (e.key === "ArrowDown" ? 1 : -1) + ckItems.length) % Math.max(1, ckItems.length);
-    ckBuild();
-    document.getElementById("ck" + ckSel)?.scrollIntoView({ block: "nearest" });
-  } else if (e.key === "Enter" && !e.isComposing) {
+    ckMove(ckSel + (e.key === "ArrowDown" ? 1 : -1));
+  } else if (e.key === "Enter") {
     e.preventDefault();
-    ckRun(ckSel);
+    if (!e.repeat) ckRun(ckSel);
   }
 });
+/* the focus stays in the field */
+$("ckl").addEventListener("mousedown", (e) => e.preventDefault());
 $("ckl").addEventListener("click", (e) => {
   const li = e.target.closest("[data-cki]");
   if (li) ckRun(+li.dataset.cki);
