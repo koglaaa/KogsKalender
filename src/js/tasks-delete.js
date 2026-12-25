@@ -249,7 +249,7 @@ $("tUndo").addEventListener("click", () => {
   const f = undoFn;
   undoFn = null;
   $("toast").classList.remove("on");
-  f && f();
+  undoRun(f);
 });
 $("list").addEventListener("click", (e) => {
   if (e.target.closest("[data-clearf]")) {

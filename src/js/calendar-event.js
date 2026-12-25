@@ -132,13 +132,7 @@ $("dTask").addEventListener("click", async () => {
     return dlgErr("ddlg", "Saving failed. The task was not added.");
   }
   $("ddlg").close();
-  toast("Task added · due " + dshort(last) + (d.time ? " " + d.time : ""), async () => {
-    try {
-      await col.doc(id).delete();
-    } catch {
-      /* Note: silent today. When Undo fails, the added task stays in the list */
-    }
-  });
+  toast("Task added · due " + dshort(last) + (d.time ? " " + d.time : ""), () => col.doc(id).delete());
 });
 $("dBlk").addEventListener("click", async () => {
   if (!det) return;

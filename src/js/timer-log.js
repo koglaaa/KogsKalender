@@ -400,7 +400,7 @@ $("tLog").addEventListener("click", () => {
   const f = logActFn;
   logActFn = null;
   $("toast").classList.remove("on");
-  f && f();
+  Promise.resolve(f?.()).catch(fail);
 });
 $("fLog").addEventListener("click", () => {
   const id = editId;

@@ -9,6 +9,15 @@ function toast(msg, undo, ms, act) {
   clearTimeout(toastT);
   toastT = setTimeout(() => $("toast").classList.remove("on"), ms || (undo ? 8000 : 6000));
 }
+/* a failed Undo says so and can be tried again */
+async function undoRun(f) {
+  try {
+    await f?.();
+  } catch (e) {
+    console.error(e);
+    toast("Undo failed. Please try again.", f, 10000);
+  }
+}
 function fail(e) {
   console.error(e);
   toast("Saving failed. Please try again.");
