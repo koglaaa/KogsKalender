@@ -58834,12 +58834,46 @@ const RELEASES = [
         text: "Each recipe can say which meals it is good for. Meal planning then offers it there.",
       },
       {
+        tab: "food",
+        targets: ['.wsTabs [data-page="shopping"]', "#wtFrame"],
+        title: "Your draft in Shopping",
+        text: "Shopping shows what an unsaved meal plan needs, apart from your list.",
+      },
+      {
+        tab: "plan",
+        targets: ['#tabs [data-tab="plan"]'],
+        title: "Overview in Plan",
+        text: "The calendar page of Plan is now called Overview. Nothing else about it has changed.",
+      },
+      {
+        tab: "time",
+        targets: [".tlSide", "#time"],
+        title: "Time by category",
+        text: "This week shows your courses under their category, so the numbers add up.",
+      },
+      {
         tab: "train",
-        targets: [".wsTabs"],
+        targets: ["#ws .wsTabs"],
         title: "Overview first",
         text: "Every product opens with its overview. Train, Ledger and Utility already show the pages that are coming.",
       },
     ],
+    changes: {
+      new: [
+        "Morrow Table opens with your next meal",
+        "Log a planned meal with one click",
+        "The shopping list follows your meal plan and adds nothing twice",
+        "What an unsaved plan needs stands under Shopping",
+        "Recipes say for which meals they are good",
+        "Overview first in every product",
+      ],
+      fixed: [
+        "Only warming up never means fresh cooking",
+        "Search opens the right recipe",
+        "Plan sessions opens the week it stands beside",
+        "The list of goals has no circles over the text",
+      ],
+    },
   },
   {
     id: "2027-01-h",
