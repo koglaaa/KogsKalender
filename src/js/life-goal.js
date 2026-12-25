@@ -12,7 +12,7 @@ function lfListRow(goal, on) {
 function lfListPanel(goals, archived, id) {
   const areas = [...new Set(goals.map((g) => g.area))];
   const group = (a) =>
-    `<h5>${esc(LF_AREA_NAMES[a] || "Other")}</h5>${goals
+    `<h5 aria-level="3">${esc(LF_AREA_NAMES[a] || "Other")}</h5>${goals
       .filter((g) => g.area === a)
       .map((g) => lfListRow(g, g.id === id))
       .join("")}`;
@@ -622,8 +622,9 @@ function lfHistPanel(goal) {
   const rows = list.map((x) => row(x.at, x.text + (x.at > lfToday() ? " (still to come)" : ""))),
     about = lfAbout(goal).map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`);
   return lfPanel("lfHistP", {
+    scroll: true,
     title: "About this goal",
-    body: `<dl class="lfAb">${about.join("")}</dl><h5 class="lfHh">Changes</h5><ul class="lfHi">${rows.join("")}${first ? row(first, "Goal set") : ""}</ul>`,
+    body: `<dl class="lfAb">${about.join("")}</dl><h5 aria-level="3" class="lfHh">Changes</h5><ul class="lfHi">${rows.join("")}${first ? row(first, "Goal set") : ""}</ul>`,
     cls: "lfGrow",
   });
 }

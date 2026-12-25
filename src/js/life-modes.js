@@ -128,7 +128,7 @@ function lfModeFormHtml(m) {
   return `<div class="lfModeF" data-id="${esc(m.id || "")}"><h4>${m.id ? "Change this period" : "New period"}</h4>${lfRow("Mode", lfRadios("lfModeK", lfModeKinds(), m.kind, 'data-lfc="lfModeKind"'))}<p class="lfHint" id="lfModeT">${esc(lfModeText(m.kind))}</p>${lfRow(
     "From, to",
     `<div class="lfTwo"><input type="date" id="lfModeA" aria-label="From" value="${esc(m.from)}"><input type="date" id="lfModeB" aria-label="To" value="${esc(m.to)}"></div>`,
-  )}${lfRow("Note", `<input id="lfModeN" autocomplete="off" maxlength="120" placeholder="optional" value="${esc(m.note || "")}">`)}</div>`;
+  )}${lfRow("Note", `<input id="lfModeN" aria-label="Note" autocomplete="off" maxlength="120" placeholder="optional" value="${esc(m.note || "")}">`)}</div>`;
 }
 function lfModeForm(values = {}) {
   const from = values.from || lfToday();

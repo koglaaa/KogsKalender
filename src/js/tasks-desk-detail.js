@@ -169,12 +169,12 @@ function dkDetail(it, close = "") {
   ].filter(Boolean);
   const est = estOf(it);
   return `<div class="dkdh"><span class="dot d-${esc(it.cat)}"></span><span>${esc(it.cat)}</span><button type="button" class="ghost sm" data-open="${esc(it.id)}">Edit task</button>${close}</div>
- <h3>${esc(it.title)}</h3>
+ <h3 aria-level="2">${esc(it.title)}</h3>
  <dl class="dkfacts">${fact("Deadline", it.due ? esc(dshort(parse(it.due)) + (it.time ? " " + it.time : "")) + (l != null ? ` <small class="${l < 0 ? "red" : l <= 3 ? "warn" : ""}">${esc(relDue(l))}</small>` : "") : "none")}${fact("Estimate", est ? esc(effTxt(est)) + (kids.length ? " left" : "") : `<span class="mute">not set</span>`)}${fact("Planned", w.pl ? esc(effTxt(w.pl)) + (est && w.pl !== est && !w.un ? ` <small class="mute">(blocks)</small>` : "") : `<span class="mute">nothing yet</span>`)}${w.un ? fact("To plan", `<span class="warn">${esc(effTxt(w.un))}</span>`) : ""}</dl>
- <h4>${kids.length || liveSubs(it).length ? "Parts and scheduled work" : "Scheduled work"}</h4>
+ <h4 aria-level="3">${kids.length || liveSubs(it).length ? "Parts and scheduled work" : "Scheduled work"}</h4>
  <ul class="dkcard">${rowHtml(it, true)}</ul>
- ${it.note ? `<h4>Note</h4><p class="dknote">${esc(it.note)}</p>` : ""}
- ${hist.length ? `<h4>History</h4><ul class="dkhist">${hist.map((h) => `<li>${esc(h)}</li>`).join("")}</ul>` : ""}
+ ${it.note ? `<h4 aria-level="3">Note</h4><p class="dknote">${esc(it.note)}</p>` : ""}
+ ${hist.length ? `<h4 aria-level="3">History</h4><ul class="dkhist">${hist.map((h) => `<li>${esc(h)}</li>`).join("")}</ul>` : ""}
  <button type="button" class="linkb dktpl" data-tplsave="${esc(it.id)}" title="Save as a template for recurring work">Save as template for recurring work</button>`;
 }
 document.addEventListener(
@@ -221,6 +221,12 @@ document.addEventListener(
   },
   true,
 );
+/* a line under "need attention" */
+document.addEventListener("keydown", (e) => {
+  if (!e.target.matches?.("#list.desk [data-dksel]") || !["Enter", " "].includes(e.key)) return;
+  e.preventDefault();
+  if (!e.repeat) e.target.click();
+});
 document.addEventListener("keydown", (e) => {
   if (tab !== "aufgaben" || !e.target.matches?.("#list.desk tr[data-dsel]")) return;
   if (e.key === "Enter") {

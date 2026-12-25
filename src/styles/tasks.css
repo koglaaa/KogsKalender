@@ -140,6 +140,17 @@ i.du {
 .dktbl thead th.on {
   color: var(--ink);
 }
+/* the whole head cell sorts; the button in it is for the keyboard */
+.dktbl thead th button {
+  border: 0;
+  padding: 0;
+  background: none;
+  font: inherit;
+  letter-spacing: inherit;
+  text-transform: inherit;
+  color: inherit;
+  cursor: pointer;
+}
 .dktbl .num {
   text-align: right;
   font-variant-numeric: tabular-nums;

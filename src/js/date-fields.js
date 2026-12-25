@@ -36,6 +36,8 @@
     t.placeholder = "dd.mm.yyyy";
     t.inputMode = "numeric";
     t.autocomplete = "off";
+    /* a label around the field names it by itself, a label on the field has to move */
+    if (o.hasAttribute("aria-label")) t.setAttribute("aria-label", o.getAttribute("aria-label"));
     const b = document.createElement("button");
     b.type = "button";
     b.className = "eupk";

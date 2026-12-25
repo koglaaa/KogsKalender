@@ -198,7 +198,7 @@ function dkLoadHtml(open) {
   return `<section class="dkload" aria-label="Workload of the next four weeks"><div class="dkws">${W.map((w, i) => dkWeekHtml(w, i, mx)).join("")}</div></section>`;
 }
 const dkAttRow = ([it, why, c]) =>
-  `<li class="${c}" data-dsel="${esc(it.id)}"><span class="dot d-${esc(it.cat)}"></span><b>${esc(it.title)}</b><span>${esc(why)}</span></li>`;
+  `<li class="${c}" data-dsel="${esc(it.id)}"><span class="dot d-${esc(it.cat)}"></span><b role="button" tabindex="0" data-dksel="${esc(it.id)}">${esc(it.title)}</b><span>${esc(why)}</span></li>`;
 function dkAttnHtml(open) {
   const att = dkAttention(open);
   if (!att.length) return "";
@@ -286,7 +286,7 @@ function dkHeadCell([k, l], rows) {
     up = dkSort.d > 0;
   const cls = `${["eff", "pl", "un"].includes(k) ? "num" : ""}${on ? " on" : ""}`,
     order = on ? (up ? "ascending" : "descending") : "none";
-  return `<th data-dksort="${k}" class="${cls}" aria-sort="${order}">${l}${on ? (up ? " ↑" : " ↓") : ""}</th>`;
+  return `<th data-dksort="${k}" class="${cls}" aria-sort="${order}"><button type="button" data-dkhead="${k}" title="Sort by this column">${l}${on ? `<span aria-hidden="true">${up ? " ↑" : " ↓"}</span>` : ""}</button></th>`;
 }
 const dkTableHtml = (rows, shown) =>
   `<div class="dktbl"><table><thead><tr>${DKC.map((c) => dkHeadCell(c, rows)).join("")}</tr></thead>${st.q.trim() ? `<tbody>${rows.map((r) => dkRowHtml(r, shown)).join("")}</tbody>` : DKG[dkGroup].map((g) => dkGroupHtml(rows, g, shown)).join("")}</table></div>`;
@@ -339,6 +339,8 @@ function renderDesk() {
     mine = open.filter(inCat),
     rows = dkRows(),
     shown = dkShown(rows);
+  /* the control in use keeps the focus when it is drawn again */
+  const key = L.contains(document.activeElement) ? focusKey(document.activeElement) : "";
   const keepScroll = L.querySelector(".dktbl")?.scrollTop || 0,
     keepDet = L.querySelector(".dkdet")?.scrollTop || 0;
   const top = dkProjects ? "" : `<div class="dktop">${dkLoadHtml(mine)}${dkAttnHtml(mine)}</div>`,
@@ -356,6 +358,7 @@ function renderDesk() {
   if (t) t.scrollTop = keepScroll;
   const dd = L.querySelector(".dkdet");
   if (dd) dd.scrollTop = keepDet;
+  if (key) L.querySelector(key)?.focus({ preventScroll: true });
 }
 /* selects a task; one that a filter hides gets visible first */
 function dkSelect(id) {
@@ -380,7 +383,7 @@ function dkClear(what) {
   save();
   renderTabs();
   render();
-  if (what === "q") $("q").focus();
+  if (what !== "all") $("q").focus();
 }
 /* shows every open task with this text, without the filters that are on */
 function dkSearch(q) {

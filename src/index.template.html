@@ -50,7 +50,7 @@
 <button class="add fab" id="addFab" type="button">+ New task</button>
 
 <dialog id="cmdk" class="cmdk" aria-label="Search and commands"><div class="ckw"><input id="ckq" placeholder="Find a task, event, goal or page, or start something" autocomplete="off" spellcheck="false" aria-label="Search and commands" aria-autocomplete="list" role="combobox" aria-controls="ckl" aria-expanded="true"><kbd>Esc</kbd></div><p id="ckE" hidden></p><ul id="ckl" role="listbox" aria-label="Results"></ul><p id="ckS" class="trSr" role="status"></p><div class="ckf"><span><kbd>↑</kbd><kbd>↓</kbd> move</span><span><kbd>Enter</kbd> open</span><span><kbd>Ctrl</kbd><kbd>K</kbd> close</span><span id="ckN"></span></div></dialog>
-<dialog id="dlg">
+<dialog id="dlg" aria-labelledby="fh">
 <form id="f" novalidate>
 <h3 id="fh">New task</h3>
 <div class="tks" id="fKind" role="group" aria-label="What to create"><label class="tk"><input type="checkbox" data-tk="task" checked><span>Task</span></label><label class="tk"><input type="checkbox" data-tk="event"><span>Event</span></label><span class="tkh" id="fKindH"></span></div>
@@ -88,7 +88,7 @@
 </form>
 </dialog>
 
-<dialog id="ddlg" class="ddlg">
+<dialog id="ddlg" class="ddlg" aria-labelledby="dTitle">
 <div class="dd">
 <div class="ddh"><span class="ddbar" id="dBar"></span><h3 id="dTitle"></h3><button type="button" class="x" id="dClose" aria-label="Close">×</button></div>
 <div class="ddb" id="dBody"></div>
@@ -97,20 +97,20 @@
 </div>
 </dialog>
 
-<dialog id="cxdlg" class="ddlg cxd"><div class="dd">
+<dialog id="cxdlg" class="ddlg cxd" aria-labelledby="cxT"><div class="dd">
 <div class="ddh"><h3 id="cxT">Overlaps</h3><button type="button" class="x" id="cxClose" aria-label="Close">×</button></div>
 <p class="cxsub" id="cxP"></p>
 <ul class="cxl" id="cxL"></ul>
 <div class="dlo"><button type="button" class="ghost" id="cxDone">Done</button></div>
 </div></dialog>
-<dialog id="rootdlg" class="ddlg"><form class="dd" id="rootForm">
-<div class="ddh"><h3>Hours archive folder</h3><button type="button" class="x" id="rootX" aria-label="Close">×</button></div>
+<dialog id="rootdlg" class="ddlg" aria-labelledby="rootH"><form class="dd" id="rootForm">
+<div class="ddh"><h3 id="rootH">Hours archive folder</h3><button type="button" class="x" id="rootX" aria-label="Close">×</button></div>
 <p class="cxsub">The CSV files on this computer go here. Leave it empty for the standard folder.
  Files written before stay where they are.</p>
 <label>Folder <input id="rootIn" autocomplete="off" spellcheck="false" placeholder="~/Documents/…"></label>
 <div class="dlo"><button type="submit" class="aib">Save</button></div></form></dialog>
-<dialog id="whdlg" class="ddlg"><form class="dd whd" method="dialog" id="whForm">
-<div class="ddh"><h3>Working hours</h3><button type="button" class="x" id="whX" aria-label="Close">×</button></div>
+<dialog id="whdlg" class="ddlg" aria-labelledby="whH"><form class="dd whd" method="dialog" id="whForm">
+<div class="ddh"><h3 id="whH">Working hours</h3><button type="button" class="x" id="whX" aria-label="Close">×</button></div>
 <p class="cxsub">Work outside these hours counts as "Outside hours". A change applies from today; earlier days keep their
  figures. The app also suggests times within them. Fixed events are never moved.</p>
 <div class="whdays" id="whDays"></div>
@@ -134,14 +134,14 @@
 <div class="delacts"><button type="button" class="ghost" id="delNo">Cancel</button><button type="submit" class="aib" id="delYes">Delete</button></div>
 </form></dialog>
 
-<dialog id="dldlg" class="ddlg"><div class="dd">
+<dialog id="dldlg" class="ddlg" aria-labelledby="dlT"><div class="dd">
 <div class="ddh"><h3 id="dlT">New deadline?</h3></div>
 <p class="dlp" id="dlP"></p>
 <div class="dlo"><button type="button" class="add" id="dlNew"></button><button type="button" class="ghost" id="dlOld"></button></div>
 </div></dialog>
-<dialog id="edlg">
+<dialog id="edlg" aria-labelledby="eH">
 <form id="ef" novalidate>
-<div><h3>Edit event</h3><div id="eSub" class="psub"></div></div>
+<div><h3 id="eH">Edit event</h3><div id="eSub" class="psub"></div></div>
 <label>Title<input id="eTitle" required autocomplete="off"></label>
 <div id="eTimes"></div>
 <label>Location<input id="eLoc" autocomplete="off"></label>
@@ -155,7 +155,7 @@
 </form>
 </dialog>
 
-<dialog id="pdlg">
+<dialog id="pdlg" aria-labelledby="pTitle">
 <form id="pf" novalidate>
 <div><h3 id="pTitle">Schedule</h3><div id="pSub" class="psub"></div></div>
 <div id="pBody"></div>
@@ -166,7 +166,7 @@
 </div>
 </form>
 </dialog>
-<dialog id="spdlg">
+<dialog id="spdlg" aria-labelledby="spTitle">
 <form id="spf" novalidate>
 <div><h3 id="spTitle">Schedule parts</h3><div id="spSub" class="psub"></div></div>
 <div id="spBody"></div>

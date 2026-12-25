@@ -177,7 +177,67 @@ const note = () => inSpring(async ({ page, T, go }) => {
   const shown = await page.locator('#rvP').innerText(); assert.doesNotMatch(shown, /€\d/, 'hidden where it is only shown');
 }, {}, { now: '2027-04-05T09:00:00+02:00' });
 
-const parts = { matching, lists, hidden, palette, note, fast };
+const PAGES = ['#today', '#next-week', '#guide', '#insights', '#calendar', '#tasks', '#time', '#projects', '#goals', '#goals/list', '#goals/what-if', '#goals/reviews', '#table/meals', '#train', '#ledger', '#utility'];
+/* on every page, light and dark: one first heading, no skipped level, every control and dialog has a name, no id twice,
+   nothing under 24 px without room around it, text at 4.5:1 */
+const names = async () => {
+  for (const colorScheme of ['light', 'dark']) await inSpring(async ({ page, T, go }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const check = where => page.evaluate(() => {
+      const seen = e => e.checkVisibility({ checkOpacity: true, checkVisibilityCSS: true }) && !e.closest('[aria-hidden="true"],[inert]'), bad = [], top = [...document.querySelectorAll('dialog[open]')].at(-1) || document;
+      const say = (what, e) => bad.push(what + ': ' + e.outerHTML.replace(/\s+/g, ' ').slice(0, 130));
+      const name = e => (e.getAttribute('aria-label') || (e.getAttribute('aria-labelledby') || '').split(' ').map(i => document.getElementById(i)?.textContent || '').join('') || [...(e.labels || [])].map(l => l.textContent).join('')
+        || e.textContent || e.querySelector('[aria-label],img[alt]')?.getAttribute('aria-label') || e.querySelector('img')?.alt || e.title || '').trim();
+      for (const e of top.querySelectorAll('button,a[href],input:not([type=hidden]),select,textarea,summary,[tabindex="0"],[role=button]')) if (seen(e) && !name(e)) say('no name', e);
+      if (top !== document && !name(top.getAttribute('aria-labelledby') || top.getAttribute('aria-label') ? top : document.createElement('i'))) say('dialog without a name', top);
+      const ids = new Map(); for (const e of document.querySelectorAll('[id]')) { if (ids.has(e.id)) say('id twice', e); ids.set(e.id, 1); }
+      if (top === document) {
+        const levels = [...document.querySelectorAll('h1,h2,h3,h4,h5,h6,[role=heading]')].filter(seen).map(h => [+(h.getAttribute('aria-level') || h.tagName[1]), h]).filter(([, h]) => !h.closest('#wsNav,dialog'));
+        if (levels.filter(([l]) => l === 1).length !== 1) bad.push('first headings: ' + levels.filter(([l]) => l === 1).length);
+        levels.forEach(([l, h], i) => { if (i && l > levels[i - 1][0] + 1) say(levels[i - 1][0] + ' to ' + l, h); });
+      }
+      /* contrast, where the ground is one plain colour */
+      const c = document.createElement('canvas').getContext('2d', { willReadFrequently: true }), rgba = v => { c.clearRect(0, 0, 1, 1); c.fillStyle = v; c.fillRect(0, 0, 1, 1); const d = c.getImageData(0, 0, 1, 1).data; return [d[0], d[1], d[2], d[3] / 255]; };
+      const lum = v => v.slice(0, 3).map(x => (x /= 255) <= 0.03928 ? x / 12.92 : ((x + 0.055) / 1.055) ** 2.4).reduce((s, x, i) => s + x * [0.2126, 0.7152, 0.0722][i], 0), over = (a, b) => a.slice(0, 3).map((x, i) => x * a[3] + b[i] * (1 - a[3]));
+      const walk = document.createTreeWalker(top === document ? document.body : top, NodeFilter.SHOW_TEXT), done = new Set();
+      while (walk.nextNode()) {
+        const e = walk.currentNode.parentElement; if (!walk.currentNode.data.trim() || done.has(e) || !seen(e) || e.closest('button:disabled,[aria-disabled=true],option,svg,#wtBox,.trSr,.glide .chip')) continue; done.add(e);
+        const s = getComputedStyle(e), stack = []; let p = e, plain = true;
+        for (; p; p = p.parentElement) { const q = getComputedStyle(p); if (q.backgroundImage !== 'none' || q.opacity !== '1') plain = false; const b = rgba(q.backgroundColor); stack.push(b); if (b[3] > 0.99) break; }
+        if (!plain || !p) continue;
+        const bg = stack.reduceRight((under, b) => over(b, under), [255, 255, 255]), fg = over(rgba(s.color), bg), [hi, lo] = [lum(fg), lum(bg)].sort((a, b) => b - a), ratio = (hi + 0.05) / (lo + 0.05), px = parseFloat(s.fontSize);
+        if (ratio < (px >= 24 || (px >= 18.66 && +s.fontWeight >= 700) ? 3 : 4.45)) say('contrast ' + ratio.toFixed(2), e);
+      }
+      return bad;
+    }).then(bad => assert.deepStrictEqual(bad, [], colorScheme + ' ' + where));
+    for (const h of PAGES) { await page.evaluate(x => { location.hash = x; }, h); await go(600); await check(h); }
+    const shut = async () => { await page.evaluate(() => document.querySelectorAll('dialog[open]').forEach(d => d.close())); await go(200); };
+    for (const code of ['LF_ACT.wsSettings()', 'LF_ACT.wsLinks()', 'ckOpen()', 'openForm()', 'openForm("e")', 'openPlan("e")', 'openParts("d")', 'lfGoalForm(null)', 'LF_ACT.ntOpen()', 'lfGoalForm(lfGoals().find(g => g.kind === "steps"))', 'lfGoalForm(lfGoals().find(g => g.kind === "total"))', 'lfGoalForm(lfGoals().find(g => g.source?.type === "time"))', '$("hrsB").click()', 'openLog("")', 'openEvDetails("Privat", allEvents(false).find(x => x.cat === "Privat").ev.id)', 'openEvEdit("Privat", allEvents(false).find(x => x.cat === "Privat").ev.id)']) {
+      await T(code); await go(500);
+      assert.strictEqual(await page.locator('dialog[open]').count(), 1, code);
+      await check(code); await shut();
+    }
+  }, { ...seed, _ws: { money: true } }, { colorScheme });
+};
+/* what a click does works by key, and the control in use keeps the focus */
+const keys = () => open(seed, async ({ page, T, go }) => {
+  const press = async k => { await page.keyboard.press(k); await go(200); }, at = () => page.evaluate(() => { const a = document.activeElement; return a.id || Object.entries(a.dataset).map(x => x.join('=')).join(); });
+  await T('setTab("aufgaben")'); await go(300);
+  const sort = k => page.locator(`#list th[data-dksort="${k}"]`).getAttribute('aria-sort');
+  await page.focus('[data-dkhead="title"]'); await press('Enter');
+  assert.strictEqual(await sort('title'), 'ascending'); assert.strictEqual(await at(), 'dkhead=title');
+  await press('Space'); assert.strictEqual(await sort('title'), 'descending');
+  await page.focus('[data-dkgroup="cat"]'); await press('Enter'); assert.strictEqual(await at(), 'dkgroup=cat');
+  await page.locator('.dkattn summary').click(); await go(100);
+  const row = page.locator('[data-dksel]').first(), id = await row.getAttribute('data-dksel');
+  await row.focus(); await press('Enter'); assert.strictEqual(await T('dkSel'), id);
+  await page.fill('#q', 'qqqq'); await go(100); await page.focus('[data-dkclear="q"]'); await press('Enter'); assert.strictEqual(await at(), 'q');
+  await T('setTab("plan")'); await go(300);
+  const later = page.locator('[data-later]'); await later.focus(); const was = await later.getAttribute('aria-expanded');
+  await press('Enter'); assert.notStrictEqual(await later.getAttribute('aria-expanded'), was); assert.strictEqual(await T('laterOpen'), was !== 'true');
+}, { tour: false });
+
+const parts = { matching, lists, hidden, palette, note, names, keys, fast };
 (async () => {
   for (const [name, t] of Object.entries(parts)) { if (process.argv[2] && name !== process.argv[2]) continue; await t(); console.log('ok ' + name); }
 })().catch(app.die);

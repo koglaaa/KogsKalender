@@ -76,19 +76,19 @@ LF_ACT.wsRetry = () => planRetry();
 function wsLeadNow(now) {
   if (tlTimer) {
     const title = items.get(tlTimer.taskId)?.title || tlTimer.title || "Work";
-    return `<h3>${tlTimer.pausedAt ? "Timer paused" : "Timer running"}</h3><p class="wsLt">${esc(title)}</p><p class="wsLs">since ${hmMs(tlTimer.startMs)}</p><button type="button" class="tb" data-lf="wsGo" data-to="time">Open the timer</button>`;
+    return `<h3 aria-level="2">${tlTimer.pausedAt ? "Timer paused" : "Timer running"}</h3><p class="wsLt">${esc(title)}</p><p class="wsLs">since ${hmMs(tlTimer.startMs)}</p><button type="button" class="tb" data-lf="wsGo" data-to="time">Open the timer</button>`;
   }
   const at = wsNowNext(now);
   if (!at) {
-    if (!calErr) return `<h3>Next</h3><p class="wsLs">Reading your calendar …</p>`;
-    return `<h3>Next</h3><p class="wsLs">${esc(calErr)}</p><button type="button" class="tb" data-lf="wsRetry">Try again</button>`;
+    if (!calErr) return `<h3 aria-level="2">Next</h3><p class="wsLs">Reading your calendar …</p>`;
+    return `<h3 aria-level="2">Next</h3><p class="wsLs">${esc(calErr)}</p><button type="button" class="tb" data-lf="wsRetry">Try again</button>`;
   }
   const { on, next } = at,
     then = next ? `${on ? "Then " : ""}${hm(next.s)} ${esc(next.ev.summary || "Event")}, ${wsIn(next.s, now)}` : "";
   if (on)
-    return `<h3>Now</h3><p class="wsLt">${wsEvButton(on)}</p><p class="wsLs">until ${ymd(on.end) === ymd(now) ? hm(on.end) : "tomorrow"}${then ? ". " + then : ", nothing after it today"}</p>`;
-  if (next) return `<h3>Next</h3><p class="wsLt">${wsEvButton(next)}</p><p class="wsLs">${hm(next.s)}–${hm(next.end)}, ${wsIn(next.s, now)}</p>`;
-  return `<h3>Next</h3><p class="wsLt">No more appointments today</p>`;
+    return `<h3 aria-level="2">Now</h3><p class="wsLt">${wsEvButton(on)}</p><p class="wsLs">until ${ymd(on.end) === ymd(now) ? hm(on.end) : "tomorrow"}${then ? ". " + then : ", nothing after it today"}</p>`;
+  if (next) return `<h3 aria-level="2">Next</h3><p class="wsLt">${wsEvButton(next)}</p><p class="wsLs">${hm(next.s)}–${hm(next.end)}, ${wsIn(next.s, now)}</p>`;
+  return `<h3 aria-level="2">Next</h3><p class="wsLt">No more appointments today</p>`;
 }
 function wsLeadTask() {
   const list = wsTasks(),
@@ -96,11 +96,11 @@ function wsLeadTask() {
     open = [...items.values()].filter((x) => !x.done && !isPart(x)).length,
     wait = open - list.length;
   const can = wait > 0 ? `${lfCount(wait, "more tasks")} can wait` : "";
-  if (!it) return `<h3>Do first</h3><p class="wsLt">Nothing is due in the next three days</p><p class="wsLs">${can}</p>`;
+  if (!it) return `<h3 aria-level="2">Do first</h3><p class="wsLt">Nothing is due in the next three days</p><p class="wsLs">${can}</p>`;
   const id = esc(it.id),
     mine = tlTimer?.taskId === it.id,
     plan = it.plan || liveSubs(it).length ? "" : `<button type="button" class="tb" data-lf="wsPlan" data-id="${id}">Schedule</button>`;
-  return `<h3>Do first</h3><p class="wsLt"><button type="button" class="nm" data-lf="wsTask" data-id="${id}" title="Open the task">${esc(it.title)}</button></p><p class="wsLs">${esc(wsTaskWhen(it).join(" · "))}${can ? ". " + can : ""}</p>${mine ? "" : `<button type="button" class="tb pri" data-once data-lf="wsStart" data-id="${id}">▶ Start</button>`}${plan}`;
+  return `<h3 aria-level="2">Do first</h3><p class="wsLt"><button type="button" class="nm" data-lf="wsTask" data-id="${id}" title="Open the task">${esc(it.title)}</button></p><p class="wsLs">${esc(wsTaskWhen(it).join(" · "))}${can ? ". " + can : ""}</p>${mine ? "" : `<button type="button" class="tb pri" data-once data-lf="wsStart" data-id="${id}">▶ Start</button>`}${plan}`;
 }
 LF_ACT.wsStart = (b) => tlStart(b.dataset.id);
 LF_ACT.wsPlan = (b) => openPlan(b.dataset.id);
@@ -108,7 +108,7 @@ LF_ACT.wsPlan = (b) => openPlan(b.dataset.id);
 const wsFirstDecision = () => (wsSet().cards.decide === false || !lfNiGoals().length ? null : wsDecisions()[0] || null);
 function wsLeadHtml(now) {
   const first = wsFirstDecision();
-  return `<section class="wsLead${first ? "" : " two"}" aria-label="Now">${[wsLeadNow(now), wsLeadTask(), first && `<h3>To decide</h3>${lfNiCard(first)}`]
+  return `<section class="wsLead${first ? "" : " two"}" aria-label="Now">${[wsLeadNow(now), wsLeadTask(), first && `<h3 aria-level="2">To decide</h3>${lfNiCard(first)}`]
     .filter(Boolean)
     .map((html) => `<div>${html}</div>`)
     .join("")}</section>`;
@@ -132,7 +132,7 @@ function wsAgendaBody(now) {
   const day = (d) => (ymd(d) === ymd(today()) ? "Today" : ymd(d) === ymd(addDays(today(), 1)) ? "Tomorrow" : esc(dshort(d)));
   const part = ({ from, to, list }) =>
     list.length
-      ? `<h5>${day(from)}${ymd(from) === ymd(addDays(today(), 1)) ? ", " + esc(dshort(from)) : ""}</h5><ul class="wsEv">${list.map((x) => wsEventRow(x, now)).join("")}</ul>`
+      ? `<h5 aria-level="3">${day(from)}${ymd(from) === ymd(addDays(today(), 1)) ? ", " + esc(dshort(from)) : ""}</h5><ul class="wsEv">${list.map((x) => wsEventRow(x, now)).join("")}</ul>`
       : `<p class="wsFree"><b>${day(from)}${ymd(from) === ymd(to) ? "" : " to " + (day(to) === "Tomorrow" ? "tomorrow" : day(to))}</b> nothing planned</p>`;
   return note + wsAgendaParts().map(part).join("");
 }

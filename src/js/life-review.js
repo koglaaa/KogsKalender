@@ -340,7 +340,7 @@ function lfRvTrendTable(f, { pick, at }) {
         : `<button type="button" class="tb" data-lf="editGoal" data-id="${esc(r.goal.id)}">Change</button>`;
     return `<tr><td><b>${esc(r.goal.name)}</b><small>${o.a === o.b ? esc(o.text(o.b)) : `first ${esc(o.text(o.a))}, now ${esc(o.text(o.b))}`}</small></td><td>${r.kind === "rhythm" ? lfRvBars(r) : ""}</td><td><b>${esc(main)}</b><small>${esc([share, sub].filter(Boolean).join(", "))}</small></td><td><b>${esc(was)}</b><small class="${good < 0 ? "rvDn" : good > 0 ? "rvUp" : ""}">${esc(diff)}</small></td>${pick ? `<td class="rvAct">${act}</td>` : ""}</tr>`;
   };
-  return `<table class="rvT${pick ? " rvPick" : ""}"><thead><tr><th>Goal</th><th>By week</th><th>${esc(f.p.name)}</th><th>${word}</th>${pick ? "<th></th>" : ""}</tr></thead><tbody>${f.rows.map(row).join("")}</tbody></table>`;
+  return `<table class="rvT${pick ? " rvPick" : ""}"><thead><tr><th>Goal</th><th>By week</th><th>${esc(f.p.name)}</th><th>${word}</th>${pick ? '<th><span class="trSr">From now on</span></th>' : ""}</tr></thead><tbody>${f.rows.map(row).join("")}</tbody></table>`;
 }
 function lfRvTrendStep(f, at) {
   const month = lfRv.answers.from === "month";
@@ -403,10 +403,10 @@ function lfRvAhead() {
     .sort((a, b) => a.s.due.localeCompare(b.s.due))
     .slice(0, 4);
   if (!steps.length) return "";
-  return `<div class="rvB"><h4>Coming up</h4><ul class="rvL">${steps.map(({ s, g }) => `<li><span>${esc(s.t || "Step")} <small>${esc(g.name)}</small></span><small>${lfDayText(s.due)}, ${lfInDays(s.due)}</small></li>`).join("")}</ul></div>`;
+  return `<div class="rvB"><h4 aria-level="3">Coming up</h4><ul class="rvL">${steps.map(({ s, g }) => `<li><span>${esc(s.t || "Step")} <small>${esc(g.name)}</small></span><small>${lfDayText(s.due)}, ${lfInDays(s.due)}</small></li>`).join("")}</ul></div>`;
 }
 const lfRvChangeList = (list) =>
-  `<div class="rvB"><h4>Changes</h4>${
+  `<div class="rvB"><h4 aria-level="3">Changes</h4>${
     list.length
       ? `<ul class="rvL">${list.map((c) => `<li><span>${esc(c.name)}</span><small>${esc(c.from)} → ${esc(c.to)} from ${lfDayText(c.at)}</small></li>`).join("")}</ul>`
       : `<p class="lfQuiet">Everything stays as it is.</p>`
@@ -427,7 +427,7 @@ function lfRvAnswers(a) {
     ["Note", a.note],
   ].filter(([, v]) => v);
   return list.length
-    ? `<div class="rvB"><h4>Your answers</h4><dl class="lfAb">${list.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join("")}</dl></div>`
+    ? `<div class="rvB"><h4 aria-level="3">Your answers</h4><dl class="lfAb">${list.map(([k, v]) => `<dt>${k}</dt><dd>${esc(v)}</dd>`).join("")}</dl></div>`
     : "";
 }
 function lfRvSummary(f, answers, changes) {
@@ -578,7 +578,7 @@ function lfRvList(at) {
     open = lfRvOpen(),
     done = [...lfReviewKeys()].filter((k) => k.startsWith(year + "-"));
   const group = (title, keys, note) =>
-    keys.length ? `<h5>${title}</h5>${keys.map((k) => lfRvItem(k, at, note(k))).join("")}` : "";
+    keys.length ? `<h5 aria-level="3">${title}</h5>${keys.map((k) => lfRvItem(k, at, note(k))).join("")}` : "";
   const of = (kind) =>
     done
       .filter((k) => lfRvKind(k) === kind)
@@ -590,7 +590,7 @@ function lfRvList(at) {
   const none = done.length ? "" : `<p class="lfQuiet rvNo">Finished reviews are kept here. Skipping one is fine.</p>`;
   return lfPanel("rvLst", {
     title: "Look back",
-    body: `<div class="lfList"><h5>Year</h5>${yearItem}${group("Ready when you are", open, (k) =>
+    body: `<div class="lfList"><h5 aria-level="3">Year</h5>${yearItem}${group("Ready when you are", open, (k) =>
       (lfRv?.key === k && lfRv.step) || lfRvAside[k] ? "started" : "about 2 min",
     )}${group("Weeks", of("week"), when)}${group("Months", of("month"), when)}${group("Quarters", of("quarter"), when)}${none}</div>`,
     ...{ flush: true, cls: "lfGrow" },

@@ -462,7 +462,7 @@ LF_ACT.wzOwn = (b) => {
   const d = lfDlg("lfWzOwnDlg", {
     title: steps ? "Milestones with dates" : "Goal of your own",
     cls: "lfzOwn",
-    body: `${lfRow("Name", `<input id="lfWzOt" maxlength="80" autocomplete="off" placeholder="${steps ? "Finish the thesis" : "Learn the guitar"}">`)}${lfRow("Area", `<select id="lfWzOa" aria-label="Area">${lfOptions(Object.entries(LF_AREA_NAMES), first)}</select>`)}${steps ? lfRow("Steps", Array.from({ length: 5 }, line).join(""), "top") : lfRow("How much", amount)}`,
+    body: `${lfRow("Name", `<input id="lfWzOt" aria-label="Name" maxlength="80" autocomplete="off" placeholder="${steps ? "Finish the thesis" : "Learn the guitar"}">`)}${lfRow("Area", `<select id="lfWzOa" aria-label="Area">${lfOptions(Object.entries(LF_AREA_NAMES), first)}</select>`)}${steps ? lfRow("Steps", Array.from({ length: 5 }, line).join(""), "top") : lfRow("How much", amount)}`,
     foot: `<p class="lfErr" id="lfWzOe" role="alert"></p><button type="button" class="tb" data-lf="close">Cancel</button><button type="button" class="tb pri" data-lf="wzOwnAdd"${steps ? ' data-steps="1"' : ""}>Add</button>`,
   });
   d.querySelector("#lfWzOt").focus();

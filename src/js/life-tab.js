@@ -142,7 +142,7 @@ const lfMask = (text) => (wsSet().money ? text : String(text).replace(/(?<!\+)-?
 function lfPanel(id, { title, mark = "", sub = "", actions = "", body = "", foot = "", cls = "", flush = false, scroll = false }) {
   /* scroll: nothing inside takes the focus, so the keyboard needs the list itself to scroll it */
   const keys = scroll ? ` tabindex="0" role="region" aria-label="${esc(title)}"` : "";
-  const html = `<section class="pn lfP ${cls}" id="${id}"><div class="pnh"><span class="lfPt">${esc(title)}</span>${mark}${
+  const html = `<section class="pn lfP ${cls}" id="${id}"><div class="pnh"><span class="lfPt" role="heading" aria-level="2">${esc(title)}</span>${mark}${
     sub ? `<small>${esc(sub)}</small>` : ""
   }${actions ? `<span class="pnr">${actions}</span>` : ""}</div><div class="pnb${flush ? " flush" : ""}" data-keep="${id}"${keys}>${body}</div>${
     foot ? `<div class="lfFt">${foot}</div>` : ""
@@ -163,7 +163,7 @@ function lfCard({ title, text, area, bad, action, more = "", hide }) {
   const x = hide
     ? `<button type="button" class="lfX" data-lf="hideInsight"${lfData(hide)} aria-label="Hide: ${esc(title)}" title="Hide">×</button>`
     : "";
-  return `<article class="lfIns${bad ? " bad" : ""}"><h4 title="${esc(title)}">${esc(title)}</h4>${x}<p>${esc(text)}</p><div class="lfInsA">${go}${more}${
+  return `<article class="lfIns${bad ? " bad" : ""}"><h4 aria-level="3" title="${esc(title)}">${esc(title)}</h4>${x}<p>${esc(text)}</p><div class="lfInsA">${go}${more}${
     area ? lfAreaTag(area) : ""
   }</div></article>`;
 }
