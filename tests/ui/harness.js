@@ -153,6 +153,8 @@ async function app(seed, fn, {
     const page = await context.newPage(), errs = [];
     page.on('pageerror', e => errs.push(String(e.stack || e)));
     page.setDefaultTimeout(10000);
+    /* real milliseconds for measurements: the clock below is a fake one */
+    await page.addInitScript(() => { const now = performance.now.bind(performance); window.__real = now; });
     /* time stands still except in go(): otherwise it also runs in real time, so on a busy machine the app's
        background timers (the archive save after 3 s) fire in the middle of a test */
     await page.clock.install({ time: new Date(+new Date(now) - 1000) });

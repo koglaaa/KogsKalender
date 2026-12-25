@@ -66,13 +66,14 @@ function renderFilter() {
   const open = [...items.values()].filter(
     (it) => !it.done && (st.cat === "all" || it.cat === st.cat) && fOK(it),
   ).length;
-  $("fPanel").innerHTML =
+  const html =
     FG.map(([k, l, opts]) => {
       const o = opts || [["all", "All"], ...CATS.map((c) => [c, c])];
       const cur = k === "cat" ? st.cat : fv(k);
       return `<fieldset class="fg"><legend>${l}</legend><div class="fopts">${o.map(([v, t]) => `<button type="button" class="fo${cur === v ? " on" : ""}" aria-pressed="${cur === v}" data-fk="${k}" data-fv="${v}">${k === "cat" && v !== "all" ? `<span class="dot d-${v}"></span>` : ""}${t}</button>`).join("")}</div></fieldset>`;
     }).join("") +
     `<div class="ffoot"><span>${open} open ${open === 1 ? "task" : "tasks"} match</span><button type="button" class="linkb" data-fclear ${n ? "" : "disabled"}>Clear all</button></div>`;
+  lfHtml($("fPanel"), html);
 }
 document.addEventListener("click", (e) => {
   const o = e.target.closest?.("[data-fk]");

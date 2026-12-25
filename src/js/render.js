@@ -134,7 +134,7 @@ function bucketHtml(list, [k, l]) {
   const m = g.reduce((s, i) => s + (+i.effort || 0), 0);
   return `<section class="grp"><h2 class="${k === "over" ? "over" : ""}"><span>${l} (${g.length})</span><span>${k !== "done" && m ? esc(effTxt(m)) : ""}</span></h2><ul>${rowsHtml(g)}</ul></section>`;
 }
-/* the list below the Overview on a phone (search results) and behind the other tabs */
+/* the list below the Overview on a phone (search results) */
 function drawList() {
   const focused = document.activeElement?.dataset?.ck;
   $("list").classList.remove("desk");
@@ -160,7 +160,12 @@ function drawTasks() {
     $("list").innerHTML = `<p class="empty">Loading …</p>`;
     return;
   }
-  if (isPhone() || tab !== "aufgaben") return drawList();
+  if (isPhone()) return drawList();
+  /* the list is only seen under Tasks: drawn behind the calendar it would be work for nothing */
+  if (tab !== "aufgaben") {
+    $("list").classList.remove("desk");
+    return $("list").replaceChildren();
+  }
   if (st.view === "done") renderArchive();
   else renderDesk();
 }
