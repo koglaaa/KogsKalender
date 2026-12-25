@@ -58812,6 +58812,36 @@ const lfHeadBtn = (view) => (view === "week" ? wsNavBtn(view) : [`#life .lfTop [
 const wsNavBtn = (to) => [`#wsNav [data-to="${to}"]`];
 const RELEASES = [
   {
+    id: "2027-01-j",
+    title: "What's new: Overview everywhere",
+    steps: [
+      {
+        tab: "food",
+        targets: ['.wsTabs [data-page="today"]', "#wtFrame"],
+        title: "What is next",
+        text: "Morrow Table opens with your next meal. Planned meals stand in their place for the day. “Log as eaten” marks them in your plan too.",
+      },
+      {
+        tab: "meals",
+        targets: ["#mgGuideP", "#lmvGridP"],
+        title: "A shopping list that fits the plan",
+        text: "When you save a plan, the list gets exactly what is missing at home. Saving again adds nothing twice, and your own items stay.",
+      },
+      {
+        tab: "food",
+        targets: ['.wsTabs [data-page="cook"]', "#wtFrame"],
+        title: "Good for breakfast",
+        text: "Each recipe can say which meals it is good for. Meal planning then offers it there.",
+      },
+      {
+        tab: "train",
+        targets: [".wsTabs"],
+        title: "Overview first",
+        text: "Every product opens with its overview. Train, Ledger and Utility already show the pages that are coming.",
+      },
+    ],
+  },
+  {
     id: "2027-01-h",
     title: "What's new: Plan my meals",
     steps: [

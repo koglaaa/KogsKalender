@@ -2,6 +2,30 @@
 
 Versions follow the pattern major.minor.patch. The new features are explained in [FEATURES.md](FEATURES.md).
 
+## @VERSION@ (2026-12-25, experimental)
+
+**Every product opens with its overview, and plan and shopping list agree.** The answer to an independent review.
+
+### Added
+- **Morrow Table, Overview:** the next meal, planned meals inside the day, this week's plan, cooking session and shopping.
+- **Log as eaten:** a planned meal is logged with one click and shown as eaten in the plan, for as long as the entry is there.
+- **Good for:** a recipe says for which meals it may be planned.
+- **From your draft:** Shopping shows what an unsaved meal plan needs.
+- Pages for Train (Workouts, Routines, Progress), Ledger (Transactions, Budgets, Savings) and Utility (Tools, Presets, History). They say "Coming soon".
+
+### Changed
+- The shopping list follows the meal plan: amounts at home and bought are subtracted, own items and amounts stay. Morrow says it is done only when Morrow Table has confirmed it, and offers to try again.
+- What an earlier week needs is not counted as at home for a later one.
+- *Compare plans* counts late dinners and open breakfasts, and says why cooking ahead is missing.
+- The tab *Calendar* of Morrow Plan is called *Overview*. *Plan sessions* opens the week it stands beside.
+- Clearer words on Today, Tasks, Time, in the week report and for backups.
+
+### Fixed
+- *Only warming up* no longer leads to fresh cooking, and a trip is no longer called "home".
+- Search and planned meals open the right recipe.
+- A portion older than the days its recipe keeps is refused.
+- Circles in the list of goals no longer lie over the text.
+
 ## 3.5.0-beta.7 (2026-12-25, experimental)
 
 **Morrow Table plans your meals around your calendar.** *Plan my meals* replaces *Suggest a week*.
