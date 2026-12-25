@@ -361,5 +361,17 @@ const later = model(null, at(23, 12, 0));
 ok(!later.isToday && later.kpis.plannedSoFar === 240, 'C3 a past day counts all of its plan');
 ok(model(null, at(20, 12, 0)).kpis.plannedSoFar === 0, 'C3 a future day has nothing so far');
 
+/* a session over midnight */
+{
+  const night = { id: 'n', taskId: 'a', title: 'A', startMs: at(20, 23, 0), endMs: at(21, 1, 0), pauses: [] },
+    block = { key: 't:n', kind: 'task', taskId: 'a', title: 'A', s: at(21, 9, 0), e: at(21, 10, 0) },
+    day = (d, e) => T.timeModel(new Date(2026, 11, d), { now: at(22, 12, 0), plan: d === 21 ? [block] : [], entries: [e], timer: null, hours: [{ from: '', days: T.tlDaysFrom(8, 20) }] });
+  ok(day(20, night).kpis.actual === 120 && day(21, night).kpis.actual === 0, 'T07 over midnight: counts once, on the evening');
+  ok(day(21, night).acts.length === 1 && day(21, night).log.length === 0, 'T07 still drawn on the next day');
+  ok(day(21, night).stats.get('t:n').first === null, 'T07 not the work of the next day\'s block');
+  const early = { ...night, startMs: at(20, 23, 50), blockKey: 't:n' };
+  ok(day(21, early).stats.get('t:n').act === 70, 'T07 begun early for this block: belongs to it');
+}
+
 console.log(fail ? 'FAILURES ' + fail : 'ALL PASS');
 process.exit(fail ? 1 : 0);
