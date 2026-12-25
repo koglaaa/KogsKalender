@@ -39,6 +39,73 @@ if (SR) {
 }
 
 /* ---- the documents of the collection, sorted into what the app keeps ---- */
+/* A document can come from an older version or another tool and hold a field of the wrong kind. Reading leaves such a
+   field out, so that one bad document never stops the whole app; what is stored stays as it is. */
+const isObj = (x) => !!x && typeof x === "object" && !Array.isArray(x);
+const listOf = (x) => (Array.isArray(x) ? x.filter(isObj) : []);
+const isDay = (x) => typeof x === "string" && /^\d{4}-\d\d-\d\d/.test(x) && !isNaN(parse(x));
+const isSpan = (p) => isObj(p) && isDay(p.start) && isDay(p.end) && !isNaN(parseDT(p.start)) && !isNaN(parseDT(p.end));
+/* the named fields that are there and fail the check get the value of to(x), or are left out */
+function tidy(doc, names, good, to) {
+  for (const k of names)
+    if (doc[k] != null && !good(doc[k])) {
+      if (to) doc[k] = to(doc[k]);
+      else delete doc[k];
+    }
+}
+const isText = (x) => typeof x === "string",
+  isList = (x) => Array.isArray(x) && x.every(isObj),
+  asText = (x) => (typeof x === "object" ? "" : String(x));
+/* [ids that begin with, what to put in order] */
+const TIDY = [
+  [/^_tl_|^_timer$/, (x) => (tidy(x, ["title", "course", "note", "cat"], isText, asText), tidy(x, ["pauses"], isList, listOf))],
+  [/^_ar_/, (x) => tidy(x, ["entries", "blocks", "events"], isList, listOf)],
+  [
+    /^_dp_/,
+    (x) => {
+      const known = (e) => isObj(e) && isText(e.key) && typeof e.s === "number" && typeof e.e === "number";
+      tidy(x, ["extras"], (l) => Array.isArray(l) && l.every(known), (l) => listOf(l).filter(known));
+      tidy(x, ["moves"], isObj);
+      if (x.moves) tidy(x.moves, Object.keys(x.moves), isObj);
+    },
+  ],
+  [/^_life_/, (x) => tidy(x, ["modes"], isList, listOf)],
+  [/^_lg_/, (x) => (tidy(x, ["name"], isText, asText), tidy(x, ["steps", "hist"], isList, listOf))],
+  [
+    /^_lc_/,
+    (x) => {
+      const keys = Object.keys(x);
+      tidy(x, keys.filter((k) => k.startsWith("c_")), (c) => isObj(c) && isDay(c.d));
+      tidy(x, keys.filter((k) => k.startsWith("b_")), isObj);
+    },
+  ],
+  [
+    /^_ws$/,
+    (x) => {
+      tidy(x, ["order"], Array.isArray);
+      tidy(x, ["cards", "scopes"], isObj);
+      for (const k of ["order", "cards", "scopes"]) if (x[k] === null) delete x[k];
+    },
+  ],
+  [/^_wn$/, (x) => Object.assign(x, { stock: listOf(x.stock), shop: listOf(x.shop) })],
+  [/^_wa$/, (x) => tidy(x, ["msgs"], isList, listOf)],
+  [
+    /^[^_]/,
+    (x) => {
+      tidy(x, ["note", "repeat"], isText, asText);
+      tidy(x, ["due"], (d) => d === "" || isDay(d));
+      tidy(x, ["time"], (t) => t === "" || (isText(t) && /^\d\d:\d\d/.test(t)));
+      tidy(x, ["plan", "lastPlan"], isSpan);
+      tidy(x, ["subs"], isList, (subs) => listOf(Array.isArray(subs) ? subs.map((s) => (isText(s) ? { t: s, d: false } : s)) : []));
+    },
+  ],
+];
+function tidyDoc(id, data) {
+  if (!isObj(data)) return data;
+  const x = { ...data };
+  for (const [ids, put] of TIDY) if (ids.test(id)) put(x);
+  return x;
+}
 const hasStart = (x) => !!x && typeof x.startMs === "number";
 /* settings and templates take effect at once, a task is every other document with a title */
 function readOtherDoc(out, id, x) {
@@ -71,7 +138,7 @@ function readDocs(docs) {
     dayPlans: {},
     lf: lfEmpty(),
   };
-  for (const d of docs) readDoc(out, d.id, d.data());
+  for (const d of docs) readDoc(out, d.id, tidyDoc(d.id, d.data()));
   return out;
 }
 
