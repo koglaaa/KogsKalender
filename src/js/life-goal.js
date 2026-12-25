@@ -536,7 +536,7 @@ function lfEntryRow(goal, e) {
   const acts = own
     ? `<button type="button" class="lfTx" data-lf="editEntry" ${data}>Edit</button><button type="button" class="lfTx" data-once data-lf="dropEntry" ${data}>Remove</button>`
     : "";
-  return `<tr><td class="d">${lfDayText(e.d)}</td><td class="v">${esc(lfQty(goal, e.v))}</td><td class="nt" title="${esc(e.note || "")}">${esc(e.note || "")}</td><td class="mu">${LF_ENTRY_FROM[e.src] || "by hand"}</td><td class="ac">${acts}</td></tr>`;
+  return `<tr><td class="d">${lfDayText(e.d)}</td><td class="v">${esc(lfQtyTyped(goal, e.v))}</td><td class="nt" title="${esc(e.note || "")}">${esc(e.note || "")}</td><td class="mu">${LF_ENTRY_FROM[e.src] || "by hand"}</td><td class="ac">${acts}</td></tr>`;
 }
 function lfEntriesPanel(goal, s) {
   const g = lfNowGoal(goal),

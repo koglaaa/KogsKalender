@@ -16302,6 +16302,53 @@ body.boot > * {
     padding-inline: 9px !important;
   }
 }
+/* ---------- large text ---------- */
+/* a narrow card: the goal's name above its days */
+@container (max-width: 330px) {
+  .wsCol .lfBr {
+    grid-template-columns: repeat(7, minmax(0, 1fr)) 46px;
+    grid-template-rows: 22px 28px;
+    height: auto;
+    padding-block: 4px;
+  }
+  .wsCol .lfBr:not(.hd) > :first-child {
+    grid-column: 1 / -1;
+  }
+  .wsCol .lfBr.hd {
+    grid-template-rows: auto;
+  }
+  .wsCol .lfBr.hd > :first-child {
+    display: none;
+  }
+}
+/* What if in little room: the figures say what the sentence says, the chart needs the height */
+.lfBody:has(> .lfwi) {
+  container-type: inline-size;
+}
+@container (min-width: 701px) and (max-width: 960px) {
+  .lfwi {
+    grid-template-columns: 270px minmax(0, 1fr) 350px;
+  }
+  #life .lfwi .lfwiT {
+    display: none;
+  }
+  .lfwiL th:nth-child(3) {
+    width: 56px;
+  }
+}
+/* a block that is left out stays visible, but not as one that will be written */
+#nwCalP .op.out {
+  opacity: 0.45;
+  text-decoration: line-through;
+}
+dialog > .dlgErr {
+  margin: 0;
+  padding: 0 20px 14px;
+}
+/* the last rows can be scrolled out from under the timer */
+body.tlOn .wsScroll {
+  padding-bottom: 84px;
+}
 /* ---- F7: feature tour ---- */
 #tourDlg {
   position: fixed;
@@ -17903,9 +17950,9 @@ body.boot > * {
 <div id="fBlockRow" hidden></div>
 <p class="calnote" id="fBlockNote" hidden style="margin-top:-6px"></p>
 <div class="two tonly">
-<label>Effort<select id="fEff">
+<label>Estimate<select id="fEff">
 <option value="0">not set</option><option value="15">15 min</option><option value="30">30 min</option><option value="45">45 min</option>
-<option value="60">1 h</option><option value="90">1,5 h</option><option value="120">2 h</option><option value="180">3 h</option>
+<option value="60">1 h</option><option value="90">1 h 30 min</option><option value="120">2 h</option><option value="180">3 h</option>
 <option value="240">4 h</option><option value="360">6 h</option><option value="480">8 h</option><option value="__c">Other …</option>
 </select></label>
 <label>Repeat<select id="fRep">
@@ -19196,6 +19243,12 @@ function lfQty(goal, n) {
   if (unit === "€") return (n < 0 ? "-€" : "€") + lfNum(Math.abs(Math.round(n)));
   if (unit === "h") return lfNum(n) + " h";
   return lfCount(n, unit);
+}
+/* one entry as it was typed: "€12.50"; sums and forecasts stay in whole euros */
+function lfQtyTyped(goal, n) {
+  const cents = Math.round(Math.abs(n) * 100) % 100;
+  if (!cents || !/^-?€/.test(lfQty(goal, 1))) return lfQty(goal, n);
+  return lfQty(goal, Math.trunc(n)).replace(/^-?/, n < 0 ? "-" : "") + "." + String(cents).padStart(2, "0");
 }
 /* "Sat 9.1." */
 function lfDayText(d) {
@@ -37628,10 +37681,27 @@ function renderLife() {
 
 /* ---------- one listener for all clicks ---------- */
 const LF_ROOTS = "#life,#ws,#wsNav,dialog.lfDlg,#lfPop";
+/* A click by keyboard keeps its place: when the row it was on is gone, the focus goes to what stands there now */
+const LF_STOPS = 'button:not(:disabled):not([hidden]),a[href],input:not(:disabled),[tabindex="0"]';
+function lfKeepPlace(el) {
+  const at = el.closest(".pn[id]") || el.closest("#ws, #life");
+  if (!at) return () => {};
+  const { id } = at,
+    nth = [...at.querySelectorAll(LF_STOPS)].indexOf(el);
+  return () => {
+    const here = document.activeElement;
+    if ((here && here !== document.body) || document.querySelector("dialog[open]")) return;
+    const box = $(id) || $("ws"),
+      all = box ? [...box.querySelectorAll(LF_STOPS)].filter((x) => x.offsetWidth) : [];
+    all[Math.min(Math.max(nth, 0), all.length - 1)]?.focus({ preventScroll: true });
+  };
+}
 async function lfRun(name, el, event) {
   const fn = LF_ACT[name];
   if (!fn) return;
+  const place = event.type === "click" && !event.detail ? lfKeepPlace(el) : null;
   const out = fn(el, event);
+  if (place) Promise.resolve(out).catch(() => {}).then(() => setTimeout(place, 60));
   if (!(out instanceof Promise)) return;
   const once = el.matches("[data-once]");
   if (once) el.disabled = true;
@@ -37659,6 +37729,26 @@ document.addEventListener("keydown", (e) => {
 });
 
 /* ---------- dialogs ---------- */
+/* Escape closes a dialog at once, unless something was typed that only its button saves: then it asks for a second press */
+const lfTypedIn = new WeakMap();
+document.addEventListener("input", (e) => {
+  const d = e.target.closest?.("dialog");
+  if (e.isTrusted && d?.querySelector(".pri, .add") && e.target.matches("textarea, input:not([type=checkbox]):not([type=search])"))
+    lfTypedIn.set(d, e.target);
+});
+document.addEventListener(
+  "cancel",
+  (e) => {
+    /* a form that was saved and drawn anew has other fields */
+    if (!lfTypedIn.get(e.target)?.isConnected) return;
+    e.preventDefault();
+    lfTypedIn.delete(e.target);
+    dlgErr(e.target.id, "Not saved yet. Press Escape again to close without saving.");
+  },
+  true,
+);
+document.addEventListener("close", (e) => lfTypedIn.delete(e.target), true);
+
 function lfDlg(id, { title, sub = "", body = "", foot = "", cls = "" }) {
   let d = $(id);
   if (!d) {
@@ -38033,8 +38123,10 @@ function lfLimitFigures(g, s) {
 function lfFigures(goal, s) {
   const g = lfNowGoal(goal);
   if (s.state === "waiting") return lfWaitingFigures(g);
-  if (s.state === "nodata")
-    return [lfQty(g, g.kind === "total" ? s.target : s.week.target || s.target), "nothing logged"];
+  if (s.state === "nodata") {
+    const week = g.kind !== "total" && g.kind !== "limit" && g.kind !== "steps" && s.week.target;
+    return [week ? lfOutOf(g, 0, week) + " this week" : lfOutOf(g, 0, s.target), "nothing logged"];
+  }
   if (g.kind === "steps")
     return [lfOutOf({ unit: "steps" }, s.value, s.target), s.expected ? s.expected + " due by now" : "none due yet"];
   if (g.kind === "total") return lfTotalFigures(g, s);
@@ -38127,7 +38219,7 @@ async function lfLog(goalId, { d = lfToday(), v, note }) {
   const goal = lfNowGoal(lfGoal(goalId)),
     id = await lfCheckIn(goalId, { d, v, note });
   if (!id) return false;
-  const what = goal.balance ? "balance " + lfQty(goal, v) : (v < 0 ? "" : "+") + lfQty(goal, v);
+  const what = goal.balance ? "balance " + lfQtyTyped(goal, v) : (v < 0 ? "" : "+") + lfQtyTyped(goal, v);
   return lfDid(
     { undo: () => lfRemoveEntry(goalId, id) },
     `${goal.name}: ${what}${d === lfToday() ? "" : ", " + lfDayText(d)}`,
@@ -38425,7 +38517,7 @@ LF_ACT.dayDone = (b) => {
     d = b.dataset.d,
     list = lfEntries(goal).filter((e) => e.d === d);
   const row = (e) =>
-    `<li><span>${esc(lfQty(goal, e.v))}${e.note ? `<small>${esc(e.note)}</small>` : ""}</span>${
+    `<li><span>${esc(lfQtyTyped(goal, e.v))}${e.note ? `<small>${esc(e.note)}</small>` : ""}</span>${
       ["manual", "block", "import"].includes(e.src)
         ? `<button type="button" class="tb" data-lf="dropEntry" data-id="${esc(goal.id)}" data-entry="${esc(e.id)}">Remove</button>`
         : `<small>${esc(LF_SOURCE_TEXT[{ time: "time", task: "tasks", meals: "meals" }[e.src]] || "")}</small>`
@@ -39159,7 +39251,7 @@ function lfEntryRow(goal, e) {
   const acts = own
     ? `<button type="button" class="lfTx" data-lf="editEntry" ${data}>Edit</button><button type="button" class="lfTx" data-once data-lf="dropEntry" ${data}>Remove</button>`
     : "";
-  return `<tr><td class="d">${lfDayText(e.d)}</td><td class="v">${esc(lfQty(goal, e.v))}</td><td class="nt" title="${esc(e.note || "")}">${esc(e.note || "")}</td><td class="mu">${LF_ENTRY_FROM[e.src] || "by hand"}</td><td class="ac">${acts}</td></tr>`;
+  return `<tr><td class="d">${lfDayText(e.d)}</td><td class="v">${esc(lfQtyTyped(goal, e.v))}</td><td class="nt" title="${esc(e.note || "")}">${esc(e.note || "")}</td><td class="mu">${LF_ENTRY_FROM[e.src] || "by hand"}</td><td class="ac">${acts}</td></tr>`;
 }
 function lfEntriesPanel(goal, s) {
   const g = lfNowGoal(goal),
@@ -41377,7 +41469,7 @@ function nwDayHtml(ctx, d, preview) {
         facts = `${NW_KIND[o.kind] || "Block"} ${nwOpen(o) ? "draft" : "in your calendar"}: ${o.name}, ${lfDayText(d)} ${when(o)}${st.text ? ", " + st.text : ""}`;
       return {
         s: o.s,
-        html: `<li class="op${nwOpen(o) ? "" : " in"}${st.cls}"><button type="button" data-lf="nwOpen" data-op="${esc(o.id)}" aria-label="${esc(facts)}" title="${esc(facts)}"><time>${nwClock(o.s)}</time><span>${esc(o.name)}</span>${st.mark ? `<b aria-hidden="true">${st.mark}</b>` : ""}</button></li>`,
+        html: `<li class="op${nwOpen(o) ? "" : " in"}${nwIsOff(o) ? " out" : ""}${st.cls}"><button type="button" data-lf="nwOpen" data-op="${esc(o.id)}" aria-label="${esc(facts)}" title="${esc(facts)}"><time>${nwClock(o.s)}</time><span>${esc(o.name)}</span>${st.mark ? `<b aria-hidden="true">${st.mark}</b>` : ""}</button></li>`,
       };
     }),
   ]
@@ -41828,14 +41920,17 @@ function nwCalPanel(ctx, step) {
 }
 /* "4 new blocks · 1 conflict · 2 without room" */
 function nwCounts(ctx) {
-  const drafts = nw.ops.filter((o) => o.status !== "saved" && o.kind !== "rest"),
+  const open = nw.ops.filter((o) => o.status !== "saved" && o.kind !== "rest"),
+    drafts = open.filter((o) => !nwIsOff(o)),
+    out = open.length - drafts.length,
     bad = nw.ops.filter((o) => nwOpen(o) && !nwIsOff(o) && nwHits(ctx, o).length),
     un = lfSum(
       Object.values(nw.answers.un)
         .flat()
         .map((u) => u.n || 1),
     );
-  const parts = [`<b>${lfCount(drafts.length, "new blocks")}</b>`];
+  const parts = drafts.length || !out ? [`<b>${lfCount(drafts.length, "new blocks")}</b>`] : [];
+  if (out) parts.push(`${out} left out`);
   if (bad.length)
     parts.push(
       `<button type="button" class="nwLk red" data-lf="nwShow" data-op="${esc(bad[0].id)}">${lfCount(bad.length, "conflicts")}</button>`,
@@ -41854,7 +41949,10 @@ function nwMainButton(ctx, step) {
     const at = `${nw.run.back ? "Taking back" : "Writing"} ${Math.min(nw.run.done + 1, nw.run.n)} of ${nw.run.n} …`;
     return ['<button type="button" class="tb pri" disabled>Please wait</button>', at];
   }
-  if (step === "done" && !nw.ops.some((o) => nwOpen(o) && o.kind !== "rest")) return ["", ""];
+  if (step === "done" && !nw.ops.some((o) => nwOpen(o) && !nwIsOff(o) && o.kind !== "rest"))
+    return nw.ops.some((o) => nwOpen(o) && o.kind !== "rest")
+      ? ['<button type="button" class="tb" data-lf="nwStep" data-q="review">Open the review</button>', "the others are in your calendar"]
+      : ["", ""];
   if (step !== "review")
     return [
       nw.ops.some((o) => nwOpen(o) && o.kind !== "rest")
@@ -45726,10 +45824,10 @@ function lfNiRow(i) {
   if (!snoozed) lfNiShown.add(i.key);
   const act = snoozed
     ? `<button type="button" class="tb" data-once data-lf="insWake"${key}>Open again</button>`
-    : (i.action?.alt
+    : (label ? `<button type="button" class="tb" data-once data-lf="insGo"${data}>${esc(label)}</button>` : "") +
+      (i.action?.alt
         ? `<button type="button" class="tb" data-once data-lf="insGo" data-no="1"${data}>${esc(i.action.alt)}</button>`
-        : "") +
-      (label ? `<button type="button" class="tb" data-once data-lf="insGo"${data}>${esc(label)}</button>` : "");
+        : "");
   const end = snoozed
     ? ""
     : `<button type="button" class="tb ivL" data-lf="insLater"${key} aria-label="Later: ${name}">Later ▾</button><button type="button" class="lfX" data-once data-lf="hideInsight"${key} aria-label="Dismiss: ${name}" title="Dismiss">×</button>`;
@@ -48004,16 +48102,16 @@ function wsLeadNow(now) {
   return `<h3 aria-level="2">Next</h3><p class="wsLt">No more appointments today</p>`;
 }
 function wsLeadTask() {
+  /* the running task stands beside it already */
   const list = wsTasks(),
-    it = list[0],
+    it = list.find((x) => x.id !== tlTimer?.taskId),
     open = [...items.values()].filter((x) => !x.done && !isPart(x)).length,
     wait = open - list.length;
   const can = wait > 0 ? `${lfCount(wait, "more tasks")} can wait` : "";
   if (!it) return `<h3 aria-level="2">Do first</h3><p class="wsLt">Nothing is due in the next three days</p><p class="wsLs">${can}</p>`;
   const id = esc(it.id),
-    mine = tlTimer?.taskId === it.id,
-    plan = it.plan || liveSubs(it).length ? "" : `<button type="button" class="tb" data-lf="wsPlan" data-id="${id}">Schedule</button>`;
-  return `<h3 aria-level="2">Do first</h3><p class="wsLt"><button type="button" class="nm" data-lf="wsTask" data-id="${id}" title="Open the task">${esc(it.title)}</button></p><p class="wsLs">${esc(wsTaskWhen(it).join(" · "))}${can ? ". " + can : ""}</p>${mine ? "" : `<button type="button" class="tb pri" data-once data-lf="wsStart" data-id="${id}">▶ Start</button>`}${plan}`;
+    plan = it.plan || tlNextPlaced([it]) || liveSubs(it).length ? "" : `<button type="button" class="tb" data-lf="wsPlan" data-id="${id}">Schedule</button>`;
+  return `<h3 aria-level="2">Do first</h3><p class="wsLt"><button type="button" class="nm" data-lf="wsTask" data-id="${id}" title="Open the task">${esc(it.title)}</button></p><p class="wsLs">${esc(wsTaskWhen(it).join(" · "))}${can ? ". " + can : ""}</p><button type="button" class="tb${tlTimer ? "" : " pri"}" data-once data-lf="wsStart" data-id="${id}">▶ Start</button>${plan}`;
 }
 LF_ACT.wsStart = (b) => tlStart(b.dataset.id);
 LF_ACT.wsPlan = (b) => openPlan(b.dataset.id);
@@ -48088,13 +48186,15 @@ function wsTasks() {
   const t0 = ymd(today());
   return [...items.values()]
     .filter((it) => !it.done && !isPart(it))
-    .filter((it) => (it.due && days(it.due) <= 3) || it.plan?.start?.slice(0, 10) === t0)
+    .filter((it) => (it.due && days(it.due) <= 3) || (tlNextPlaced([it]) || it.plan?.start || "").slice(0, 10) === t0)
     .sort((a, b) => (a.due || "9").localeCompare(b.due || "9"));
 }
-/* ["Due …", "today 14:00", "no time planned"], as far as they apply */
+/* ["Due …", "today 14:00", "no time planned"], as far as they apply. A rest that "Continue later" has placed counts too:
+   it stands in the planner only, not in the calendar */
 function wsTaskWhen(it) {
-  const block = it.plan?.start?.slice(0, 10) === ymd(today()) ? `today ${it.plan.start.slice(11, 16)}` : "",
-    open = it.due && !it.plan && !liveSubs(it).length;
+  const next = tlNextPlaced([it, ...kidDocs(it)]) || it.plan?.start || "",
+    block = next.slice(0, 10) === ymd(today()) ? `today ${next.slice(11, 16)}` : "",
+    open = it.due && !next && !liveSubs(it).length;
   return [it.due ? "Due " + dueTxt(it) : "", block, open ? "no time planned" : ""].filter(Boolean);
 }
 function wsTaskRow(it) {
@@ -48107,7 +48207,9 @@ wsAddCard({
   /* the first one stands on top under "Do first" */
   need: () => wsTasks().length > 1,
   render() {
-    const list = wsTasks().slice(1),
+    const all = wsTasks(),
+      first = all.find((x) => x.id !== tlTimer?.taskId),
+      list = all.filter((x) => x !== first && x.id !== tlTimer?.taskId),
       top = list.slice(0, 7);
     const more = list.length > top.length ? `<p class="wsNext">${list.length - top.length} more under Tasks</p>` : "";
     return {
@@ -48655,7 +48757,7 @@ function wlRecent(goals) {
     .slice(0, 12);
   const row = (e) => {
     const g = lfNowGoal(e.goal);
-    return `<li><span class="tm">${lfDayText(e.d)}</span><b>${esc(e.goal.name)}${e.note ? `<small>${esc(e.note)}</small>` : ""}</b><span class="wlAmt">${wlHide((g.balance || g.kind === "limit" || e.v < 0 ? "" : "+") + lfQty(g, e.v))}</span></li>`;
+    return `<li><span class="tm">${lfDayText(e.d)}</span><b>${esc(e.goal.name)}${e.note ? `<small>${esc(e.note)}</small>` : ""}</b><span class="wlAmt">${wlHide((g.balance || g.kind === "limit" || e.v < 0 ? "" : "+") + lfQtyTyped(g, e.v))}</span></li>`;
   };
   return lfPanel("wlRecent", {
     title: "Latest entries",
@@ -52392,6 +52494,35 @@ tourWait.timer = setInterval(tourAuto, 250);
         o.classList.remove("bad");
         o.value = v;
       }
+    },
+    true,
+  );
+  /* a day or time that does not exist is never saved as something else: the save button and Enter stop at the field */
+  const isBad = (f) => (f.classList.contains("eud") ? fromTxt(f.value) : normT(f.value)) === null;
+  function stopAtBad(e, from) {
+    const box = from.closest("#lfPop, dialog, form");
+    const f = box && [...box.querySelectorAll(".eud, .eut")].find((x) => x.offsetWidth && !x.disabled && isBad(x));
+    if (!f) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    f.classList.add("bad");
+    f.setCustomValidity(f.classList.contains("eud") ? "Enter a day that exists, like 7.1." : "Enter a time like 9:30.");
+    f.addEventListener("input", () => f.setCustomValidity(""), { once: true });
+    f.focus();
+    f.reportValidity();
+  }
+  document.addEventListener(
+    "click",
+    (e) => {
+      const b = e.target.closest?.("button");
+      if (b && b.matches(".pri, .add, [type=submit]")) stopAtBad(e, b);
+    },
+    true,
+  );
+  document.addEventListener(
+    "keydown",
+    (e) => {
+      if (e.key === "Enter" && e.target.matches?.("input:not([type=checkbox])")) stopAtBad(e, e.target);
     },
     true,
   );

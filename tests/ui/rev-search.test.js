@@ -133,7 +133,8 @@ const palette = () => {
     await find('old gym'); await press('Enter'); assert.strictEqual(await page.inputValue('#fTitle'), 'Old gym contract');
     // S05: a form that is open is not replaced
     await page.fill('#fTitle', 'typed'); await press('Control+k');
-    assert.strictEqual(await page.locator('#cmdk[open]').count(), 0); assert.strictEqual(await page.inputValue('#fTitle'), 'typed'); await press('Escape');
+    assert.strictEqual(await page.locator('#cmdk[open]').count(), 0); assert.strictEqual(await page.inputValue('#fTitle'), 'typed');
+    await press('Escape'); await press('Escape'); // typed text: the first Escape only asks
     await find('show amounts'); await press('Enter'); assert.strictEqual(await T('document.activeElement.id'), 'wsMoney'); await press('Escape');
     await find('go to the gym'); await page.locator('#ckl [role="option"]', { hasText: 'Event' }).first().click(); await go(300);
     assert.match(await page.locator('#ddlg').innerText(), /Go to the gym/); await press('Escape');

@@ -77,6 +77,12 @@ function lfQty(goal, n) {
   if (unit === "h") return lfNum(n) + " h";
   return lfCount(n, unit);
 }
+/* one entry as it was typed: "€12.50"; sums and forecasts stay in whole euros */
+function lfQtyTyped(goal, n) {
+  const cents = Math.round(Math.abs(n) * 100) % 100;
+  if (!cents || !/^-?€/.test(lfQty(goal, 1))) return lfQty(goal, n);
+  return lfQty(goal, Math.trunc(n)).replace(/^-?/, n < 0 ? "-" : "") + "." + String(cents).padStart(2, "0");
+}
 /* "Sat 9.1." */
 function lfDayText(d) {
   const x = lfParse(d);

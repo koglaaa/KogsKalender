@@ -498,10 +498,10 @@ function lfNiRow(i) {
   if (!snoozed) lfNiShown.add(i.key);
   const act = snoozed
     ? `<button type="button" class="tb" data-once data-lf="insWake"${key}>Open again</button>`
-    : (i.action?.alt
+    : (label ? `<button type="button" class="tb" data-once data-lf="insGo"${data}>${esc(label)}</button>` : "") +
+      (i.action?.alt
         ? `<button type="button" class="tb" data-once data-lf="insGo" data-no="1"${data}>${esc(i.action.alt)}</button>`
-        : "") +
-      (label ? `<button type="button" class="tb" data-once data-lf="insGo"${data}>${esc(label)}</button>` : "");
+        : "");
   const end = snoozed
     ? ""
     : `<button type="button" class="tb ivL" data-lf="insLater"${key} aria-label="Later: ${name}">Later ▾</button><button type="button" class="lfX" data-once data-lf="hideInsight"${key} aria-label="Dismiss: ${name}" title="Dismiss">×</button>`;

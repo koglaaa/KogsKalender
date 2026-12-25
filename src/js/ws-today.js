@@ -92,16 +92,16 @@ function wsLeadNow(now) {
   return `<h3 aria-level="2">Next</h3><p class="wsLt">No more appointments today</p>`;
 }
 function wsLeadTask() {
+  /* the running task stands beside it already */
   const list = wsTasks(),
-    it = list[0],
+    it = list.find((x) => x.id !== tlTimer?.taskId),
     open = [...items.values()].filter((x) => !x.done && !isPart(x)).length,
     wait = open - list.length;
   const can = wait > 0 ? `${lfCount(wait, "more tasks")} can wait` : "";
   if (!it) return `<h3 aria-level="2">Do first</h3><p class="wsLt">Nothing is due in the next three days</p><p class="wsLs">${can}</p>`;
   const id = esc(it.id),
-    mine = tlTimer?.taskId === it.id,
-    plan = it.plan || liveSubs(it).length ? "" : `<button type="button" class="tb" data-lf="wsPlan" data-id="${id}">Schedule</button>`;
-  return `<h3 aria-level="2">Do first</h3><p class="wsLt"><button type="button" class="nm" data-lf="wsTask" data-id="${id}" title="Open the task">${esc(it.title)}</button></p><p class="wsLs">${esc(wsTaskWhen(it).join(" · "))}${can ? ". " + can : ""}</p>${mine ? "" : `<button type="button" class="tb pri" data-once data-lf="wsStart" data-id="${id}">▶ Start</button>`}${plan}`;
+    plan = it.plan || tlNextPlaced([it]) || liveSubs(it).length ? "" : `<button type="button" class="tb" data-lf="wsPlan" data-id="${id}">Schedule</button>`;
+  return `<h3 aria-level="2">Do first</h3><p class="wsLt"><button type="button" class="nm" data-lf="wsTask" data-id="${id}" title="Open the task">${esc(it.title)}</button></p><p class="wsLs">${esc(wsTaskWhen(it).join(" · "))}${can ? ". " + can : ""}</p><button type="button" class="tb${tlTimer ? "" : " pri"}" data-once data-lf="wsStart" data-id="${id}">▶ Start</button>${plan}`;
 }
 LF_ACT.wsStart = (b) => tlStart(b.dataset.id);
 LF_ACT.wsPlan = (b) => openPlan(b.dataset.id);
@@ -176,13 +176,15 @@ function wsTasks() {
   const t0 = ymd(today());
   return [...items.values()]
     .filter((it) => !it.done && !isPart(it))
-    .filter((it) => (it.due && days(it.due) <= 3) || it.plan?.start?.slice(0, 10) === t0)
+    .filter((it) => (it.due && days(it.due) <= 3) || (tlNextPlaced([it]) || it.plan?.start || "").slice(0, 10) === t0)
     .sort((a, b) => (a.due || "9").localeCompare(b.due || "9"));
 }
-/* ["Due …", "today 14:00", "no time planned"], as far as they apply */
+/* ["Due …", "today 14:00", "no time planned"], as far as they apply. A rest that "Continue later" has placed counts too:
+   it stands in the planner only, not in the calendar */
 function wsTaskWhen(it) {
-  const block = it.plan?.start?.slice(0, 10) === ymd(today()) ? `today ${it.plan.start.slice(11, 16)}` : "",
-    open = it.due && !it.plan && !liveSubs(it).length;
+  const next = tlNextPlaced([it, ...kidDocs(it)]) || it.plan?.start || "",
+    block = next.slice(0, 10) === ymd(today()) ? `today ${next.slice(11, 16)}` : "",
+    open = it.due && !next && !liveSubs(it).length;
   return [it.due ? "Due " + dueTxt(it) : "", block, open ? "no time planned" : ""].filter(Boolean);
 }
 function wsTaskRow(it) {
@@ -195,7 +197,9 @@ wsAddCard({
   /* the first one stands on top under "Do first" */
   need: () => wsTasks().length > 1,
   render() {
-    const list = wsTasks().slice(1),
+    const all = wsTasks(),
+      first = all.find((x) => x.id !== tlTimer?.taskId),
+      list = all.filter((x) => x !== first && x.id !== tlTimer?.taskId),
       top = list.slice(0, 7);
     const more = list.length > top.length ? `<p class="wsNext">${list.length - top.length} more under Tasks</p>` : "";
     return {

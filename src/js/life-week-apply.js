@@ -420,14 +420,17 @@ function nwCalPanel(ctx, step) {
 }
 /* "4 new blocks · 1 conflict · 2 without room" */
 function nwCounts(ctx) {
-  const drafts = nw.ops.filter((o) => o.status !== "saved" && o.kind !== "rest"),
+  const open = nw.ops.filter((o) => o.status !== "saved" && o.kind !== "rest"),
+    drafts = open.filter((o) => !nwIsOff(o)),
+    out = open.length - drafts.length,
     bad = nw.ops.filter((o) => nwOpen(o) && !nwIsOff(o) && nwHits(ctx, o).length),
     un = lfSum(
       Object.values(nw.answers.un)
         .flat()
         .map((u) => u.n || 1),
     );
-  const parts = [`<b>${lfCount(drafts.length, "new blocks")}</b>`];
+  const parts = drafts.length || !out ? [`<b>${lfCount(drafts.length, "new blocks")}</b>`] : [];
+  if (out) parts.push(`${out} left out`);
   if (bad.length)
     parts.push(
       `<button type="button" class="nwLk red" data-lf="nwShow" data-op="${esc(bad[0].id)}">${lfCount(bad.length, "conflicts")}</button>`,
@@ -446,7 +449,10 @@ function nwMainButton(ctx, step) {
     const at = `${nw.run.back ? "Taking back" : "Writing"} ${Math.min(nw.run.done + 1, nw.run.n)} of ${nw.run.n} …`;
     return ['<button type="button" class="tb pri" disabled>Please wait</button>', at];
   }
-  if (step === "done" && !nw.ops.some((o) => nwOpen(o) && o.kind !== "rest")) return ["", ""];
+  if (step === "done" && !nw.ops.some((o) => nwOpen(o) && !nwIsOff(o) && o.kind !== "rest"))
+    return nw.ops.some((o) => nwOpen(o) && o.kind !== "rest")
+      ? ['<button type="button" class="tb" data-lf="nwStep" data-q="review">Open the review</button>', "the others are in your calendar"]
+      : ["", ""];
   if (step !== "review")
     return [
       nw.ops.some((o) => nwOpen(o) && o.kind !== "rest")

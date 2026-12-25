@@ -280,3 +280,50 @@
     padding-inline: 9px !important;
   }
 }
+/* ---------- large text ---------- */
+/* a narrow card: the goal's name above its days */
+@container (max-width: 330px) {
+  .wsCol .lfBr {
+    grid-template-columns: repeat(7, minmax(0, 1fr)) 46px;
+    grid-template-rows: 22px 28px;
+    height: auto;
+    padding-block: 4px;
+  }
+  .wsCol .lfBr:not(.hd) > :first-child {
+    grid-column: 1 / -1;
+  }
+  .wsCol .lfBr.hd {
+    grid-template-rows: auto;
+  }
+  .wsCol .lfBr.hd > :first-child {
+    display: none;
+  }
+}
+/* What if in little room: the figures say what the sentence says, the chart needs the height */
+.lfBody:has(> .lfwi) {
+  container-type: inline-size;
+}
+@container (min-width: 701px) and (max-width: 960px) {
+  .lfwi {
+    grid-template-columns: 270px minmax(0, 1fr) 350px;
+  }
+  #life .lfwi .lfwiT {
+    display: none;
+  }
+  .lfwiL th:nth-child(3) {
+    width: 56px;
+  }
+}
+/* a block that is left out stays visible, but not as one that will be written */
+#nwCalP .op.out {
+  opacity: 0.45;
+  text-decoration: line-through;
+}
+dialog > .dlgErr {
+  margin: 0;
+  padding: 0 20px 14px;
+}
+/* the last rows can be scrolled out from under the timer */
+body.tlOn .wsScroll {
+  padding-bottom: 84px;
+}

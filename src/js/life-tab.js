@@ -270,10 +270,27 @@ function renderLife() {
 
 /* ---------- one listener for all clicks ---------- */
 const LF_ROOTS = "#life,#ws,#wsNav,dialog.lfDlg,#lfPop";
+/* A click by keyboard keeps its place: when the row it was on is gone, the focus goes to what stands there now */
+const LF_STOPS = 'button:not(:disabled):not([hidden]),a[href],input:not(:disabled),[tabindex="0"]';
+function lfKeepPlace(el) {
+  const at = el.closest(".pn[id]") || el.closest("#ws, #life");
+  if (!at) return () => {};
+  const { id } = at,
+    nth = [...at.querySelectorAll(LF_STOPS)].indexOf(el);
+  return () => {
+    const here = document.activeElement;
+    if ((here && here !== document.body) || document.querySelector("dialog[open]")) return;
+    const box = $(id) || $("ws"),
+      all = box ? [...box.querySelectorAll(LF_STOPS)].filter((x) => x.offsetWidth) : [];
+    all[Math.min(Math.max(nth, 0), all.length - 1)]?.focus({ preventScroll: true });
+  };
+}
 async function lfRun(name, el, event) {
   const fn = LF_ACT[name];
   if (!fn) return;
+  const place = event.type === "click" && !event.detail ? lfKeepPlace(el) : null;
   const out = fn(el, event);
+  if (place) Promise.resolve(out).catch(() => {}).then(() => setTimeout(place, 60));
   if (!(out instanceof Promise)) return;
   const once = el.matches("[data-once]");
   if (once) el.disabled = true;
@@ -301,6 +318,26 @@ document.addEventListener("keydown", (e) => {
 });
 
 /* ---------- dialogs ---------- */
+/* Escape closes a dialog at once, unless something was typed that only its button saves: then it asks for a second press */
+const lfTypedIn = new WeakMap();
+document.addEventListener("input", (e) => {
+  const d = e.target.closest?.("dialog");
+  if (e.isTrusted && d?.querySelector(".pri, .add") && e.target.matches("textarea, input:not([type=checkbox]):not([type=search])"))
+    lfTypedIn.set(d, e.target);
+});
+document.addEventListener(
+  "cancel",
+  (e) => {
+    /* a form that was saved and drawn anew has other fields */
+    if (!lfTypedIn.get(e.target)?.isConnected) return;
+    e.preventDefault();
+    lfTypedIn.delete(e.target);
+    dlgErr(e.target.id, "Not saved yet. Press Escape again to close without saving.");
+  },
+  true,
+);
+document.addEventListener("close", (e) => lfTypedIn.delete(e.target), true);
+
 function lfDlg(id, { title, sub = "", body = "", foot = "", cls = "" }) {
   let d = $(id);
   if (!d) {

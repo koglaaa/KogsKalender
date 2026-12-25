@@ -126,6 +126,35 @@
     },
     true,
   );
+  /* a day or time that does not exist is never saved as something else: the save button and Enter stop at the field */
+  const isBad = (f) => (f.classList.contains("eud") ? fromTxt(f.value) : normT(f.value)) === null;
+  function stopAtBad(e, from) {
+    const box = from.closest("#lfPop, dialog, form");
+    const f = box && [...box.querySelectorAll(".eud, .eut")].find((x) => x.offsetWidth && !x.disabled && isBad(x));
+    if (!f) return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    f.classList.add("bad");
+    f.setCustomValidity(f.classList.contains("eud") ? "Enter a day that exists, like 7.1." : "Enter a time like 9:30.");
+    f.addEventListener("input", () => f.setCustomValidity(""), { once: true });
+    f.focus();
+    f.reportValidity();
+  }
+  document.addEventListener(
+    "click",
+    (e) => {
+      const b = e.target.closest?.("button");
+      if (b && b.matches(".pri, .add, [type=submit]")) stopAtBad(e, b);
+    },
+    true,
+  );
+  document.addEventListener(
+    "keydown",
+    (e) => {
+      if (e.key === "Enter" && e.target.matches?.("input:not([type=checkbox])")) stopAtBad(e, e.target);
+    },
+    true,
+  );
   const scan = (r) => {
     r.querySelectorAll?.("input[type=date]:not([data-eu])").forEach(date);
     r.querySelectorAll?.("input[type=time]:not([data-eu])").forEach(time);

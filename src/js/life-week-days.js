@@ -74,7 +74,7 @@ function nwDayHtml(ctx, d, preview) {
         facts = `${NW_KIND[o.kind] || "Block"} ${nwOpen(o) ? "draft" : "in your calendar"}: ${o.name}, ${lfDayText(d)} ${when(o)}${st.text ? ", " + st.text : ""}`;
       return {
         s: o.s,
-        html: `<li class="op${nwOpen(o) ? "" : " in"}${st.cls}"><button type="button" data-lf="nwOpen" data-op="${esc(o.id)}" aria-label="${esc(facts)}" title="${esc(facts)}"><time>${nwClock(o.s)}</time><span>${esc(o.name)}</span>${st.mark ? `<b aria-hidden="true">${st.mark}</b>` : ""}</button></li>`,
+        html: `<li class="op${nwOpen(o) ? "" : " in"}${nwIsOff(o) ? " out" : ""}${st.cls}"><button type="button" data-lf="nwOpen" data-op="${esc(o.id)}" aria-label="${esc(facts)}" title="${esc(facts)}"><time>${nwClock(o.s)}</time><span>${esc(o.name)}</span>${st.mark ? `<b aria-hidden="true">${st.mark}</b>` : ""}</button></li>`,
       };
     }),
   ]

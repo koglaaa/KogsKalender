@@ -95,8 +95,10 @@ function lfLimitFigures(g, s) {
 function lfFigures(goal, s) {
   const g = lfNowGoal(goal);
   if (s.state === "waiting") return lfWaitingFigures(g);
-  if (s.state === "nodata")
-    return [lfQty(g, g.kind === "total" ? s.target : s.week.target || s.target), "nothing logged"];
+  if (s.state === "nodata") {
+    const week = g.kind !== "total" && g.kind !== "limit" && g.kind !== "steps" && s.week.target;
+    return [week ? lfOutOf(g, 0, week) + " this week" : lfOutOf(g, 0, s.target), "nothing logged"];
+  }
   if (g.kind === "steps")
     return [lfOutOf({ unit: "steps" }, s.value, s.target), s.expected ? s.expected + " due by now" : "none due yet"];
   if (g.kind === "total") return lfTotalFigures(g, s);
@@ -189,7 +191,7 @@ async function lfLog(goalId, { d = lfToday(), v, note }) {
   const goal = lfNowGoal(lfGoal(goalId)),
     id = await lfCheckIn(goalId, { d, v, note });
   if (!id) return false;
-  const what = goal.balance ? "balance " + lfQty(goal, v) : (v < 0 ? "" : "+") + lfQty(goal, v);
+  const what = goal.balance ? "balance " + lfQtyTyped(goal, v) : (v < 0 ? "" : "+") + lfQtyTyped(goal, v);
   return lfDid(
     { undo: () => lfRemoveEntry(goalId, id) },
     `${goal.name}: ${what}${d === lfToday() ? "" : ", " + lfDayText(d)}`,
@@ -487,7 +489,7 @@ LF_ACT.dayDone = (b) => {
     d = b.dataset.d,
     list = lfEntries(goal).filter((e) => e.d === d);
   const row = (e) =>
-    `<li><span>${esc(lfQty(goal, e.v))}${e.note ? `<small>${esc(e.note)}</small>` : ""}</span>${
+    `<li><span>${esc(lfQtyTyped(goal, e.v))}${e.note ? `<small>${esc(e.note)}</small>` : ""}</span>${
       ["manual", "block", "import"].includes(e.src)
         ? `<button type="button" class="tb" data-lf="dropEntry" data-id="${esc(goal.id)}" data-entry="${esc(e.id)}">Remove</button>`
         : `<small>${esc(LF_SOURCE_TEXT[{ time: "time", task: "tasks", meals: "meals" }[e.src]] || "")}</small>`

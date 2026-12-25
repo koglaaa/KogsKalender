@@ -69,7 +69,7 @@ function wlRecent(goals) {
     .slice(0, 12);
   const row = (e) => {
     const g = lfNowGoal(e.goal);
-    return `<li><span class="tm">${lfDayText(e.d)}</span><b>${esc(e.goal.name)}${e.note ? `<small>${esc(e.note)}</small>` : ""}</b><span class="wlAmt">${wlHide((g.balance || g.kind === "limit" || e.v < 0 ? "" : "+") + lfQty(g, e.v))}</span></li>`;
+    return `<li><span class="tm">${lfDayText(e.d)}</span><b>${esc(e.goal.name)}${e.note ? `<small>${esc(e.note)}</small>` : ""}</b><span class="wlAmt">${wlHide((g.balance || g.kind === "limit" || e.v < 0 ? "" : "+") + lfQtyTyped(g, e.v))}</span></li>`;
   };
   return lfPanel("wlRecent", {
     title: "Latest entries",
