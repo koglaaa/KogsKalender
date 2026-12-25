@@ -81,8 +81,10 @@ function nwDaysTo(d, e) {
     len = (d.op.e - d.op.s) / 6e4,
     base = nwMinOn(lfYmd(d.op.s), d.op.s),
     dx = e.clientX - d.x0;
+  /* once it has gone sideways every time can be reached, also the one above the place it was taken from */
+  d.side ||= !!d.row || Math.abs(dx) >= (d.band ? NW_DRAG_PX : NW_HOLD_PX);
   const quarter = (n) => Math.round(n / 15) * 15,
-    side = d.row || Math.abs(dx) >= (d.band ? NW_DRAG_PX : NW_HOLD_PX);
+    { side } = d;
   const min = !side ? base : quarter(d.band ? base + (dx / r.width) * (to - from) : from + ((e.clientX - r.left) / r.width) * (to - from));
   d.s = lwAt(day, side ? lfClamp(Math.min(from, 1440 - len), Math.max(from, to - len), min) : base);
   d.e = d.s + len * 6e4;

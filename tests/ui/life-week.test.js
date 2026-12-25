@@ -284,7 +284,7 @@ const dragDays = () => {
   const { page, T, go, click, count } = h, before = await h.all();
   await T('nwLookNow = "days", nwSetWay("guided"), nwGoTo("goals"), 1'); await go();
   const mid = async sel => { const b = await page.locator(sel).first().boundingBox(); return [b.x + b.width / 2, b.y + b.height / 2]; };
-  const drag = async (a, b, stop) => { await go(400); await page.mouse.move(...a); await page.mouse.down(); await page.mouse.move(a[0], a[1] + 6); await page.mouse.move(...b, { steps: 3 }); if (stop) return; await page.mouse.up(); await go(); };
+  const drag = async (a, b, stop) => { await go(400); await page.mouse.move(...a); await page.mouse.down(); await page.mouse.move(a[0], a[1] + 6); if (a[0] !== b[0]) await page.mouse.move(a[0] - 40, a[1] + 6); await page.mouse.move(...b, { steps: 3 }); if (stop) return; await page.mouse.up(); await go(); };
   const at15 = async (d, hh) => { const b = await page.locator(`.nwDy[data-d="${d}"] .nwDr`).boundingBox(); return [b.x + (hh - 7) / 15 * b.width, b.y + b.height / 2]; };
   // a suggestion becomes a block that stays
   const n = await count('li.gh'); assert.ok(n > 0);
@@ -301,6 +301,9 @@ const dragDays = () => {
     assert.equal((await now()).s, at('2027-04-0' + day, 10), way);
     assert.equal(await count('#lfPop, .nwDt2'), 0);
   }
+  // aside and back: the time under the place it was taken from
+  { const p = await mid(chip), b = await page.locator('.nwDr').first().boundingBox(), under = Math.round((420 + (p[0] - b.x) / b.width * 900) / 15) * 15, d = '2027-04-0' + day, t = await now();
+    await drag(p, [p[0] + 0.5, p[1]]); assert.equal((await now()).s, at(d, 0) + Math.min(under, 1320 - (t.e - t.s) / 6e4) * 6e4); await T('LF_ACT.nwUndo()'); await go(); }
   // onto an appointment: said while dragging; Escape leaves everything as it was
   const old = (await now()).s;
   await drag(await mid(chip), await at15('2027-04-08', 12), true);
