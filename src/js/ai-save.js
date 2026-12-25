@@ -228,6 +228,7 @@ async function aiTimerResume(p, t) {
 async function aiTimerStop(p) {
   const r = await tlStop(true, p.action === "finish" ? "end" : "later");
   if (r === false) throw new Error("the timer could not be stopped.");
+  if (r === "kept") return aiRefuse(p, "The timer keeps running.");
   p.okMsg =
     (tlLastOp?.msg && [tlLastOp.msg, ...tlLastOp.said].join(" · ")) ||
     (r ? "Stopped · logged " + tlFmt(tlMinutes(r.data)) : "Stopped · nothing logged");

@@ -72,6 +72,7 @@ const PARTS = {
       "timer.js",
       "planner-day.js",
       "timer-finish.js",
+      "timer-forgot.js",
       "timer-controls.js",
       "archive.js",
       "archive-disk.js",

@@ -531,6 +531,7 @@
   font-size: 13px;
 }
 #tLog {
+  white-space: nowrap;
   margin-left: 8px;
   background: none;
   border: 0;
@@ -631,7 +632,7 @@
   color: var(--mute);
 }
 #tlChipSince {
-  width: 108px;
+  min-width: 108px;
   flex: none;
 }
 #tlChipP {
@@ -833,7 +834,8 @@
   align-items: center;
   flex-wrap: wrap;
 }
-#tlPop input {
+#tlPop input,
+.fgRow input {
   font: inherit;
   font-size: 18px;
   width: 92px;
@@ -1008,7 +1010,8 @@ body.tlOn {
 #pgInfo.warn {
   color: var(--red);
 }
-#mvdlg {
+#mvdlg,
+#fgdlg {
   width: 360px;
   max-width: calc(100vw - 24px);
 }
@@ -1059,6 +1062,20 @@ body.tlOn {
   justify-content: flex-end;
   margin-top: 14px;
 }
+.fgRow {
+  display: flex;
+  gap: 8px;
+  margin-top: 14px;
+}
+.mvBox .fgRow {
+  padding: 0;
+}
+.mvBox #fgErr {
+  margin: 6px 0 0;
+  font-size: 13px;
+  min-height: 1.5em;
+}
+.fgRow button,
 .mvAct button {
   border: 1px solid var(--line);
   border-radius: 10px;

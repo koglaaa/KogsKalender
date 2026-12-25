@@ -58,7 +58,7 @@ function tlPaintChip() {
     : long
       ? "Running for more than 3 hours. Still working?"
       : "Net working time";
-  $("tlChipSince").textContent = "since " + hmMs(tlTimer.startMs) + " ✎";
+  $("tlChipSince").textContent = "since " + tlSinceText(tlTimer.startMs) + " ✎";
   const pb = $("tlChipP"),
     pl = tlTimer.pausedAt ? "▶ Resume" : "❚❚ Pause";
   if (pb.textContent !== pl) {
@@ -332,7 +332,8 @@ function tlStartToast(doc, title, plannedStart) {
 }
 async function tlStart(taskId, blockKey, quiet, since) {
   if (!col) return toast("No connection to storage.");
-  if (tlTimer) await tlStop(true);
+  const kept = tlTimer && (await tlStop(true));
+  if (tlTimer && kept === "kept") return toast("The timer keeps running. The new one was not started.");
   if (tlTimer) return toast("The running timer could not be saved, so the new one was not started.");
   const ev = !taskId && blockKey ? tlEvFind(blockKey) : null;
   const it = items.get(taskId) || {};
@@ -416,15 +417,25 @@ function tlEndMsg(mode, op, t, blk, res, endMs) {
   return res ? "Stopped · logged " + tlWhen(res.data) : "";
 }
 /* stop the timer. mode: "later" (task stays open, the rest is planned), "end" (task done), else only log.
-   Returns the logged session ({nid,data}), null when nothing was logged, false when stopping failed.
+   A forgotten timer is ended at the time its owner names.
+   Returns the logged session ({nid,data}), null when nothing was logged, false when stopping failed, "kept" when the
+   owner let it run.
    hold: the caller shows the message itself (tlLastOp). */
 async function tlStop(silent, mode, hold) {
-  const t = tlTimer;
+  let t = tlTimer;
   if (!t || !col) return null;
-  if (tlStopping) return false;
+  if (tlStopping || $("fgdlg").open) return false;
   tlLastOp = null;
+  let asked = null;
+  if (tlForgot(t, Date.now())) {
+    asked = await tlForgotAsk(t);
+    /* stopped or changed on another device meanwhile */
+    if (asked && !(tlIsTimer(t) && tlTimer.startMs === t.startMs)) toast("The timer was changed meanwhile. Nothing was logged.");
+    else if (asked) t = tlTimer;
+    if (!asked || t !== tlTimer) return "kept";
+  }
   const now = Date.now(),
-    endMs = t.pausedAt && now - t.pausedAt >= TL_MIN_MS ? t.pausedAt : now;
+    endMs = asked || (t.pausedAt && now - t.pausedAt >= TL_MIN_MS ? t.pausedAt : now);
   const op = tlNewOp({ timer: { ...t }, taskId: t.taskId || "" });
   let res = null,
     blk = null;
