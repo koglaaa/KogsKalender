@@ -7,17 +7,17 @@ const nwTripId = (t) => "trip:" + t.key;
 const nwTripKey = (id) => id.slice(5, id.lastIndexOf(":"));
 const nwTripOf = (id) => nw.trips.find((t) => t.key === nwTripKey(id));
 const NW_POLS = [
-  ["yes", "Plan", "gets time in the calendar"],
-  ["flex", "Flexible", "possible, without an appointment"],
-  ["ask", "Ask", "nothing until you decide"],
-  ["no", "Pause", "nothing on these days"],
+  ["yes", "Plan", "gets a time in the calendar"],
+  ["flex", "Optional", "only if you like, no time is set"],
+  ["ask", "Ask", "nothing is planned until you decide"],
+  ["no", "Skip", "not on these days"],
 ];
 const NW_IS = {
   away: ["I am away", "you choose what still happens there"],
-  home: ["Here, but it takes part of the time", "the rest of the days can be planned"],
+  home: ["I'm home, but busy for part of the time", "the remaining time can be planned"],
   free: ["Keep these days completely free", "nothing is planned on them"],
-  usual: ["It changes nothing", "plan the days as usual"],
-  later: ["Decide later", "nothing is proposed there until then"],
+  usual: ["Plan as usual", "it changes nothing"],
+  later: ["Decide later", "nothing is planned there until then"],
 };
 /* the answers people give most often; "area:…" and "cat:*" stand for all goals of an area and all tasks */
 const NW_PROFILES = [
@@ -86,7 +86,7 @@ function nwTripSteps(ctx, t) {
     name = t.name;
   const out = [[id + ":what", name, !t.is]];
   if (t.is === "away" && nwTrains(ctx).length && t.days?.length !== 1) out.push([id + ":train", "Training there", !t.gym]);
-  if (t.is === "away" || t.is === "home") out.push([id + ":acts", "What happens there", !t.set]);
+  if (t.is === "away" || t.is === "home") out.push([id + ":acts", "What you do there", !t.set]);
   return out;
 }
 /* a trip is stored with everything known about it, so that a later change of its dates is noticed */
@@ -106,11 +106,11 @@ function nwTripCard(ctx, id) {
   if (id.endsWith(":train")) return nwTrainCard(ctx, id, t);
   if (id.endsWith(":acts")) return nwActsCard(ctx, id, t);
   const text = t.again
-    ? `${nwTripSpan(t)}. The dates have changed since you explained it.`
-    : `${nwTripSpan(t)}, from your calendar. The entry itself stays as it is.`;
+    ? `${nwTripSpan(t)}. The dates have changed, so please answer again.`
+    : `${nwTripSpan(t)}, from your calendar. The calendar entry is not changed.`;
   const profile = (p) =>
     `<button type="button" class="tb" data-lf="nwProfile" data-q="${esc(id)}" data-p="${esc(p.id)}">${esc(p.name)}</button>`;
-  const own = `<p class="nwMore">Or like: </p><div class="nwPf">${nwProfiles().map(profile).join("")}</div>`;
+  const own = `<p class="nwMore">Or choose a ready-made answer:</p><div class="nwPf">${nwProfiles().map(profile).join("")}</div>`;
   const drop = t.manual
     ? `<p class="nwMore"><button type="button" class="nwLk" data-lf="nwTripDrop" data-q="${esc(id)}">Remove these days</button></p>`
     : "";
@@ -118,7 +118,7 @@ function nwTripCard(ctx, id) {
     nwBtn("nwTripIs", label, does, { q: id, v: k }, (t.is || "away") === k ? "pri" : ""),
   );
   return nwCard(
-    `What does “${t.name}” mean for your plan?`,
+    `How does “${t.name}” change your week?`,
     t.manual ? nwTripSpan(t) + ", added by you." : text,
     `<div class="nwAs">${list.join("")}</div>${own}${drop}`,
   );
@@ -155,9 +155,9 @@ LF_ACT.nwTripDrop = (b) => {
 const NW_GYM = [
   ["yes", "Yes, on any day", "sessions can be planned there"],
   ["some", "On some days", "you pick them"],
-  ["alt", "Another workout instead", "possible, without an appointment"],
+  ["alt", "Another workout instead", "only if you like, no time is set"],
   ["ask", "Not sure yet", "nothing is planned there until you know"],
-  ["no", "No, train before and after", "fewer sessions, not squeezed together"],
+  ["no", "No, train before and after", "fewer sessions this week"],
 ];
 function nwTrainCard(ctx, id, t) {
   const names = nwList(nwTrains(ctx).map((g) => g.name));
@@ -242,11 +242,11 @@ function nwActsCard(ctx, id, t) {
     )}</select></label>`;
   const when =
     t.is === "away"
-      ? `<div class="nwTw">${sel("s", `Leave ${lfDayText(t.from)}`, nwHourOpts(6, 22, "leave"))}${sel("e", `Back ${lfDayText(t.to)}`, nwHourOpts(8, 23, "back"))}${sel("travel", "Way there and back, each", NW_WAYS)}${sel("prep", "Packing before", NW_WAYS.slice(0, 5))}</div>`
+      ? `<div class="nwTw">${sel("s", `Leave ${lfDayText(t.from)}`, nwHourOpts(6, 22, "leave"))}${sel("e", `Back ${lfDayText(t.to)}`, nwHourOpts(8, 23, "back"))}${sel("travel", "Travel time, each way", NW_WAYS)}${sel("prep", "Time to pack", NW_WAYS.slice(0, 5))}</div>`
       : "";
-  const keep = `<p class="nwMore"><button type="button" class="nwLk" data-lf="nwProfileKeep" data-q="${esc(id)}">Keep these answers as a profile</button></p>`;
-  const body = `${when}${acts.length ? `<ul class="nwTs nwPo4">${acts.map(row).join("")}</ul>` : ""}<div class="nwAs">${nwBtn("nwActs", "Use this for these days", "only this time", { q: id }, "pri")}</div>${keep}`;
-  return nwCard(`What happens ${t.is === "away" ? "while you are away" : "on these days"}?`, `“${t.name}”, ${nwTripSpan(t)}.`, body);
+  const keep = `<p class="nwMore"><button type="button" class="nwLk" data-lf="nwProfileKeep" data-q="${esc(id)}">Save these answers for other trips</button></p>`;
+  const body = `${when}${acts.length ? `<ul class="nwTs nwPo4">${acts.map(row).join("")}</ul>` : ""}<div class="nwAs">${nwBtn("nwActs", "Use these answers", "for these days only", { q: id }, "pri")}</div>${keep}`;
+  return nwCard(`What do you want to do ${t.is === "away" ? "while you are away" : "on these days"}?`, `“${t.name}”, ${nwTripSpan(t)}. Optional means: only if you like, no time is set.`, body);
 }
 LF_ACT.nwPol = (f) => {
   nw.pick.pol = { ...nw.pick.pol, [f.dataset.act]: f.value };
@@ -268,13 +268,13 @@ LF_ACT.nwActs = (b) => {
       b.dataset.q,
       [
         [n("yes"), "planned"],
-        [n("flex"), "flexible"],
-        [n("ask"), "open"],
-        [n("no"), "paused"],
+        [n("flex"), "optional"],
+        [n("ask"), "to decide"],
+        [n("no"), "skipped"],
       ]
         .filter((x) => x[0])
         .map((x) => x.join(" "))
-        .join(", ") || "nothing open",
+        .join(", ") || "nothing",
     );
     nwRedraft();
   });
@@ -282,8 +282,8 @@ LF_ACT.nwActs = (b) => {
 LF_ACT.nwProfileKeep = (b) => {
   lfPop(
     b,
-    `<div class="nwPo"><h4>Name of the profile</h4><input id="nwPn" maxlength="40" autocomplete="off" autofocus aria-label="Name of the profile"><div class="lfPopA"><span class="lfSp"></span><button type="button" class="tb pri" data-enter data-once data-lf="nwProfileSave" data-q="${esc(b.dataset.q)}">Save</button></div></div>`,
-    "Name of the profile",
+    `<div class="nwPo"><h4>Name for these answers</h4><input id="nwPn" maxlength="40" autocomplete="off" autofocus aria-label="Name for these answers"><div class="lfPopA"><span class="lfSp"></span><button type="button" class="tb pri" data-enter data-once data-lf="nwProfileSave" data-q="${esc(b.dataset.q)}">Save</button></div></div>`,
+    "Name for these answers",
   );
 };
 LF_ACT.nwProfileSave = async (b) => {
@@ -292,7 +292,7 @@ LF_ACT.nwProfileSave = async (b) => {
   const p = { id: "own" + lfNewId(), name, is: nwTripOf(b.dataset.q).is, pol: { ...nw.pick.pol } };
   if (await nwPrefSave({ profiles: [...nwPref().profiles, p] })) {
     lfPopClose();
-    toast(`Profile “${name}” saved. You can use it for other days.`);
+    toast(`“${name}” saved. You can choose it for other trips.`);
   }
 };
 
@@ -304,8 +304,8 @@ LF_ACT.nwAddTrip = (b) => {
   const sel = (id, label, v) => `<label>${label}<select id="${id}">${lfOptions(days, v)}</select></label>`;
   lfPop(
     b,
-    `<div class="nwPo"><h4>Which days are different?</h4><input id="nwAn" maxlength="80" autocomplete="off" value="Away" aria-label="Name"><div class="nwTw">${sel("nwT1", "From", days[0]?.[0])}${sel("nwT2", "Until", days.at(-1)?.[0])}</div><p class="lfErr" id="nwPe" role="alert"></p><div class="lfPopA"><span class="lfSp"></span><button type="button" class="tb pri" data-enter data-lf="nwTripAdd">Go on</button></div></div>`,
-    "Add days away",
+    `<div class="nwPo"><h4>Which days are different?</h4><input id="nwAn" maxlength="80" autocomplete="off" value="Away" aria-label="Name"><div class="nwTw">${sel("nwT1", "From", days[0]?.[0])}${sel("nwT2", "Until", days.at(-1)?.[0])}</div><p class="lfErr" id="nwPe" role="alert"></p><div class="lfPopA"><span class="lfSp"></span><button type="button" class="tb pri" data-enter data-lf="nwTripAdd">Continue</button></div></div>`,
+    "Add a trip or days off",
   );
 };
 LF_ACT.nwTripAdd = () => {

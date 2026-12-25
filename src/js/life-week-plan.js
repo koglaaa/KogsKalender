@@ -12,11 +12,11 @@
    nwAlts(ctx)              up to three plans that really differ, each made with other answers (nwWith) */
 const NW_SHOP_HOURS = { from: 9, to: 18 };
 const NW_SPREADS = [
-  ["balanced", "Balanced", "on the days with the most room"],
+  ["balanced", "Balanced", "on the days with the most free time"],
   ["early", "Early", "as soon as possible"],
   ["few", "Few days", "on few days, so that others stay free"],
   ["late", "Late", "close to the deadline"],
-  ["manual", "By hand", "you place them yourself"],
+  ["manual", "I choose", "you choose the times yourself"],
 ];
 const nwFixedOp = (o) => !nwOpen(o) || !!o.locked || !!o.mv;
 function nwNewOp(fields, among = nw.ops) {
@@ -52,7 +52,7 @@ function nwPlace(ctx, base, items, limit = nwLimit(ctx)) {
     const all = [...base, ...ops],
       same = all.filter((o) => (it.op.taskId ? o.taskId === it.op.taskId : it.op.goalId && o.goalId === it.op.goalId));
     if (it.extra && nwMinutes(all) + it.minutes > limit) {
-      miss(it, `the week would go over its limit of ${hTxt(limit)}`);
+      miss(it, `the week would be busier than ${hTxt(limit)}`);
       continue;
     }
     const shop = it.afterShop && all.find((o) => o.kind === "shop"),
@@ -143,7 +143,7 @@ function nwTaskList() {
 const nwTaskById = (id) => nwTaskList().find((t) => t.id === id);
 function nwWorkWindow(d) {
   const w = dayWindow(lfParse(d));
-  return { d, from: w.from, to: w.to };
+  return { d, from: Math.min(w.to, Math.max(w.from, nwPref().first)), to: w.to };
 }
 /* one task as items, without the sessions that have a block already */
 function nwTaskItems(t, base) {
@@ -181,7 +181,7 @@ function nwMeals() {
 const nwShopDays = (until = "") =>
   nwDays()
     .filter((d) => lwShopNote(d) !== "closed" && (!until || d < until))
-    .map((d) => ({ d, ...NW_SHOP_HOURS }));
+    .map((d) => ({ d, from: Math.max(NW_SHOP_HOURS.from, nwPref().first), to: NW_SHOP_HOURS.to }));
 function nwMealItems(ctx, base) {
   const m = nwMeals();
   if (!m) return [];

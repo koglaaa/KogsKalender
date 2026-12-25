@@ -84,13 +84,13 @@ const RELEASES = [
         tab: "week",
         targets: ["#life .lfVs", "#wPlan"],
         title: "Three ways to plan",
-        text: "Plan for me, Plan with me, or I'll plan myself. All three work on the same draft, so you can change at any time.",
+        text: "Plan for me, Plan with me, or I'll plan myself. You can switch at any time without losing anything.",
       },
       {
         tab: "week",
         targets: ["#nwAskP", "#wPlan"],
         title: "Only what can't be known",
-        text: "Your calendar, tasks and goals are read first. The questions come with a proposal that is already drawn into the week.",
+        text: "Your calendar, tasks and goals are read first. Each question comes with a suggestion that already shows in the week.",
       },
       {
         tab: "week",
@@ -101,8 +101,8 @@ const RELEASES = [
       {
         tab: "week",
         targets: ["#nwCalP .pnh", "#nwCalP", "#wPlan"],
-        title: "Days, Hours, Changes",
-        text: "The same week in three views. In Hours you drag blocks and items of your list. Changes shows what is new and what has no room.",
+        title: "Drag a block to another time",
+        text: "Works in Days and in Hours, also for suggestions. A block you moved stays there when the week is planned again. List shows everything new.",
       },
       {
         tab: "week",
@@ -114,7 +114,7 @@ const RELEASES = [
         tab: "week",
         targets: ['[data-lf="nwPrefs"]', "#wPlan"],
         title: "Your preferences",
-        text: "What is planned automatically, asked, or left to you. Habits are only suggested, never applied on their own.",
+        text: "When your day starts, what is planned for you and what you choose yourself. Usual times are only suggested.",
       },
       {
         tab: "plan",

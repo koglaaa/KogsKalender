@@ -123,6 +123,7 @@ const PARTS = {
       "life-week-replan.js",
       "life-week-say.js",
       "life-week-grid.js",
+      "life-week-drag.js",
       "life-week-days.js",
       "life-week-apply.js",
       "life-wizard.js",

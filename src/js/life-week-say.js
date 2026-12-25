@@ -21,10 +21,10 @@ function nwCmdText(cmd, goals) {
   }
   const act = cmd.act && (goals.find((g) => "goal:" + g.id === cmd.act)?.name || (cmd.act === "cook" ? "Cooking" : cmd.act === "shop" ? "Groceries" : `${NW_CAT_NAMES[cmd.act.slice(4)]} tasks`));
   if (cmd.cmd === "regen") return "Planned again";
-  if (cmd.cmd === "level") return `How full: ${NW_LEVEL_TEXT[cmd.v]}`;
+  if (cmd.cmd === "level") return `How busy: ${NW_LEVEL_TEXT[cmd.v]}`;
   if (cmd.cmd === "auto") return `${act}: ${NW_AUTOS.find((x) => x[0] === cmd.v)[1].toLowerCase()} this week`;
   if (cmd.cmd === "part") return `${name}: ${LR_PART_NAMES[cmd.part]}s`;
-  if (cmd.cmd === "trip") return `${act} on the special days: ${{ yes: "planned", flex: "flexible", ask: "not decided", no: "paused" }[cmd.to]}`;
+  if (cmd.cmd === "trip") return `${act} on the special days: ${{ yes: "planned", flex: "optional", ask: "decide later", no: "skipped" }[cmd.to]}`;
   if (cmd.cmd === "bar") return `${act}: not on ${day}`;
   if (cmd.cmd === "gather") return `Movable tasks on ${day}`;
   if (cmd.cmd === "finish") return `${cmd.ids.length === 1 ? nwTaskById(cmd.ids[0])?.name || "The task" : lfCount(cmd.ids.length, "tasks")} before ${day}`;

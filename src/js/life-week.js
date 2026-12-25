@@ -51,14 +51,14 @@ function nwSpanText(week) {
 }
 
 /* ---------- lasting preferences ---------- */
-/* auto {act: "auto"|"ask"|"manual"|"flex"|"ignore"}, level, spread, block (longest session of a task, minutes),
+/* first (the hour before which nothing is planned), auto {act: "auto"|"ask"|"manual"|"flex"|"ignore"}, level, spread, block (longest session of a task, minutes),
    learn (how often before a habit is offered), times {goalId:[{dow, part, until?}]}, no [habit not to be offered],
    profiles [{id, name, is, pol}] */
 const NW_PREFS_ID = "_lw_prefs";
 function nwPref() {
   const p = lfDoc(NW_PREFS_ID) || {};
   return {
-    ...{ level: "balanced", spread: "balanced", block: 120, learn: 4, ...p },
+    ...{ level: "balanced", spread: "balanced", block: 120, learn: 4, first: 8, ...p },
     ...{ auto: p.auto || {}, times: p.times || {}, no: p.no || [], profiles: p.profiles || [] },
   };
 }
@@ -153,7 +153,7 @@ async function nwSave(s = nw) {
   const ops = Object.fromEntries(s.ops.map((o) => [o.id, o]));
   const ok = await lfSaveDoc(nwDocId(s.key), { ...nwPlain(s), way: s.way, ops, week: s.key, from: s.week, at: s.at });
   if (!ok) s.dirty = true;
-  s.saving = ok ? "Draft saved" : "Not saved";
+  s.saving = ok ? "Saved" : "Not saved";
   if (s === nw && lfCurrentView()?.id === "week") lfDraw();
   return !!ok;
 }
@@ -205,7 +205,7 @@ LF_ACT.nwOver = async () => {
   const s = nw,
     saved = s.ops.filter((o) => o.eventId).length;
   const kept = saved ? " What is already in your calendar stays there." : "";
-  const text = "The answers and drafts of this week are removed." + kept;
+  const text = "All answers and planned blocks of this week are deleted." + kept;
   if (!(await lfAsk({ title: "Start this week over?", text, yes: "Start over", danger: true }))) return;
   if (nw !== s || s.run) return;
   clearTimeout(nwSaveT);
@@ -365,7 +365,7 @@ function nwGoals() {
 /* ---------- where something may be placed ---------- */
 function nwWindows(goals = []) {
   const early = goals.map((g) => lfMinOfDay(g.prefs?.from, NaN) / 60).filter(Number.isFinite);
-  return nwDays().map((d) => ({ d, from: Math.min(dayWindow(lfParse(d)).from, ...early), to: 22 }));
+  return nwDays().map((d) => ({ d, from: Math.max(nwPref().first, Math.min(dayWindow(lfParse(d)).from, ...early)), to: 22 }));
 }
 /* what is known about the trips of this week: the calendar says when, the answers say what they mean */
 function nwTripList(all, known) {
@@ -438,8 +438,8 @@ function nwHits(ctx, op) {
 }
 function nwHitText(c) {
   if (c.type === "past") return "is in the past";
-  if (c.type === "rule") return /^(Travel|Packing): /.test(c.name) ? `falls into ${c.name[0].toLowerCase() + c.name.slice(1)}` : /^Not on /.test(c.name) ? `is not wanted ${c.name.slice(4)}` : `is paused during “${c.name}”`;
-  if (c.type === "ask") return `is not decided for “${c.name}”`;
+  if (c.type === "rule") return /^(Travel|Packing): /.test(c.name) ? `falls into ${c.name[0].toLowerCase() + c.name.slice(1)}` : /^Not on /.test(c.name) ? `should not be ${c.name.slice(4)}` : `is skipped during “${c.name}”`;
+  if (c.type === "ask") return `is not answered for “${c.name}”`;
   if (c.type === "moved") return "was moved or deleted in Google meanwhile";
   return `overlaps ${c.name || "another block"} by ${effTxt(c.min)}`;
 }

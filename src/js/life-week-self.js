@@ -30,7 +30,7 @@ function nwTray(ctx) {
       windows: ctx.windows,
       n: Math.ceil(g.flex),
     },
-    note: "flexible",
+    note: "optional",
     op: { kind: "session", goalId: g.id, cat: g.cat || "Privat" },
   });
   const wanted = tasks.filter((t) => ["plan", "self", "flex"].includes(t.pick)),
@@ -42,7 +42,7 @@ function nwTray(ctx) {
       "Meals and errands",
       [...nwPrepItems(ctx, nw.ops), ...nwMealItems(ctx, nw.ops)].map((x) => ({ ...x, n: 1 })),
     ),
-    group("Flexible, no time needed", goals.filter((g) => g.flex > 0).map(flex)),
+    group("Optional, only if you like", goals.filter((g) => g.flex > 0).map(flex)),
     group("Can wait", rest.map(task)),
   ].filter((g) => g.items.length);
 }
@@ -121,31 +121,31 @@ function nwSelfHtml(ctx) {
   const tray = nwTray(ctx),
     main = tray.filter((g) => g.label !== "Can wait"),
     wait = tray.find((g) => g.label === "Can wait"),
-    left = lfSum(main.filter((g) => !g.label.startsWith("Flex")).flatMap((g) => g.items.map((x) => x.n)));
+    left = lfSum(main.filter((g) => !g.label.startsWith("Opt")).flatMap((g) => g.items.map((x) => x.n)));
   const open = nw.trips.find((t) => !t.is || t.is === "later"),
     ask = open
-      ? `<div class="nwRe"><span>“${esc(open.name)}” is not decided. Blocks there are marked.</span><button type="button" class="tb" data-lf="nwStep" data-q="${esc(nwTripId(open))}:what">Decide</button></div>`
+      ? `<div class="nwRe"><span>“${esc(open.name)}” is not answered yet. Blocks on these days are marked.</span><button type="button" class="tb" data-lf="nwStep" data-q="${esc(nwTripId(open))}:what">Answer</button></div>`
       : "";
   const list = (g) => `<h4>${g.label}</h4><ul class="nwTy">${g.items.map((x) => nwTrayRow(ctx, x)).join("")}</ul>`;
   const chosen = tray.flatMap((g) => g.items).find((x) => x.key === nw.sel);
   const text = chosen
-    ? "Click a time in the week. Free times are marked."
+    ? "Click a time in the week. Green times are free."
     : left
-      ? "Drag into the week, or click it and then a time."
+      ? "Drag one into the week, or click it and then click a time."
       : nw.ops.some((o) => o.kind !== "rest")
         ? "Everything has its time."
         : "Click a free time to add an appointment.";
   const all = left
-    ? `<div class="nwAc"><button type="button" class="tb" data-lf="nwFill">Place the rest for me</button>${chosen ? `<button type="button" class="tb" data-lf="nwSel" data-key="">Stop choosing</button>` : ""}</div>`
+    ? `<div class="nwAc"><button type="button" class="tb" data-lf="nwFill">Find times for the rest</button>${chosen ? `<button type="button" class="tb" data-lf="nwSel" data-key="">Cancel</button>` : ""}</div>`
     : "";
   return nwCard(
     chosen
       ? `When do you want “${chosen.name.replace(/ \(\d+\/\d+\)$/, "")}”?`
       : left
-        ? `${lfCount(left, "blocks")} without a time`
+        ? `${left} still ${left === 1 ? "needs" : "need"} a time`
         : nw.ops.some((o) => o.kind !== "rest")
-          ? "All placed"
-          : "Nothing waits for a time",
+          ? "All done"
+          : "Nothing left to plan",
     text,
     `${ask}${all}${main.map(list).join("")}${wait ? `<details class="nwDt" data-keep="nwWait"><summary>${lfCount(wait.items.length, "tasks")} can wait</summary><ul class="nwTy">${wait.items.map((x) => nwTrayRow(ctx, x)).join("")}</ul></details>` : ""}`,
   );
@@ -167,7 +167,7 @@ LF_ACT.nwFill = () =>
     const before = nw.ops,
       un = [];
     for (const it of nwTray(ctx)
-      .filter((g) => !/^(Flex|Can)/.test(g.label))
+      .filter((g) => !/^(Opt|Can)/.test(g.label))
       .flatMap((g) => g.items)) {
       const items = it.key.startsWith("task:")
         ? nwTaskItems(nwTaskById(it.key.slice(5)), nw.ops)
@@ -183,7 +183,7 @@ LF_ACT.nwFill = () =>
       setTimeout(
         () =>
           toast(
-            `${lfCount(nw.ops.length - before.length, "blocks")} placed. No room for ${nwList(un.slice(0, 3).map((u) => u.name))}: ${un[0].why}.`,
+            `${lfCount(nw.ops.length - before.length, "blocks")} added. No free time for ${nwList(un.slice(0, 3).map((u) => u.name))}: ${un[0].why}.`,
             null,
             9000,
           ),
@@ -196,7 +196,7 @@ LF_ACT.nwPutElse = (b) => {
   if (!it) return;
   const pop = lfPop(
     b,
-    `<div class="nwPo"><h4>${esc(it.name)}</h4><div id="nwTf"></div><p class="lfErr" id="nwPe" role="alert"></p><div class="lfPopA"><span class="lfSp"></span><button type="button" class="tb pri" data-enter data-lf="nwPutTyped">Place it</button></div></div>`,
+    `<div class="nwPo"><h4>${esc(it.name)}</h4><div id="nwTf"></div><p class="lfErr" id="nwPe" role="alert"></p><div class="lfPopA"><span class="lfSp"></span><button type="button" class="tb pri" data-enter data-lf="nwPutTyped">Use this time</button></div></div>`,
     "Another time",
   );
   if (!pop) return;
@@ -273,7 +273,7 @@ LF_ACT.nwHalf = (b) => {
       op: { ...rest, locked: false },
     },
   ]);
-  if (!r.ops.length) return toast(`No second time for it: ${r.un[0].why}.`);
+  if (!r.ops.length) return toast(`No free time for the second half: ${r.un[0].why}.`);
   nwDo(() => {
     nw.ops = nwNumber([...others, ...r.ops], op.taskId, base, n);
   });

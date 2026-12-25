@@ -2,11 +2,11 @@
    Kept in _lw_prefs (nwPref, nwPrefSave). They count for every week; an answer in a week's draft beats them for that week.
    A habit is offered after it was seen often enough, with the number of times, and only used once it was confirmed. */
 const NW_AUTOS = [
-  ["auto", "Automatic"],
+  ["auto", "Planned for me"],
   ["ask", "Ask me"],
-  ["manual", "I place it"],
-  ["flex", "Flexible"],
-  ["ignore", "Leave out"],
+  ["manual", "I choose the time"],
+  ["flex", "Optional"],
+  ["ignore", "Not planned"],
 ];
 const NW_DOW = ["Sundays", "Mondays", "Tuesdays", "Wednesdays", "Thursdays", "Fridays", "Saturdays"];
 const nwHabitKey = (h) => [h.goal, h.dow, h.part].join("|");
@@ -29,7 +29,7 @@ function nwLearnHtml(ctx) {
   const h = nwHabit(ctx);
   if (!h) return "";
   const data = lfData({ g: h.goal, dow: h.dow, part: h.part });
-  return `<div class="nwRe"><span>“${esc(lfGoal(h.goal).name)}” was on ${esc(nwHabitText(h).replace(",", " in the"))} ${h.n} times lately. Prefer that time?</span><button type="button" class="tb" data-once data-lf="nwHabit"${data} data-v="yes">Yes</button><button type="button" class="tb" data-once data-lf="nwHabit"${data} data-v="no">No</button></div>`;
+  return `<div class="nwRe"><span>“${esc(lfGoal(h.goal).name)}” was on ${esc(nwHabitText(h).replace(",", " in the"))} ${h.n} times lately. Make it your usual time?</span><button type="button" class="tb" data-once data-lf="nwHabit"${data} data-v="yes">Yes</button><button type="button" class="tb" data-once data-lf="nwHabit"${data} data-v="no">No</button></div>`;
 }
 LF_ACT.nwHabit = async (b) => {
   const h = { goal: b.dataset.g, dow: +b.dataset.dow, part: b.dataset.part },
@@ -66,33 +66,33 @@ function nwPrefsBody() {
   const x = (lfName, data, label) => `<button type="button" class="tb" data-once data-lf="${lfName}"${lfData(data)}>${label}</button>`;
   const learned = habits.length
     ? `<ul class="nwPl">${habits.map((h) => `<li><b>${esc(lfGoal(h.goal)?.name || "A goal that is gone")}</b><small>${esc(nwHabitText(h))}</small>${x("nwHabitDrop", { k: nwHabitKey(h) }, "Forget")}</li>`).join("")}</ul>`
-    : `<p class="lfAskT">None yet. After ${p.learn} sessions at the same time you are asked whether to prefer it.</p>`;
+    : `<p class="lfAskT">None yet. After ${p.learn} sessions at the same time you are asked whether to keep it as your usual time.</p>`;
   const own = p.profiles.length
-    ? `<h4>Your profiles for special days</h4><ul class="nwPl">${p.profiles.map((q) => `<li><b>${esc(q.name)}</b><small>${esc(NW_IS[q.is][0])}</small>${x("nwProfileDrop", { id: q.id }, "Delete")}</li>`).join("")}</ul>`
+    ? `<h4>Your saved answers for trips</h4><ul class="nwPl">${p.profiles.map((q) => `<li><b>${esc(q.name)}</b><small>${esc(NW_IS[q.is][0])}</small>${x("nwProfileDrop", { id: q.id }, "Delete")}</li>`).join("")}</ul>`
     : "";
-  return `<h4>Planned how</h4><ul class="nwPl">${acts.map(act).join("")}</ul><h4>The week</h4>${sel("level", "How full", "share of the open time", [["relaxed", "Relaxed, up to 40 %"], ["balanced", "Balanced, up to 65 %"], ["productive", "Productive, up to 80 %"], ...(LR_LEVELS[p.level] ? [] : [[p.level, `Up to ${p.level} %`]])])}${sel(
+  return `<h4>How each activity is planned</h4><ul class="nwPl">${acts.map(act).join("")}</ul><h4>The week</h4>${sel("first", "Start of the day", "nothing is planned before", [5, 6, 7, 8, 9, 10, 11].map((h) => [h, `${h}:00`]))}${sel("level", "How busy", "how much of your free time may be planned", [["relaxed", "Relaxed, up to 40 %"], ["balanced", "Balanced, up to 65 %"], ["productive", "Busy, up to 80 %"], ...(LR_LEVELS[p.level] ? [] : [[p.level, `Up to ${p.level} %`]])])}${sel(
     "spread",
-    "Spread of tasks",
-    "over the days before the deadline",
+    "When to do tasks",
+    "before their deadline",
     NW_SPREADS.map((x) => [x[0], x[1]]),
   )}${sel(
     "block",
-    "Longest session",
-    "longer tasks are split",
+    "Longest work block",
+    "longer tasks are split into parts",
     [60, 90, 120, 180, 240].map((m) => [m, effTxt(m)]),
   )}${sel(
     "learn",
-    "Offer a habit after",
+    "Suggest a usual time after",
     "sessions at the same time",
     [3, 4, 6, 8].map((n) => [n, n + " times"]),
-  )}<h4>Confirmed habits</h4>${learned}${own}`;
+  )}<h4>Your usual times</h4>${learned}${own}`;
 }
 LF_ACT.nwPrefs = () =>
   lfDlg("nwPrefDlg", {
     title: "Planning preferences",
-    sub: "For every week. What you choose inside a week counts for that week only.",
+    sub: "These count for every week. Answers you give while planning count for that week only.",
     body: nwPrefsBody(),
-    foot: `<button type="button" class="tb dng" data-lf="nwPrefReset">Reset all</button><span class="lfSp"></span><button type="button" class="tb pri" data-lf="close">Done</button>`,
+    foot: `<button type="button" class="tb dng" data-lf="nwPrefReset">Reset all preferences</button><span class="lfSp"></span><button type="button" class="tb pri" data-lf="close">Done</button>`,
   });
 const nwPrefsAgain = () => {
   if (!$("nwPrefDlg")?.open) return;
@@ -127,7 +127,7 @@ LF_ACT.nwPrefReset = async () => {
   if (
     !(await lfAsk({
       title: "Reset all planning preferences?",
-      text: "Automation, limits, confirmed habits and your profiles are removed. Drafts and goals stay.",
+      text: "All choices on this page, your usual times and saved answers for trips are removed. Your plan and goals stay.",
       yes: "Reset",
       danger: true,
     }))

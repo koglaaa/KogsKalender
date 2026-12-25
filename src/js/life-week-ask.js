@@ -4,7 +4,7 @@
    nwPreview(ctx) → [{s,e,name}] is drawn into the calendar, so that a proposal is seen before it is taken.
    nw.pick = {id, list:[{s,e,name,note,on}]}: what is chosen on the open card and not taken yet.
    The order: the calendar, what is special, tasks, how full the week gets, meals and goals, review. */
-const NW_STAGE_NAMES = ["Calendar", "Special", "Tasks", "Time", "Goals", "Review"];
+const NW_STAGE_NAMES = ["Calendar", "Your days", "Tasks", "How busy", "Goals", "Check"];
 const NW_FAMILY = /famil|christmas|weihnacht|dinner|lunch|essen|parents|eltern/i;
 
 /* ---------- what there is to ask ---------- */
@@ -32,9 +32,9 @@ function nwQuestions(ctx) {
   const quiet = nw.ops.some((o) => o.kind === "rest") || ctx.keepfree.length;
   /* two days off are rest enough, unless somebody wants more */
   const off = nw.trips.some((t) => ["away", "free"].includes(t.is)) && nwTripDays().length > 1;
-  add("rest", "Protected time", 1, !quiet && !off && nwRestTimes(ctx).length > 0);
+  add("rest", "Kept free", 1, !quiet && !off && nwRestTimes(ctx).length > 0);
   add("tasks", "Tasks", 2, nwTaskList().length > 0);
-  add("level", "How full", 3, true);
+  add("level", "How busy", 3, true);
   add("meals", "Meals", 4, !!nwMeals());
   add("goals", "Goals", 4, nwTableGoals(ctx).length > 0);
   for (const g of ctx.goals) add("goal:" + g.id, g.name, 4, g.auto === "ask" && g.open > 0);
@@ -90,7 +90,7 @@ const nwBtn = (lf, label, small = "", data = {}, cls = "") =>
   `<button type="button" class="nwA ${cls}" data-lf="${lf}"${lfData(data)}><b>${esc(label)}</b>${small ? `<small>${esc(small)}</small>` : ""}</button>`;
 const nwCard = (title, text, body) =>
   `<section class="nwC" tabindex="-1" aria-labelledby="nwCt"><h3 id="nwCt">${esc(title)}</h3>${text ? `<p>${esc(text.replace(/\.\.(?=\s|$)/g, "."))}</p>` : ""}${body}</section>`;
-const nwAll = (n) => (n === 1 ? "Take it" : n === 2 ? "Take both" : `Take all ${n}`);
+const nwAll = (n) => (n === 1 ? "Add it to the plan" : n === 2 ? "Add both to the plan" : `Add all ${n} to the plan`);
 /* the times of nw.pick as switches */
 function nwChips() {
   const chip = (x, i) =>
@@ -112,13 +112,13 @@ LF_ACT.nwNoPick = () => {
 const nwSpecial = (ctx) => lwSpecial(nw.week, { modes: lfModes(), events: ctx.busy });
 /* what the calendar and the tasks say about the week: [label, text] */
 function nwFacts(ctx) {
-  if (!ctx.cal.ok) return [["Calendar", ctx.cal.text + (ctx.cal.off ? " You can plan a draft without it." : "")]];
+  if (!ctx.cal.ok) return [["Calendar", ctx.cal.text + (ctx.cal.off ? " You can still plan without it." : "")]];
   const timed = ctx.busy.filter((x) => x.kind === "event"),
     { days, busyMin } = ctx.load;
   const top = [...days].sort((a, b) => b.busyMin - a.busyMin)[0];
   const facts = [
-    ["Fixed", timed.length ? `${lfCount(timed.length, "events")}, ${hTxt(busyMin)}, most on ${lfDayText(top.d)}` : "no events yet"],
-    ["Open", `${hTxt(ctx.cap.open)} until 22:00 each day${ctx.cap.away ? ", without the special days" : ""}`],
+    ["Appointments", timed.length ? `${lfCount(timed.length, "events")}, ${hTxt(busyMin)}, most on ${lfDayText(top.d)}` : "no events yet"],
+    ["Free", `${hTxt(ctx.cap.open)} until 22:00 each day${ctx.cap.away ? ", days away not counted" : ""}`],
   ];
   const planned = ctx.goals.flatMap((g) => g.sessions.map((x) => ({ ...x, name: g.name }))).sort((a, b) => a.s - b.s);
   if (planned.length) facts.push(["Planned", planned.map((x) => `${x.name} ${nwWhen(x)}`).join(", ")]);
@@ -137,13 +137,13 @@ function nwFacts(ctx) {
 }
 const nwFactsHtml = (facts) => `<dl class="lfAb nwFa">${facts.map(([k, v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join("")}</dl>`;
 function nwCalCard(ctx) {
-  const more = `<p class="nwMore">Missing something? <button type="button" class="nwLk" data-lf="nwAddEvent">Add an appointment</button> · <button type="button" class="nwLk" data-lf="nwAddTrip">Add days away</button></p>`;
+  const more = `<p class="nwMore">Missing something? <button type="button" class="nwLk" data-lf="nwAddEvent">Add an appointment</button> · <button type="button" class="nwLk" data-lf="nwAddTrip">Add a trip or days off</button></p>`;
   const text = ctx.cal.ok
     ? "Everything else is planned around it."
     : ctx.cal.off
-      ? "Without it I can't see when you are busy. You can still plan a draft."
+      ? "Without it I can't see when you are busy. You can still plan."
       : ctx.cal.text;
-  const go = nwBtn("nwCalOk", ctx.cal.ok ? "Yes, that is everything" : "Go on without the calendar", "", {}, "pri");
+  const go = nwBtn("nwCalOk", ctx.cal.ok ? "Yes, nothing is missing" : "Continue without my calendar", "", {}, "pri");
   return nwCard(
     ctx.cal.ok ? "Is your calendar complete?" : "Your calendar is not there yet",
     text,
@@ -208,9 +208,9 @@ function nwWeekCard(ctx) {
   const pick = nwTypeChoice(ctx),
     keep = ["exam", "holiday", "recovery"].includes(nw.mode) && nwLifeMode() !== nw.mode;
   const foot = keep
-    ? `<p class="nwMore">Counts for this week only. <button type="button" class="nwLk" data-lf="nwKeepMode">Save it as a special period</button></p>`
+    ? `<p class="nwMore">This counts for one week only. <button type="button" class="nwLk" data-lf="nwKeepMode">Save it in your calendar of special periods</button></p>`
     : "";
-  const text = pick.name ? `${pick.name}. You decide what it means for your plan.` : "It sets how much your routines ask for.";
+  const text = pick.name ? `${pick.name}. Choose how much you want to do.` : "This decides how often your goals are planned.";
   return nwCard(
     pick.why === "suggested" ? "Is this a special week?" : "What kind of week is it?",
     text,
@@ -257,8 +257,8 @@ function nwFamilyCard(ctx) {
     ? `Already in the calendar: ${known.map((x) => `${x.name} ${nwWhen(x)}`).join(", ")}.`
     : "Nothing that looks like family time is in the calendar yet.";
   const done = n
-    ? nwBtn("nwTake", `Add ${n === 1 ? "this" : "these " + n}`, "as drafts, the times can be changed", { q: "family" }, "pri")
-    : nwBtn("nwNone", "That is all", "", { q: "family" }, "pri");
+    ? nwBtn("nwTake", `Add ${n === 1 ? "this" : "these " + n}`, "you can still change the times", { q: "family" }, "pri")
+    : nwBtn("nwNone", "No, nothing is missing", "", { q: "family" }, "pri");
   return nwCard("Is any family time missing?", text, nwChips() + `<div class="nwAs">${done}</div>`);
 }
 function nwPrepCard(ctx) {
@@ -269,11 +269,11 @@ function nwPrepCard(ctx) {
   const chip = (x, i) =>
     `<button type="button" class="nwCh" data-lf="nwPick" data-i="${i}" aria-pressed="${!!x.on}"><b>${esc(x.label)}</b><small>${esc(x.has ? `already there: ${x.has}` : `${effTxt(x.minutes)}${x.before ? `, before ${lfDayText(x.before)}` : ""}`)}</small></button>`;
   const go = n
-    ? nwBtn("nwPrepTake", `Plan ${n === 1 ? "this" : `these ${n}`}`, "as drafts, before the day", {}, "pri")
+    ? nwBtn("nwPrepTake", `Find time for ${n === 1 ? "this" : `these ${n}`}`, "before the day it is needed", {}, "pri")
     : nwBtn("nwNone", "Nothing to prepare", "", { q: "prep" }, "pri");
   return nwCard(
-    "Does anything have to be prepared?",
-    "Only tick what is still open.",
+    "Do you need time to prepare something?",
+    "Choose what you still have to do.",
     `<div class="nwChs">${nw.pick.list.map(chip).join("")}</div><div class="nwAs">${go}</div>`,
   );
 }
@@ -333,11 +333,11 @@ function nwRestCard(ctx) {
     };
   }
   const n = nw.pick.list.filter((x) => x.on).length;
-  const cal = `<label class="nwCk"><input type="checkbox" data-lfc="nwRestCal"${nw.answers.restCal ? " checked" : ""}>Also put it in the calendar</label>`;
-  const take = n ? nwBtn("nwTake", `Protect ${n === 1 ? "this time" : `these ${n}`}`, "", { q: "rest" }, "pri") : "";
-  const text = "Nothing else is proposed there. It stays in this plan only, unless you tick the box.";
-  const none = nwBtn("nwNone", n ? "No, leave the week open" : "Leave the week open", "", { q: "rest" }, n ? "" : "pri");
-  return nwCard("Which time do you want to protect?", text, `${nwChips()}${cal}<div class="nwAs">${take}${none}</div>`);
+  const cal = `<label class="nwCk"><input type="checkbox" data-lfc="nwRestCal"${nw.answers.restCal ? " checked" : ""}>Also add it to my Google calendar</label>`;
+  const take = n ? nwBtn("nwTake", `Keep ${n === 1 ? "this time" : `these ${n} times`} free`, "", { q: "rest" }, "pri") : "";
+  const text = "Nothing is planned there. It is not added to your calendar unless you tick the box.";
+  const none = nwBtn("nwNone", "Continue without free time", "", { q: "rest" }, n ? "" : "pri");
+  return nwCard("Which time do you want to keep free?", text, `${nwChips()}${cal}<div class="nwAs">${take}${none}</div>`);
 }
 LF_ACT.nwRestCal = (f) =>
   nwDo(() => {
@@ -346,9 +346,9 @@ LF_ACT.nwRestCal = (f) =>
 
 /* ---------- tasks ---------- */
 const NW_PICKS = [
-  ["plan", "Plan", "gets time this week"],
+  ["plan", "This week", "gets a time this week"],
   ["next", "Next week", "asked again next week"],
-  ["leave", "Leave", "stays in your task list"],
+  ["leave", "Not now", "stays in your task list"],
 ];
 const NW_ESTS = [15, 30, 60, 120, 180];
 function nwTasksPlan(ctx) {
@@ -362,12 +362,12 @@ function nwTasksPlan(ctx) {
   );
 }
 function nwTaskRow(t) {
-  const picks = ["self", "flex"].includes(t.pick) ? [[t.pick, t.pick === "self" ? "By hand" : "Flexible"], ...NW_PICKS] : NW_PICKS;
+  const picks = ["self", "flex"].includes(t.pick) ? [[t.pick, t.pick === "self" ? "I choose" : "Optional"], ...NW_PICKS] : NW_PICKS;
   const radio = ([v, label]) =>
     `<label><input type="radio" name="nwT_${esc(t.id)}" value="${v}" data-lfc="nwTask" data-id="${esc(t.id)}"${v === t.pick ? " checked" : ""}><span>${label}</span></label>`;
   const facts = [
     t.late ? "overdue since " + lfDayText(t.due) : t.due ? "due " + lfDayText(t.due) : "no deadline",
-    t.parts.length > 1 ? `${t.parts.length} sessions` : "",
+    t.parts.length > 1 ? `in ${t.parts.length} parts` : "",
     t.of || "",
     t.moved ? "moved from last week" : "",
   ];
@@ -386,9 +386,9 @@ LF_ACT.nwLen = (b) => {
     `<button type="button" class="tb${t.min === m ? " on" : ""}" data-lf="nwEst" data-id="${esc(t.id)}" data-m="${m}">${effTxt(m)}</button>`;
   const split =
     t.min > nwPref().block + 30 && !t.step
-      ? `<label class="nwCk"><input type="checkbox" data-lfc="nwSplit" data-id="${esc(t.id)}"${t.parts.length > 1 ? " checked" : ""}>Split into sessions of up to ${effTxt(nwPref().block)}</label>`
+      ? `<label class="nwCk"><input type="checkbox" data-lfc="nwSplit" data-id="${esc(t.id)}"${t.parts.length > 1 ? " checked" : ""}>Split into parts of up to ${effTxt(nwPref().block)}</label>`
       : "";
-  const more = `<button type="button" class="tb" data-lf="nwTaskSelf" data-id="${esc(t.id)}">I choose the time</button>${t.step ? "" : `<button type="button" class="tb" data-lf="nwTaskDone" data-id="${esc(t.id)}">It is done</button>`}`;
+  const more = `<button type="button" class="tb" data-lf="nwTaskSelf" data-id="${esc(t.id)}">I'll choose the time</button>${t.step ? "" : `<button type="button" class="tb" data-lf="nwTaskDone" data-id="${esc(t.id)}">Already done</button>`}`;
   lfPop(
     b,
     `<div class="nwPo"><h4>How long will it take?</h4><p class="lfAskT">${esc(t.name)}${t.how ? ` · ${esc(t.how)}` : ""}</p><div class="nwEs">${NW_ESTS.map(chip).join("")}<label>or <input id="nwEm" inputmode="decimal" size="4" aria-label="Hours" placeholder="4.5"> h</label><button type="button" class="tb" data-enter data-lf="nwEst" data-id="${esc(t.id)}">Set</button></div>${split}<div class="lfPopA">${more}</div></div>`,
@@ -435,7 +435,7 @@ LF_ACT.nwSpread = (f) =>
   });
 const nwSpreadHtml = () => {
   const [, , does] = NW_SPREADS.find((x) => x[0] === nwSpread()) || NW_SPREADS[0];
-  return `<div class="nwOpt"><span>How to spread them<small>${esc(does)}</small></span><select data-lfc="nwSpread" id="nwSpr" aria-label="How to spread the tasks">${lfOptions(
+  return `<div class="nwOpt"><span>When to do them<small>${esc(does)}</small></span><select data-lfc="nwSpread" id="nwSpr" aria-label="When to do the tasks">${lfOptions(
     NW_SPREADS.map((x) => [x[0], x[1]]),
     nwSpread(),
   )}</select></div>`;
@@ -449,24 +449,24 @@ function nwTasksCard(ctx) {
     sum = lfSum(chosen.map((t) => t.min)),
     room = ctx.cap.open + ctx.cap.planned;
   const small = un.length
-    ? `${lfSum(un.map((u) => u.n))} without room: ${un[0].why}`
+    ? `${lfSum(un.map((u) => u.n))} don't fit: ${un[0].why}`
     : ops.length
-      ? `${hTxt(sum)} of ${hTxt(room)} open`
+      ? `${hTxt(sum)} of your ${hTxt(room)} free time`
       : "";
   const label = !chosen.length
-    ? "Go on without a task block"
+    ? "Continue without tasks"
     : nwSpread() === "manual"
-      ? `Go on, I place ${chosen.length === 1 ? "it" : `these ${chosen.length}`} myself`
-      : `Plan ${chosen.length === 1 ? "this task" : `these ${chosen.length} tasks`}`;
+      ? "Continue, I'll choose the times"
+      : `Find times for ${chosen.length === 1 ? "this task" : `these ${chosen.length} tasks`}`;
   const bulk =
     now.length > 2
-      ? `<p class="nwBk">All: <button type="button" class="nwLk" data-lf="nwAllTasks" data-v="plan">Plan</button> · <button type="button" class="nwLk" data-lf="nwAllTasks" data-v="next">Next week</button> · <button type="button" class="nwLk" data-lf="nwAllTasks" data-v="leave">Leave</button></p>`
+      ? `<p class="nwBk">Set all to: <button type="button" class="nwLk" data-lf="nwAllTasks" data-v="plan">This week</button> · <button type="button" class="nwLk" data-lf="nwAllTasks" data-v="next">Next week</button> · <button type="button" class="nwLk" data-lf="nwAllTasks" data-v="leave">Not now</button></p>`
       : "";
   const wait = later.length
     ? `<details class="nwDt" data-keep="nwLater"><summary>${lfCount(later.length, "tasks")} can wait</summary><ul class="nwTs">${later.map(nwTaskRow).join("")}</ul></details>`
     : "";
   const body = `${bulk}${now.length ? `<ul class="nwTs">${now.map(nwTaskRow).join("")}</ul>` : ""}${wait}${chosen.length > 1 || nw.answers.spread ? nwSpreadHtml() : ""}<div class="nwAs">${nwBtn("nwTasks", label, small, {}, "pri")}</div>`;
-  return nwCard("Which tasks get time?", "Work comes before goals. Click a length to change it.", body);
+  return nwCard("Which tasks do you want to do this week?", "Click a duration to change it.", body);
 }
 LF_ACT.nwTasks = () => {
   const list = nwTaskList(),
@@ -479,26 +479,26 @@ LF_ACT.nwTasks = () => {
     const count = (v) => list.filter((t) => t.group === "now" && t.pick === v).length;
     const parts = [
       [new Set(ops.map((o) => o.taskId || o.step)).size, "planned"],
-      [count("self"), "by hand"],
+      [count("self"), "you choose the time"],
       [count("next"), "next week"],
-      [count("leave"), "left"],
+      [count("leave"), "not now"],
     ].filter((x) => x[0]);
     nwAnswer("tasks", parts.map((x) => x.join(" ")).join(", ") || "none planned");
   });
 };
 
 /* ---------- how full the week gets ---------- */
-const NW_LEVEL_TEXT = { relaxed: "Relaxed", balanced: "Balanced", productive: "Productive" };
+const NW_LEVEL_TEXT = { relaxed: "Relaxed", balanced: "Balanced", productive: "Busy" };
 const nwLevelText = () => NW_LEVEL_TEXT[nwLevel()] || `Up to ${nwPct()} %`;
 /* where the time of the week goes; every hour counts once */
 function nwCapHtml(ctx) {
   const c = ctx.cap;
   const parts = [
-    ["fixed", "Fixed", c.fixed],
-    ["planned", "In the plan", c.planned],
-    ["kept", "Protected", c.kept],
-    ["away", "Special days", c.away],
-    ["open", "Open", c.open],
+    ["fixed", "Appointments", c.fixed],
+    ["planned", "Planned", c.planned],
+    ["kept", "Kept free", c.kept],
+    ["away", "Days away", c.away],
+    ["open", "Free", c.open],
   ].filter((x) => x[2] > 0);
   const bar = parts.map(([k, , n]) => `<i class="c-${k}" style="flex:${n}"></i>`).join("");
   return `<div class="nwCap"><div aria-hidden="true">${bar}</div><p>${parts.map(([k, label, n]) => `<span><i class="c-${k}"></i>${label} ${hTxt(n)}</span>`).join("")}</p></div>`;
@@ -508,7 +508,7 @@ function nwDaysTable(ctx) {
   const row = (d) => {
     const x = ctx.cap.days.find((y) => y.d === d),
       away = nw.trips.some((t) => t.is && lrOnDay(t, d));
-    return `<li><b>${lfDayText(d)}</b><small>${esc([x.fixed ? hTxt(x.fixed) + " fixed" : "", hTxt(x.open) + " open", away ? "special day" : ""].filter(Boolean).join(" · "))}</small><select data-lfc="nwDay" data-d="${d}" id="nwDk${d}" aria-label="${lfDayText(d)}: how full">${lfOptions(opts, nwDayKind(ctx, d))}</select></li>`;
+    return `<li><b>${lfDayText(d)}</b><small>${esc([x.fixed ? hTxt(x.fixed) + " appointments" : "", hTxt(x.open) + " free", away ? "special day" : ""].filter(Boolean).join(" · "))}</small><select data-lfc="nwDay" data-d="${d}" id="nwDk${d}" aria-label="${lfDayText(d)}: how busy">${lfOptions(opts, nwDayKind(ctx, d))}</select></li>`;
   };
   return `<ul class="nwDk">${nwDays()
     .filter((d) => d >= lfToday())
@@ -524,15 +524,15 @@ function nwLevelCard(ctx) {
   const at = nwLevel();
   const opt = (k) => {
     const limit = nwWith({ level: k }, nwLimit);
-    const say = { relaxed: "a lot stays open", balanced: "work, goals and free time", productive: "a full week" }[k];
+    const say = { relaxed: "lots of free time", balanced: "work, goals and free time", productive: "little free time" }[k];
     return nwBtn("nwLevel", NW_LEVEL_TEXT[k], `${say} · up to ${hTxt(limit)}`, { v: k }, k === at ? "pri" : "");
   };
   const own = Object.hasOwn(LR_LEVELS, at) ? "" : at;
-  const custom = `<div class="nwOpt"><span>Or your own limit<small>share of the open time</small></span><span class="nwPc"><input id="nwPcI" inputmode="numeric" size="3" value="${esc(own)}" placeholder="65" aria-label="Limit in percent"> % <button type="button" class="tb" data-lf="nwLevel" data-v="own">Use</button></span></div>`;
-  const days = `<details class="nwDt" data-keep="nwPerDay"><summary>Day by day</summary>${nwDaysTable(ctx)}</details>`;
+  const custom = `<div class="nwOpt"><span>Or your own limit<small>share of your free time</small></span><span class="nwPc"><input id="nwPcI" inputmode="numeric" size="3" value="${esc(own)}" placeholder="65" aria-label="Limit in percent"> % <button type="button" class="tb" data-lf="nwLevel" data-v="own">Use</button></span></div>`;
+  const days = `<details class="nwDt" data-keep="nwPerDay"><summary>Set each day</summary>${nwDaysTable(ctx)}</details>`;
   return nwCard(
-    "How full may the week get?",
-    "A limit, not a target. Deadlines and minimums come first.",
+    "How busy may this week be?",
+    "It is a maximum. Only deadlines and your minimum goals may go over it.",
     `${nwCapHtml(ctx)}<div class="nwAs">${Object.keys(LR_LEVELS).map(opt).join("")}</div>${custom}${days}`,
   );
 }
@@ -561,12 +561,12 @@ function nwMealsCard(ctx) {
     .filter((o) => o.kind === "shop" && lwShopNote(o.s) === "check hours")
     .map((o) => `Shops may close early on ${lfDayText(lfYmd(o.s))}, please check.`);
   if (un.length) notes.push(`No room for ${nwList(un.map((u) => u.name))}.`);
-  if (m.open) notes.push(`${lfCount(m.open, "meals")} still undecided.`);
+  if (m.open) notes.push(`${lfCount(m.open, "meals")} not chosen yet.`);
   const rows = ops.map((o) => `<li><span><b>${esc(o.name)}</b><small>${esc(nwSpanOf(o))}</small></span></li>`).join("");
-  const take = ops.length ? nwBtn("nwMeals", nwAll(ops.length), "as drafts, drag them to other times", {}, "pri") : "";
+  const take = ops.length ? nwBtn("nwMeals", nwAll(ops.length), "you can still drag them to other times", {}, "pri") : "";
   const more =
     m.open && lfHasView("meals")
-      ? `<button type="button" class="nwA" data-lf="view" data-view="meals"><b>Decide the meals first</b></button>`
+      ? `<button type="button" class="nwA" data-lf="view" data-view="meals"><b>Choose the meals first</b></button>`
       : "";
   const body = `<ul class="nwTs">${rows}</ul><div class="nwAs">${take}${more}${nwBtn("nwNone", "Skip this week", "", { q: "meals" }, take ? "" : "pri")}</div>`;
   return nwCard("When do you shop and cook?", [nwList(what) + ".", ...notes].join(" "), body);
@@ -602,16 +602,16 @@ const NW_WHENS = [
   ["m", "Mornings"],
   ["a", "Afternoons"],
   ["e", "Evenings"],
-  ["manual", "I place it"],
-  ["flex", "Flexible"],
+  ["manual", "I choose"],
+  ["flex", "Optional"],
 ];
 /* why the week asks for another number than usual */
 function nwGoalWhy(g) {
   if (g.done || g.have) return `${lfNum(Math.min(g.have, 99))} done or planned`;
-  if (g.target === g.usual) return g.onTrip ? "some of it flexible" : "";
+  if (g.target === g.usual) return g.onTrip ? "some of it optional" : "";
   if (nw.answers.want[g.id] != null) return "your choice";
-  if (g.daysLeft === 0) return g.onTrip ? "flexible while away" : "paused this week";
-  if (g.daysLeft < 7 && g.rec === g.target) return `${lfCount(g.daysLeft, "days")} left`;
+  if (g.daysLeft === 0) return g.onTrip ? "optional while away" : "not this week";
+  if (g.daysLeft < 7 && g.rec === g.target) return lfCount(g.daysLeft, "free days");
   return g.target < g.usual ? "less this week" : "more this week";
 }
 function nwGoalRow(ctx, plan, g) {
@@ -627,7 +627,7 @@ function nwGoalRow(ctx, plan, g) {
   const btn = (by, t, word) =>
     `<button type="button" data-lf="nwWant" data-g="${esc(g.id)}" data-by="${by}" aria-label="${word}: ${esc(g.name)}"${by < 0 && g.target <= 0 ? " disabled" : ""}>${t}</button>`;
   const facts = [`usually ${lfNum(g.usual)}`, nwGoalWhy(g) || effTxt(g.minutes)].filter(Boolean).join(" · ");
-  return `<li><span><button type="button" class="nwNm" data-lf="nwStep" data-q="goal:${esc(g.id)}" title="Choose the times yourself">${esc(g.name)}</button><small title="${esc(lv.join(", "))}">${esc(facts)}</small></span><span class="nwSt2">${btn(-1, "−", "Less")}<b>${lfNum(g.target)}</b>${btn(1, "+", "More")}</span><select data-lfc="nwWhen" data-g="${esc(g.id)}" id="nwW_${esc(g.id)}" aria-label="When: ${esc(g.name)}">${lfOptions(NW_WHENS, g.auto === "auto" ? nw.answers.part[g.id] || "" : g.auto)}</select>${un ? `<small class="red">${got} of ${got + un.n} fit: ${esc(un.why)}</small>` : ""}</li>`;
+  return `<li><span><button type="button" class="nwNm" data-lf="nwStep" data-q="goal:${esc(g.id)}" title="Choose the times yourself">${esc(g.name)}</button><small title="${esc(lv.join(", "))}">${esc(facts)}</small></span><span class="nwSt2">${btn(-1, "−", "Less")}<b>${lfNum(g.target)}</b>${btn(1, "+", "More")}</span><select data-lfc="nwWhen" data-g="${esc(g.id)}" id="nwW_${esc(g.id)}" aria-label="When: ${esc(g.name)}">${lfOptions(NW_WHENS, g.auto === "auto" ? nw.answers.part[g.id] || "" : g.auto)}</select>${un ? `<small class="red">Only ${got} of ${got + un.n} fit: ${esc(un.why)}</small>` : ""}</li>`;
 }
 LF_ACT.nwWant = (b) =>
   nwDo(() => {
@@ -648,13 +648,13 @@ function nwGoalsCard(ctx) {
     list = nwTableGoals(ctx),
     self = list.filter((g) => g.auto === "manual" && g.open).length;
   const min = nwMinutes(plan.ops);
-  const label = plan.ops.length ? `Plan ${plan.ops.length === 1 ? "this session" : `these ${plan.ops.length} sessions`}` : "Go on";
-  const small = [min ? hTxt(min) : "", self ? `${self} left for you to place` : ""].filter(Boolean).join(", ");
+  const label = plan.ops.length ? `Add ${plan.ops.length === 1 ? "this session" : `these ${plan.ops.length} sessions`}` : "Continue";
+  const small = [min ? hTxt(min) : "", self ? `you choose the time for ${self}` : ""].filter(Boolean).join(", ");
   const text = nw.trips.some((t) => t.is === "away")
-    ? "Your yearly targets stay as they are. This week is measured by the days you are there."
-    : "Change how often, or when. Click a name to choose the times.";
+    ? "Your yearly targets stay as they are. This week only counts the days you are home."
+    : "Choose how often and when. Click a name to pick exact times.";
   return nwCard(
-    "What do your goals get this week?",
+    "How often do you want to work on your goals?",
     text,
     `<ul class="nwTs nwGs">${list.map((g) => nwGoalRow(ctx, plan, g)).join("")}</ul>${nwLearnHtml(ctx)}<div class="nwAs">${nwBtn("nwGoals", label, small, {}, "pri")}${nwBtn("nwNone", "No goals this week", "", { q: "goals" })}</div>`,
   );
@@ -701,7 +701,7 @@ function nwCell(ctx, it, d, [, from, to], list) {
     on = list.find((x) => x.s >= a && x.s < b);
   if (on) return { ...on, on: true };
   if (d < lfToday() || b < ctx.now) return { why: "over" };
-  if (!it.runs.includes(d)) return { why: "paused" };
+  if (!it.runs.includes(d)) return { why: "skipped" };
   const own = nwItemDrafts(it),
     ops = nw.ops.filter((o) => !own.includes(o)).concat(list.map((x) => ({ ...x, kind: "session" })));
   const w = ctx.windows.find((x) => x.d === d),
@@ -710,7 +710,7 @@ function nwCell(ctx, it, d, [, from, to], list) {
   const [slot] = lwSlots(q);
   if (slot) return { s: slot.s, e: slot.e, good: slot.inPrefs };
   const rule = q.blocks.find((x) => lwCut(x.s, x.e, a, b) > 0);
-  return { why: rule ? (rule.pol === "ask" ? "not decided" : rule.pol === "flex" ? "flexible" : "paused") : "busy" };
+  return { why: rule ? (rule.pol === "ask" ? "not decided" : rule.pol === "flex" ? "optional" : "skipped") : "busy" };
 }
 function nwMatrix(ctx, it, list) {
   const cell = (d, part) => {
@@ -733,14 +733,14 @@ LF_ACT.nwCell = (b) => {
 function nwItemCard(ctx, id) {
   const it = nwItemOf(ctx, id);
   if (!it)
-    return nwCard("This routine is no longer there", "", `<div class="nwAs">${nwBtn("nwNone", "Go on", "", { q: id }, "pri")}</div>`);
+    return nwCard("This goal no longer exists", "", `<div class="nwAs">${nwBtn("nwNone", "Continue", "", { q: id }, "pri")}</div>`);
   const list = nwGoalPick(ctx, it),
     n = list.length;
   const have = it.have ? `${lfNum(Math.min(it.have, it.target))} of ${it.target} done or planned, ` : "";
-  const text = `${it.open ? `${have}${it.open} to place` : "The week has all its sessions"}, ${effTxt(it.minutes)} each. Underlined times suit you best.`;
-  const btns = [n ? nwBtn("nwTake", `Take ${n === 1 ? "this time" : `these ${n}`}`, nwTimes(list), { q: id }, "pri") : ""];
+  const text = `${it.open ? `${have}${it.open} still to plan` : "This week has enough sessions"}, ${effTxt(it.minutes)} each. Underlined times are your usual times.`;
+  const btns = [n ? nwBtn("nwTake", `Use ${n === 1 ? "this time" : `these ${n} times`}`, nwTimes(list), { q: id }, "pri") : ""];
   for (const x of nwLookalikes(ctx, it).slice(0, 2))
-    btns.push(nwBtn("nwCount", `Count “${x.name}”`, `${nwSpanOf(x)}, already in your calendar`, { q: id, ev: x.id }));
+    btns.push(nwBtn("nwCount", `Count “${x.name}” as one`, `${nwSpanOf(x)}, already in your calendar`, { q: id, ev: x.id }));
   btns.push(nwBtn("nwNone", "None this week", "", { q: id }, n ? "" : "pri"));
   return nwCard(it.name, text, `${nwMatrix(ctx, it, list)}<div class="nwAs">${btns.join("")}</div>`);
 }
@@ -770,7 +770,7 @@ LF_ACT.nwTake = (b) => {
     if (back && nw.way === "guided" && !nwAnswered("goals")) nw.step = "goals";
   });
 };
-const NW_NONE = { family: "nothing to add", rest: "nothing protected", prep: "nothing to prepare" };
+const NW_NONE = { family: "nothing to add", rest: "nothing", prep: "nothing to prepare" };
 LF_ACT.nwNone = (b) =>
   nwDo(() => {
     const id = b.dataset.q,
@@ -807,7 +807,7 @@ function nwCardHtml(ctx, step) {
   /* answered questions whose reason went away in the meantime */
   const gone =
     (step === "tasks" && !nwTaskList().length) || (step === "meals" && !nwMeals()) || (step.startsWith("trip:") && !nwTripOf(step));
-  if (gone) return nwCard("Nothing is open here any more", "", `<div class="nwAs">${nwBtn("nwOn", "Go on", "", {}, "pri")}</div>`);
+  if (gone) return nwCard("This is already settled", "", `<div class="nwAs">${nwBtn("nwOn", "Continue", "", {}, "pri")}</div>`);
   return NW_CARDS[step.split(":")[0]](ctx, step);
 }
 LF_ACT.nwOn = () => nwGoTo(nwNext());

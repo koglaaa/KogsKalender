@@ -60,11 +60,14 @@ function nwBox(d, x, [h0, h1], lane = [0, 1]) {
 }
 /* how much text fits: the name alone, or one line each for name and time */
 const nwShort = (x) => ((x.e - x.s) / 6e4 < 45 ? " short" : (x.e - x.s) / 6e4 < 90 ? " mid" : "");
-function nwEventHtml(d, x, hours, lane) {
+function nwEventHtml(d, x, hours, lane, own) {
   const time = nwClock(x.s) + "–" + nwClock(x.e),
     cls = "nwEv" + nwShort(x) + (x.free ? " free" : "") + (x.e < Date.now() ? " past" : "");
   const label = `${x.name}, ${time}${x.free ? ", does not block" : ""}`;
-  return `<div class="${cls}" style="--c:var(${tlCatVar(x.cat)});${nwBox(d, x, hours, lane)}" role="img" aria-label="${esc(label)}" title="${esc(label)}"><b>${esc(x.name)}</b><small>${time}</small></div>`;
+  const role = own
+    ? `role="button" tabindex="0" data-lf="nwOpenEv" data-ev="${esc(x.id)}" aria-label="${esc(label + ", added by the app. Arrow keys move it.")}" title="${esc(label + ". Added by the app: drag it to another time, or click")}"`
+    : `role="img" aria-label="${esc(label)}" title="${esc(label)}"`;
+  return `<div class="${cls}${own ? " mine" : ""}" style="--c:var(${tlCatVar(x.cat)});${nwBox(d, x, hours, lane)}" ${role}><b>${esc(x.name)}</b><small>${time}</small></div>`;
 }
 const NW_LOCK = '<svg class="nwLc" viewBox="0 0 12 12" aria-hidden="true"><rect x="2" y="5.5" width="8" height="5.5" rx="1"/><path d="M4 5.5V4a2 2 0 0 1 4 0v1.5"/></svg>';
 const NW_KIND = {
@@ -72,7 +75,7 @@ const NW_KIND = {
   cook: "Cooking",
   shop: "Shopping",
   task: "Task",
-  rest: "Protected",
+  rest: "Kept free",
   event: "Event",
 };
 function nwOpState(ctx, o) {
@@ -80,7 +83,7 @@ function nwOpState(ctx, o) {
     allowed = (ctx.conf.get(o.id) || []).filter((c) => c.ok);
   if (hits.length) return { cls: " clash", mark: "!", text: hits.map(nwHitText).join(", ") };
   if (o.status === "failed") return { cls: " clash", mark: "!", text: "not written: " + (o.err || "failed") };
-  if (allowed.length) return { cls: "", mark: "", text: allowed.map(nwHitText).join(", ") + ", allowed" };
+  if (allowed.length) return { cls: "", mark: "", text: allowed.map(nwHitText).join(", ") + ", you allowed it" };
   return { cls: "", mark: "", text: [o.mv ? `moved from ${nwWhen(o.mv)}` : "", o.locked ? "stays where you put it" : ""].filter(Boolean).join(", ") };
 }
 function nwOpHtml(ctx, d, o, hours, lane) {
@@ -88,7 +91,7 @@ function nwOpHtml(ctx, d, o, hours, lane) {
     st = nwOpState(ctx, o),
     saved = !nwOpen(o);
   const cls = `nwOp k-${o.kind}${st.cls}${nwShort(o)}${o.locked ? " locked" : ""}${o.mv ? " mv" : ""}${saved ? " saved" : ""}`;
-  const facts = `${NW_KIND[o.kind] || "Block"} ${saved ? "in your calendar" : "draft"}: ${o.name}, ${lfDayText(d)} ${time}${st.text ? ", " + st.text : ""}`;
+  const facts = `${NW_KIND[o.kind] || "Block"} ${saved ? "in your calendar" : "planned"}: ${o.name}, ${lfDayText(d)} ${time}${st.text ? ", " + st.text : ""}`;
   const keys =
     saved ? "" : ". Arrow keys move it, Shift and up or down change its length, Delete removes it.";
   return `<div class="${cls}" role="button" tabindex="0" data-lf="nwOpen" data-op="${esc(o.id)}" style="${nwBox(d, o, hours, lane)}" aria-label="${esc(facts + keys)}" title="${esc(facts)}"><b>${esc(o.name)}</b><small>${time}</small>${st.mark ? `<i aria-hidden="true">${st.mark}</i>` : o.locked && !saved ? NW_LOCK : ""}${saved ? "" : '<u aria-hidden="true"></u>'}</div>`;
@@ -107,7 +110,7 @@ function nwTripBands(ctx, d) {
     hi = lwAt(d, 1440);
   return nw.trips
     .filter((t) => t.is !== "usual" && t.is !== "home")
-    .flatMap((t) => lrSpans(t).map(([s, e]) => ({ is: t.is, s: Math.max(s, lo), e: Math.min(e, hi), word: !t.is || t.is === "later" ? "Not decided" : t.is === "free" ? "Kept free" : "Away" })))
+    .flatMap((t) => lrSpans(t).map(([s, e]) => ({ is: t.is, s: Math.max(s, lo), e: Math.min(e, hi), word: !t.is || t.is === "later" ? "Not answered" : t.is === "free" ? "Kept free" : "Away" })))
     .filter((x) => x.e > x.s);
 }
 function nwColHtml(ctx, d, hours, preview) {
@@ -134,7 +137,7 @@ function nwColHtml(ctx, d, hours, preview) {
     .filter(on)
     .map(
       (x) =>
-        `<div class="nwGh${nwShort(x)}" aria-hidden="true" style="${nwBox(d, x, hours)}"><b>${esc(x.name)}</b><small>${nwClock(x.s)}–${nwClock(x.e)}</small></div>`,
+        `<div class="nwGh${nwShort(x)}" aria-hidden="true" data-gh="${preview.indexOf(x)}" style="${nwBox(d, x, hours)}"><b>${esc(x.name)}</b><small>${nwClock(x.s)}–${nwClock(x.e)}</small></div>`,
     );
   const now = ctx.now,
     line =
@@ -145,7 +148,7 @@ function nwColHtml(ctx, d, hours, preview) {
     work = win.work ? `<div class="nwWk" style="${nwBox(d, { s: +win.a, e: +win.b }, hours)}"></div>` : "";
   const body = [
     ...[work, ...keep, ...zones, ...lines, ...ghosts],
-    ...events.map((x) => nwEventHtml(d, x, hours, lanes.get(x))),
+    ...events.map((x) => nwEventHtml(d, x, hours, lanes.get(x), nwOwnEvents(ctx).has(x.id))),
     ...ops.map((o) => nwOpHtml(ctx, d, o, hours, lanes.get(o))),
     line,
   ];
@@ -156,7 +159,7 @@ const nwTimed = (x) => new Date(x.s).getHours() + new Date(x.e).getHours() > 0;
 function nwHeadHtml(ctx, d) {
   const holiday = lwHolidays(d.slice(0, 4)).get(d),
     l = ctx.cap.days.find((x) => x.d === d);
-  const small = holiday || (d < lfToday() ? "" : ctx.cal.ok ? `${hTxt(l.open)} open` : "");
+  const small = holiday || (d < lfToday() ? "" : ctx.cal.ok ? `${hTxt(l.open)} free` : "");
   return `<div class="nwHd${d === lfToday() ? " td" : ""}${d < lfToday() ? " past" : ""}"><b aria-label="${lfDayText(d)}">${lfDayText(d).replace(/\d+\.$/, "")}</b><small title="${esc(small)}">${esc(small)}</small></div>`;
 }
 /* all-day entries in at most two rows; longer ones run as a line through their days */
@@ -218,7 +221,7 @@ function nwRemove(id) {
     nw.ops = nw.ops.filter((o) => o.id !== id);
   });
   const at = nw.undo.length;
-  toast(op.mv ? `“${op.name}” stays where it is` : `Taken out of the week: ${op.name}`, () => nw.undo.length === at && LF_ACT.nwUndo());
+  toast(op.mv ? `“${op.name}” stays where it is` : `Removed from the plan: ${op.name}`, () => nw.undo.length === at && LF_ACT.nwUndo());
 }
 /* n minutes later by the clock, on the same day */
 function nwLater(ms, minutes) {
@@ -226,23 +229,29 @@ function nwLater(ms, minutes) {
   return lwAt(d, nwMinOn(d, ms) + minutes);
 }
 function nwKey(e) {
-  const el = e.target.closest?.(".nwOp");
+  const el = e.target.closest?.("#nwCalP :is(.nwOp,.nwEv,.nwDs button):is([data-op],[data-ev])");
   if (!el || tab !== "life" || e.ctrlKey || e.metaKey || e.altKey) return;
-  const op = nw?.ops.find((o) => o.id === el.dataset.op),
-    minutes = { ArrowUp: -15, ArrowDown: 15 }[e.key],
-    day = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
-  if (e.key === " ") {
+  /* the arrows follow the picture: by day the time runs to the right and the days run down */
+  const byDay = !!el.closest(".nwDs"),
+    [back, on, before, next] = byDay ? ["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"] : ["ArrowUp", "ArrowDown", "ArrowLeft", "ArrowRight"];
+  const { ev } = el.dataset,
+    op = ev ? nwOwnEvents(nwCtx()).get(ev) : nw?.ops.find((o) => o.id === el.dataset.op),
+    minutes = { [back]: -15, [on]: 15 }[e.key],
+    day = { [before]: -1, [next]: 1 }[e.key];
+  if (e.key === " " && !byDay) {
     e.preventDefault();
     el.click();
   } else if (e.key === "Delete" || e.key === "Backspace") {
     e.preventDefault();
-    if (op) nwRemove(op.id);
+    if (op && !ev) nwRemove(op.id);
   } else if (op && (minutes || day)) {
     e.preventDefault();
+    if (ev && e.shiftKey) return;
     if (minutes && e.shiftKey) return nwMove(op.id, op.s, nwLater(op.e - 1, minutes + 1), "size" + op.id);
     if (e.shiftKey) return;
     const to = day ? lwAt(lfAdd(lfYmd(op.s), day), nwMinOn(lfYmd(op.s), op.s)) : nwLater(op.s, minutes);
     if (lfYmd(to) !== lfYmd(op.s) && minutes) return;
+    if (ev) return nwFocusOp(nwMoveEv(ev, to, to + op.e - op.s));
     nwMove(op.id, to, to + op.e - op.s, "move" + op.id);
   }
 }
@@ -252,17 +261,18 @@ document.addEventListener("keydown", nwKey);
 const nwGridEl = () => document.querySelector("#life .nwG");
 function nwDown(e) {
   const row = e.target.closest?.(".nwTr");
-  if (row && nw?.step === "self" && !e.button && !nw.run && nwGridEl()) {
+  if (row && nw?.step === "self" && !e.button && !nw.run && (nwGridEl() || nwDaysEl())) {
     const it = nwTrayItem(nwCtx(), row.dataset.key);
-    if (it) nwDrag = { row, it, on: false, x0: e.clientX, y0: e.clientY, off: 8, op: { s: lwAt(nw.week, 720), e: lwAt(nw.week, 720 + it.minutes) } };
+    if (it) nwDrag = { row, it, el: row, days: !nwGridEl(), on: false, x0: e.clientX, y0: e.clientY, off: 8, op: { s: lwAt(nw.week, 720), e: lwAt(nw.week, 720 + it.minutes) } };
     return;
   }
-  const el = e.target.closest?.(".nwOp"),
-    op = el && nw?.ops.find((o) => o.id === el.dataset.op);
-  if (!op || e.button || !nwOpen(op) || nw.run) return;
-  const size = e.target.tagName === "U",
-    r = el.getBoundingClientRect();
-  nwDrag = { el, op, size, on: false, x0: e.clientX, y0: e.clientY, off: e.clientY - r.top, s: op.s, e: op.e };
+  const got = nw && !e.button && nwGrab(e.target);
+  if (!got) return;
+  const { el, op, place } = got,
+    size = e.target.tagName === "U",
+    r = el.getBoundingClientRect(),
+    days = !!el.closest(".nwDs");
+  nwDrag = { el, op, place, days, band: days && el.tagName === "I", size, on: false, x0: e.clientX, y0: e.clientY, off: e.clientY - r.top, s: op.s, e: op.e };
 }
 /* the time under the pointer: day column and quarter hour */
 function nwAtPoint(x, y) {
@@ -279,6 +289,8 @@ const nwOverList = (e) => {
   return !!r && e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
 };
 function nwDragTo(d, e) {
+  nwDragScroll(e);
+  if (d.days) return nwDaysTo(d, e);
   d.out = nwOverList(e);
   d.el.classList.toggle("out", d.out);
   if (d.out && d.row) return;
@@ -303,13 +315,14 @@ document.addEventListener("pointermove", (e) => {
   if (!d.on) {
     d.on = true;
     lfPopClose();
-    if (d.row) {
+    if (d.days) nwDaysStart(d);
+    else if (d.row) {
       d.el = document.createElement("div");
       d.el.className = "nwOp";
       d.el.innerHTML = `<b>${esc(d.it.name)}</b><small></small>`;
       nwGridEl().querySelector(".nwCo").append(d.el);
     }
-    d.el.classList.add("drag");
+    if (!d.days) d.el.classList.add("drag");
     document.body.classList.add("nwDragging");
   }
   nwDragTo(d, e);
@@ -320,9 +333,10 @@ function nwDragEnd(keep) {
   document.body.classList.remove("nwDragging");
   if (!d?.on) return;
   nwDragged = Date.now();
+  if (d.days) nwDaysEnd(d);
   if (keep && d.row && !d.out && d.s) return nwPut(d.it, d.s, d.e), nwRedrawBack();
-  if (keep && !d.row && d.out && nw.step === "self") return nwRemove(d.op.id);
-  if (keep && !d.row && !d.out && nwMove(d.op.id, d.s, d.e)) return;
+  if (keep && !d.row && d.out && nw.step === "self" && nw.ops.some((o) => o.id === d.op.id)) return nwRemove(d.op.id);
+  if (keep && !d.row && !d.out && d.place(d.s, d.e)) return;
   nwRedrawBack();
 }
 function nwRedrawBack() {
@@ -366,12 +380,12 @@ function nwPopHtml(op) {
     return `<div class="nwPo"><h4>${esc(op.name)}</h4><p class="lfAskT">${esc(nwSpanOf(op))}, in your Google calendar “${esc(op.cat)}”.</p></div>`;
   const button = (lf, text, cls = "") =>
     `<button type="button" class="tb ${cls}" data-lf="${lf}" data-op="${esc(op.id)}">${text}</button>`;
-  return `<div class="nwPo"><h4>${esc(op.name)}</h4><div id="nwTf"></div><label class="nwCk"><input type="checkbox" id="nwOv"${op.overlapOk ? " checked" : ""}>Allow the overlap</label><p class="lfErr" id="nwPe" role="alert"></p><label class="nwCk"><input type="checkbox" data-lfc="nwLock" data-op="${esc(op.id)}"${op.locked ? " checked" : ""}>Leave it here when the week is planned again</label><div class="lfPopA">${button("nwDrop", op.mv ? "Don't move it" : "Take it out")}${op.taskId && !op.mv && op.e - op.s >= 60 * LW_MIN ? button("nwHalf", "Split in two") : ""}<span class="lfSp"></span>${button("nwPopSave", "Save", "pri").replace("<button", "<button data-enter")}</div></div>`;
+  return `<div class="nwPo"><h4>${esc(op.name)}</h4><div id="nwTf"></div><label class="nwCk"><input type="checkbox" id="nwOv"${op.overlapOk ? " checked" : ""}>Keep it even if it overlaps</label><p class="lfErr" id="nwPe" role="alert"></p><label class="nwCk"><input type="checkbox" data-lfc="nwLock" data-op="${esc(op.id)}"${op.locked ? " checked" : ""}>Keep this time when I plan again</label><div class="lfPopA">${button("nwDrop", op.mv ? "Keep the old time" : "Remove")}${op.taskId && !op.mv && op.e - op.s >= 60 * LW_MIN ? button("nwHalf", "Split in two") : ""}<span class="lfSp"></span>${button("nwPopSave", "Use this time", "pri").replace("<button", "<button data-enter")}</div></div>`;
 }
 LF_ACT.nwOpen = (el) => {
   if (Date.now() - nwDragged < 300 || nw.run) return;
   const op = nw.ops.find((o) => o.id === el.dataset.op),
-    pop = op && lfPop(el, nwPopHtml(op), "Draft: " + op.name);
+    pop = op && lfPop(el, nwPopHtml(op), "Change: " + op.name);
   if (!pop || !nwOpen(op)) return;
   nwPopAt = timeFields($("nwTf"), {
     ids: { date: "nwPd", s: "nwPs", d: "nwPl", e: "nwPx" },

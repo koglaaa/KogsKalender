@@ -68,7 +68,7 @@ function lfNiHours(d, prefs) {
     to = Math.max(to, lfMinOfDay(p.to, to));
   }
   const at = (min) => new Date(day.getFullYear(), day.getMonth(), day.getDate(), 0, min).getTime();
-  return [at(from), at(to)];
+  return [at(Math.max(from, nwPref().first * 60)), at(to)];
 }
 /* free time of today and the next 7 days, or null when the calendar is not known */
 function lfNiFree(now, goals, plan) {

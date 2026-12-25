@@ -33,6 +33,10 @@ app(docs, async ({ page, T, go, errs }) => {
     if (step === 'review') break;
     await click('.nwC .nwA.pri');
   }
+  await T('nwLookNow = "days", nwGoTo("review"), 1'); await go(400);
+  const chip = await page.locator('.nwDc [data-op]').first().boundingBox(), row = await page.locator('.nwDy').nth(1).boundingBox();
+  await page.mouse.move(chip.x + 20, chip.y + 10); await page.mouse.down(); await page.mouse.move(chip.x + 90, chip.y + 20); await page.mouse.move(chip.x + 260, row.y + 40, { steps: 3 });
+  await shot('dragging'); await page.keyboard.press('Escape'); await page.mouse.up(); await go(400);
   await click('[data-way="self"]'); await shot('self'); await click('.nwTr'); await shot('self-chosen');
   await click('[data-way="auto"]'); await go(500); await shot('auto'); await click('[data-lf="nwCompare"]'); await shot('compare');
   await click('[data-v="changes"]'); await shot('changes'); await click('[data-lf="nwPrefs"]'); await page.waitForTimeout(300); await shot('preferences');

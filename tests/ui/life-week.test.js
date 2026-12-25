@@ -43,20 +43,20 @@ const open = (s, fn, extra = {}) => app(s.docs, async ctx => {
 const flow = () => open(seed(['gym', 'run', 'paper'], { late: task('Return the books', 'Privat', '2027-03-30', { effort: 45 }) }), async h => {
   const { page, T, go, text, click, count } = h;
   assert.match(await text('#nwCalP .pnh'), /5\.–11\.4\./, 'from Thursday on the coming week');
-  assert.match(await text('.nwFa'), /Fixed\s+5 events, 12\.5 h/);
+  assert.match(await text('.nwFa'), /Appointments\s+5 events, 12\.5 h/);
   assert.equal(await count('.nwEv'), 5);
   await click('[data-way="guided"]');
   assert.match(await text('.nwC h3'), /calendar complete/);
   await click('.nwC .nwA.pri');
   // rest comes first, so that nothing is put into it; it stays a draft unless the box is ticked
-  assert.match(await text('.nwC h3'), /protect/);
+  assert.match(await text('.nwC h3'), /keep free/);
   await click('.nwC .nwA.pri');
   assert.match(await text('.nwC'), /Return the books\s+overdue since Tue 30\.3\./);
   assert.match(await text('.nwC'), /Write the outline[\s\S]*Hand in the seminar paper/);
   await click('.nwTs li:has-text("Read chapter four") label:has-text("Next week")');
   assert.equal(await count('.nwGh'), 2, 'the calendar shows what would be planned');
   await click('.nwC .nwA.pri');
-  assert.match(await text('.nwC h3'), /How full/);
+  assert.match(await text('.nwC h3'), /How busy/);
   await click('[data-lf="nwLevel"][data-v="relaxed"]');
   assert.equal(await T('nwPct()'), 40);
   // goals: one time less, a part of the day, another goal not at all
@@ -71,7 +71,7 @@ const flow = () => open(seed(['gym', 'run', 'paper'], { late: task('Return the b
   assert.equal(await T('nw.step'), 'review');
   await T('nwGoTo("goals")'); await go(); await click('[data-g="run"][data-by="1"]'); await click('.nwC .nwA.pri');
   assert.equal((await h.ops()).filter(o => o.goalId === 'run').length, 1);
-  assert.match(await text('.nwC'), /Protected\s+.*not written to the calendar/);
+  assert.match(await text('.nwC'), /Kept free\s+.*not added to your calendar/);
   assert.equal((await h.written()).length, 0, 'nothing is written before the click');
   const before = await h.all(), n = (await h.ops()).filter(o => o.kind !== 'rest').length;
   // groups and single blocks can be left out
@@ -106,7 +106,7 @@ const dayOf = o => new Date(o.s + 2 * 36e5).toISOString().slice(0, 10), AWAY = [
 const trip = () => open(lake(['gym', 'run', 'cook'], { must: task('Sign the form', 'Privat', '2027-04-08', { effort: 30 }) }), async h => {
   const { page, T, go, text, click, count } = h, before = await h.all();
   await click('[data-way="guided"]'); await click('.nwC .nwA.pri');
-  assert.match(await text('.nwC h3'), /What does “Lake” mean/);
+  assert.match(await text('.nwC h3'), /How does “Lake” change/);
   assert.equal(await count('.nwAway, .nwBd'), await count('.nwAway, .nwBd'));
   await click('.nwC .nwA.pri');
   assert.match(await text('.nwC h3'), /Can you train during “Lake”/);
@@ -120,7 +120,7 @@ const trip = () => open(lake(['gym', 'run', 'cook'], { must: task('Sign the form
   assert.ok(ops.filter(o => AWAY.includes(dayOf(o))).every(o => ['gym', 'run'].includes(o.goalId) && dayOf(o) === '2027-04-08'), JSON.stringify(ops.map(o => [o.name, dayOf(o)])));
   assert.ok(!ops.some(o => o.goalId === 'cook' && AWAY.includes(dayOf(o))));
   assert.ok(dayOf(ops.find(o => o.taskId === 'must')) < '2027-04-07', 'the task comes before the trip');
-  assert.match(await text('.nwPill'), /Mixed week · Away Wed–Fri/);
+  assert.match(await text('.nwPill'), /^Away Wed–Fri/);
   // another way of planning keeps the answers and the blocks
   const plain = l => l.map(o => [o.id, o.s]);
   await click('[data-way="self"]'); assert.deepStrictEqual(plain(await h.ops()), plain(ops));
@@ -134,12 +134,12 @@ const trip = () => open(lake(['gym', 'run', 'cook'], { must: task('Sign the form
 const tripLater = () => open(lake(['gym', 'run']), async h => {
   const { T, go, text, click } = h;
   await click('[data-way="auto"]');
-  assert.match(await text('.nwC h3'), /What does “Lake” mean/, 'the only question of the automatic way');
+  assert.match(await text('.nwC h3'), /How does “Lake” change/, 'the only question of the automatic way');
   await click('[data-lf="nwTripIs"][data-v="later"]'); await go();
   assert.equal(await T('nw.step'), 'auto');
   const ops = await h.ops();
   assert.ok(ops.length > 2); assert.ok(!ops.some(o => AWAY.includes(dayOf(o))), 'no answer is not a yes');
-  assert.match(await text('.nwNe'), /Lake\s+not decided/);
+  assert.match(await text('.nwNe'), /Lake\s+not answered yet/);
   // new dates in Google: asked again
   await h.page.evaluate(() => { window.__events.p = window.__events.p.filter(e => e.id !== 'lake3'); });
   await click('[data-lf="nwStep"][data-q$=":what"]'); await click('[data-lf="nwTripIs"][data-v="usual"]');
@@ -228,13 +228,13 @@ const replan = () => {
   return open(s, async h => {
   const { page, T, go, text, click } = h;
   await T('LF_ACT.nwReplan({dataset:{}})'); await go(1000);
-  assert.match(await text('.nwC h3'), /does not work any more/);
+  assert.match(await text('.nwC h3'), /no longer works/);
   await click('.lfRd label:has-text("Tomorrow")');
   assert.match(await text('.nwTs'), /Call the office/); assert.ok(!/Dentist/.test(await text('.nwTs')));
   const before = await h.all();
   await click('[data-lf="nwMoveGo"]');
-  assert.match(await text('.nwC h3'), /Check the changes/);
-  assert.match(await text('.nwRv'), /moves from Fri 10:00/);
+  assert.match(await text('.nwC h3'), /Check the new times/);
+  assert.match(await text('.nwRv'), /moves here from Fri 10:00/);
   assert.deepStrictEqual(await h.all(), before);
   await h.apply();
   const moved = (await h.all()).find(e => e.id === 'own1');
@@ -275,6 +275,71 @@ const fill = () => open(seed(['gym']), async h => {
     assert.ok(gap < 3, `${width}x${height}: ${gap} px left over`);
   }
 });
+
+/* by day: another day, another time, a suggestion, a block that is in the calendar already; mouse and keyboard, in every way */
+const dragDays = () => {
+  const s = seed(['gym'], { call: task('Call the office', 'Privat', '2027-04-09', { effort: 30, plan: { eventId: 'own1', cal: 'p', start: '2027-04-08T10:00', end: '2027-04-08T11:00' } }) });
+  s.events.p.push(ev('own1', 'Call the office', '2027-04-08', 10, 11, { description: 'Scheduled from ToDo' }), ev('priv', 'Dentist', '2027-04-08', 12, 13));
+  return open(s, async h => {
+  const { page, T, go, click, count } = h, before = await h.all();
+  await T('nwLookNow = "days", nwSetWay("guided"), nwGoTo("goals"), 1'); await go();
+  const mid = async sel => { const b = await page.locator(sel).first().boundingBox(); return [b.x + b.width / 2, b.y + b.height / 2]; };
+  const drag = async (a, b, stop) => { await go(400); await page.mouse.move(...a); await page.mouse.down(); await page.mouse.move(a[0], a[1] + 6); await page.mouse.move(...b, { steps: 3 }); if (stop) return; await page.mouse.up(); await go(); };
+  const at15 = async (d, hh) => { const b = await page.locator(`.nwDy[data-d="${d}"] .nwDr`).boundingBox(); return [b.x + (hh - 7) / 15 * b.width, b.y + b.height / 2]; };
+  // a suggestion becomes a block that stays
+  const n = await count('li.gh'); assert.ok(n > 0);
+  await drag(await mid('li.gh'), await at15('2027-04-10', 10));
+  let op = (await h.ops())[0];
+  assert.deepStrictEqual([op.s, op.locked, op.goalId], [at('2027-04-10', 10), true, 'gym']); assert.equal(await count('li.gh'), n - 1);
+  const chip = `li.op [data-op="${op.id}"]`, now = async () => (await h.ops()).find(o => o.id === op.id);
+  // straight up: the day changes, the time stays; in each of the three ways
+  let day = 10;
+  for (const way of ['guided', 'auto', 'self']) {
+    await T(`nw.answers.drafted = true, nwSetWay("${way}"), nwLookNow = "days", lfDraw(), 1`); await go();
+    const from = await mid(chip), to = await at15('2027-04-0' + (day = day === 10 ? 9 : day - 2), 8);
+    await drag(from, [from[0], to[1]]);
+    assert.equal((await now()).s, at('2027-04-0' + day, 10), way);
+    assert.equal(await count('#lfPop, .nwDt2'), 0);
+  }
+  // onto an appointment: said while dragging; Escape leaves everything as it was
+  const old = (await now()).s;
+  await drag(await mid(chip), await at15('2027-04-08', 12), true);
+  assert.match(await h.text('.nwDt2'), /Thu 8\.4\. 12:00[\s\S]*overlaps Dentist/);
+  await page.keyboard.press('Escape'); await page.mouse.up(); await go(); assert.equal((await now()).s, old);
+  // keyboard: right is later, down is the next day
+  await page.focus(chip); await page.keyboard.press('ArrowRight'); await go(); await page.keyboard.press('ArrowDown'); await go();
+  assert.equal((await now()).s, old + 15 * 6e4 + DAY); assert.ok(await page.evaluate(q => document.activeElement.matches(q), chip));
+  // a block of the app moves after the check, an appointment never
+  assert.equal(await count('.nwDc [data-ev]'), 1);
+  await drag(await mid('.nwDc [data-ev="own1"]'), await at15('2027-04-10', 15));
+  const mv = (await h.ops()).find(o => o.mv);
+  assert.deepStrictEqual([mv.s, mv.mv.eventId, mv.taskId], [at('2027-04-10', 15), 'own1', 'call']);
+  assert.deepStrictEqual(await h.all(), before, 'nothing is written by dragging');
+  // by the hour it can be dragged too
+  await T('LF_ACT.nwUndo(), nwLookNow = "hours", lfDraw(), 1'); await go();
+  const box = await page.locator('.nwEv.mine').boundingBox(), col = await page.locator('.nwCo[data-d="2027-04-09"]').boundingBox();
+  await drag([box.x + 20, box.y + 8], [col.x + 20, box.y + 8]);
+  assert.equal((await h.ops()).find(o => o.mv).s, at('2027-04-09', 10));
+  await T('nwGoTo("review")'); await go(); await h.apply();
+  assert.equal((await h.all()).filter(e => e.summary === 'Call the office').length, 1);
+  });
+};
+
+/* the morning begins at eight, or when the user says so */
+const morning = () => {
+  const s = seed(['gym']); s.docs._lg_gym.prefs = { from: '06:00', to: '12:00' };
+  return open(s, async h => {
+  const { T, go, page } = h, early = async () => (await h.ops()).filter(o => o.goalId === 'gym').map(o => new Date(o.s + 2 * 36e5).getUTCHours());
+  await T('nwSetWay("auto")'); await go(1500);
+  assert.ok((await early()).length && (await early()).every(x => x >= 8 && x < 12), String(await early()));
+  // proposals of an earlier version are moved, what was put there by hand stays
+  const [a, b] = (await h.ops()).filter(o => o.goalId === 'gym');
+  await T(`nw.ops = nw.ops.map(o => o.id === "${a.id}" ? { ...o, s: o.s - 7200000 * 2, e: o.e - 7200000 * 2 } : o.id === "${b.id}" ? { ...o, s: lwAt(lfYmd(o.s), 360), e: lwAt(lfYmd(o.s), 420), locked: true } : o), nw.first = 0, lfDraw(), 1`); await go();
+  const now = (await early()).sort((x, y) => x - y); assert.equal(now[0], 6); assert.ok(now.slice(1).every(x => x >= 8), String(now));
+  await T('LF_ACT.nwPrefs()'); await go(); await page.selectOption('[data-k="first"]', '10'); await go(800);
+  assert.equal(await T('nwPref().first'), 10); assert.ok((await early()).filter(x => x !== 6).every(x => x >= 10));
+  });
+};
 
 /* nothing to add is an answer too */
 const nothing = () => open(seed([]), async h => {
@@ -317,9 +382,9 @@ const resume = () => open(seed(), async h => {
   const ops = await h.ops(); await go(1500);
   assert.equal(await page.evaluate(k => window.__log.filter(x => x[1] === k).length, KEY), 1, 'quick answers are stored together');
   await page.reload(); await go(2500);
-  assert.match(await text('.nwRe, .nwC h3'), /draft for this week|What do your goals/);
+  assert.match(await text('.nwRe, .nwC h3'), /already started planning|How often do you want/);
   if (await h.count('.nwRe .pri')) await click('.nwRe .pri');
-  assert.match(await text('.nwC h3'), /What do your goals/, 'the next open question');
+  assert.match(await text('.nwC h3'), /How often do you want/, 'the next open question');
   const same = l => l.map(o => [o.id, o.s, o.e]);
   assert.deepStrictEqual(same(await h.ops()), same(ops));
 }, { persist: true });
@@ -415,7 +480,7 @@ const failures = () => open(seed(['gym', 'run']), async h => {
   await h.apply();
   assert.match(await h.toast(), new RegExp(`${n - 2} added, 2 failed`));
   assert.equal(await count('.nwSt.ok'), n - 2); assert.equal(await count('.nwSt.bad'), 2);
-  assert.match(await text('[data-lf="nwApply"]'), /Retry failed \(2\)/);
+  assert.match(await text('[data-lf="nwApply"]'), /Try the failed ones again \(2\)/);
   await page.evaluate(() => { window.__calFail = () => false; });
   await h.apply();
   const all = await h.all();
@@ -443,7 +508,7 @@ const failures = () => open(seed(['gym', 'run']), async h => {
   const calls = (await h.written()).length;
   await h.apply();
   assert.equal((await h.written()).length, calls);
-  assert.match(await text('.nwWarn'), /could not be stored, so nothing was written/);
+  assert.match(await text('.nwWarn'), /could not be saved, so nothing was added/);
 });
 
 /* two windows, stale undo, lost answers, a week that is opened again: nothing gets out of the app's sight */
@@ -500,7 +565,7 @@ const offline = () => open(seed(['gym']), async h => {
   await click('[data-way="auto"]'); await click('[data-lf="nwAnyway"]'); await T('nwLookNow = "hours", nwGoTo("review"), 1'); await go();
   assert.ok(await count('.nwOp') > 0, 'a draft works without the calendar');
   assert.equal(await count('[data-lf="nwApply"]:disabled'), 1);
-  assert.match(await text('#nwWhy'), /not connected, this stays a draft/);
+  assert.match(await text('#nwWhy'), /not connected, so nothing can be added/);
   await page.evaluate(() => 1); await go();
 }, { edit: html => html.replace('mcp = mcp || (await', 'throw { code: "server_not_connected" }; mcp = mcp || (await') });
 
@@ -510,7 +575,7 @@ const grid = () => open(seed(['gym']), async h => {
   const id = (await ops()).find(o => o.kind === 'session').id, sel = `.nwOp[data-op="${id}"]`;
   const op = async () => (await ops()).find(o => o.id === id);
   const first = await op();
-  assert.match(await page.locator(sel).getAttribute('aria-label'), /Session draft: Go to the gym, Tue 6\.4\. 17:45–18:45.*Arrow keys move it/);
+  assert.match(await page.locator(sel).getAttribute('aria-label'), /Session planned: Go to the gym, Tue 6\.4\. 17:45–18:45.*Arrow keys move it/);
   const key = async k => { await page.keyboard.press(k); await go(); };
   await page.focus(sel);
   await key('ArrowDown'); await key('ArrowDown');
@@ -542,7 +607,7 @@ const grid = () => open(seed(['gym']), async h => {
   assert.match(await text('.nwPo .tfMsg'), /overlaps Sample lesson/);
   await click('[data-lf="nwPopSave"]');
   assert.equal(await count(sel + '.clash i'), 1);
-  assert.match(await text('.nwCn'), /1 conflict/);
+  assert.match(await text('.nwCn'), /1 overlap/);
   await page.focus(sel); await key('Delete');
   assert.equal(await op(), undefined);
   await page.keyboard.press('Control+z'); await go(); assert.ok(await op());
@@ -661,7 +726,7 @@ const modes = () => {
     await T('lfModeSave({kind:"recovery",from:"2027-04-01",to:"2027-04-20"})'); await go(800);
     assert.match(await text('.nwPill'), /Recovery week/);
     await T('nwGoTo("goal:gym")'); await go();
-    assert.match(await text('.nwC'), /2 to place/);
+    assert.match(await text('.nwC'), /2 still to plan/);
   });
 };
 
@@ -698,6 +763,6 @@ const proposal = () => open(seed(['gym']), async h => {
 });
 
 (async () => {
-  const all = { flow, trip, tripLater, auto, self, keys, fill, replan, nothing, undoAndOver, resume, sentences, withAi, conflicts, failures, known, restLater, offline, grid, newYear, clockChange, christmas, meals, lookalike, modes, proposal };
+  const all = { flow, trip, tripLater, auto, self, keys, fill, dragDays, morning, replan, nothing, undoAndOver, resume, sentences, withAi, conflicts, failures, known, restLater, offline, grid, newYear, clockChange, christmas, meals, lookalike, modes, proposal };
   for (const [name, test] of Object.entries(all)) if (!process.argv[2] || name === process.argv[2]) { await test(); console.log('ok ' + name); }
 })().catch(app.die);

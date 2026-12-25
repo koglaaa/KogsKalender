@@ -44,6 +44,14 @@ function nwMovable(ctx, [from, to]) {
       };
     });
 }
+/* such a block as a move of the draft */
+const nwMvFields = (x) => ({
+  kind: x.goalId ? "session" : x.taskId ? "task" : "event",
+  cat: x.cat,
+  ...(x.taskId && { taskId: x.taskId }),
+  ...(x.goalId && { goalId: x.goalId }),
+  mv: { eventId: x.id, calId: x.calId, s: x.s, e: x.e },
+});
 function nwReplanPick(ctx) {
   if (nw.pick?.id !== "replan") {
     const has = (k) => nwMovable(ctx, nwScope(k, ctx.now)).length;
@@ -67,14 +75,14 @@ function nwReplanHtml(ctx) {
     `<li><label class="nwCk"><input type="checkbox" data-lfc="nwMoveIt" data-id="${esc(x.id)}"${p.off.includes(x.id) ? "" : " checked"}><span><b>${esc(x.name)}</b><small>${esc(nwSpanOf(x))} · ${x.of}${x.due ? ` due ${lfDayText(x.due)}` : ""}</small></span></label></li>`;
   const body = list.length
     ? `<ul class="nwTs">${list.map(row).join("")}</ul>`
-    : `<p class="nwMore">The app has put nothing into this time, so there is nothing to move.</p>`;
-  const keep = `<label class="nwCk"><input type="checkbox" data-lfc="nwKeepTime"${p.keep ? " checked" : ""}>Keep that time free, plan nothing else into it</label>`;
-  const text = ctx.cal.ok ? "Only blocks this app made can move. Your appointments stay." : ctx.cal.text;
-  const back = nwBtn("nwOn2", "Leave everything as it is", "");
+    : `<p class="nwMore">There are no blocks from the app in this time, so nothing has to move.</p>`;
+  const keep = `<label class="nwCk"><input type="checkbox" data-lfc="nwKeepTime"${p.keep ? " checked" : ""}>Keep that time free afterwards</label>`;
+  const text = ctx.cal.ok ? "Only blocks added by this app can move. Your own appointments stay." : ctx.cal.text;
+  const back = nwBtn("nwOn2", "Change nothing", "");
   return nwCard(
-    "Which time does not work any more?",
+    "Which time no longer works?",
     text,
-    `<div class="nwSc">${radios}</div>${body}${keep}<div class="nwAs">${n && ctx.cal.ok ? nwBtn("nwMoveGo", `Find new times for ${n === 1 ? "this block" : `these ${n}`}`, "you check them before anything changes", {}, "pri") : p.keep && ctx.cal.ok ? nwBtn("nwMoveGo", "Only keep the time free", "", {}, "pri") : ""}${back}</div>`,
+    `<div class="nwSc">${radios}</div>${body}${keep}<div class="nwAs">${n && ctx.cal.ok ? nwBtn("nwMoveGo", `Find new times for ${n === 1 ? "this block" : `these ${n}`}`, "you check them before anything changes", {}, "pri") : p.keep && ctx.cal.ok ? nwBtn("nwMoveGo", "Only keep that time free", "", {}, "pri") : ""}${back}</div>`,
   );
 }
 LF_ACT.nwOn2 = () => nwGoTo("start");
@@ -121,13 +129,7 @@ LF_ACT.nwMoveGo = () => {
         days: whole ? [lfYmd(x.s)] : [],
       },
       ...(whole && { windows: ctx.windows.filter((w) => w.d !== lfYmd(x.s)) }),
-      op: {
-        kind: x.goalId ? "session" : x.taskId ? "task" : "event",
-        cat: x.cat,
-        ...(x.taskId && { taskId: x.taskId }),
-        ...(x.goalId && { goalId: x.goalId }),
-        mv: { eventId: x.id, calId: x.calId, s: x.s, e: x.e },
-      },
+      op: nwMvFields(x),
     }));
   const { ops, un } = nwPlace(room, base, items);
   nwDo(() => {

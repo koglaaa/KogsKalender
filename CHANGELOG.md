@@ -2,6 +2,17 @@
 
 Versions follow the pattern major.minor.patch. The new features are explained in [FEATURES.md](FEATURES.md).
 
+## 3.5.0-beta.6 (2026-12-25, experimental)
+
+### Added
+- **Drag blocks in Your next week, also in the view by day.** Up and down changes the day, left and right the time. It works in all three ways of planning, for planned blocks, for suggestions of the open question and for blocks the app has put into the calendar earlier. A block that was moved stays there when the week is planned again. By keyboard the arrow keys do the same.
+- **Start of the day** under Preferences: nothing is planned before it. It is 8:00 until you change it. Proposals that were already made for an earlier time are moved.
+
+### Changed
+- **Plainer words** on every button and label of Your next week, for example *Check the plan*, *Find another time*, *Keep both*, *Optional*, *Skip* and *Kept free*. The view *Changes* is called *List*.
+
+---
+
 ## 3.5.0-beta.5 (2026-12-25, experimental)
 
 **Your next week is new.** It starts with what is fixed, then plans tasks, then goals.

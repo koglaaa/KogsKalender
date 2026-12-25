@@ -137,7 +137,7 @@ eq(L.lwPropose({ goals, tasks, busy: bigWeek, windows, ops: res.ops }), { ops: [
 const many = { goals: [{ ...gym, left: 14, minutes: 90 }], windows, caps: { opMin: 100 } };
 let r = L.lwPropose(many);
 eq(r.ops.length, 7);
-eq(r.unplaced, [{ goalId: 'gym', name: 'Gym', why: 'the days with room are full enough', n: 7 }]);
+eq(r.unplaced, [{ goalId: 'gym', name: 'Gym', why: 'the days with free time are busy enough', n: 7 }]);
 r = L.lwPropose({ goals: [{ ...gym, left: 20, minutes: 30 }], windows });
 eq(r.ops.length, 20);
 for (const w of windows) ok(r.ops.filter((o) => L.lfYmd(o.s) === w.d).length <= 3);
@@ -148,7 +148,7 @@ const full = windows.map((w) => ev('f' + w.d, w.d, 8, 22));
 r = L.lwPropose({ goals: [gym], tasks: [tasks[0]], busy: full, windows });
 eq(r.unplaced.map((u) => u.why), ['no free time of 120 min before the end of Tue 5.1.', 'no free time of 60 min']);
 r = L.lwPropose({ goals: [gym], windows, keepfree: windows.map((w) => ({ d: w.d })) });
-eq(r.unplaced[0].why, 'only free on days you keep free or ruled out');
+eq(r.unplaced[0].why, 'the only free time is on days you keep free');
 r = L.lwPropose({ goals: [{ ...books, left: 9 }], windows });
 eq([r.ops.length, r.unplaced[0].why], [7, 'every free day already has one']);
 /* an overdue task is placed as soon as possible; nothing lies in the past */

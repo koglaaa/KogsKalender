@@ -318,11 +318,11 @@ function lwItemQuery(q, item, ops, after) {
 }
 function lwWhyNot(q, item, base) {
   const before = base.until ? " before the end of " + lfDayText(item.due) : "";
-  if (lwSlots({ ...base, windows: q.windows }).length) return "the days with room are full enough" + before;
+  if (lwSlots({ ...base, windows: q.windows }).length) return "the days with free time are busy enough" + before;
   if (base.blocks?.length && lwSlots({ ...base, windows: q.windows, blocks: null }).length)
-    return "only free while it is paused" + before;
+    return "the only free time is on days you skip it" + before;
   const loose = { ...base, windows: q.windows, keepfree: null, avoid: null, blocks: null };
-  if (lwSlots(loose).length) return "only free on days you keep free or ruled out" + before;
+  if (lwSlots(loose).length) return "the only free time is on days you keep free" + before;
   if (item.distinct && lwSlots({ ...loose, distinct: false }).length) return "every free day already has one";
   return "no free time of " + item.minutes + " min" + before;
 }
@@ -817,7 +817,7 @@ function lwRunMove(state, r, cmd) {
   /* what is in the calendar is not moved, and a second one next to it was not asked for */
   const there = r.ops.some((o) => o.goalId === cmd.goal) || (goal.left <= 0 && goal.sessions?.length);
   if (!op && there) return r.notes.push(goal.name + " is locked or already in the calendar, so it was not moved");
-  if (!op && cmd.old) return r.notes.push("There is no draft of " + goal.name + " on " + lfDayText(cmd.old));
+  if (!op && cmd.old) return r.notes.push("There is no planned block of " + goal.name + " on " + lfDayText(cmd.old));
   const made = !op;
   if (made) {
     const item = { goalId: goal.id, name: goal.name || "", cat: goal.cat || "Privat" };
@@ -835,7 +835,8 @@ function lwRunMove(state, r, cmd) {
     const [from, to] = LW_PART_HOURS[cmd.part] || [];
     const windows = (state.windows || [])
       .filter((w) => w.d === cmd.d)
-      .map((w) => (cmd.part ? { d: w.d, from, to } : w));
+      /* the morning begins with the day, not at six */
+      .map((w) => (cmd.part === "m" ? { d: w.d, from: Math.max(w.from, 6), to } : cmd.part ? { d: w.d, from, to } : w));
     const caps = { opMin: 1440, count: 99, dayMin: null };
     slot = lwReslot({ ...state, caps }, op, r.ops, { ...r.answers, avoid }, windows);
   }

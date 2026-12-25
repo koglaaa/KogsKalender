@@ -1640,3 +1640,54 @@
     max-height: 560px;
   }
 }
+
+/* taking a block to another time */
+:is(.nwDc, .nwDr) :is([data-op], [data-gh], [data-ev]),
+:is(.nwGh, .nwEv.mine) {
+  cursor: grab;
+  touch-action: none;
+}
+.nwGh {
+  pointer-events: auto;
+}
+.nwEv.drag,
+.nwGh.drag {
+  z-index: 6 !important;
+  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2);
+}
+.nwDs .dragsrc {
+  opacity: 0.4;
+}
+.nwDr .drag {
+  z-index: 3;
+  border-style: solid;
+  background: color-mix(in srgb, var(--acc) 40%, var(--bg));
+}
+.nwDr .drag.clash {
+  border-color: var(--red);
+  background: color-mix(in srgb, var(--red) 30%, var(--bg));
+}
+.nwDc .mine button {
+  border: 1px solid var(--line);
+  background: var(--bg);
+}
+.nwDt2 {
+  position: fixed;
+  z-index: 90;
+  max-width: 280px;
+  padding: 6px 10px;
+  border-radius: 6px;
+  background: var(--ink);
+  color: var(--bg);
+  font-size: 13px;
+  line-height: 18px;
+  font-variant-numeric: tabular-nums;
+  pointer-events: none;
+}
+.nwDt2 b {
+  white-space: nowrap;
+}
+.nwDt2 small {
+  display: block;
+  font-size: 13px;
+}
