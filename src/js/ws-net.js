@@ -8,7 +8,7 @@
      netAllow  asks for the permission to start programs; only after a click
    Tokens and data go to curl through its standard input, never as arguments, which other programs could read. */
 const WN_URL =
-  /^https:\/\/([a-z0-9-]+(\.[a-z0-9-]+)*\.(firebaseio\.com|firebasedatabase\.app)\/|(identitytoolkit|securetoken)\.googleapis\.com\/v1\/|script\.google\.com\/macros\/s\/[\w-]+\/exec$)[^\s"\\]*$/;
+  /^https:\/\/([a-z0-9-]+(\.[a-z0-9-]+)*\.(firebaseio\.com|firebasedatabase\.app)\/|(identitytoolkit|securetoken)\.googleapis\.com\/v1\/|script\.google\.com\/(a\/macros\/[\w.-]+|macros)\/s\/[\w-]+\/exec$)[^\s"\\]*$/;
 const WN_METHODS = ["POST", "PATCH", "GET"];
 const WN_CODES = { 6: "offline", 7: "offline", 28: "offline", 35: "offline", 52: "offline", 56: "offline" };
 const wnLines = new Map();

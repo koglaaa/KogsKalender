@@ -461,6 +461,8 @@ function wtCover() {
   );
 }
 function wtMore() {
+  /* until the store itself has answered there is only what this computer remembers: nothing may be deleted elsewhere because of it */
+  if (!archReady && !pvOn) return { days: {}, wait: true };
   const water = hwState();
   if (!lfHasView("meals")) return { water, days: {} };
   const draft = mgOpenDraft(),

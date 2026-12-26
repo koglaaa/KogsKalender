@@ -81,4 +81,11 @@ LF_ACT.hwUndo = () => {
 };
 
 /* ---------- in Morrow Table ---------- */
-const hwState = () => ({ target: hwTarget(), ...hwDay() });
+/* gone: glasses that were taken back; what is merely missing says nothing */
+const hwState = () => ({
+  target: hwTarget(),
+  ...hwDay(),
+  gone: Object.entries({ ...lfDoc(hwDoc(lfToday())), ...Object.fromEntries(hwOwn) })
+    .filter(([k, x]) => k.startsWith("w_") && x === null)
+    .map(([k]) => k.slice(2)),
+});
