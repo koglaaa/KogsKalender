@@ -4,3 +4,6 @@ node_modules/
 # private settings and builds, never commit
 private/
 *.private.js
+
+# photos for the example recipes: only in the own app, their rights are not known. Without the file the drawings are shown
+table/recipe-photos.txt

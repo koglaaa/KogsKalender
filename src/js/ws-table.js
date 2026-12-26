@@ -16,7 +16,7 @@
      cooked    a recipe was cooked: {recipeId, portions}
      answer    to wtAsk()
      open      "meals": back to Meal planning
-   And it is told: plan (what Meal planning has from yesterday to next week), go (open a page), theme, tabs (its own row of sections is not needed), stored, sheet, add, recipe (keep this recipe), ask.
+   And it is told: plan (what Meal planning has for this week and the next one), go (open a page), theme, tabs (its own row of sections is not needed), stored, sheet, add, recipe (keep this recipe), ask.
      wtAsk("state" | "shop", arg) → its answer; rejects when none comes in time. Nothing counts as done before
      wtFood()       what is at home and on the list, as new as it is known; wtFreshFood() asks for it
    wtShow() is called by the page, wtPlace() with every redraw of the shell. */
@@ -65,12 +65,13 @@ function wtStore({ k, v: said }) {
   }
 }
 addEventListener("storage", (e) => {
-  if (!pvOn && e.key && WT_KEY.test(e.key)) wtSay({ say: "stored", k: e.key, v: e.key === WT_DATA ? dmTableIn(e.newValue) : e.newValue });
+  if (!pvOn && e.key && WT_KEY.test(e.key))
+    wtSay({ say: "stored", k: e.key, v: e.key === WT_DATA ? dmTableIn(e.newValue) : e.newValue });
 });
 let wtDb = null;
 const wtPics = () =>
   (wtDb ||= new Promise((yes, no) => {
-    const r = indexedDB.open(pvOn ? "morrow-preview-pictures" : "morrow-table-pictures", 1);
+    const r = indexedDB.open("morrow-table-pictures", 1);
     r.onupgradeneeded = () => r.result.createObjectStore("p", { keyPath: "id" });
     r.onsuccess = () => yes(r.result);
     r.onerror = () => no(wtFail("blocked"));
@@ -83,6 +84,48 @@ async function wtPicWork(mode, run) {
     t.oncomplete = () => yes(r?.result);
     t.onerror = t.onabort = () => no(wtFail(t.error?.name === "QuotaExceededError" ? "full" : "blocked"));
   });
+}
+
+/* The example keeps its pictures in memory. They come from table/recipe-photos.txt ({name of the recipe: JPEG}), a file that
+   only the own app has; without it every recipe shows its drawing */
+let pvPics = null;
+const pvPicList = () =>
+  (pvPics ||= fetch("table/recipe-photos.txt")
+    .then((r) => (r.ok ? r.json() : {}))
+    .catch(() => ({}))
+    .then(
+      (all) =>
+        new Map(
+          Object.values(JSON.parse(wtStored()[WT_DATA] || "{}").recipes || {}).flatMap((r) =>
+            all[r.name] ? [[r.id, { id: r.id, data: all[r.name], up: 1 }]] : [],
+          ),
+        ),
+    ));
+/* the pictures of the recipes, also for Meal planning: id over there → JPEG */
+let wtPicMap = null;
+async function wtPicsAll() {
+  const list = pvOn ? [...(await pvPicList()).values()] : await wtPicWork("readonly", (s) => s.getAll());
+  wtPicMap = new Map(list.filter((r) => r.data).map((r) => [r.id, r.data]));
+  if (tab === "life") lfDraw();
+  return list;
+}
+async function wtPicKeep(list) {
+  if (pvOn) for (const r of list) (await pvPicList()).set(r.id, r);
+  else await wtPicWork("readwrite", (s) => list.forEach((r) => s.put(r)));
+  wtPicsAll().catch(console.error);
+}
+async function wtPicForget() {
+  if (pvOn) (await pvPicList()).clear();
+  else await wtPicWork("readwrite", (s) => s.clear());
+  wtPicMap = new Map();
+}
+/* the photo of a recipe, or its drawing */
+function wtPicOf(r) {
+  if (!wtPicMap) {
+    wtPicMap = new Map();
+    wtPicsAll().catch(console.error);
+  }
+  return wtPicMap.get(lmvTid(r.id)) || Dishes.url({ ...r, tags: r.tags || [], ing: r.ing || [] });
 }
 
 /* ---------- the Google Sheet ----------
@@ -98,7 +141,12 @@ async function wtSheet(q) {
   let noTab = false;
   const read = async (to) => {
     try {
-      const r = await m.callTool(WF_GS, "get_values", { spreadsheetId, range: `${q.app}!A1:A${to}` }, { cache: { staleTime: 0 } });
+      const r = await m.callTool(
+        WF_GS,
+        "get_values",
+        { spreadsheetId, range: `${q.app}!A1:A${to}` },
+        { cache: { staleTime: 0 } },
+      );
       return r?.payload?.values;
     } catch (e) {
       if (wfNoTab(e)) {
@@ -111,7 +159,11 @@ async function wtSheet(q) {
   const whole = async (extra) => {
     const got = wfDecode(await read(rows));
     if (got && !got.ok) return { ok: false, code: "damaged" };
-    return { ...extra, rev: got ? got.rev : 0, data: got ? (q.app === "nutrition" ? dmTableIn(got.text) : got.text) : null };
+    return {
+      ...extra,
+      rev: got ? got.rev : 0,
+      data: got ? (q.app === "nutrition" ? dmTableIn(got.text) : got.text) : null,
+    };
   };
   try {
     const first = (await read(1))?.[0]?.[0],
@@ -144,9 +196,27 @@ function wtLook(url) {
   if (!wuDesk) throw wtFail("app", "Products can be looked up only in the installed Morrow app on the laptop.");
   return new Promise((yes, no) => {
     let out = "";
-    const run = wuDesk.childProcess.spawn("curl.exe", ["-sS", "--max-time", "7", "--proto", "=https", "-A", "MorrowTable", "-w", "\\n%{http_code}", url]);
+    const run = wuDesk.childProcess.spawn("curl.exe", [
+      "-sS",
+      "--max-time",
+      "7",
+      "--proto",
+      "=https",
+      "-A",
+      "MorrowTable",
+      "-w",
+      "\\n%{http_code}",
+      url,
+    ]);
     run.stdout.on("data", (s) => (out += s));
-    run.on("error", (e) => no(wtFail("app", /^EPERM/.test(e.message) ? "Morrow was not allowed to look products up. Search again and choose Allow." : "")));
+    run.on("error", (e) =>
+      no(
+        wtFail(
+          "app",
+          /^EPERM/.test(e.message) ? "Morrow was not allowed to look products up. Search again and choose Allow." : "",
+        ),
+      ),
+    );
     run.on("close", (code) => {
       const cut = out.lastIndexOf("\n");
       if (code || cut < 0) return no(wtFail("offline"));
@@ -210,16 +280,17 @@ async function wtSummary({ first, text }) {
     return;
   }
   /* opening the app changes nothing, and another device may have told more */
-  if (!first) await wsPut("_wn", { ...(dm?.table ? wfParse(dmTableOut(text)).summary : read.summary), readAt: Date.now() });
+  if (!first)
+    await wsPut("_wn", { ...(dm?.table ? wfParse(dmTableOut(text)).summary : read.summary), readAt: Date.now() });
   if (tab === "life") lfDraw();
   else wsDraw();
 }
 const WT_OPS = {
   water: hwFromTable,
   store: wtStore,
-  pictures: () => wtPicWork("readonly", (s) => s.getAll()),
-  keep: (list) => wtPicWork("readwrite", (s) => list.forEach((r) => s.put(r))),
-  forget: () => wtPicWork("readwrite", (s) => s.clear()),
+  pictures: wtPicsAll,
+  keep: wtPicKeep,
+  forget: wtPicForget,
   sheet: async (body) => JSON.stringify(await wtSheet(JSON.parse(body))),
   summary: wtSummary,
   look: wtLook,
@@ -313,13 +384,17 @@ new MutationObserver(wtTheme).observe(document.documentElement, { attributes: tr
 matchMedia("(prefers-color-scheme: dark)").addEventListener("change", wtTheme);
 /* the planned meals that Morrow Table shows as "Planned for today"; what was skipped is not planned any more.
    slot is what an entry made from it carries, see lmvAte */
+/* this week and the next one, and yesterday on a Monday */
+function wtDays(today) {
+  const mon = lfWeekStart(today);
+  return Array.from({ length: 15 }, (_, i) => lfAdd(mon, i - 1));
+}
 function wtPlan() {
   if (!lfHasView("meals")) return [];
   const batches = lmvBatches(),
     today = lfToday();
-  return [-1, 0, 1, 2, 3, 4, 5, 6, 7].flatMap((i) => {
-    const d = lfAdd(today, i),
-      { slots } = lmvWeek(lmvWeekId(d)),
+  return wtDays(today).flatMap((d) => {
+    const { slots } = lmvWeek(lmvWeekId(d)),
       /* an entry made from a demo meal belongs to the demo: its slot says so */
       demo = dm?.part[lmvWeekId(d)]?.slots || {};
     return [...LM_MEALS, "snack"].flatMap((meal) => {
@@ -327,7 +402,21 @@ function wtPlan() {
         slot = slots[key];
       if (!slot || slot.kind === "none") return [];
       const batch = batches.get(slot.batch);
-      return [{ d, meal, slot: key + (demo[key] ? "#" + DM_MARK : ""), kind: slot.kind, ok: !!slot.ok && !slot.log, name: lmvSlotText(key, slot, batches).name, ...(slot.t && { t: slot.t }), recipeId: lmvTid(batch?.recipe), done: !!batch?.done, cook: batch?.d || "" }];
+      return [
+        {
+          d,
+          meal,
+          slot: key + (demo[key] ? "#" + DM_MARK : ""),
+          kind: slot.kind,
+          ok: !!slot.ok && !slot.log,
+          name: lmvSlotText(key, slot, batches).name,
+          ...(slot.t && { t: slot.t }),
+          recipeId: lmvTid(batch?.recipe),
+          done: !!batch?.done,
+          portions: batch?.made || null,
+          cook: batch?.d || "",
+        },
+      ];
     });
   });
 }
@@ -338,17 +427,53 @@ function wtNextPrep() {
       .flatMap((w) => Object.values(w.sessions || {}).map((s) => ({ ...s, batches: w.batches })))
       .filter((s) => s.e > now && s.dishes?.some((id) => s.batches?.[id] && !s.batches[id].done))
       .sort((a, b) => a.s - b.s)[0];
-  return next && { d: ymd(new Date(next.s)), from: hm(new Date(next.s)), to: hm(new Date(next.e)), what: next.dishes.map((id) => next.batches[id]?.name).filter(Boolean) };
+  return (
+    next && {
+      d: ymd(new Date(next.s)),
+      from: hm(new Date(next.s)),
+      to: hm(new Date(next.e)),
+      what: next.dishes.map((id) => next.batches[id]?.name).filter(Boolean),
+    }
+  );
 }
 /* what only Morrow knows, for the pages of Morrow Table */
+/* how each meal of these days stands: eaten, planned, out, skip, open (wanted and empty) or free (not asked for) */
+function wtCover() {
+  return Object.fromEntries(
+    wtDays(lfToday()).map((d) => {
+      const mon = lfWeekStart(d),
+        { slots } = lmvWeek(lmvWeekId(mon)),
+        scope = lmvScope(mon),
+        covered = lmvProposals(mon);
+      return [
+        d,
+        LM_MEALS.map((m) => {
+          const s = slots[d + "." + m];
+          /* a meal in the calendar probably covers it */
+          if (!s) return covered.has(d + "." + m) ? "out" : scope(d + "." + m) ? "open" : "free";
+          if (s.kind === "none") return "skip";
+          return s.ok ? "eaten" : s.kind === "out" || s.kind === "takeaway" ? "out" : "planned";
+        }),
+      ];
+    }),
+  );
+}
 function wtMore() {
   const water = hwState();
   if (!lfHasView("meals")) return { water };
   const draft = mgOpenDraft(),
     mon = lfWeekStart(lfToday()),
-    planned = Object.entries(lmvWeek(lmvWeekId(mon)).slots).filter(([k, s]) => k.slice(0, 10) >= lfToday() && s && s.kind !== "none" && !s.ok).length,
+    planned = Object.entries(lmvWeek(lmvWeekId(mon)).slots).filter(
+      ([k, s]) => k.slice(0, 10) >= lfToday() && s && s.kind !== "none" && !s.ok,
+    ).length,
     prep = wtNextPrep();
-  return { water, week: { planned, open: lmvOpenSlots(mon).length }, prep, draft: draft && { label: draft.label, items: draft.items.map(({ name, q, u, need }) => ({ name, q, u, need })) } };
+  return {
+    water,
+    cover: wtCover(),
+    week: { planned, open: lmvOpenSlots(mon).length },
+    prep,
+    draft: draft && { label: draft.label, items: draft.items.map(({ name, q, u, need }) => ({ name, q, u, need })) },
+  };
 }
 let wtPlanSaid = "";
 function wtPlanSay() {
@@ -363,14 +488,27 @@ function wtPlanSay() {
 function wtMake(sheet) {
   const box = $("wtBox"),
     frame = document.createElement("iframe"),
-    boot = { store: wtStored(), sync: !!sheet, dark: wtDark(), hash: wtApp.hash || wtAt.replace(/^#?(?=.)/, "#"), tabs: wtTabs(), plan: wtPlan(), more: wtMore() };
+    boot = {
+      store: wtStored(),
+      sync: !!sheet,
+      dark: wtDark(),
+      hash: wtApp.hash || wtAt.replace(/^#?(?=.)/, "#"),
+      tabs: wtTabs(),
+      plan: wtPlan(),
+      more: wtMore(),
+    };
   wtPlanSaid = JSON.stringify([boot.plan, boot.more]);
   wtLive = null;
   Object.assign(frame, { id: "wtFrame", title: PRODUCTS.table.name, className: "new" });
   frame.addEventListener("load", () => frame.classList.remove("new"));
   frame.setAttribute("sandbox", "allow-scripts allow-forms");
   const text = JSON.parse($("tableApp").textContent);
-  frame.srcdoc = text.replace("<!--morrow-->", () => `<script>${pvOn ? `Date=class extends Date{constructor(...a){a.length?super(...a):super(Date.now())}static now(){return super.now()+${pvShift}}};` : ""}window.MORROW=${JSON.stringify(boot).replace(/</g, "\\u003c")}</` + "script>");
+  frame.srcdoc = text.replace(
+    "<!--morrow-->",
+    () =>
+      `<script>${pvOn ? `Date=class extends Date{constructor(...a){a.length?super(...a):super(Date.now())}static now(){return super.now()+${pvShift}}};` : ""}window.MORROW=${JSON.stringify(boot).replace(/</g, "\\u003c")}</` +
+      "script>",
+  );
   wtApp = { frame, sheet, hash: "", ready: false, later: wtApp.later };
   box.replaceChildren(frame);
 }

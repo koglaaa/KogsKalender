@@ -2,6 +2,23 @@
 
 Versions follow the pattern major.minor.patch. The new features are explained in [FEATURES.md](FEATURES.md).
 
+## 3.6.0-beta.1 (2026-12-26, experimental)
+
+**Morrow Table, redesigned.** Five pages that fit the window; only long lists and reading panes scroll. Nothing stored has changed, and 3.5.0-rc.1 stays the candidate for `main`.
+
+### Added
+- **Overview:** the next meal with its picture leads the page. Below it the meals of the day, the week at a glance, nutrition, water, what to buy and what to use soon. The arrows show another day.
+- **Meal planning:** a panel beside the week with four tabs: *Week*, *Plan*, *Recipes* and *Preparation*. A click on a meal opens it there, with portions, ingredients at home and suggestions that need the least shopping first. A planned dish can be dragged to another empty meal.
+- **Recipes:** picture cards beside the open recipe, filters for favourites, what can be cooked now, quick and high protein, and **Add photos**, which matches several pictures to recipes by their file names.
+- **Pantry:** four figures that filter the list, amounts that change in the row, and recipes that use up what expires.
+- **Shopping:** two columns by department, filters for today and this week's meals, and a basket that moves food to the pantry in one step.
+- **Example day:** 30 recipes, 55 items in the pantry, 30 on the shopping list and two planned weeks. They live in memory only and are gone when the example is switched off.
+
+### Changed
+- The meal week stands on its side: one row per day, one column per meal, so that names have room.
+- Meals in the calendar count as *to confirm*, not as open.
+- Hiding the panel brings back the small window beside a meal.
+
 ## 3.5.0-rc.1 (2026-12-26, experimental)
 
 **The release candidate of 3.5: every page was gone through once more as one app.** Nothing stored has changed; the previous version still reads all data.

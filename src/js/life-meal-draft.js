@@ -20,7 +20,24 @@ const MG_WAYS = [
 ];
 const MG_FOOD = ["home", "packed"];
 /* key: the week it was read for; res: the plans of the last round (made again when missing); undo and redo hold drafts */
-let mg = { key: "", mon: "", d: null, undo: [], redo: [], res: null, tab: "guide", slot: "", run: "", warn: null, known: null, queue: Promise.resolve() };
+let mg = {
+  key: "",
+  mon: "",
+  d: null,
+  undo: [],
+  redo: [],
+  res: null,
+  tab: "week",
+  slot: "",
+  sel: "",
+  rec: "",
+  recN: 0,
+  swap: false,
+  run: "",
+  warn: null,
+  known: null,
+  queue: Promise.resolve(),
+};
 
 /* ---------- preferences ---------- */
 function mgPrefs() {
@@ -38,7 +55,10 @@ const mgLearned = (p = mgPrefs()) => (p.learn ? mpLearn(p.log) : {});
 const mgShopDay = (p = mgPrefs()) => (p.learnShop ? mpShopDay(wtFood()?.bought) : null);
 /* recipes with what only this page knows about them */
 function mgRecipes(p = mgPrefs()) {
-  return lmvRecipes().map((r) => ({ ...r, ...Object.fromEntries(Object.entries(p.recipes[r.id] || {}).filter(([, v]) => v != null)) }));
+  return lmvRecipes().map((r) => ({
+    ...r,
+    ...Object.fromEntries(Object.entries(p.recipes[r.id] || {}).filter(([, v]) => v != null)),
+  }));
 }
 
 /* ---------- the draft ---------- */
@@ -47,9 +67,35 @@ function mgNew(mon) {
   const p = mgPrefs(),
     days = mgLearned(p).days?.v || p.days;
   return {
-    ...{ v: 1, week: lfWeekKey(mon), way: "", step: "", ans: {}, status: "draft", at: Date.now(), born: Date.now().toString(36) },
-    ...{ days: lmvDays(mon).filter((d) => days.includes(lfParse(d).getDay())), meals: [...p.meals], where: {}, home: {}, kitchen: {}, kitchenAt: {} },
-    ...{ strat: "", declined: false, cover: null, ses: null, ses2: null, variety: "auto", rest: "usual", pantryOnly: false, seed: 0 },
+    ...{
+      v: 1,
+      week: lfWeekKey(mon),
+      way: "",
+      step: "",
+      ans: {},
+      status: "draft",
+      at: Date.now(),
+      born: Date.now().toString(36),
+    },
+    ...{
+      days: lmvDays(mon).filter((d) => days.includes(lfParse(d).getDay())),
+      meals: [...p.meals],
+      where: {},
+      home: {},
+      kitchen: {},
+      kitchenAt: {},
+    },
+    ...{
+      strat: "",
+      declined: false,
+      cover: null,
+      ses: null,
+      ses2: null,
+      variety: "auto",
+      rest: "usual",
+      pantryOnly: false,
+      seed: 0,
+    },
     ...{ plan: {}, sessions: [], open: [], notes: [], m: null, pick: "", replace: [], cal: {}, fail: [] },
   };
 }
@@ -58,7 +104,22 @@ function mgLoad(mon = lmvMonday()) {
   const key = lfWeekKey(mon);
   if (mg.key !== key) {
     const { id, ...stored } = lfDoc(mgDocId(key)) || {};
-    mg = { ...mg, key, mon, d: { ...mgNew(mon), ...(stored.v ? stored : {}) }, undo: [], redo: [], res: null, slot: "", run: "", warn: null, known: null };
+    mg = {
+      ...mg,
+      key,
+      mon,
+      d: { ...mgNew(mon), ...(stored.v ? stored : {}) },
+      undo: [],
+      redo: [],
+      res: null,
+      slot: "",
+      sel: "",
+      rec: "",
+      swap: false,
+      run: "",
+      warn: null,
+      known: null,
+    };
   }
   return mg.d;
 }
@@ -68,7 +129,9 @@ function mgOpenDraft() {
   const from = lfWeekKey(lfToday()),
     open = (d) => d?.v && d.status === "draft" && d.way && d.week >= from && Object.keys(d.plan || {}).length > 0;
   if (!(mg.key && open(mg.d)) && lfCurrentView()?.id !== "meals" && !mg.run) {
-    const next = lfDocs("_mp_").filter(open).sort((a, b) => (a.week < b.week ? -1 : 1))[0];
+    const next = lfDocs("_mp_")
+      .filter(open)
+      .sort((a, b) => (a.week < b.week ? -1 : 1))[0];
     if (next) mgLoad(lmvMondayOf(next.week));
   }
   if (!mg.key || !open(mg.d)) return null;
@@ -117,8 +180,23 @@ function mgEvents(list = allEvents(false)) {
     return sport.has(known.get(ev.id)) ? { ...ev, train: true } : ev;
   });
   const drafts = lfDocs("_lw_")
-    .flatMap((w) => Object.values(w.ops || {}).filter((o) => o && !o.eventId && !o.mv && !w.answers?.off?.includes(o.id) && !["cook", "shop", "rest"].includes(o.kind)))
-    .map((o) => ({ id: o.id, name: o.name, s: o.s, e: o.e, kind: "event", own: true, draft: true, loc: "", train: sport.has(o.goalId) }));
+    .flatMap((w) =>
+      Object.values(w.ops || {}).filter(
+        (o) =>
+          o && !o.eventId && !o.mv && !w.answers?.off?.includes(o.id) && !["cook", "shop", "rest"].includes(o.kind),
+      ),
+    )
+    .map((o) => ({
+      id: o.id,
+      name: o.name,
+      s: o.s,
+      e: o.e,
+      kind: "event",
+      own: true,
+      draft: true,
+      loc: "",
+      train: sport.has(o.goalId),
+    }));
   return { events: [...own, ...drafts].filter((x) => x.e > x.s), places: p.places };
 }
 /* entries over several days; what they mean may be answered in Your next week already */
@@ -152,7 +230,14 @@ function mgKnown(fresh = null) {
   const days = [];
   for (let d = from; d <= end; d = lfAdd(d, 1)) {
     const trip = trips.find((t) => t.days.includes(d)),
-      day = mpDay({ d, events: events.filter((x) => x.kind === "event" && lfYmd(x.s) <= d && lfYmd(x.e) >= d), prefs: p, home: mg.d.home[d] || "", kitchen: mgKitchenOf(mg.d, d, trip), trip: trip || null });
+      day = mpDay({
+        d,
+        events: events.filter((x) => x.kind === "event" && lfYmd(x.s) <= d && lfYmd(x.e) >= d),
+        prefs: p,
+        home: mg.d.home[d] || "",
+        kitchen: mgKitchenOf(mg.d, d, trip),
+        trip: trip || null,
+      });
     if (!cal.ok) Object.assign(day, { est: true, why: ["The calendar could not be read.", ...day.why.slice(1)] });
     days.push(day);
   }
@@ -180,7 +265,13 @@ function mgBusyNext(now) {
 }
 
 /* ---------- which meals ---------- */
-const mgWhere = (key, d = mg.d) => d.where[key] || (d.days.includes(key.slice(0, 10)) && d.meals.includes(key.slice(11)) ? "home" : key.slice(11) === "lunch" ? "out" : "");
+const mgWhere = (key, d = mg.d) =>
+  d.where[key] ||
+  (d.days.includes(key.slice(0, 10)) && d.meals.includes(key.slice(11))
+    ? "home"
+    : key.slice(11) === "lunch"
+      ? "out"
+      : "");
 /* the meals the plan is about: chosen, with food needed, not over, not filled by hand and not covered by the calendar */
 function mgSlots(d = mg.d) {
   const today = lfToday(),
@@ -208,12 +299,32 @@ function mgPortions(p = mgPrefs()) {
     recipes = new Map(mgRecipes(p).map((r) => [r.id, r]));
   const own = [...lmvBatches().values()]
     .filter((b) => b.left > 0 && b.d && lfDiff(b.d, mg.mon) <= 30)
-    .map((b) => ({ id: b.id, recipe: b.recipe, name: b.name, left: b.left, d: b.d, until: b.frozen ? null : until(recipes.get(b.recipe), b.d), frozen: b.frozen }))
+    .map((b) => ({
+      id: b.id,
+      recipe: b.recipe,
+      name: b.name,
+      left: b.left,
+      d: b.d,
+      until: b.frozen ? null : until(recipes.get(b.recipe), b.d),
+      frozen: b.frozen,
+    }))
     .filter((b) => b.frozen || (b.until ? b.until >= today : lfDiff(b.d, today) <= 1));
   const names = new Set([...lmvBatches().values()].map((b) => lmFold(b.name)));
   const table = (wtFood()?.stock || [])
     .filter((x) => x.kind === "batch" && x.q >= 1 && !names.has(lmFold(x.name)) && x.date?.d >= today)
-    .map((x) => ({ id: "t" + lfSafe(x.name + x.date.d).split("_").at(-1), name: x.name, recipe: "", left: Math.floor(x.q), d: today, until: x.date.d, table: true }));
+    .map((x) => ({
+      id:
+        "t" +
+        lfSafe(x.name + x.date.d)
+          .split("_")
+          .at(-1),
+      name: x.name,
+      recipe: "",
+      left: Math.floor(x.q),
+      d: today,
+      until: x.date.d,
+      table: true,
+    }));
   return [...own, ...table];
 }
 function mgInput(d = mg.d, { locked = null, known = mgKnown() } = {}) {
@@ -222,9 +333,34 @@ function mgInput(d = mg.d, { locked = null, known = mgKnown() } = {}) {
     has = !!wtFood()?.stock?.length || Object.keys(lmvOwnStock()).length > 0;
   const lock = locked || Object.fromEntries(Object.entries(d.plan).filter(([k, m]) => m.lock && slots.includes(k)));
   return {
-    ...{ key: mg.key + d.born, mon: mg.mon, slots, days: known.days, recipes: mgRecipes(p), prefs: p, now: Date.now(), locked: lock, sessions: d.sessions },
-    ...{ portions: mgPortions(p), pantry: has ? lmvPantry("_mw_" + mg.key) : null, recent: lmvRecent(mg.mon), affinity: p.learn ? mpAffinity(p.log) : new Map() },
-    ...{ seed: d.seed, strat: d.strat, declined: d.declined, cover: d.cover, ses: d.ses, ses2: d.ses2, variety: d.variety, rest: d.rest, pantryOnly: d.pantryOnly },
+    ...{
+      key: mg.key + d.born,
+      mon: mg.mon,
+      slots,
+      days: known.days,
+      recipes: mgRecipes(p),
+      prefs: p,
+      now: Date.now(),
+      locked: lock,
+      sessions: d.sessions,
+    },
+    ...{
+      portions: mgPortions(p),
+      pantry: has ? lmvPantry("_mw_" + mg.key) : null,
+      recent: lmvRecent(mg.mon),
+      affinity: p.learn ? mpAffinity(p.log) : new Map(),
+    },
+    ...{
+      seed: d.seed,
+      strat: d.strat,
+      declined: d.declined,
+      cover: d.cover,
+      ses: d.ses,
+      ses2: d.ses2,
+      variety: d.variety,
+      rest: d.rest,
+      pantryOnly: d.pantryOnly,
+    },
   };
 }
 /* the option that is taken: the one picked, else what earlier weeks had, when it is as good, else the best */
@@ -232,15 +368,29 @@ function mgChoose(res, d) {
   const best = res.options[0],
     usual = mgLearned().strat?.v,
     as = (o) => o.m.open <= best.m.open && o.m.late <= best.m.late;
-  return res.options.find((o) => o.id === d.pick) || (!d.strat && res.options.find((o) => o.strat === usual && as(o))) || best;
+  return (
+    res.options.find((o) => o.id === d.pick) ||
+    (!d.strat && res.options.find((o) => o.strat === usual && as(o))) ||
+    best
+  );
 }
 function mgTake(d, o) {
-  Object.assign(d, { plan: structuredClone(o.meals), sessions: structuredClone(o.sessions), open: o.open, notes: o.notes, m: o.m, got: o.id });
+  Object.assign(d, {
+    plan: structuredClone(o.meals),
+    sessions: structuredClone(o.sessions),
+    open: o.open,
+    notes: o.notes,
+    m: o.m,
+    got: o.id,
+  });
 }
 /* only: other days keep what they have, as long as they have something */
 function mgPlanInto(d, { only = null, gaps = false } = {}) {
   mg.known = null;
-  const stay = only || gaps ? Object.fromEntries(Object.entries(d.plan).filter(([k, m]) => m.lock || gaps || !only.includes(mpDayOf(k)))) : null;
+  const stay =
+    only || gaps
+      ? Object.fromEntries(Object.entries(d.plan).filter(([k, m]) => m.lock || gaps || !only.includes(mpDayOf(k))))
+      : null;
   const slots = mgSlots(d);
   const locked = stay && Object.fromEntries(Object.entries(stay).filter(([k]) => slots.includes(k)));
   mg.res = mpPlan(mgInput(d, { locked }));
@@ -272,7 +422,9 @@ function mgTidy(d) {
   }
   d.sessions = d.sessions.filter((s) => s.dishes.length);
   /* leftovers of a dinner that is not cooked any more */
-  for (const [k, m] of Object.entries(d.plan)) if (m.kind === "extra" && !Object.values(d.plan).some((x) => x.kind === "fresh" && x.batch === m.batch)) delete d.plan[k];
+  for (const [k, m] of Object.entries(d.plan))
+    if (m.kind === "extra" && !Object.values(d.plan).some((x) => x.kind === "fresh" && x.batch === m.batch))
+      delete d.plan[k];
   const slots = mgSlots(d);
   d.open = slots.filter((k) => !d.plan[k]).map((key) => d.open.find((x) => x.key === key) || { key, why: "" });
 }
@@ -282,7 +434,17 @@ function mgPut(d, key, recipe) {
     day = mgDay(mpDayOf(key)),
     fit = day && mpOccOf(key) !== "breakfast" ? mpFit(day, mpTimes(recipe, p), p, mpOccOf(key)) : null;
   if (!MG_FOOD.includes(mgWhere(key, d))) d.where[key] = "home";
-  d.plan[key] = { kind: "fresh", recipe: recipe.id, name: recipe.name, batch: "p" + lfNewId(), start: fit?.start ?? null, serve: fit?.serve ?? null, tier: fit?.tier ?? 0, bad: day && !fit && mpOccOf(key) !== "breakfast", lock: true };
+  d.plan[key] = {
+    kind: "fresh",
+    recipe: recipe.id,
+    name: recipe.name,
+    batch: "p" + lfNewId(),
+    start: fit?.start ?? null,
+    serve: fit?.serve ?? null,
+    tier: fit?.tier ?? 0,
+    bad: day && !fit && mpOccOf(key) !== "breakfast",
+    lock: true,
+  };
   mgTidy(d);
 }
 /* two days change places; a portion never comes before it is cooked */
@@ -292,9 +454,19 @@ function mgSwap(d, a, b) {
   const put = (key, m) => {
     if (!m) return delete d.plan[key];
     const day = mgDay(mpDayOf(key)),
-      fit = day && mpOccOf(key) !== "breakfast" ? mpFit(day, mpTimes(recipes.get(m.recipe) || {}, p, m.kind === "fresh" ? "fresh" : "left"), p, mpOccOf(key)) : null;
+      fit =
+        day && mpOccOf(key) !== "breakfast"
+          ? mpFit(day, mpTimes(recipes.get(m.recipe) || {}, p, m.kind === "fresh" ? "fresh" : "left"), p, mpOccOf(key))
+          : null;
     const { start, serve, tier, bad, ...rest } = m;
-    d.plan[key] = { ...rest, lock: true, start: fit?.start ?? null, serve: fit?.serve ?? null, tier: fit?.tier ?? 0, ...(day && !fit && mpOccOf(key) !== "breakfast" && { bad: true }) };
+    d.plan[key] = {
+      ...rest,
+      lock: true,
+      start: fit?.start ?? null,
+      serve: fit?.serve ?? null,
+      tier: fit?.tier ?? 0,
+      ...(day && !fit && mpOccOf(key) !== "breakfast" && { bad: true }),
+    };
     if (!MG_FOOD.includes(mgWhere(key, d))) d.where[key] = "home";
     return true;
   };
@@ -313,11 +485,15 @@ function mgMoveNo(d, from, to) {
   ]) {
     if (!m) continue;
     const ses = m.ses && d.sessions.find((s) => s.id === m.ses),
-      first = m.kind === "extra" ? Object.keys(d.plan).find((k) => d.plan[k].kind === "fresh" && d.plan[k].batch === m.batch) : null,
+      first =
+        m.kind === "extra"
+          ? Object.keys(d.plan).find((k) => d.plan[k].kind === "fresh" && d.plan[k].batch === m.batch)
+          : null,
       cooked = ses ? ses.d : first ? mpDayOf(first) : null,
       recipe = mgRecipes(p).find((r) => r.id === m.recipe);
     if (cooked && mpDayOf(key) < cooked) return `${m.name} is cooked on ${lfDayText(cooked)}, after this meal.`;
-    if (cooked && recipe && !mpReach(recipe, p, cooked, mpDayOf(key))) return `${m.name} is cooked on ${lfDayText(cooked)} and ${mpKeeps(recipe, p).days === null ? "nobody said how long it keeps" : `keeps ${lfCount(mpKeeps(recipe, p).days, "days")}`}.`;
+    if (cooked && recipe && !mpReach(recipe, p, cooked, mpDayOf(key)))
+      return `${m.name} is cooked on ${lfDayText(cooked)} and ${mpKeeps(recipe, p).days === null ? "nobody said how long it keeps" : `keeps ${lfCount(mpKeeps(recipe, p).days, "days")}`}.`;
   }
   return "";
 }
@@ -331,7 +507,12 @@ function mgSesTo(id, s, e) {
     d.ses = { d: ses.d, s, min };
     const p = mgPrefs(),
       recipes = new Map(mgRecipes(p).map((r) => [r.id, r])),
-      gone = Object.keys(d.plan).filter((k) => d.plan[k].ses === id && ((d.plan[k].serve || lwAt(mpDayOf(k), 1140)) < e || (recipes.has(d.plan[k].recipe) && !mpReach(recipes.get(d.plan[k].recipe), p, ses.d, mpDayOf(k)))));
+      gone = Object.keys(d.plan).filter(
+        (k) =>
+          d.plan[k].ses === id &&
+          ((d.plan[k].serve || lwAt(mpDayOf(k), 1140)) < e ||
+            (recipes.has(d.plan[k].recipe) && !mpReach(recipes.get(d.plan[k].recipe), p, ses.d, mpDayOf(k)))),
+      );
     for (const k of gone) delete d.plan[k];
     mgTidy(d);
     if (gone.length && d.way !== "self") mgPlanInto(d, { gaps: true });
@@ -347,11 +528,20 @@ function mgBroken() {
     batches = lmvBatches(),
     recipes = new Map(mgRecipes(p).map((r) => [r.id, r]));
   return Object.entries(week.slots)
-    .filter(([k, s]) => mpOccOf(k) === "dinner" && k.slice(0, 10) >= lfToday() && lmHome(s) && !s.ok && recipes.has(batches.get(s.batch)?.recipe))
+    .filter(
+      ([k, s]) =>
+        mpOccOf(k) === "dinner" &&
+        k.slice(0, 10) >= lfToday() &&
+        lmHome(s) &&
+        !s.ok &&
+        recipes.has(batches.get(s.batch)?.recipe),
+    )
     .filter(([k, s]) => {
       const day = mgDay(mpDayOf(k)),
         r = recipes.get(batches.get(s.batch).recipe);
-      return day && !(mg.d.kept || []).includes(k) && !mpFit(day, mpTimes(r, p, s.kind === "cook" ? "fresh" : "left"), p);
+      return (
+        day && !(mg.d.kept || []).includes(k) && !mpFit(day, mpTimes(r, p, s.kind === "cook" ? "fresh" : "left"), p)
+      );
     })
     .map(([k, s]) => ({ key: k, name: batches.get(s.batch).name, day: mgDay(mpDayOf(k)) }));
 }

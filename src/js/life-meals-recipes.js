@@ -14,23 +14,31 @@ function lmvFiltered(recipes) {
   return recipes
     .filter((r) => !lmvFav || r.fav)
     .filter((r) => !lmvMax || (lmvMinutes(r) !== null && lmvMinutes(r) <= lmvMax))
-    .filter(
-      (r) => !q || sxRank(q, [r.name, ...lmvFoundBy(r)].join(" ")),
-    )
-    .sort((a, b) => (q && sxRank(q, b.name) - sxRank(q, a.name)) || !!b.fav - !!a.fav || String(a.name).localeCompare(String(b.name)));
+    .filter((r) => !q || sxRank(q, [r.name, ...lmvFoundBy(r)].join(" ")))
+    .sort(
+      (a, b) =>
+        (q && sxRank(q, b.name) - sxRank(q, a.name)) ||
+        !!b.fav - !!a.fav ||
+        String(a.name).localeCompare(String(b.name)),
+    );
 }
 function lmvRecipeRow(r) {
   const id = esc(r.id),
     min = lmvMinutes(r);
   const facts = [
     min === null ? "" : min + " min",
+    r.n?.protein != null ? `${r.n.protein} g protein` : "",
     r.serves ? "serves " + lfNum(r.serves) : "",
-    r.n?.protein != null ? `${r.n.protein} g protein, ${r.n.kcal} kcal` : "",
-    (r.tags || []).join(", "),
   ];
   /* found by an ingredient: it is named, because the row would not show why */
-  const by = lmvQ.trim() ? sxSnippet(r.name, (r.ing || []).map((i) => i.n), lmvQ) : "";
-  return `<li class="lmvRec" draggable="true" data-lmvdrag="r:${id}"><button type="button" class="lmvStar${r.fav ? " on" : ""}" data-lf="lmvStar" data-id="${id}" aria-pressed="${!!r.fav}" aria-label="Favourite: ${esc(r.name)}">${r.fav ? "★" : "☆"}</button><span class="lmvName" tabindex="0" role="button" data-lf="lmvEdit" data-id="${id}"><b>${esc(r.name)}</b><small>${by ? "with " + by + " · " : ""}${esc(facts.filter(Boolean).join(" · "))}</small></span><button type="button" class="tb lmvMini" data-once data-lf="lmvAddCook" data-id="${id}" title="Add it to “Cooking this week”, without a day">Add</button></li>`;
+  const by = lmvQ.trim()
+    ? sxSnippet(
+        r.name,
+        (r.ing || []).map((i) => i.n),
+        lmvQ,
+      )
+    : "";
+  return `<li class="lmvRec" draggable="true" data-lmvdrag="r:${id}">${mwPic(r, "s")}<button type="button" class="lmvStar${r.fav ? " on" : ""}" data-lf="lmvStar" data-id="${id}" aria-pressed="${!!r.fav}" aria-label="Favourite: ${esc(r.name)}">${r.fav ? "★" : "☆"}</button><span class="lmvName" tabindex="0" role="button" data-lf="lmvEdit" data-id="${id}"><b>${esc(r.name)}</b><small>${by ? "with " + by + " · " : ""}${esc(facts.filter(Boolean).join(" · "))}</small></span><button type="button" class="tb lmvMini" data-once data-lf="lmvAddCook" data-id="${id}" title="Add it to “Cooking this week”, without a day">Add</button></li>`;
 }
 /* the recipes for one meal: time that evening first, then the reasons */
 function lmvFitRow({ r, fit, why, no }) {
@@ -38,14 +46,23 @@ function lmvFitRow({ r, fit, why, no }) {
     min = lmvMinutes(r);
   const facts = no
     ? [min === null ? "" : min + " min", no]
-    : [fit.serve ? `eat ${lwHm(fit.serve)}` : "", min === null ? "time not known" : min + " min", r.active != null && r.active !== min ? r.active + " min of work" : "", r.serves ? "serves " + lfNum(r.serves) : "", r.n?.protein != null ? `${r.n.protein} g protein` : "", ...why.filter((x) => x !== "much protein").slice(0, 2)];
-  return `<li class="lmvRec${no ? " no" : ""}" draggable="true" data-lmvdrag="r:${id}"><span class="lmvName" tabindex="0" role="button" data-lf="lmvEdit" data-id="${id}"><b>${r.fav ? "★ " : ""}${esc(r.name)}</b><small>${esc(facts.filter(Boolean).join(" · "))}</small></span><button type="button" class="tb lmvMini" data-lf="mgForSlot" data-id="${id}" aria-label="Add ${esc(r.name)} to the plan">Add to plan</button></li>`;
+    : [
+        fit.serve ? `eat ${lwHm(fit.serve)}` : "",
+        min === null ? "time not known" : min + " min",
+        r.active != null && r.active !== min ? r.active + " min of work" : "",
+        r.serves ? "serves " + lfNum(r.serves) : "",
+        r.n?.protein != null ? `${r.n.protein} g protein` : "",
+        ...why.filter((x) => x !== "much protein").slice(0, 2),
+      ];
+  return `<li class="lmvRec${no ? " no" : ""}" draggable="true" data-lmvdrag="r:${id}">${mwPic(r, "s")}<span class="lmvName" tabindex="0" role="button" data-lf="lmvEdit" data-id="${id}"><b>${r.fav ? "★ " : ""}${esc(r.name)}</b><small>${esc(facts.filter(Boolean).join(" · "))}</small></span><button type="button" class="tb lmvMini" data-lf="mgForSlot" data-id="${id}" aria-label="Add ${esc(r.name)} to the plan">Add to plan</button></li>`;
 }
 function lmvListHtml(recipes) {
   if (mg.slot) {
     const shown = new Set(lmvFiltered(recipes).map((r) => r.id)),
       list = mgFits(mg.slot).filter((x) => shown.has(x.r.id));
-    return list.length ? `<ul>${list.map(lmvFitRow).join("")}</ul>` : `<div class="lfNone"><p>${mpOccOf(mg.slot) === "breakfast" ? "No recipe has the tag “breakfast”." : "No recipe matches."}</p></div>`;
+    return list.length
+      ? `<ul>${list.map(lmvFitRow).join("")}</ul>`
+      : `<div class="lfNone"><p>${mpOccOf(mg.slot) === "breakfast" ? "No recipe has the tag “breakfast”." : "No recipe matches."}</p></div>`;
   }
   const list = lmvFiltered(recipes);
   return list.length
@@ -63,7 +80,9 @@ function lmvRecipePanel(ctx) {
   return lfPanel("lmvRecP", {
     title: mg.slot ? lmvSlotName(mg.slot) : "Recipes",
     sub: mg.slot ? "" : n ? String(n) : "",
-    actions: mg.slot ? `<button type="button" class="tb" data-lf="mgSlotOff">Show all recipes</button>` : `<button type="button" class="tb" data-lf="wtTab" data-page="cook/new">New recipe</button>`,
+    actions: mg.slot
+      ? `<button type="button" class="tb" data-lf="mgSlotOff">Show all recipes</button>`
+      : `<button type="button" class="tb" data-lf="wtTab" data-page="cook/new">New recipe</button>`,
     body: filters + `<div id="lmvList">${n ? lmvListHtml(ctx.recipes) : LMV_NO_RECIPES}</div>`,
     cls: `${n ? "lfGrow " : ""}lmvRecipes`,
     flush: true,
@@ -134,7 +153,14 @@ function lmvRecipeDialog(id) {
   d.querySelector("#lmvName").focus();
 }
 /* a recipe of Morrow Table opens there */
-LF_ACT.lmvEdit = (el) => lmvOpenRecipe(el.dataset.id);
+LF_ACT.lmvEdit = (el) => {
+  /* from the list beside the week it opens there first, with the meals it can be planned for */
+  if (!mwOpen() || !el.closest("#lmvRecP") || mg.slot) return lmvOpenRecipe(el.dataset.id);
+  mg.rec = el.dataset.id;
+  mg.recN = 0;
+  mg.sel = "";
+  lfDraw();
+};
 LF_ACT.lmvAisle = (s) => lmvForm.aisles.set(s.dataset.key, s.value);
 document.addEventListener("input", (e) => {
   if (e.target.id === "lmvIng") $("lmvPre").innerHTML = lmvPreviewHtml(e.target.value);
@@ -221,9 +247,13 @@ function lmvLearnedHtml(p) {
   const { strat, days } = mpLearn(p.log),
     shop = mpShopDay(wsDoc("_wn")?.bought);
   const facts = [
-    strat ? `You ${{ prep: "cook ahead", extra: "cook a little extra", fresh: "cook fresh" }[strat.v]} (${strat.n} of the last ${strat.of} weeks).` : "",
+    strat
+      ? `You ${{ prep: "cook ahead", extra: "cook a little extra", fresh: "cook fresh" }[strat.v]} (${strat.n} of the last ${strat.of} weeks).`
+      : "",
     days ? `You plan ${mgList(days.v.map((x) => LF_WEEKDAYS[x]))} (${days.n} of ${days.of}).` : "",
-    p.log.length ? `Dishes you kept are suggested earlier, dishes you took out later. ${lfCount(p.log.length, "weeks")} so far.` : "Nothing yet. It starts with the first plan you save.",
+    p.log.length
+      ? `Dishes you kept are suggested earlier, dishes you took out later. ${lfCount(p.log.length, "weeks")} so far.`
+      : "Nothing yet. It starts with the first plan you save.",
     shop ? `You usually shop on ${NW_DAY_NAMES[shop.v]}, from ${shop.of} receipts and purchases.` : "",
   ].filter(Boolean);
   return `<ul class="mgLearn">${facts.map((x) => `<li>${esc(x)}</li>`).join("")}</ul>${p.log.length ? '<button type="button" class="tb" data-once data-lf="lmvForget">Forget what was learned</button>' : ""}`;
@@ -231,8 +261,13 @@ function lmvLearnedHtml(p) {
 LF_ACT.lmvPrefs = () => {
   const p = mgPrefs();
   const num = ([key, label, by, unit]) => lfStepper("lmvP_" + key, label, p[key], { by, unit }),
-    chk = (id, label, on) => `<label class="lfChk"><input type="checkbox" id="lmvP_${id}"${on ? " checked" : ""}>${label}</label>`,
-    time = (key, label, from, to) => `<label>${label}<select class="lfSel" id="lmvP_${key}">${lfOptions(mgTimeOpts(from, to, 30).map((t) => [String(lfMinOfDay(t, 0) / 60), t]), String(p[key]))}</select></label>`,
+    chk = (id, label, on) =>
+      `<label class="lfChk"><input type="checkbox" id="lmvP_${id}"${on ? " checked" : ""}>${label}</label>`,
+    time = (key, label, from, to) =>
+      `<label>${label}<select class="lfSel" id="lmvP_${key}">${lfOptions(
+        mgTimeOpts(from, to, 30).map((t) => [String(lfMinOfDay(t, 0) / 60), t]),
+        String(p[key]),
+      )}</select></label>`,
     part = (title, body) => `<fieldset class="mgSet"><legend>${title}</legend>${body}</fieldset>`;
   const breakfasts = mpPool(mgRecipes(p), p, "breakfast").ok;
   lfDlg("lmvPrefDlg", {
@@ -270,7 +305,8 @@ function lmvReadPrefs() {
     if (!(v >= (unit === "min" ? 0 : 1)) || v > 600) return { bad: ["lmvP_" + key, "Enter a number here."] };
     out[key] = v;
   }
-  for (const id of ["lmvMaxMin", "lmvP_maxActive"]) if ($(id).value.trim() && !(lfTyped($(id).value) > 0)) return { bad: [id, "Enter minutes, or leave it empty."] };
+  for (const id of ["lmvMaxMin", "lmvP_maxActive"])
+    if ($(id).value.trim() && !(lfTyped($(id).value) > 0)) return { bad: [id, "Enter minutes, or leave it empty."] };
   for (const key of ["from", "to", "hard"]) out[key] = +$("lmvP_" + key).value;
   if (out.from >= out.to) return { bad: ["lmvP_to", "The usual time ends before it starts."] };
   if (out.hard < out.to) return { bad: ["lmvP_hard", "This is before the end of the usual time."] };
@@ -285,7 +321,11 @@ LF_ACT.lmvSavePrefs = async () => {
   $("lmvPErr").textContent = bad ? bad[1] : "";
   if (bad) return $(bad[0]).focus();
   const typed = $("lmvMaxMin").value.trim(),
-    mealPrefs = { avoid: lmvWords($("lmvAvoid").value), tags: lmvWords($("lmvLike").value), maxMin: typed ? lfTyped(typed) : null };
+    mealPrefs = {
+      avoid: lmvWords($("lmvAvoid").value),
+      tags: lmvWords($("lmvLike").value),
+      maxMin: typed ? lfTyped(typed) : null,
+    };
   const a = await lfSavePlan(lfYear(), { mealPrefs }),
     b = a && (await mgPrefSave(prefs));
   if (!b) return a?.undo();

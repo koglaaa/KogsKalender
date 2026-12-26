@@ -35,11 +35,11 @@ app({}, async ({ page, go, T, docs }) => {
 
   // Morrow Table shows it and changes it
   await T('setTab("food")'); await page.waitForTimeout(800); await go(1500);
-  const frame = page.frames().find(f => f !== page.mainFrame()), table = () => frame.evaluate(() => document.querySelector('.water').closest('.panel').innerText);
+  const frame = page.frames().find(f => f !== page.mainFrame()), table = () => frame.evaluate(() => document.querySelector('.wat').innerText);
   await frame.evaluate(() => App.go('#today')); await go(500);
-  assert.match(await table(), /0\.25 \/ 3\.00 L/);
-  await frame.evaluate(() => document.querySelector('[data-k="water-500"]').click()); await page.waitForTimeout(300); await go(900); await page.waitForTimeout(200);
-  assert.match(await table(), /0\.75 \/ 3\.00 L/);
+  assert.match(await table(), /0\.25 of 3\.00 L/);
+  await frame.evaluate(() => document.querySelector('[data-k="w-500"]').click()); await page.waitForTimeout(300); await go(900); await page.waitForTimeout(200);
+  assert.match(await table(), /0\.75 of 3\.00 L/);
   await T('setTab("today")'); await go(500); assert.equal(await shown(), '0.75 / 3.00 L');
   // the same removal twice
   const id = await T('hwDay().list.at(-1).id');

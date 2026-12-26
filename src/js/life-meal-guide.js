@@ -19,10 +19,10 @@ const mgDaysOf = (keys) => mgList([...new Set(keys.map((k) => mgWd(mpDayOf(k))))
 
 /* ---------- the right column ---------- */
 const MG_TABS = [
-  ["guide", "Guide"],
+  ["week", "Week"],
+  ["guide", "Plan"],
   ["recipes", "Recipes"],
-  ["cook", "Cooking"],
-  ["prep", "Prep"],
+  ["prep", "Preparation"],
 ];
 /* beside each other the week has the whole height for itself, so the dishes have their own tab. In one column they stand below it */
 const mgBeside = () => matchMedia("(min-width: 901px)").matches;
@@ -49,31 +49,32 @@ LF_ACT.mgSideToggle = () => {
   document.querySelector("#life .mgSideBtn")?.focus({ preventScroll: true });
 };
 function mgSide(ctx) {
-  const list = MG_TABS.filter(([id]) => id !== "cook" || mgBeside());
-  if (!list.some(([id]) => id === mg.tab)) mg.tab = "guide";
+  /* in one column the week has said it all above */
+  const list = MG_TABS.filter(([id]) => id !== "week" || mgBeside());
+  if (!list.some(([id]) => id === mg.tab)) mg.tab = list[0][0];
   if (mgShut())
-    return `<button type="button" class="tb mgSideBtn shut" data-lf="mgSideToggle" aria-expanded="false" title="Show the panel"><i aria-hidden="true">‹</i><span>Guide and recipes</span></button>`;
-  const tabs = list.map(([id, label]) => `<button type="button" class="chip" data-lf="mgTab" data-tab="${id}" aria-pressed="${mg.tab === id}">${label}</button>`).join("");
-  const body = { guide: mgGuidePanel, recipes: lmvRecipePanel, cook: mgDishes, prep: mgPrepPanels }[mg.tab](ctx);
+    return `<button type="button" class="tb mgSideBtn shut" data-lf="mgSideToggle" aria-expanded="false" title="Show the panel"><i aria-hidden="true">‹</i><span>Week and recipes</span></button>`;
+  const tabs = list
+    .map(
+      ([id, label]) =>
+        `<button type="button" class="chip" data-lf="mgTab" data-tab="${id}" aria-pressed="${mg.tab === id}">${label}</button>`,
+    )
+    .join("");
+  const body =
+    (mgBeside() && mwPanel(ctx)) ||
+    { week: mwWeekPanel, guide: mgGuidePanel, recipes: lmvRecipePanel, prep: mgBeside() ? mwPrepPanel : mgPrepPanels }[
+      mg.tab
+    ](ctx);
   const shut = mgBeside()
     ? `<button type="button" class="tb mgSideBtn" data-lf="mgSideToggle" aria-expanded="true" aria-label="Hide the panel" title="Hide the panel: a wider week">›</button>`
     : "";
   return `<div class="mgHead"><div class="dkgrp lfVs mgTabs" role="group" aria-label="Right side">${tabs}</div>${shut}</div>${body}`;
 }
-const mgDishes = (ctx) => lmvCookPanel(ctx) || lfPanel("lmvCookP", { title: "Cooking this week", body: `<div class="lfNone"><p>Nothing to cook yet. The dishes stand here once the plan is saved.</p></div>` });
-/* what else belongs to the week, one click away */
-function mgWeekFoot(ctx) {
-  const dishes = lmvDishes(ctx).filter((b) => !b.done).length,
-    buy = lmvShopData((mgDraftShop(ctx) || ctx).week).flatMap((g) => g.items.filter(lmvMissing)).length;
-  /* the counts are for the week on screen, not for tonight's dinner: say so */
-  const mon = lmvMonday(),
-    when = mon === lfWeekStart(lfToday()) ? "this week" : `in week ${+lfWeekKey(mon).slice(-2)}`;
-  const go = (tab, text) => `<button type="button" class="hmGo" data-lf="mgTab" data-tab="${tab}">${text} ›</button>`;
-  return `${go("cook", dishes ? `${dishes} ${dishes === 1 ? "dish" : "dishes"} to cook ${when}` : `Cooking ${when}`)}${go("prep", buy ? `${lfCount(buy, "ingredients")} missing ${mgDraftShop(ctx) ? "for your draft" : when}` : "What to buy")}`;
-}
 function mgShow(tab) {
   mgSetShut(false);
-  mg.tab = tab;
+  mg.tab = tab === "cook" ? "prep" : tab;
+  mg.sel = mg.rec = "";
+  mg.swap = false;
   if (tab !== "recipes") mg.slot = "";
   lfDraw();
 }
@@ -120,24 +121,58 @@ function mgStartHtml(d) {
     dinners = mgHard(),
     hard = dinners.filter((x) => ["tight", "busy", "impossible"].includes(x.ev.level));
   const recipes = lmvRecipes().length;
+  const open = slots.length ? [] : mwOpenKeys();
   const text = !recipes
     ? "Add a few recipes in Morrow Table first, so that there is something to plan with."
-    : !slots.length
-      ? "Every meal of the chosen days is planned."
-      : `${lfCount(slots.length, "meals")} to plan on ${mgDaysOf(slots)}. ${
-          hard.length ? `${mgDaysOf(hard.map((x) => x.key))} ${hard.length === 1 ? "leaves" : "leave"} little time to cook.` : dinners.length ? "There is time to cook every evening." : ""
-        }`;
-  const ways = MG_WAYS.map(([v, label, does], i) => mgBtn("mgWay", label, does, { way: v }, i ? "mgW" : "mgW pri")).join("");
+    : open.length
+      ? `${mgCap(lfCount(open.length, "meals"))} without a plan: ${mgList(open.slice(0, 3).map((k) => `${mgWd(mpDayOf(k))} ${mpOccOf(k)}`))}${open.length > 3 ? ` and ${open.length - 3} more` : ""}.`
+      : !slots.length
+        ? "To plan more days or to change the week, choose how."
+        : `${lfCount(slots.length, "meals")} to plan on ${mgDaysOf(slots)}. ${
+            hard.length
+              ? `${mgDaysOf(hard.map((x) => x.key))} ${hard.length === 1 ? "leaves" : "leave"} little time to cook.`
+              : dinners.length
+                ? "There is time to cook every evening."
+                : ""
+          }`;
+  const ways = MG_WAYS.map(([v, label, does], i) =>
+    mgBtn("mgWay", label, does, { way: v }, i ? "mgW" : "mgW pri"),
+  ).join("");
   const add = `<button type="button" class="nwA pri" data-lf="wtTab" data-page="cook"><b>Open Recipes</b></button>`;
-  return mgCard("How do you want to plan this week?", text, `<div class="nwAs">${recipes ? ways : add}</div>`) + mgDaysHtml(dinners);
+  return (
+    mgCard(
+      recipes && !slots.length && !open.length ? "Every meal is planned" : "How do you want to plan this week?",
+      text,
+      `<div class="nwAs">${recipes ? ways : add}</div>`,
+    ) + mgDaysHtml(dinners)
+  );
 }
 /* the evenings with the time at home; every guess can be opened */
 /* where the day is spent, and what the kitchen there allows */
-const mgPlaceText = (day) => (day.trip && !mg.d.home[day.d] ? mpClean(day.trip.name) : day.home ? "home " + mgHome(day) : day.empty ? "nothing planned" : "at home");
-const mgKitchenText = (day) => (day.kitchen === "ask" ? "kitchen?" : { full: day.trip ? "full kitchen" : "", reheat: "only warm up", provided: "meals there", none: "no kitchen" }[day.kitchen] || "");
-const MG_LEVEL = { easy: "time to cook", tight: "little time", busy: "too late to cook", impossible: "no time", off: "kitchen not known" };
+const mgPlaceText = (day) =>
+  day.trip && !mg.d.home[day.d]
+    ? mpClean(day.trip.name)
+    : day.home
+      ? "home " + mgHome(day)
+      : day.empty
+        ? "nothing planned"
+        : "at home";
+const mgKitchenText = (day) =>
+  day.kitchen === "ask"
+    ? "Confirm kitchen"
+    : { full: day.trip ? "full kitchen" : "", reheat: "only warm up", provided: "meals there", none: "no kitchen" }[
+        day.kitchen
+      ] || "";
+const MG_LEVEL = {
+  easy: "time to cook",
+  tight: "little time",
+  busy: "too late to cook",
+  impossible: "no time",
+  off: "kitchen not known",
+};
 function mgLevelText(x) {
-  if (x.ev.level === "off") return x.day.kitchen === "ask" ? "is there a kitchen?" : MG_KITCHEN[x.day.kitchen]?.toLowerCase() || MG_LEVEL.off;
+  if (x.ev.level === "off")
+    return x.day.kitchen === "ask" ? "is there a kitchen?" : MG_KITCHEN[x.day.kitchen]?.toLowerCase() || MG_LEVEL.off;
   return MG_LEVEL[x.ev.level];
 }
 function mgDaysHtml(list) {
@@ -151,8 +186,11 @@ LF_ACT.mgWay = (b) => {
     cal = nwCal();
   if (way !== "self" && !cal.ok && !cal.off) return toast("Your calendar is still being read. Try again in a moment.");
   mg.tab = "guide";
+  const open = mwOpenKeys();
   mgDo((d) => {
     const first = !d.way;
+    /* nothing left on the usual days: then it is about the other empty meals of the week */
+    if (first && !mgSlots(d).length) for (const k of open) d.where[k] = "home";
     d.way = way;
     d.status = "draft";
     /* what is there already stays: only gaps are filled when the way changes */
@@ -173,13 +211,17 @@ function mgWhy(d) {
   for (const x of late.slice(0, 3)) {
     const { day } = x,
       name = mgWd(day.d);
-    if (day.home) out.push(`${name}: home at ${mgHome(day)}${day.train ? `, ${day.train.name} at ${lwHm(day.train.s)}` : ""}.`);
+    if (day.home)
+      out.push(`${name}: home at ${mgHome(day)}${day.train ? `, ${day.train.name} at ${lwHm(day.train.s)}` : ""}.`);
     else if (day.train) out.push(`${name}: ${day.train.name} at ${lwHm(day.train.s)}.`);
     else out.push(`${name}: ${x.ev.level === "tight" ? "only few recipes fit" : "no recipe fits in time"}.`);
   }
   if (late.length > 3) out.push(`${mgDaysOf(late.slice(3).map((x) => x.key))}: little time too.`);
   const away = all.filter((x) => x.day.trip && x.day.kitchen === "full");
-  if (away.length) out.push(`${mgDaysOf(away.map((x) => x.key))}: ${mpClean(away[0].day.trip.name)}, with a full kitchen as you said.`);
+  if (away.length)
+    out.push(
+      `${mgDaysOf(away.map((x) => x.key))}: ${mpClean(away[0].day.trip.name)}, with a full kitchen as you said.`,
+    );
   if (easy.length) out.push(`${mgDaysOf(easy.map((x) => x.key))}: time to cook.`);
   return out;
 }
@@ -187,17 +229,24 @@ function mgHead(d) {
   const prep = Object.values(d.plan).filter((m) => m.kind === "prep").length,
     extra = Object.entries(d.plan).filter(([, m]) => m.kind === "extra"),
     n = Object.keys(d.plan).filter((k) => mpOccOf(k) !== "breakfast").length;
-  if (d.sessions.length) return `Prepare ${mgWord(prep)} ${prep === 1 ? "dinner" : "dinners"} on ${mgList(d.sessions.map((s) => NW_DAY_NAMES[lfParse(s.d).getDay()]))}`;
+  if (d.sessions.length)
+    return `Prepare ${mgWord(prep)} ${prep === 1 ? "dinner" : "dinners"} on ${mgList(d.sessions.map((s) => NW_DAY_NAMES[lfParse(s.d).getDay()]))}`;
   if (extra.length) return `Cook extra for ${mgDaysOf(extra.map(([k]) => k))}`;
   if (!n) return Object.keys(d.plan).length ? "Breakfast is planned" : "Nothing planned yet";
-  return Object.values(d.plan).some((m) => m.kind === "stock") ? "Use what is ready, cook the rest fresh" : "Cook fresh, no cooking ahead";
+  return Object.values(d.plan).some((m) => m.kind === "stock")
+    ? "Use what is ready, cook the rest fresh"
+    : "Cook fresh, no cooking ahead";
 }
 const mgPortionsOf = (s) => lfSum(s.dishes.map((x) => x.portions));
 function mgSesHtml(s, more = "") {
-  const facts = [lfCount(mgPortionsOf(s), "portions"), s.dishes.length === 1 ? "1 dish" : s.dishes.length + " dishes"].join(" · ");
+  const facts = [
+    lfCount(mgPortionsOf(s), "portions"),
+    s.dishes.length === 1 ? "1 dish" : s.dishes.length + " dishes",
+  ].join(" · ");
   return `<div class="mgSes" data-ses="${esc(s.id)}"><b>${esc(mgSpan(s.s, s.e))}</b><span>${esc(s.dishes.map((x) => `${x.name} × ${x.portions}`).join(", "))}</span><small>For ${esc(mgList(s.slots.map((k) => lfDayText(mpDayOf(k)).replace(/ .*/, "") + (mpOccOf(k) === "dinner" ? "" : " " + mpOccOf(k)))))} · ${facts}</small>${more}</div>`;
 }
-const mgSesActs = (s) => `<span class="mgSa"><button type="button" class="tb lmvMini" data-lf="mgSesTime" data-id="${esc(s.id)}">Change the time</button><button type="button" class="tb lmvMini" data-lf="mgSesDrop" data-id="${esc(s.id)}">Remove</button></span>`;
+const mgSesActs = (s) =>
+  `<span class="mgSa"><button type="button" class="tb lmvMini" data-lf="mgSesTime" data-id="${esc(s.id)}">Change the time</button><button type="button" class="tb lmvMini" data-lf="mgSesDrop" data-id="${esc(s.id)}">Remove</button></span>`;
 /* what is still open, with the reason of the engine, or what is missing to go on */
 function mgOpenHtml(d) {
   if (!d.open.length) return "";
@@ -206,7 +255,8 @@ function mgOpenHtml(d) {
   return `<div class="mgDays"><h4>${lfCount(d.open.length, "meals")} still to plan</h4><ul>${d.open.map(row).join("")}</ul></div>`;
 }
 /* the trips whose kitchen nobody has told yet, when a planned meal depends on it */
-const mgKitchens = (d) => mgKnown().trips.filter((t) => t.days.some((x) => !mgKitchenOf(d, x, t) && mgSlots(d).some((k) => mpDayOf(k) === x)));
+const mgKitchens = (d) =>
+  mgKnown().trips.filter((t) => t.days.some((x) => !mgKitchenOf(d, x, t) && mgSlots(d).some((k) => mpDayOf(k) === x)));
 /* the answer only matters when cooking ahead is worth a thought */
 const mgKeepsAsk = () => mgResult().asks.includes("keeps") && (mg.d.strat === "prep" || mgResult().hard.length > 1);
 /* what would make a better plan possible: one hint at a time */
@@ -214,9 +264,12 @@ function mgHint(d) {
   const p = mgPrefs(),
     slots = mgSlots(d),
     trip = mgKitchens(d)[0];
-  if (trip) return `<div class="mgHint"><span><b>${esc(trip.name)}</b>: will there be a kitchen?</span><button type="button" class="tb" data-lf="mgOne" data-q="kitchen">Answer</button></div>`;
-  if (slots.some((k) => mpOccOf(k) === "breakfast") && !mpPool(mgRecipes(p), p, "breakfast").ok.length) return mgBreakfastOffer();
-  if (mgKeepsAsk() && !d.declined) return `<div class="mgHint"><span>How long do your dishes keep? Only then can they be cooked for more than the next day.</span><button type="button" class="tb" data-lf="mgKeeps">Say how long</button></div>`;
+  if (trip)
+    return `<div class="mgHint"><span><b>${esc(trip.name)}</b>: will there be a kitchen?</span><button type="button" class="tb" data-lf="mgOne" data-q="kitchen">Answer</button></div>`;
+  if (slots.some((k) => mpOccOf(k) === "breakfast") && !mpPool(mgRecipes(p), p, "breakfast").ok.length)
+    return mgBreakfastOffer();
+  if (mgKeepsAsk() && !d.declined)
+    return `<div class="mgHint"><span>How long do your dishes keep? Only then can they be cooked for more than the next day.</span><button type="button" class="tb" data-lf="mgKeeps">Say how long</button></div>`;
   return "";
 }
 function mgUsualHtml(d) {
@@ -233,9 +286,13 @@ function mgPlanHtml(d) {
   const shop = n ? mgShopLine(d) : "";
   const acts = [
     n ? mgBtn("mgCheck", "Check the plan", "then save it", {}, "pri") : "",
-    d.sessions.length ? mgBtn("mgFresh", "Don't cook ahead", "cook fresh this week", {}) : !d.declined ? "" : mgBtn("mgAhead", "Cook ahead after all", "", {}),
+    d.sessions.length
+      ? mgBtn("mgFresh", "Don't cook ahead", "cook fresh this week", {})
+      : !d.declined
+        ? ""
+        : mgBtn("mgAhead", "Cook ahead after all", "", {}),
     other ? mgBtn("mgCompare", "Compare plans", lfCount(mgResult().options.length, "plans")) : "",
-    mgBtn("mgAnew", "Suggest other recipes", "what is locked stays"),
+    mgBtn("mgAnew", "Suggest other recipes", "locked meals stay"),
     mgBtn("mgOne", "Change days and meals", "", { q: "days" }),
   ].join("");
   return `${mgCard(
@@ -245,7 +302,11 @@ function mgPlanHtml(d) {
   )}${mgHint(d)}${mgOpenHtml(d)}${mgDaysHtml(mgHard())}`;
 }
 LF_ACT.mgCheck = () => mgDo((d) => (d.step = "check"), { quiet: true });
-LF_ACT.mgBack = () => mgDo((d) => (d.step = d.way === "guided" && d.step !== "check" ? mgPrev(d) : d.way === "guided" ? mgAsks(d).at(-1) : ""), { quiet: true });
+LF_ACT.mgBack = () =>
+  mgDo(
+    (d) => (d.step = d.way === "guided" && d.step !== "check" ? mgPrev(d) : d.way === "guided" ? mgAsks(d).at(-1) : ""),
+    { quiet: true },
+  );
 LF_ACT.mgCompare = () => mgDo((d) => (d.step = "compare"), { quiet: true });
 LF_ACT.mgOne = (b) => {
   mg.tab = "guide";
@@ -283,12 +344,30 @@ function mgCompareHtml(d) {
     ["Not planned", (m) => (m.none ? lfCount(m.none, "meals") : "none")],
   ];
   const head = options.map((o) => `<th scope="col">${MG_KIND_TEXT[o.strat][0]}</th>`).join(""),
-    rows = cols.map(([label, f]) => `<tr><th scope="row">${label}</th>${options.map((o) => `<td>${esc(f(o.m))}</td>`).join("")}</tr>`).join(""),
-    use = options.map((o) => `<td>${o.id === d.got ? '<span class="mgIn">In your draft</span>' : `<button type="button" class="tb" data-lf="mgUse" data-id="${o.id}">Use this</button>`}</td>`).join("");
+    rows = cols
+      .map(
+        ([label, f]) =>
+          `<tr><th scope="row">${label}</th>${options.map((o) => `<td>${esc(f(o.m))}</td>`).join("")}</tr>`,
+      )
+      .join(""),
+    use = options
+      .map(
+        (o) =>
+          `<td>${o.id === d.got ? '<span class="mgIn">In your draft</span>' : `<button type="button" class="tb" data-lf="mgUse" data-id="${o.id}">Use this</button>`}</td>`,
+      )
+      .join("");
   /* time that only moves from the week to the weekend is not time saved */
   const ahead = options.find((o) => o.m.session && top > o.m.week),
-    moved = ahead ? `Cooking ahead takes ${effTxt(top - ahead.m.week)} of work off your weekdays. It needs ${effTxt(ahead.m.session)} on ${mgList(ahead.sessions.map((s) => lfDayText(s.d)))}`.replace(/\.?$/, ".") : "";
-  const noStore = !ahead && mgResult().asks?.includes("keeps") ? "Cooking on one day for several is not in the comparison, because most of your recipes do not say how long they keep. Enter it at the recipe under “Keeps”." : "";
+    moved = ahead
+      ? `Cooking ahead takes ${effTxt(top - ahead.m.week)} of work off your weekdays. It needs ${effTxt(ahead.m.session)} on ${mgList(ahead.sessions.map((s) => lfDayText(s.d)))}`.replace(
+          /\.?$/,
+          ".",
+        )
+      : "";
+  const noStore =
+    !ahead && mgResult().asks?.includes("keeps")
+      ? "Cooking on one day for several is not in the comparison, because most of your recipes do not say how long they keep. Enter it at the recipe under “Keeps”."
+      : "";
   return (
     mgCard(
       "Compare plans",
@@ -328,6 +407,8 @@ LF_ACT.mgFill = () => mgReplan({ gaps: true });
 /* a slot is chosen: the recipes on the right are for it */
 function mgPickSlot(key) {
   mgSetShut(false);
+  mg.sel = mg.rec = "";
+  mg.swap = false;
   mg.slot = key;
   mg.tab = "recipes";
   lfPopClose();
@@ -336,8 +417,20 @@ function mgPickSlot(key) {
 LF_ACT.mgPick = (b) => mgPickSlot(b.dataset.slot);
 
 /* ---------- the questions ---------- */
-const MG_WHERE = { home: "At home", packed: "Take along", out: "Eat out", provided: "Provided", skip: "Skip", open: "Not sure" };
-const MG_KITCHEN = { full: "Full kitchen", reheat: "Only warming up", provided: "Meals are provided", none: "No kitchen" };
+const MG_WHERE = {
+  home: "At home",
+  packed: "Take along",
+  out: "Eat out",
+  provided: "Provided",
+  skip: "Skip",
+  open: "Not sure",
+};
+const MG_KITCHEN = {
+  full: "Full kitchen",
+  reheat: "Only warming up",
+  provided: "Meals are provided",
+  none: "No kitchen",
+};
 const mgAhead = (d) => d.strat === "prep" || (d.sessions.length > 0 && !d.declined);
 const MG_ASK = [
   { id: "days", card: mgAskDays },
@@ -357,7 +450,10 @@ function mgUnsure(d) {
   return mgDinners().filter((k) => {
     const day = mgDay(mpDayOf(k));
     if (!day || day.kitchen !== "full" || (!day.est && !d.home[day.d]) || !day.home) return !!d.home[mpDayOf(k)];
-    const later = { ...day, free: day.free.map((f) => (Math.abs(f.s - day.home) < LW_MIN ? { ...f, s: f.s + 60 * LW_MIN } : f)) };
+    const later = {
+      ...day,
+      free: day.free.map((f) => (Math.abs(f.s - day.home) < LW_MIN ? { ...f, s: f.s + 60 * LW_MIN } : f)),
+    };
     return mpEvening(day, pool, p).level !== mpEvening(later, pool, p).level;
   });
 }
@@ -385,8 +481,10 @@ function mgAskHtml(d, id, single = false) {
   return top + q.card(d) + nav;
 }
 /* what is shown is taken as it is */
-LF_ACT.mgSkipAsk = (b) => mgDo((d) => ((d.ans[b.dataset.q] = true), (d.step = mgNext(d, b.dataset.q))), { quiet: true });
-const mgSwitch = (lf, label, on, data = {}, off = false) => `<button type="button" class="nwCh mgCh" data-lf="${lf}"${lfData(data)} aria-pressed="${on}"${off ? " disabled" : ""}><b>${esc(label)}</b></button>`;
+LF_ACT.mgSkipAsk = (b) =>
+  mgDo((d) => ((d.ans[b.dataset.q] = true), (d.step = mgNext(d, b.dataset.q))), { quiet: true });
+const mgSwitch = (lf, label, on, data = {}, off = false) =>
+  `<button type="button" class="nwCh mgCh" data-lf="${lf}"${lfData(data)} aria-pressed="${on}"${off ? " disabled" : ""}><b>${esc(label)}</b></button>`;
 const mgStay = (change) =>
   mgDo((d) => {
     change(d);
@@ -411,19 +509,30 @@ function mgAskDays(d) {
     "Which days should be planned?",
     "Days that are not chosen stay free. What is already planned there stays.",
     `<div class="mgRow">${MG_DAYSETS.map(([label, list]) => mgSwitch("mgDaySet", label, same(list), { set: list.join() })).join("")}</div><div class="mgRow days">${all.map((x) => mgSwitch("mgDayOne", mgWd(x), d.days.includes(x), { d: x }, x < today)).join("")}</div>${
-      d.days.includes(all[4]) ? "" : `<div class="mgRow">${mgSwitch("mgFri", "Only dinner on Friday", friOnly, { slot: fri }, all[4] < today)}</div>`
+      d.days.includes(all[4])
+        ? ""
+        : `<div class="mgRow">${mgSwitch("mgFri", "Only dinner on Friday", friOnly, { slot: fri }, all[4] < today)}</div>`
     }<h4>Which meals?</h4><div class="mgRow">${LM_MEALS.map((m) => mgSwitch("mgMealOn", LMV_MEAL_NAMES[m], d.meals.includes(m), { m })).join("")}</div><p class="lfQuiet">${mgCap(lfCount(mgSlots(d).length, "meals"))} to plan.</p>`,
   );
 }
-LF_ACT.mgDaySet = (b) => mgStay((d) => (d.days = lmvDays(mg.mon).filter((x) => b.dataset.set.split(",").map(Number).includes(lfParse(x).getDay()))));
-LF_ACT.mgDayOne = (b) => mgStay((d) => (d.days = lmvDays(mg.mon).filter((x) => d.days.includes(x) !== (x === b.dataset.d))));
-LF_ACT.mgFri = (b) => mgStay((d) => (d.where[b.dataset.slot] === "home" ? delete d.where[b.dataset.slot] : (d.where[b.dataset.slot] = "home")));
+LF_ACT.mgDaySet = (b) =>
+  mgStay(
+    (d) => (d.days = lmvDays(mg.mon).filter((x) => b.dataset.set.split(",").map(Number).includes(lfParse(x).getDay()))),
+  );
+LF_ACT.mgDayOne = (b) =>
+  mgStay((d) => (d.days = lmvDays(mg.mon).filter((x) => d.days.includes(x) !== (x === b.dataset.d))));
+LF_ACT.mgFri = (b) =>
+  mgStay((d) =>
+    d.where[b.dataset.slot] === "home" ? delete d.where[b.dataset.slot] : (d.where[b.dataset.slot] = "home"),
+  );
 LF_ACT.mgMealOn = (b) => mgStay((d) => (d.meals = LM_MEALS.filter((m) => d.meals.includes(m) !== (m === b.dataset.m))));
 
 /* where: day × meal */
 function mgAskWhere(d) {
   const today = lfToday(),
-    days = lmvDays(mg.mon).filter((x) => x >= today && (d.days.includes(x) || LM_MEALS.some((m) => d.where[x + "." + m]))),
+    days = lmvDays(mg.mon).filter(
+      (x) => x >= today && (d.days.includes(x) || LM_MEALS.some((m) => d.where[x + "." + m])),
+    ),
     covered = lmvProposals(mg.mon),
     week = lmvWeek("_mw_" + mg.key);
   const cell = (key) => {
@@ -440,7 +549,10 @@ function mgAskWhere(d) {
 LF_ACT.mgWhere = (f) => mgStay((d) => (d.where[f.dataset.slot] = f.value));
 
 /* when home */
-const mgTimeOpts = (from, to, step = 15) => Array.from({ length: Math.floor(((to - from) * 60) / step) + 1 }, (_, i) => lwHm(lwAt("2026-01-01", from * 60 + i * step)));
+const mgTimeOpts = (from, to, step = 15) =>
+  Array.from({ length: Math.floor(((to - from) * 60) / step) + 1 }, (_, i) =>
+    lwHm(lwAt("2026-01-01", from * 60 + i * step)),
+  );
 function mgHomeSel(d, x) {
   const own = d.home[x.d],
     guess = x.home ? lwHm(x.home) : "",
@@ -471,12 +583,21 @@ LF_ACT.mgHomeAt = (f) => {
 LF_ACT.mgHomePop = (b) => {
   const x = mgDay(b.dataset.d);
   if (!x) return;
-  const asked = x.events.filter((e) => !e.own && !e.place.train && e.place.at !== "way" && (!e.place.sure || e.place.said));
+  const asked = x.events.filter(
+    (e) => !e.own && !e.place.train && e.place.at !== "way" && (!e.place.sure || e.place.said),
+  );
   const places = [...new Map(asked.map((e) => [mpNameKey(e.name), e])).entries()]
     .slice(0, 3)
     .map(
       ([key, e]) =>
-        `<div class="mgPl"><span>${esc(mpClean(e.name))} is</span><select class="lfSel" data-lfc="mgPlace" data-name="${esc(key)}" aria-label="Where is ${esc(mpClean(e.name))}">${lfOptions([["", "not said"], ["home", "at home"], ["away", "away from home"]], e.place.said ? e.place.at : "")}</select></div>`,
+        `<div class="mgPl"><span>${esc(mpClean(e.name))} is</span><select class="lfSel" data-lfc="mgPlace" data-name="${esc(key)}" aria-label="Where is ${esc(mpClean(e.name))}">${lfOptions(
+          [
+            ["", "not said"],
+            ["home", "at home"],
+            ["away", "away from home"],
+          ],
+          e.place.said ? e.place.at : "",
+        )}</select></div>`,
     )
     .join("");
   lfPop(
@@ -502,16 +623,28 @@ LF_ACT.mgPlace = async (f) => {
 
 /* a kitchen on a trip */
 function mgAskKitchen(d) {
-  const trips = mgKnown().trips.filter((t) => t.days.some((x) => mgSlots(d).some((k) => mpDayOf(k) === x) || mgKitchenOf(d, x, t)));
+  const trips = mgKnown().trips.filter((t) =>
+    t.days.some((x) => mgSlots(d).some((k) => mpDayOf(k) === x) || mgKitchenOf(d, x, t)),
+  );
   const one = (t) => {
     const days = t.days.filter((x) => lmvDays(mg.mon).includes(x) && x >= lfToday()),
       said = (x) => mgKitchenOf(d, x, t),
       now = days.every((x) => said(x) === said(days[0])) ? said(days[0]) : "";
-    return `<h4>${esc(t.name)}, ${esc(mgList([...new Set([days[0], days.at(-1)])].map(lfDayText)).replace(" and ", " to "))}</h4><div class="mgRow">${Object.entries(MG_KITCHEN).map(([v, label]) => mgSwitch("mgKitchen", label, now === v, { v, days: days.join() })).join("")}</div>${
-      days.length > 1 ? `<details class="mgBy" data-keep="mgBy"><summary>Choose for each day</summary><ul class="mgLines">${days.map((x) => `<li><span><b>${esc(lfDayText(x))}</b></span><select class="lfSel" data-lfc="mgKitchenAt" data-d="${x}" aria-label="Kitchen on ${esc(lfDayText(x))}">${lfOptions([["", "not said"], ...Object.entries(MG_KITCHEN)], said(x))}</select></li>`).join("")}</ul></details>` : ""
+    return `<h4>${esc(t.name)}, ${esc(mgList([...new Set([days[0], days.at(-1)])].map(lfDayText)).replace(" and ", " to "))}</h4><div class="mgRow">${Object.entries(
+      MG_KITCHEN,
+    )
+      .map(([v, label]) => mgSwitch("mgKitchen", label, now === v, { v, days: days.join() }))
+      .join("")}</div>${
+      days.length > 1
+        ? `<details class="mgBy" data-keep="mgBy"><summary>Choose for each day</summary><ul class="mgLines">${days.map((x) => `<li><span><b>${esc(lfDayText(x))}</b></span><select class="lfSel" data-lfc="mgKitchenAt" data-d="${x}" aria-label="Kitchen on ${esc(lfDayText(x))}">${lfOptions([["", "not said"], ...Object.entries(MG_KITCHEN)], said(x))}</select></li>`).join("")}</ul></details>`
+        : ""
     }`;
   };
-  return mgCard("Will you have a kitchen there?", "With “only warming up”, food you cooked at home is planned, if you can take it along.", trips.map(one).join(""));
+  return mgCard(
+    "Will you have a kitchen there?",
+    "With “only warming up”, food you cooked at home is planned, if you can take it along.",
+    trips.map(one).join(""),
+  );
 }
 LF_ACT.mgKitchen = (b) => mgStay((d) => b.dataset.days.split(",").forEach((x) => mgKitchenSet(d, x, b.dataset.v)));
 
@@ -522,14 +655,22 @@ function mgAskPrep(d) {
     best = options[0],
     prep = byKind("prep"),
     stock = mgPortions().length;
-  const small = { fresh: "each dinner on its day", extra: "more on a free evening, for the next one", prep: prep?.sessions[0] ? `${mgSpan(prep.sessions[0].s, prep.sessions[0].e)}, ${lfCount(prep.sessions[0].slots.length, "dinners")}` : "choose the time and the days" };
+  const small = {
+    fresh: "each dinner on its day",
+    extra: "more on a free evening, for the next one",
+    prep: prep?.sessions[0]
+      ? `${mgSpan(prep.sessions[0].s, prep.sessions[0].e)}, ${lfCount(prep.sessions[0].slots.length, "dinners")}`
+      : "choose the time and the days",
+  };
   const list = [
     ["prep", "Cook ahead", small.prep],
     ...(byKind("extra") ? [["extra", "Cook a little extra", small.extra]] : []),
     ["fresh", "Cook fresh", small.fresh],
-    ...(stock ? [["stock", "Use what is ready", `${lfCount(stock, "dishes")} at home`]] : []),
+    ...(stock ? [["stock", "Use what is ready", `${stock} ${stock === 1 ? "dish" : "dishes"} at home`]] : []),
   ].sort((a, b) => (b[0] === best.strat) - (a[0] === best.strat));
-  const why = hard.length ? `${mgDaysOf(hard)} ${hard.length === 1 ? "leaves" : "leave"} little time to cook.` : "There is time to cook every evening, so cooking ahead is not needed.";
+  const why = hard.length
+    ? `${mgDaysOf(hard)} ${hard.length === 1 ? "leaves" : "leave"} little time to cook.`
+    : "There is time to cook every evening, so cooking ahead is not needed.";
   return mgCard(
     "Do you want to cook ahead this week?",
     why,
@@ -565,13 +706,23 @@ function mgAskWhen(d) {
     own = d.sessions[0] && !wins.some((w) => w.s === at);
   const small = (w) => {
     const trip = mgTripFor([{ at: w.s }]);
-    return trip.trip || !mgResult().options.length ? (w.d === lfAdd(mg.mon, -1) ? "the Sunday before" : "") : "shops are closed until then, only with food at home";
+    return trip.trip || !mgResult().options.length
+      ? w.d === lfAdd(mg.mon, -1)
+        ? "the Sunday before"
+        : ""
+      : "shops are closed until then, only with food at home";
   };
   return mgCard(
     "When do you want to cook?",
-    wins.length ? "These are free times at home. Nothing is put into your calendar yet." : "There is no free time of this length before the first dinner. Try a shorter one, or choose your own.",
+    wins.length
+      ? "These are free times at home. Nothing is put into your calendar yet."
+      : "There is no free time of this length before the first dinner. Try a shorter one, or choose your own.",
     `<div class="mgRow">${MG_LENS.map((n) => mgSwitch("mgLen", effTxt(n), n === min, { n })).join("")}</div><div class="nwAs">${wins.map((w) => mgBtn("mgWin", mgSpan(w.s, w.e), small(w), { s: w.s, min }, w.s === at ? "pri" : "")).join("")}${own ? mgBtn("mgSesTime", mgSpan(d.sessions[0].s, d.sessions[0].e), "your time", { id: d.sessions[0].id }, "pri") : ""}${mgBtn("mgSesTime", "Choose another time", "")}${
-      d.ses2 ? mgBtn("mgOneSes", "Back to one session", mgSpan(d.ses2.s, d.ses2.s + d.ses2.min * LW_MIN)) : wins.length > 1 ? mgBtn("mgTwoSes", "Split into two sessions", "fresher at the end of the week") : ""
+      d.ses2
+        ? mgBtn("mgOneSes", "Back to one session", mgSpan(d.ses2.s, d.ses2.s + d.ses2.min * LW_MIN))
+        : wins.length > 1
+          ? mgBtn("mgTwoSes", "Split into two sessions", "fresher at the end of the week")
+          : ""
     }</div>`,
   );
 }
@@ -610,7 +761,13 @@ LF_ACT.mgTwoSes = () =>
       first = d.sessions[0]?.s ? { d: d.sessions[0].d, s: d.sessions[0].s } : mgWins(d, min)[0];
     if (!first) return;
     const half = dinners[Math.floor(dinners.length / 2)],
-      second = mpWindows({ days: days.filter((x) => x.d > first.d), mon: mg.mon, minutes: min, before: lwAt(mpDayOf(half), 1440), now: Date.now() }).sort((a, b) => b.s - a.s)[0];
+      second = mpWindows({
+        days: days.filter((x) => x.d > first.d),
+        mon: mg.mon,
+        minutes: min,
+        before: lwAt(mpDayOf(half), 1440),
+        now: Date.now(),
+      }).sort((a, b) => b.s - a.s)[0];
     if (!second) return void toast("There is no second free time before the later dinners.");
     d.ses = { d: first.d, s: first.s, min };
     d.ses2 = { d: second.d, s: second.s, min };
@@ -664,7 +821,9 @@ LF_ACT.mgSesDrop = (b) => {
 function mgCoverKeys(d) {
   const sun = lfAdd(mg.mon, -1),
     ses = d.sessions[0]?.d || d.ses?.d,
-    days = [...(ses === sun && sun >= lfToday() ? [sun] : []), ...lmvDays(mg.mon)].filter((x) => x >= lfToday() && (!ses || x >= ses));
+    days = [...(ses === sun && sun >= lfToday() ? [sun] : []), ...lmvDays(mg.mon)].filter(
+      (x) => x >= lfToday() && (!ses || x >= ses),
+    );
   return days.map((x) => x + ".dinner").filter((k) => !lmvWeek(lmvWeekId(mpDayOf(k))).slots[k]);
 }
 const mgCovered = (d) => d.cover || d.sessions.flatMap((s) => s.slots);
@@ -677,14 +836,24 @@ function mgAskCover(d) {
     hard = mgHard()
       .filter((x) => ["tight", "busy", "impossible"].includes(x.ev.level))
       .map((x) => x.key);
-  const set = (label, list) => (list.length ? mgSwitch("mgCover", label, list.join() === [...now].sort().join(), { set: list.join() }) : "");
+  const set = (label, list) =>
+    list.length ? mgSwitch("mgCover", label, list.join() === [...now].sort().join(), { set: list.join() }) : "";
   const got = d.sessions.flatMap((s) => s.slots),
     miss = now.filter((k) => !got.includes(k));
   return mgCard(
     "Which dinners should it cover?",
     `${lfCount(now.length, "dinners")}, ${p.people === 1 ? "one portion each" : lfCount(p.people, "portions") + " each"}: ${lfCount(now.length * p.people, "portions")}.`,
-    `<div class="mgRow">${keys.includes(sun) ? set("Sun–Wed", days(lfAdd(mg.mon, -1), 4)) : ""}${set("Mon–Thu", days(mg.mon, 4))}${hard.length ? set("Days with little time", hard.filter((k) => keys.includes(k))) : ""}${mgSwitch("mgCover", "None", !now.length, { set: "" })}</div><div class="mgRow days dates">${keys.map((k) => mgSwitch("mgCoverOne", lfDayText(mpDayOf(k)), now.includes(k), { slot: k })).join("")}</div>${
-      miss.length ? `<p class="mgNote">Not covered: ${esc(mgDaysOf(miss))}. ${mgResult().asks.includes("keeps") ? "Nobody said how long the dishes keep, or they do not keep that long." : "No dish keeps that long, or it does not fit."}</p>` : ""
+    `<div class="mgRow">${keys.includes(sun) ? set("Sun–Wed", days(lfAdd(mg.mon, -1), 4)) : ""}${set("Mon–Thu", days(mg.mon, 4))}${
+      hard.length
+        ? set(
+            "Days with little time",
+            hard.filter((k) => keys.includes(k)),
+          )
+        : ""
+    }${mgSwitch("mgCover", "None", !now.length, { set: "" })}</div><div class="mgRow days dates">${keys.map((k) => mgSwitch("mgCoverOne", lfDayText(mpDayOf(k)), now.includes(k), { slot: k })).join("")}</div>${
+      miss.length
+        ? `<p class="mgNote">Not covered: ${esc(mgDaysOf(miss))}. ${mgResult().asks.includes("keeps") ? "Nobody said how long the dishes keep, or they do not keep that long." : "No dish keeps that long, or it does not fit."}</p>`
+        : ""
     }${mgResult().asks.includes("keeps") ? mgBtn("mgKeeps", "Say how long dishes keep", "") : ""}`,
   );
 }
@@ -719,11 +888,23 @@ function mgAskVariety(d) {
     `<div class="nwAs">${MG_VAR.map(([v, label, f]) => mgBtn("mgVar", label, f(n).join(" · "), { v }, v === now ? "pri" : "")).join("")}</div>${d.sessions.map((s) => mgSesHtml(s)).join("")}`,
   );
 }
-LF_ACT.mgVar = (b) => (mg.d.way === "self" ? mgDo((d) => ((d.variety = b.dataset.v), mgPlanInto(d, { gaps: true }))) : mgAnswer("variety", (d) => (d.variety = b.dataset.v)));
+LF_ACT.mgVar = (b) =>
+  mg.d.way === "self"
+    ? mgDo((d) => ((d.variety = b.dataset.v), mgPlanInto(d, { gaps: true })))
+    : mgAnswer("variety", (d) => (d.variety = b.dataset.v));
 
 /* breakfast */
 const MG_EGGS = {
-  ...{ name: "Eggs, toast & cottage cheese", serves: 1, active: null, total: null, keeps: null, fav: true, note: "", steps: "" },
+  ...{
+    name: "Eggs, toast & cottage cheese",
+    serves: 1,
+    active: null,
+    total: null,
+    keeps: null,
+    fav: true,
+    note: "",
+    steps: "",
+  },
   tags: ["breakfast", "savoury", "routine"],
   ing: [
     { n: "Eggs", q: 4, u: "pcs", aisle: "dairy" },
@@ -757,7 +938,9 @@ function mgAskRest(d) {
     "What about breakfast?",
     `${lfCount(n, "breakfasts")} to plan. They do not change what is planned for dinner.`,
     `<div class="nwAs">${usual ? mgBtn("mgRest", "The usual one", usual.name, { v: "usual" }, now === "usual" ? "pri" : "") : ""}${list.length > 1 ? mgBtn("mgRest", "Something different each day", lfCount(list.length, "recipes"), { v: "rotate" }, now === "rotate" ? "pri" : "") : ""}${mgBtn("mgRest", "Leave breakfast open", "", { v: "open" }, now === "open" ? "pri" : "")}</div>${
-      list.length > 1 ? `<label class="mgPl"><span>My usual breakfast</span><select class="lfSel" data-lfc="mgUsual">${lfOptions([["", "none"], ...list.map((r) => [r.id, r.name])], p.breakfast || "")}</select></label>` : ""
+      list.length > 1
+        ? `<label class="mgPl"><span>My usual breakfast</span><select class="lfSel" data-lfc="mgUsual">${lfOptions([["", "none"], ...list.map((r) => [r.id, r.name])], p.breakfast || "")}</select></label>`
+        : ""
     }`,
   );
 }
@@ -773,8 +956,15 @@ LF_ACT.mgUsual = async (f) => {
 /* ---------- how long dishes keep ---------- */
 LF_ACT.mgKeeps = () => {
   const p = mgPrefs(),
-    list = mpPool(mgRecipes(p), p).ok.sort((a, b) => (a.keeps == null ? 0 : 1) - (b.keeps == null ? 0 : 1) || a.name.localeCompare(b.name));
-  const opts = [["", "not said"], ["0", "eat at once"], ...[1, 2, 3, 4, 5].map((n) => [String(n), lfCount(n, "days")]), ["f", "can be frozen"]];
+    list = mpPool(mgRecipes(p), p).ok.sort(
+      (a, b) => (a.keeps == null ? 0 : 1) - (b.keeps == null ? 0 : 1) || a.name.localeCompare(b.name),
+    );
+  const opts = [
+    ["", "not said"],
+    ["0", "eat at once"],
+    ...[1, 2, 3, 4, 5].map((n) => [String(n), lfCount(n, "days")]),
+    ["f", "can be frozen"],
+  ];
   lfDlg("mgKeepDlg", {
     title: "How long do your dishes keep?",
     sub: "In the fridge, as you handle it. Without an answer a dish is planned for the next day at most.",

@@ -77,6 +77,55 @@ const lfHeadBtn = (view) => (view === "week" ? wsNavBtn(view) : [`#life .lfTop [
 const wsNavBtn = (to) => [`#wsNav [data-to="${to}"]`];
 const RELEASES = [
   {
+    id: "2027-01-l",
+    title: "What's new: Morrow Table, redesigned",
+    steps: [
+      {
+        tab: "food",
+        targets: ["#wsNav"],
+        title: "Five calmer pages",
+        text: "Table now opens with your next meal. Recipes, Pantry and Shopping show the list and the details side by side.",
+      },
+      {
+        tab: "meals",
+        targets: ["#lmvGridP"],
+        title: "A row for each day",
+        text: "Click a meal to see it on the right. Drag a planned dish to another empty meal to move it.",
+      },
+      {
+        tab: "meals",
+        targets: ['[data-lf="mgTab"][data-tab="week"]', "#lmvGridP"],
+        title: "The week at a glance",
+        text: "What is planned, what is missing and what can be prepared ahead stand beside the week.",
+      },
+      {
+        tab: "meals",
+        targets: ['[data-lf="mgTab"][data-tab="recipes"]', "#lmvGridP"],
+        title: "Recipes with pictures",
+        text: "Open a recipe beside the week and add it to a meal. Add photos, in Table under Recipes, matches pictures by file name.",
+      },
+      {
+        tab: "meals",
+        targets: ['[data-lf="mgTab"][data-tab="prep"]', "#lmvGridP"],
+        title: "Preparation",
+        text: "Dishes to cook, free portions and leftovers from last week. Drag one onto a meal to use a portion.",
+      },
+    ],
+    changes: {
+      new: [
+        "Overview leads with the next meal and its picture",
+        "Pantry figures filter the list",
+        "Shopping basket moves food to the pantry in one step",
+        "Several recipe photos can be added at once",
+      ],
+      improved: [
+        "The meal week has one row per day, so names have room",
+        "Meals in the calendar count as to confirm, not as open",
+        "The example day has 30 recipes, a full pantry and two planned weeks",
+      ],
+    },
+  },
+  {
     id: "2027-01-k",
     title: "What's new: One app, once more from the start",
     steps: [
@@ -151,7 +200,7 @@ const RELEASES = [
       },
       {
         tab: "meals",
-        targets: ["#mgGuideP", "#lmvGridP"],
+        targets: ["#lmvGridP"],
         title: "A shopping list that fits the plan",
         text: "When you save a plan, the list gets exactly what is missing at home. Saving again adds nothing twice, and your own items stay.",
       },
@@ -209,13 +258,13 @@ const RELEASES = [
       },
       {
         tab: "meals",
-        targets: [".lmvDh", "#lmvGridP"],
+        targets: ["#lmvGridP"],
         title: "When you are home",
         text: "Under each day stands when you are home. Click it to see why, or to correct it. Days without a plan stay flexible.",
       },
       {
         tab: "meals",
-        targets: ["#mgGuideP"],
+        targets: ['[data-lf="mgTab"][data-tab="guide"]'],
         title: "Three ways, one draft",
         text: "Plan for me, Plan with me, or I'll plan myself. You can switch at any time. Nothing is saved before you check it.",
       },
@@ -315,7 +364,10 @@ const RELEASES = [
         "Replan on Today and Calendar",
         "Preferences, profiles and confirmed habits",
       ],
-      fixed: ["What you moved by hand stays when the week is planned again", "A trip of several days no longer fills with proposals before you decided"],
+      fixed: [
+        "What you moved by hand stays when the week is planned again",
+        "A trip of several days no longer fills with proposals before you decided",
+      ],
     },
   },
   {
@@ -470,8 +522,7 @@ const RELEASES = [
         targets: wsNavBtn("week"),
         art: "lifeWeek",
         title: "Your next week",
-        text:
-          "A guided review instead of a second calendar: answer, read the draft day by day, then add only what you chose.",
+        text: "A guided review instead of a second calendar: answer, read the draft day by day, then add only what you chose.",
       },
       {
         tab: "food",
@@ -485,8 +536,7 @@ const RELEASES = [
         targets: ["#list .dkmain", "#tabs"],
         title: "A quieter Plan",
         text:
-          "Calendar, Tasks, Time and Projects, nothing else. " +
-          "Choose a task to see its details beside the table.",
+          "Calendar, Tasks, Time and Projects, nothing else. " + "Choose a task to see its details beside the table.",
       },
       {
         tab: "today",
@@ -519,7 +569,10 @@ const RELEASES = [
         "Text no longer moves on hover, and every page keeps its head in the same place.",
         "An interrupted week review goes on where you left it.",
       ],
-      inside: ["Old addresses such as #life still open the right page.", "Your entries and their stored names have not changed."],
+      inside: [
+        "Old addresses such as #life still open the right page.",
+        "Your entries and their stored names have not changed.",
+      ],
     },
   },
   {
@@ -538,9 +591,7 @@ const RELEASES = [
         tab: "today",
         targets: ["#wsAgenda"],
         title: "One line for now",
-        text:
-          "What comes next, what to do first and what needs a decision. " +
-          "Start or schedule the task from here.",
+        text: "What comes next, what to do first and what needs a decision. " + "Start or schedule the task from here.",
       },
       {
         tab: "today",
@@ -564,8 +615,7 @@ const RELEASES = [
         targets: ["#wPlan", ...wsNavBtn("week")],
         title: "A travel week",
         text:
-          "“Plan next week” asks which days you are away. " +
-          "Only these days pause, the others run at their minimum.",
+          "“Plan next week” asks which days you are away. " + "Only these days pause, the others run at their minimum.",
       },
       {
         tab: "life",
@@ -585,9 +635,7 @@ const RELEASES = [
         tab: "food",
         targets: wsNavBtn("food"),
         title: "Morrow Table",
-        text:
-          "A dated copy of your stock and shopping list. " +
-          "Changes are made in the app itself.",
+        text: "A dated copy of your stock and shopping list. " + "Changes are made in the app itself.",
       },
       {
         tab: "today",
@@ -631,8 +679,7 @@ const RELEASES = [
         targets: ["#wsNav"],
         title: "Everything in one place",
         text:
-          "The sidebar leads to your apps and to three new pages. " +
-          "The calendar, tasks and time work as before.",
+          "The sidebar leads to your apps and to three new pages. " + "The calendar, tasks and time work as before.",
       },
       {
         tab: "today",
@@ -652,9 +699,7 @@ const RELEASES = [
         tab: "assistant",
         targets: wsNavBtn("assistant"),
         title: "The assistant",
-        text:
-          "Ask about your week, your tasks, goals or food. " +
-          "Every answer says which of your data it used.",
+        text: "Ask about your week, your tasks, goals or food. " + "Every answer says which of your data it used.",
       },
       {
         tab: "assistant",

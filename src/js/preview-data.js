@@ -77,26 +77,6 @@ const PV_BEFORE = {
 const PV_SPENT = [[1, 84, "Transport pass"], [2, 23, "Groceries"], [4, 41, "Dinner"], [5, 67, "Groceries"], [8, 12, "Lunch"], [9, 38, "Books"], [11, 54, "Groceries"], [12, 129, "Winter shoes"], [14, 9, "Coffee"], [16, 46, "Groceries"], [18, 88, "Presents"], [19, 142, "Presents"], [21, 31, "Pharmacy"], [22, 73, "Groceries"], [23, 118, "Train tickets"], [24, 29, "Bakery"]];
 const PV_TRIP = [[10, 150, "Accommodation"], [20, 77, "Ski rental"], [22, 35, "Fuel"]];
 
-const PV_RECIPES = [
-  ["yoghurt", "Greek yoghurt, blueberries and granola", 1, 5, ["breakfast"], [["Greek yoghurt", 250, "g"], ["Blueberries", 80, "g"], ["Granola", 50, "g"]], ["Spoon the yoghurt into a bowl.", "Top with blueberries and granola."]],
-  ["wraps", "Chicken avocado wraps", 2, 15, ["quick"], [["Wraps", 4, "pcs"], ["Chicken breast", 300, "g"], ["Avocado", 1, "pcs"], ["Cream cheese", 60, "g"]], ["Fry the chicken in strips.", "Spread the wraps with cream cheese.", "Fill, roll up and halve."]],
-  ["salmon", "Teriyaki salmon with rice", 4, 25, ["fish"], [["Salmon", 600, "g"], ["Spring onions", 4, "pcs"], ["Rice", 300, "g"], ["Teriyaki sauce", 120, "ml"], ["Broccoli", 400, "g"]], ["Cook the rice and steam the broccoli.", "Fry the salmon for 3 minutes on each side.", "Add the teriyaki sauce, serve with spring onions."]],
-  ["pasta", "Tomato pasta with spinach", 2, 20, ["quick"], [["Pasta", 200, "g"], ["Canned tomatoes", 400, "g"], ["Spinach", 150, "g"], ["Parmesan", 40, "g"]], ["Cook the pasta.", "Simmer the tomatoes for 10 minutes.", "Fold in the spinach and top with parmesan."]],
-  ["burger", "Homemade burgers", 4, 35, ["guests"], [["Minced beef", 600, "g"], ["Burger buns", 4, "pcs"], ["Lettuce", 80, "g"], ["Tomatoes", 200, "g"]], ["Shape four patties and season them.", "Fry for 4 minutes on each side.", "Toast the buns and build the burgers."]],
-  ["raclette", "Raclette", 4, 60, ["guests"], [["Raclette cheese", 800, "g"], ["Potatoes", 1200, "g"], ["Ham", 200, "g"], ["Pickles", 200, "g"]], ["Boil the potatoes in their skins.", "Cut cheese and ham.", "Melt everything in the pans at the table."]],
-];
-/* [recipe, portions, day, meals "day.meal", cooked] */
-const PV_COOK = [
-  ["yoghurt", 1, 25, ["25.breakfast"], 1],
-  ["wraps", 2, 25, ["25.lunch"], 1],
-  ["salmon", 4, 25, ["25.dinner"]],
-  ["pasta", 2, 26, ["26.dinner", "27.lunch"]],
-  ["burger", 4, 30, ["30.dinner"]],
-  ["raclette", 4, 31, ["31.dinner", "32.lunch"]],
-];
-/* [name, amount, unit, place, use by] */
-const PV_STOCK = [["Rice", 800, "g", "pantry", 160], ["Teriyaki sauce", 250, "ml", "fridge", 90], ["Broccoli", 500, "g", "fridge", 28], ["Pasta", 500, "g", "pantry", 200], ["Canned tomatoes", 800, "g", "pantry", 300], ["Cream cheese", 115, "g", "fridge", 26], ["Greek yoghurt", 500, "g", "fridge", 34], ["Eggs", 6, "pc", "fridge", 36], ["Granola", 350, "g", "pantry", 120], ["Parmesan", 150, "g", "fridge", 60]];
-const PV_SHOP = "Salmon, Spring onions, Spinach, Minced beef, Burger buns, Lettuce, Tomatoes, Raclette cheese, Potatoes, Ham, Pickles, Milk, Bread, Butter, Apples, Bananas, Coffee, Sparkling wine, Orange juice, Olive oil, Kitchen roll";
 const PV_WATER = [["08:05", 250], ["10:05", 250], ["12:40", 500], ["14:10", 250]];
 
 function pvFixture() {
@@ -142,36 +122,7 @@ function pvFixture() {
   for (const [id, x] of Object.entries(months)) docs.set(id, x);
   docs.set("_life_2026", { year: 2026, started: "2026-12-07", created, modes: [{ id: "pv-m", kind: "holiday", from: pvDay(30), to: pvDay(33), note: "" }] });
 
-  const at = created,
-    table = { foods: {}, lots: {}, moves: {}, recipes: {}, shop: {}, diary: {} };
-  for (const [id, name, serves, total, tags, ing, steps] of PV_RECIPES) {
-    const own = { name, serves, active: total, total, keeps: 2, tags, fav: false, note: "" };
-    docs.set("_mr_kn-pv-" + id, { ...own, steps: steps.join("\n"), ing: ing.map(([n, q, u]) => ({ n, q, u, aisle: lmAisle(n) })) });
-    table.recipes["pv-" + id] = { id: "pv-" + id, ...own, steps, ing: ing.map(([n, q, u]) => ({ n, q, u: u === "pcs" ? "pc" : u, aisle: "", foodId: null })), at, up: at };
-  }
-  for (const [n, q, unit, loc, until] of PV_STOCK) {
-    const id = "pv-l-" + n.toLowerCase().replace(/\W+/g, "-"),
-      d = lfAdd("2026-12-31", until - 31);
-    table.lots[id] = { id, kind: "food", foodId: null, recipeId: null, name: n, unit, loc, date: { kind: "best_before", d }, bought: "2026-12-19", opened: null, cooked: null, frozen: null, n: null, at, up: at };
-    table.moves["pv-m-" + id] = { id: "pv-m-" + id, lotId: id, q, why: "add", ref: id, at, up: at };
-  }
-  PV_SHOP.split(", ").forEach((name, i) => (table.shop["pv-s-" + i] = { id: "pv-s-" + i, name, foodId: null, q: null, u: "", aisle: "", need: [], src: "me", checked: false, bought: false, at: at + i, up: at + i }));
-  localStorage.setItem("kogsnutrition-v1", JSON.stringify({ v: 1, rev: 1, profile: { name: "" }, ...table }));
-  docs.set("_wn", wfSummary(table, Date.now(), lfToday()));
-  for (const d of ["2026-12-25", "2026-12-28"]) {
-    const week = { slots: {}, batches: {}, extra: [], have: {}, bought: {} },
-      key = lfWeekKey(d);
-    for (const [r, portions, day, slots, done] of PV_COOK) {
-      const id = `pv-b-${r}-${day}`;
-      slots.forEach((k, i) => {
-        const [n, meal] = k.split(".");
-        if (lfWeekKey(pvDay(+n)) === key) week.slots[`${pvDay(+n)}.${meal}`] = { kind: i ? "left" : "cook", batch: id, ...(done && { ok: true }), ...(k === "25.dinner" && { t: "19:00" }) };
-      });
-      if (lfWeekKey(pvDay(day)) === key) week.batches[id] = { recipe: "kn-pv-" + r, name: PV_RECIPES.find((x) => x[0] === r)[1], portions, d: pvDay(day), done: !!done };
-    }
-    if (d === "2026-12-25") week.slots["2026-12-25.snack"] = { kind: "quick", note: "Protein shake", t: "16:30" };
-    docs.set("_mw_" + key, week);
-  }
+  pvFood(docs, created);
   docs.set("_lh_2026-12", Object.fromEntries(PV_WATER.map(([t, ml], i) => ["w_pv" + i, { d: "2026-12-25", at: pvMs("2026-12-25", t), ml }])));
   docs.set("_ws", { money: true });
   docs.set("_tour", { seen: RELEASES.map((r) => r.id) });

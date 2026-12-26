@@ -38,7 +38,8 @@ function lmvRefusal(b, key) {
   if (!b) return "That batch is gone.";
   if (b.slots.includes(key)) return "";
   if (b.d && key.slice(0, 10) < b.d) return `${b.name} is cooked on ${lfDayText(b.d)}, after this meal.`;
-  if (lmvPast(b, key.slice(0, 10))) return `${b.name} keeps ${lfCount(lmvKeeps(b), "days")} as you set, so not until ${lfDayText(key.slice(0, 10))}.`;
+  if (lmvPast(b, key.slice(0, 10)))
+    return `${b.name} keeps ${lfCount(lmvKeeps(b), "days")} as you set, so not until ${lfDayText(key.slice(0, 10))}.`;
   return b.left ? "" : `No portion of ${b.name} is left.`;
 }
 /* a portion of a batch into a slot; a batch without a day is cooked on that day */
@@ -91,13 +92,19 @@ function lmvCook(recipeId, portions, key) {
 function lmvFreeFor(key) {
   const day = key.slice(0, 10);
   return [...lmvBatches().values()]
-    .filter((b) => b.left && !b.slots.includes(key) && (!b.d || (b.d <= day && lfDiff(b.d, day) <= 10 && !lmvPast(b, day))))
+    .filter(
+      (b) => b.left && !b.slots.includes(key) && (!b.d || (b.d <= day && lfDiff(b.d, day) <= 10 && !lmvPast(b, day))),
+    )
     .sort((a, b) => String(a.d || "9").localeCompare(String(b.d || "9")));
 }
 function lmvWhen(b, day) {
   if (!b.d) return "no cooking day yet";
   /* planned and done are different things: a day that has passed cooks nothing by itself */
-  const said = b.done ? `cooked ${lfDayText(b.d)}` : b.d >= lfToday() ? `to cook ${lfDayText(b.d)}` : `planned ${lfDayText(b.d)}, not marked cooked`;
+  const said = b.done
+    ? `cooked ${lfDayText(b.d)}`
+    : b.d >= lfToday()
+      ? `to cook ${lfDayText(b.d)}`
+      : `planned ${lfDayText(b.d)}, not marked cooked`;
   return `${said}${b.d !== day && !b.frozen && lmvKeeps(b) === null ? " · storage time not given" : ""}`;
 }
 function lmvFillHtml(key) {
@@ -131,7 +138,10 @@ function lmvNowHtml(key, slot) {
   const b = lmvBatches().get(slot.batch);
   if (!b || Math.abs(lfDiff(lfToday(), key.slice(0, 10))) > 1) return "";
   const cook = b.done ? "" : mgCookLink(b.recipe),
-    log = key.slice(0, 10) <= lfToday() ? '<button type="button" class="tb lmvMini" data-lf="wtTab" data-page="today">Log it in the diary</button>' : "";
+    log =
+      key.slice(0, 10) <= lfToday()
+        ? '<button type="button" class="tb lmvMini" data-lf="wtTab" data-page="today">Log it in the diary</button>'
+        : "";
   return cook || log ? `<div class="lmvKinds">${cook}${log}</div>` : "";
 }
 function lmvFullHtml(key) {
@@ -155,6 +165,8 @@ LF_ACT.lmvSlot = (cell) => {
     full = lmvWeek(lmvWeekId(key.slice(0, 10))).slots[key];
   /* while a plan is open, an empty meal asks for its recipe on the right */
   if (!full && mgOn() && key.slice(0, 10) >= lfToday()) return mgPickSlot(key);
+  /* where the panel is open it shows the meal; otherwise a small window beside it */
+  if (mwOpen()) return mwSelect(key);
   return lfPop(cell, full ? lmvFullHtml(key) : lmvFillHtml(key), lmvSlotName(key));
 };
 LF_ACT.lmvServes = (select) => {
@@ -175,6 +187,7 @@ LF_ACT.lmvTake = async (b) => {
 };
 LF_ACT.lmvKind = async (b) => {
   const { kind, slot } = b.dataset;
+  mg.swap = false;
   lfPopClose();
   await lmvSetSlot(slot, { kind }, `${lmvSlotName(slot)}: ${LMV_KINDS[kind]}`);
 };
@@ -249,9 +262,17 @@ document.addEventListener("drop", (e) => {
   cell.classList.remove("lmvOver");
   const key = cell.dataset.lmvdrop;
   if (kind === "s") mgSesDrop(id, mpDayOf(key));
+  else if (kind === "w") mwMove(id, key);
   else if (kind === "m") id !== key && mgMove(id, key);
   else if (kind === "b") lmvAssign(id, key);
-  else if (mgOn() && !lmvWeek(lmvWeekId(mpDayOf(key))).slots[key]) mgDo((d) => mgPut(d, key, mgRecipes().find((r) => r.id === id)));
+  else if (mgOn() && !lmvWeek(lmvWeekId(mpDayOf(key))).slots[key])
+    mgDo((d) =>
+      mgPut(
+        d,
+        key,
+        mgRecipes().find((r) => r.id === id),
+      ),
+    );
   else lmvCook(id, lmvRecipes().find((r) => r.id === id)?.serves || 2, key);
 });
 

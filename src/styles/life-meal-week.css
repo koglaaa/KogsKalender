@@ -1,0 +1,718 @@
+/* ---- Meal planning on a computer: the days as rows, the panel beside them ---- */
+@media (min-width: 901px) {
+  .mwGrid {
+    display: grid;
+    flex: 1;
+    grid-template-rows: 30px repeat(7, minmax(0, 1fr));
+    min-height: 0;
+  }
+  .mwRow {
+    display: grid;
+    grid-template-columns: 166px repeat(3, minmax(0, 1fr));
+    min-height: 0;
+    border-top: 1px solid var(--line);
+  }
+  .mwHd {
+    align-items: center;
+    border-top: 0;
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--mute);
+  }
+  .mwHd span {
+    padding-left: 10px;
+  }
+  .mwHd span:first-child {
+    padding-left: 14px;
+  }
+  .mwRow.now {
+    background: color-mix(in srgb, var(--acc) 7%, var(--bg));
+  }
+
+  /* the day */
+  .mwDay {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: flex-start;
+    gap: 1px;
+    min-width: 0;
+    padding: 2px 8px 2px 14px;
+    font-size: 12px;
+    line-height: 16px;
+    color: var(--mute);
+  }
+  .mwRow.now .mwDay {
+    box-shadow: inset 3px 0 0 var(--acc);
+  }
+  .mwD {
+    display: flex;
+    align-items: baseline;
+    align-self: stretch;
+    gap: 5px;
+    font-size: 14px;
+    line-height: 19px;
+  }
+  .mwD b {
+    color: var(--ink);
+    font-weight: 650;
+  }
+  .mwD em {
+    margin-left: 3px;
+    font-size: 12px;
+    font-style: normal;
+    font-weight: 600;
+    color: var(--acc);
+  }
+  .mwWhat {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .mwDay :is(.mgAt, .mwSnack),
+  .mwLink {
+    max-width: 100%;
+    min-height: 0;
+    margin-left: -3px;
+    padding: 0 3px;
+    border: 0;
+    border-radius: 5px;
+    background: none;
+    font: inherit;
+    font-style: normal;
+    line-height: 17px;
+    color: var(--mute);
+    text-align: left;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    cursor: pointer;
+  }
+  .mwDay .mgAt.ask {
+    color: var(--warn);
+    font-weight: 600;
+  }
+  .mwDay .mwSnack:not(.add) {
+    color: var(--ink);
+  }
+  .mwDay .mwSnack.add {
+    margin-left: auto;
+    font-size: 12px;
+  }
+  .mwDay .mwSnack.ate {
+    color: var(--ok);
+  }
+  .mwLink {
+    font-size: 12.5px;
+    font-weight: 600;
+    color: var(--acc);
+  }
+  .mwDay :is(.mgAt, .mwSnack, .mwLink):hover,
+  .mwLink:hover {
+    background: var(--tint);
+    text-decoration: underline;
+  }
+
+  /* a meal */
+  .lmvWeekP .mwCell.lmvCell {
+    flex-direction: row;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 10px;
+    min-width: 0;
+    min-height: 0;
+    margin: 3px 3px 3px 0;
+    padding: 3px 8px 3px 7px;
+    border: 0;
+    border-radius: 9px;
+    box-shadow: none;
+    background: none;
+    overflow: hidden;
+    transition: background-color 0.14s;
+  }
+  .lmvWeekP .mwCell.lmvCell:hover {
+    background: color-mix(in srgb, var(--ink) 5%, transparent);
+  }
+  .lmvWeekP .mwCell.lmvCell.pick {
+    background: color-mix(in srgb, var(--acc) 12%, var(--bg));
+    outline: 2px solid var(--acc);
+    outline-offset: -2px;
+  }
+  .lmvWeekP .mwCell.lmvCell.lit {
+    background: color-mix(in srgb, var(--acc) 16%, var(--bg));
+  }
+  .mwCell[draggable="true"] {
+    cursor: grab;
+  }
+  .mwT {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    min-width: 0;
+  }
+  .lmvWeekP .mwCell.lmvCell b {
+    font-size: 13.5px;
+    font-weight: 600;
+    line-height: 17px;
+    color: var(--ink);
+    font-style: normal;
+    -webkit-line-clamp: 2;
+  }
+  .lmvWeekP .mwCell.lmvCell small {
+    flex-wrap: wrap;
+    gap: 0 8px;
+    max-height: 32px;
+    font-size: 12px;
+    line-height: 16px;
+  }
+  .mwCell small i {
+    font-style: normal;
+  }
+  .mwCell .miss,
+  .mwPanel .miss {
+    color: var(--warn);
+    font-weight: 600;
+  }
+  .mwCell .ok,
+  .mwPanel em.ok {
+    color: var(--ok);
+  }
+  .mwCell small .left::before {
+    content: "↺ ";
+  }
+  .lmvWeekP .mwCell.lmvCell.ate b,
+  .lmvWeekP .mwRow.past .mwCell.lmvCell b,
+  .lmvWeekP .mwCell.lmvCell.off b {
+    font-weight: 500;
+  }
+  .lmvWeekP .mwCell.lmvCell.off b,
+  .lmvWeekP .mwCell.lmvCell.prop b {
+    color: var(--mute);
+  }
+  .lmvWeekP .mwRow.past .mwPic {
+    opacity: 0.85;
+  }
+  .lmvWeekP .mwCell.lmvCell.empty > span {
+    display: grid;
+    place-items: center;
+    align-self: stretch;
+    width: 100%;
+    margin: 3px 0;
+    padding: 0;
+    border: 1px dashed color-mix(in srgb, var(--mute) 45%, var(--line));
+    border-radius: 8px;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--mute);
+  }
+  .lmvWeekP .mwCell.lmvCell.empty:hover > span {
+    border-color: var(--acc);
+    color: var(--acc);
+  }
+  .lmvWeekP .mwCell.lmvCell.empty.past > span {
+    justify-items: start;
+    border: 0;
+    font-weight: 400;
+    font-size: 12.5px;
+  }
+  .lmvWeekP .mwCell.lmvCell.empty.shut > span {
+    border: 0;
+    background: repeating-linear-gradient(135deg, var(--card) 0 6px, transparent 6px 12px);
+    font-size: 12.5px;
+  }
+  .lmvWeekP .mwCell.lmvCell.draft {
+    background: repeating-linear-gradient(
+      135deg,
+      transparent 0 7px,
+      color-mix(in srgb, var(--acc) 6%, transparent) 7px 14px
+    );
+  }
+  .mwCell .mgLock {
+    margin: 0;
+    color: var(--acc);
+  }
+  .lmvWeekP .mwCell.lmvCell.lmvOver {
+    background: color-mix(in srgb, var(--acc) 16%, var(--bg));
+  }
+
+  .mwSum {
+    font-size: 13px;
+    color: var(--mute);
+  }
+  .mwSum b {
+    color: var(--ink);
+  }
+  .lmvWeekP > .lfFt {
+    align-items: center;
+    min-height: 38px;
+  }
+}
+
+.mwPic {
+  flex: none;
+  width: 52px;
+  height: 52px;
+  border-radius: 9px;
+  background: var(--card) center / cover no-repeat;
+}
+.mwPic.s {
+  width: 40px;
+  height: 40px;
+  border-radius: 8px;
+}
+.mwPic.icon {
+  display: grid;
+  place-items: center;
+  color: var(--mute);
+}
+.mwPic svg {
+  width: 22px;
+  height: 22px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* the panel */
+.lmvView .lfCol > .mwPanel {
+  flex: 1 1 0;
+  min-height: 0;
+}
+.mwPanel > .pnb {
+  padding: 16px;
+}
+.mwPart + .mwPart,
+.mwPart:not(:first-child) {
+  margin-top: 18px;
+}
+#mwWeekP .mwPart + .mwPart {
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+.mwPart h3 {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 0 0 8px;
+  font-family: inherit;
+  font-size: 15px;
+  font-weight: 650;
+  line-height: 20px;
+}
+.mwPart h3 .hmGo {
+  flex: none;
+  font-weight: 600;
+}
+.mwPart ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.mwBig {
+  margin: 0 0 8px;
+  font-size: 13.5px;
+  color: var(--mute);
+}
+.mwBig b {
+  font-size: 24px;
+  font-weight: 650;
+  line-height: 28px;
+  color: var(--ink);
+}
+.mwBar {
+  display: flex;
+  gap: 2px;
+  height: 8px;
+  overflow: hidden;
+  border-radius: 4px;
+}
+.mb-ate {
+  background: var(--acc);
+}
+.mb-plan {
+  background: color-mix(in srgb, var(--acc) 42%, var(--bg));
+}
+.mb-off {
+  background: color-mix(in srgb, var(--mute) 55%, var(--bg));
+}
+.mb-cal {
+  background: color-mix(in srgb, var(--acc) 22%, var(--bg));
+}
+.mb-open {
+  background: color-mix(in srgb, var(--mute) 22%, var(--bg));
+}
+.mwKey {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 12px;
+  margin: 8px 0 0;
+  font-size: 12.5px;
+  color: var(--mute);
+}
+.mwKey i {
+  display: inline-block;
+  width: 9px;
+  height: 9px;
+  margin-right: 5px;
+  border-radius: 3px;
+}
+.mwOpen,
+.mwKinds {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+.mwOpen {
+  margin-top: 12px;
+}
+.mwKinds {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+}
+.mwList li {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  gap: 0 10px;
+  padding: 4px 0;
+  font-size: 14px;
+  line-height: 19px;
+}
+.mwList b {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.mwUnder {
+  display: flex;
+  gap: 12px;
+  margin: 6px 0 0;
+  font-size: 12.5px;
+  color: var(--mute);
+}
+.mgHead .mgTabs .chip {
+  justify-content: center;
+  text-align: center;
+}
+.mwNone,
+.mwLead {
+  margin: 0;
+  font-size: 13.5px;
+  line-height: 1.45;
+  color: var(--mute);
+}
+.mwLead + .mwPart {
+  margin-top: 12px;
+}
+.mwTips {
+  display: grid;
+  gap: 10px;
+}
+.mwTips li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+:is(.mwTips, .mwOpts) :is(b, small) {
+  display: block;
+}
+:is(.mwTips, .mwOpts) b {
+  font-size: 13.5px;
+  font-weight: 600;
+  line-height: 18px;
+}
+:is(.mwTips, .mwOpts) small {
+  font-size: 12.5px;
+  line-height: 17px;
+  color: var(--mute);
+}
+.mwOpts em {
+  font-style: normal;
+}
+.mwOpt {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 5px 6px;
+  margin-inline: -6px;
+  border: 0;
+  border-radius: 9px;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.mwOpt:hover {
+  background: var(--tint);
+}
+.mwOpt > span:not(.mwPic) {
+  flex: 1;
+  min-width: 0;
+}
+.mwOpt > i {
+  font-style: normal;
+  font-size: 18px;
+  color: var(--acc);
+}
+
+/* a meal or a recipe in the panel */
+.mwPic.wide {
+  display: block;
+  width: auto;
+  height: clamp(110px, 19vh, 190px);
+  margin: -16px -16px 0;
+  border-radius: 0;
+}
+.mwHead h3 {
+  margin: 14px 0 2px;
+  font-family: inherit;
+  font-size: 18px;
+  font-weight: 650;
+  line-height: 23px;
+}
+.mwPanel .mwHead:first-child h3 {
+  margin-top: 0;
+}
+.mwHead p {
+  margin: 0;
+  font-size: 13px;
+  line-height: 18px;
+  color: var(--mute);
+}
+.mwActs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+.mwActs .tb {
+  padding-inline: 11px;
+}
+.mwPor {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 16px;
+  padding: 10px 0;
+  border-block: 1px solid var(--line);
+}
+.mwPor :is(b, small) {
+  display: block;
+}
+.mwPor b {
+  font-size: 14px;
+  font-weight: 600;
+}
+.mwPor small {
+  font-size: 12.5px;
+  color: var(--mute);
+}
+.mwPor + .mwPart {
+  margin-top: 14px;
+}
+.mwIng li {
+  display: grid;
+  grid-template-columns: 8px minmax(0, 1fr) auto;
+  align-items: baseline;
+  gap: 0 9px;
+  padding: 5px 0;
+  font-size: 13.5px;
+  line-height: 18px;
+}
+.mwIng i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--ok);
+}
+.mwIng .miss i {
+  background: var(--warn);
+}
+.mwIng .look i {
+  background: color-mix(in srgb, var(--mute) 60%, var(--bg));
+}
+.mwIng li.miss {
+  color: inherit;
+  font-weight: inherit;
+}
+.mwIng b {
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.mwIng small {
+  grid-column: 2 / -1;
+  font-size: 12.5px;
+  line-height: 16px;
+  color: var(--mute);
+}
+.mwIng .ok small {
+  display: none;
+}
+.mwIng .miss small {
+  color: var(--warn);
+}
+.mwPanel > .lfFt {
+  display: flex;
+  gap: 8px;
+  padding: 10px 16px;
+}
+.mwPanel > .lfFt .lfSp {
+  flex: 1;
+}
+.mwAdd {
+  display: grid;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.mwNone.pad {
+  padding: 14px 16px;
+}
+.lmvView .lfCol + .lfCol .lmvBatch.mwDish {
+  grid-template-columns: 40px minmax(0, 1fr) auto 28px;
+  gap: 8px 10px;
+  padding: 10px 10px 10px 14px;
+}
+.lmvView .lfCol + .lfCol .mwDish b {
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 18px;
+}
+.mwDish small {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0 10px;
+  font-size: 12.5px;
+  line-height: 17px;
+  color: var(--mute);
+}
+.mwDish small i {
+  font-style: normal;
+}
+.mwDish .miss {
+  color: var(--warn);
+  font-weight: 600;
+}
+.mwDish .ok {
+  color: var(--ok);
+}
+.mwDo {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.mwDo .lfSel {
+  flex: 0 1 112px;
+  min-width: 0;
+}
+.mwDo .lmvDone {
+  margin-left: auto;
+}
+.mwDone summary {
+  padding: 11px 14px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--mute);
+  cursor: pointer;
+}
+.lmvRecipes .lmvName b {
+  white-space: normal;
+}
+
+/* the tab "Preparation": one scroll for its three parts */
+.mwFlow {
+  display: flex;
+  flex: 1 1 0;
+  flex-direction: column;
+  gap: 14px;
+  min-height: 0;
+  overflow: auto;
+}
+.mwFlow > .lfP {
+  flex: none !important;
+  max-height: none !important;
+}
+.mwFlow > .lfP > .pnb {
+  overflow: visible;
+}
+@media (min-width: 901px) and (max-width: 1240px) {
+  .mwRow {
+    grid-template-columns: 134px repeat(3, minmax(0, 1fr));
+  }
+  .lmvWeekP .mwCell.lmvCell {
+    gap: 7px;
+    padding-inline: 5px;
+  }
+  .mwCell .mwPic {
+    width: 36px;
+    height: 36px;
+  }
+  .lmvWeekP .mwCell.lmvCell b {
+    font-size: 12.5px;
+    line-height: 16px;
+  }
+}
+@media (max-height: 800px) {
+  .mwCell .mwPic {
+    width: 44px;
+    height: 44px;
+  }
+}
+@media (max-height: 800px) and (max-width: 1240px) {
+  .mwCell .mwPic {
+    width: 36px;
+    height: 36px;
+  }
+}
+.lmvView .lfCol + .lfCol .mwDish > .lfX {
+  grid-area: 1 / 4;
+}
+@media (min-width: 901px) and (max-width: 1240px) {
+  .mwDay .mgAt.ask {
+    white-space: normal;
+    line-height: 14px;
+  }
+}
+/* a large window: bigger pictures and names rather than empty rows */
+@media (min-width: 1700px) and (min-height: 960px) {
+  .mwRow {
+    grid-template-columns: 190px repeat(3, minmax(0, 1fr));
+  }
+  .mwCell .mwPic {
+    width: 96px;
+    height: 78px;
+  }
+  .lmvWeekP .mwCell.lmvCell {
+    gap: 14px;
+  }
+  .lmvWeekP .mwCell.lmvCell b {
+    font-size: 15px;
+    line-height: 20px;
+  }
+  .lmvWeekP .mwCell.lmvCell small {
+    font-size: 13px;
+    line-height: 18px;
+  }
+  .mwDay {
+    font-size: 13px;
+    line-height: 18px;
+  }
+  .mwD {
+    font-size: 16px;
+    line-height: 22px;
+  }
+}
+.mgGuide .mgC h3 {
+  font-family: inherit;
+  font-size: 16px;
+  font-weight: 650;
+}

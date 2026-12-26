@@ -25,7 +25,7 @@ const W = '_mw_2027-W02', D = '_mp_2027-W02';
 
 const open = (o, fn) => app(o.docs || docs, async ctx => {
   const { page, go, T } = ctx;
-  await go(1200); await T(`lfGo("meals","${o.week || '2027-01-11'}")`); await go(1500);
+  await go(1200); await T(`lfGo("meals","${o.week || '2027-01-11'}")`); await go(1500); await T('mgShow("guide")'); await go(300);
   const cell = k => `.lmvCell[data-slot="${k}"]`;
   await fn({ ...ctx, cell,
     click: async sel => { await page.click(sel); if (/askYes/.test(sel)) await page.waitForTimeout(300); await go(700); },
@@ -296,7 +296,7 @@ async ({ page, T, go, docs: all }) => {
   const frame = () => page.frames().find(f => f !== page.mainFrame());
   const ok = async () => JSON.parse(await T(`JSON.stringify(Object.fromEntries(Object.entries(lmvWeek("${W}").slots).map(([k, s]) => [k.slice(8), !!s.ok])))`));
   await T('wtGo("#today")'); await go(1500);
-  assert.match(await frame().locator('.row.plan.next').innerText(), /Canteen\s+Up next/);
+  assert.match(await frame().locator('#page').innerText(), /Lunch[^]*Canteen/);
   const log = frame().getByRole('button', { name: 'Log as eaten: Chili' });
   await log.click(); await go(1500);
   assert.equal(await log.count(), 0);

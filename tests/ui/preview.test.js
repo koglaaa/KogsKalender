@@ -9,6 +9,14 @@ app({}, async ({ page, go, T, docs }) => {
   assert.match(await text(), /€984[^]*€516/); assert.equal(await page.locator('.hmHead ~ * .hm, .hm').count(), 7);
   assert.ok(await page.evaluate(() => document.documentElement.scrollHeight <= innerHeight), 'the page fits the window');
 
+  // the food: 30 recipes, both weeks say their shopping list is current, and today's dinner lacks exactly two things
+  const food = await T(`(() => { const f = pvFixture(), t = JSON.parse(localStorage.getItem('kogsnutrition-v1'));
+    return { mr: [...f.docs.keys()].filter(k => k.startsWith('_mr_')).length, lists: ['_mw_2026-W52', '_mw_2026-W53'].map(k => f.docs.get(k).list.n),
+      lots: Object.keys(t.lots).length, open: Object.values(t.shop).filter(x => !x.checked && !x.bought).length,
+      missing: Object.values(t.shop).filter(x => x.plan && ['Salmon', 'Spring onions'].includes(x.name)).map(x => [x.name, x.q, x.u].join(' ')) }; })()`);
+  assert.equal(food.mr, 30); assert.equal(food.lots, 55); assert.equal(food.open, 28); assert.deepEqual(food.lists, [5, 13]);
+  assert.deepEqual(food.missing.sort(), ['Salmon 600 g', 'Spring onions 4 pc']);
+
   // hidden amounts leave no figure behind, neither in the text nor in a tooltip or label
   await page.click('.hmEye'); await go(500);
   assert.doesNotMatch(await page.locator('#wsMon').evaluate(e => e.outerHTML), /€\s?\d/);

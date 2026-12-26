@@ -30,6 +30,7 @@ const PARTS = {
       "life-wizard.css",
       "life-meals.css",
       "life-meal-guide.css",
+      "life-meal-week.css",
       "life-insights.css",
       "ws.css",
       "ws-food.css",
@@ -115,7 +116,9 @@ const PARTS = {
       "life-tab.js",
       "demo.js",
       "preview-data.js",
+      "preview-food.js",
       "life-chart.js",
+      "dishes.js",
       "life-dash.js",
       "life-goal.js",
       "life-goal-form.js",
@@ -144,6 +147,7 @@ const PARTS = {
       "life-meal-draft.js",
       "life-meal-guide.js",
       "life-meal-prep.js",
+      "life-meal-week.js",
       "life-meal-apply.js",
       "life-insights.js",
       "life-notify.js",
@@ -189,7 +193,10 @@ function checkAllListed() {
   for (const folder of ["styles", "js"]) {
     const listed = Object.values(PARTS).flatMap((p) => (p.folder === folder ? p.files : []));
     const extra = fs.readdirSync(path.join(SRC, folder)).filter((f) => !listed.includes(f));
-    if (extra.length) throw new Error(`not listed in build.js: src/${folder}/${extra.join(", ")}. A new file belongs into PARTS; a file left over from an older version must be deleted.`);
+    if (extra.length)
+      throw new Error(
+        `not listed in build.js: src/${folder}/${extra.join(", ")}. A new file belongs into PARTS; a file left over from an older version must be deleted.`,
+      );
   }
 }
 

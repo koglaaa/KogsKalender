@@ -1,5 +1,5 @@
 // Takes Morrow Table over from its own repository, KogsScanner, so that Morrow can show it in a frame.
-//   node table.js <folder of KogsScanner>    writes src/table/app.html (one page) and table/*.txt (readers, loaded when needed)
+//   node table.js <folder of KogsScanner>    writes src/table/app.html (one page), src/js/dishes.js and table/*.txt (readers, loaded when needed)
 // Then run: node build.js. Nothing in src/table or table/ is edited by hand: change KogsScanner/nutrition instead.
 const fs = require("fs");
 const path = require("path");
@@ -17,7 +17,8 @@ const app = path.join(from, "nutrition"),
   };
 
 /* the wide layout begins earlier: beside the sidebar of Morrow the frame is about 220 px narrower than the window */
-const narrower = (text) => text.replaceAll("min-width:1000px", "min-width:760px").replaceAll("max-width:999.9px", "max-width:759.9px");
+const narrower = (text) =>
+  text.replaceAll("min-width:1000px", "min-width:760px").replaceAll("max-width:999.9px", "max-width:759.9px");
 
 /* dark and light follow the setting of Morrow (data-theme), not the one of the system */
 function themed(css) {
@@ -37,7 +38,8 @@ function themed(css) {
 const page = read("index.html"),
   scripts = [...page.matchAll(/<script src="([^"]+)"><\/script>/g)].map((m) => m[1]),
   body = page.slice(page.indexOf("<body>") + 6, page.indexOf('<script src="'));
-if (scripts.length < 20 || scripts.at(-1) !== "boot.js") throw new Error("index.html of Morrow Table looks different, please check table.js");
+if (scripts.length < 20 || scripts.at(-1) !== "boot.js")
+  throw new Error("index.html of Morrow Table looks different, please check table.js");
 const code = ["host.js", ...scripts]
   .map((f) => {
     const text = narrower(read(f));
@@ -57,6 +59,11 @@ ${code}
 </body></html>
 `,
 );
+/* Meal planning shows the same illustrations as Morrow Table */
+write(
+  "src/js/dishes.js",
+  "/* Taken over from KogsScanner/nutrition/dishes.js by table.js. Not edited here. */\n" + read("dishes.js"),
+);
 for (const [to, file] of [
   ["barcode-1", "zxing-wasm-data.js"],
   ["barcode-2", "zxing-reader.js"],
@@ -64,4 +71,6 @@ for (const [to, file] of [
   ["pdf-2", "pdfjs/pdf.min.mjs"],
 ])
   write(`table/${to}.txt`, fs.readFileSync(path.join(from, file), "utf8"));
-console.log(`Morrow Table taken over: ${scripts.length + 1} scripts, ${Math.round(fs.statSync(path.join(__dirname, "src/table/app.html")).size / 1024)} KB`);
+console.log(
+  `Morrow Table taken over: ${scripts.length + 1} scripts, ${Math.round(fs.statSync(path.join(__dirname, "src/table/app.html")).size / 1024)} KB`,
+);

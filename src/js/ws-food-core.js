@@ -72,8 +72,7 @@ function wfParse(text) {
 }
 
 /* soonest date first, without a date last */
-const wfByDate = (a, b) =>
-  (a.date?.d || "9999").localeCompare(b.date?.d || "9999") || a.name.localeCompare(b.name);
+const wfByDate = (a, b) => (a.date?.d || "9999").localeCompare(b.date?.d || "9999") || a.name.localeCompare(b.name);
 
 function wfSummary(state, atMs, todayYmd) {
   const sums = new Map();
@@ -112,7 +111,13 @@ function wfSummary(state, atMs, todayYmd) {
   if (wfObj(state.diary)) {
     /* planned meals that were logged: "<day>.<meal>" of the meal plan */
     const old = lfAdd(todayYmd, -WF_ATE_DAYS);
-    ate = [...new Set(wfList(state.diary).map((e) => wfStr(e.slot, 40).split("#")[0]).filter((s) => s && s >= old))].sort();
+    ate = [
+      ...new Set(
+        wfList(state.diary)
+          .map((e) => wfStr(e.slot, 40).split("#")[0])
+          .filter((s) => s && s >= old),
+      ),
+    ].sort();
     const from = lfAdd(todayYmd, -6),
       days = new Set(
         wfList(state.diary)
@@ -123,7 +128,13 @@ function wfSummary(state, atMs, todayYmd) {
   }
   /* days on which something was bought, for the usual shopping day */
   const since = lfAdd(todayYmd, -84),
-    bought = [...new Set(wfList(state.buys).map((b) => b.d).filter((d) => wfIsDay(d) && d >= since && d <= todayYmd))].sort();
+    bought = [
+      ...new Set(
+        wfList(state.buys)
+          .map((b) => b.d)
+          .filter((d) => wfIsDay(d) && d >= since && d <= todayYmd),
+      ),
+    ].sort();
   const recipes = Math.min(wfList(state.recipes).filter((r) => wfStr(r.name)).length, WF_MAX.recipes);
   /* cut after sorting: what has to be used first is never the part that falls away */
   return { v: WF_V, at: atMs, stock: stock.sort(wfByDate).slice(0, WF_MAX.stock), shop, logged, ate, recipes, bought };
@@ -160,7 +171,10 @@ function wfRecipe(r) {
     active: wfNum(r.active),
     total: wfNum(r.total),
     keeps: wfNum(r.keeps),
-    tags: (Array.isArray(r.tags) ? r.tags : []).map((t) => wfStr(t, 40)).filter(Boolean).slice(0, 20),
+    tags: (Array.isArray(r.tags) ? r.tags : [])
+      .map((t) => wfStr(t, 40))
+      .filter(Boolean)
+      .slice(0, 20),
     ing: (Array.isArray(r.ing) ? r.ing : [])
       .filter(wfObj)
       .slice(0, WF_MAX.ing)
@@ -175,24 +189,43 @@ function wfRecipe(r) {
   };
 }
 /* kcal and protein of one portion, only when every ingredient with an amount is known: a sum with gaps would mislead */
-const WF_UNITS = { g: ["g", 1], dag: ["g", 10], kg: ["g", 1000], ml: ["ml", 1], cl: ["ml", 10], dl: ["ml", 100], l: ["ml", 1000], tsp: ["ml", 5], tbsp: ["ml", 15] };
+const WF_UNITS = {
+  g: ["g", 1],
+  dag: ["g", 10],
+  kg: ["g", 1000],
+  ml: ["ml", 1],
+  cl: ["ml", 10],
+  dl: ["ml", 100],
+  l: ["ml", 1000],
+  tsp: ["ml", 5],
+  tbsp: ["ml", 15],
+};
 function wfBase(food, q, u) {
   const known = Object.hasOwn(WF_UNITS, u) ? WF_UNITS[u] : null;
   if (known) return { q: q * known[1], u: known[0] };
   const size = { pc: food.piece, pack: food.pack, portion: food.serving }[u];
-  if (!wfObj(size) || !(size.q > 0) || size.u === "pack" || size.u === "portion" || (size.u === "pc" && u === "pc")) return null;
+  if (!wfObj(size) || !(size.q > 0) || size.u === "pack" || size.u === "portion" || (size.u === "pc" && u === "pc"))
+    return null;
   return wfBase(food, q * size.q, size.u);
 }
 function wfNutrients(state, r) {
   const list = (Array.isArray(r.ing) ? r.ing : []).filter((i) => wfObj(i) && wfNum(i.q)),
     sum = { kcal: 0, protein: 0 };
-  if (!list.length || !(wfNum(r.serves) > 0)) return null;
+  /* what the recipe states for a portion stands in where the ingredients have no values */
+  const said =
+    wfObj(r.est) && wfNum(r.est.kcal) !== null && wfNum(r.est.protein) !== null
+      ? { kcal: r.est.kcal, protein: r.est.protein, est: true }
+      : null;
+  if (!list.length || !(wfNum(r.serves) > 0)) return said;
   for (const i of list) {
-    const food = wfObj(state.foods) && typeof i.foodId === "string" && Object.hasOwn(state.foods, i.foodId) ? state.foods[i.foodId] : null,
+    const food =
+        wfObj(state.foods) && typeof i.foodId === "string" && Object.hasOwn(state.foods, i.foodId)
+          ? state.foods[i.foodId]
+          : null,
       base = wfObj(food) && wfObj(food.n) ? wfBase(food, i.q, i.u) : null;
-    if (!base || base.u !== food.per) return null;
+    if (!base || base.u !== food.per) return said;
     for (const k of ["kcal", "protein"]) {
-      if (wfNum(food.n[k]) === null) return null;
+      if (wfNum(food.n[k]) === null) return said;
       sum[k] += (food.n[k] * base.q) / 100;
     }
   }
@@ -242,7 +275,12 @@ function wfDecode(values) {
   } catch (e) {
     meta = null;
   }
-  const text = wfObj(meta) ? cells.slice(1, 1 + wfNum(meta.parts)).map((s) => s.slice(1)).join("") : "";
+  const text = wfObj(meta)
+    ? cells
+        .slice(1, 1 + wfNum(meta.parts))
+        .map((s) => s.slice(1))
+        .join("")
+    : "";
   if (!text || text.length !== meta.len || wfNum(meta.rev) === null)
     return { ok: false, error: "The Google Sheet is incomplete. It is read again in a minute." };
   return { ok: true, rev: meta.rev, text };

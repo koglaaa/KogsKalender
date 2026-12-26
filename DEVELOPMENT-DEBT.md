@@ -15,3 +15,6 @@ Open points that could matter for a release. A row is deleted once it is solved 
 | Shopping list from the meal plan | What you put on the list yourself is recognised by its name only | low | Compare the food's id as well | open |
 | Accessibility | Some small notes in the calendar and in the goal cells of Today are 10 to 11 px high, and past days in the calendar are pale on purpose (about 4.5:1) | low | Look at them with the next change of the design tokens | open |
 | Goals | After *Delete all goal data* and Undo, an open Settings window keeps showing the old numbers until it is opened again | low | Draw the window again | open |
+| Morrow Table, redesign | Not looked at in the installed desktop app; dark mode seen at one size only; the phone pages keep the old design | medium | Personal look at 3.6.0-beta.1 | open |
+| Recipe photos | Kept on one device; the sync does not carry pictures | low | Decide whether pictures should travel with the recipes | open |
+| Example data | Nutrition values are estimates; the timer bar covers the lower edge of lists while it runs | low | None before a release | open |

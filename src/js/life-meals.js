@@ -11,7 +11,7 @@
      lfGo("meals", "yyyy-mm-dd" | weekKey) opens that week. */
 const LMV_FOLD_KEY = "todo-meals-breakfast";
 const LMV_LUNCH_KEY = "todo-meals-lunch";
-const LMV_MEAL_NAMES = { breakfast: "Breakfast", lunch: "Lunch", dinner: "Dinner" };
+const LMV_MEAL_NAMES = { breakfast: "Breakfast", lunch: "Lunch", dinner: "Dinner", snack: "Snack" };
 const LMV_KINDS = { quick: "Quick meal", out: "Eating out", takeaway: "Takeaway", none: "Nothing" };
 let lmvMon = "",
   lmvArgSeen,
@@ -31,7 +31,9 @@ const lmvWeekId = (day) => "_mw_" + lfWeekKey(day);
    stored (lmvWrite takes it out again), so deleting the entry is enough to undo it. */
 function lmvAte(slots) {
   const ate = (wtFood()?.ate || []).filter((k) => slots?.[k] && !slots[k].ok);
-  return ate.length ? { ...slots, ...Object.fromEntries(ate.map((k) => [k, { ...slots[k], ok: true, log: true }])) } : slots || {};
+  return ate.length
+    ? { ...slots, ...Object.fromEntries(ate.map((k) => [k, { ...slots[k], ok: true, log: true }])) }
+    : slots || {};
 }
 const lmvUnlog = (slots) =>
   Object.fromEntries(
@@ -65,7 +67,11 @@ function lmvRecipes() {
     all = new Map(stored.map((r) => [r.id, r]));
   for (const { id, data } of wfLiveRecipes(stored)) all.set(id, { ...data, id });
   const live = new Map((wfLink.recipes || []).map((r) => [r.id, r.n]));
-  return [...all.values()].map((r) => ({ ...r, id: r.id.slice(4), n: live.get(r.id) || live.get("_mr_kn-" + r.id.slice(4)) || null }));
+  return [...all.values()].map((r) => ({
+    ...r,
+    id: r.id.slice(4),
+    n: live.get(r.id) || live.get("_mr_kn-" + r.id.slice(4)) || null,
+  }));
 }
 /* the id a recipe has in Morrow Table, "" while it is not known there. Ids differ: what Morrow stores must be safe as the
    name of a document. Every link into Morrow Table goes through here */
@@ -185,7 +191,12 @@ function lfWeekMeals(weekKey) {
         ses = b.ses && lmvWeek(doc).sessions[b.ses],
         key = ses ? b.ses : batchId;
       if (items.has(key)) continue;
-      items.set(key, ses ? { batchId, recipeId: b.recipe, name: "Cook ahead", minutes: Math.round((ses.e - ses.s) / 6e4), day: b.d } : { batchId, recipeId: b.recipe, name: r?.name || b.name, minutes: lmvMinutes(r) ?? 30, day: b.d || null });
+      items.set(
+        key,
+        ses
+          ? { batchId, recipeId: b.recipe, name: "Cook ahead", minutes: Math.round((ses.e - ses.s) / 6e4), day: b.d }
+          : { batchId, recipeId: b.recipe, name: r?.name || b.name, minutes: lmvMinutes(r) ?? 30, day: b.d || null },
+      );
     }
   const cook = [...items.values()];
   const n = lmvShopCount(week);
@@ -227,11 +238,20 @@ function lmvFolded(meal, ctx) {
   } catch (e) {
     console.error(e);
   }
-  return meal === "lunch" && !mgBeside() && !lmvDays(ctx.mon).some((d) => ctx.week.slots[d + ".lunch"] || ctx.scope(d + ".lunch") || (mgOn() && mg.d.plan[d + ".lunch"]));
+  return (
+    meal === "lunch" &&
+    !mgBeside() &&
+    !lmvDays(ctx.mon).some(
+      (d) => ctx.week.slots[d + ".lunch"] || ctx.scope(d + ".lunch") || (mgOn() && mg.d.plan[d + ".lunch"]),
+    )
+  );
 }
 LF_ACT.lmvFold = (b) => {
   try {
-    localStorage.setItem(b.dataset.meal === "lunch" ? LMV_LUNCH_KEY : LMV_FOLD_KEY, b.getAttribute("aria-expanded") === "true" ? "1" : "0");
+    localStorage.setItem(
+      b.dataset.meal === "lunch" ? LMV_LUNCH_KEY : LMV_FOLD_KEY,
+      b.getAttribute("aria-expanded") === "true" ? "1" : "0",
+    );
   } catch (e) {
     console.error(e);
   }
@@ -281,7 +301,16 @@ function lmvDayHead(d, ctx) {
     /* until when somebody is out, a guess in italics; days without a plan say so */
     known = d >= ctx.today && !isPhone() ? mgDay(d) : null,
     flex = d >= ctx.today && !LM_MEALS.some((m) => ctx.scope(d + "." + m) || ctx.week.slots[d + "." + m]);
-  const text = !known || !nwCal().ok ? "" : mgKitchenText(known) ? mgKitchenText(known) : known.home ? "home " + lwHm(known.home) : flex ? "Flexible" : "at home";
+  const text =
+    !known || !nwCal().ok
+      ? ""
+      : mgKitchenText(known)
+        ? mgKitchenText(known)
+        : known.home
+          ? "home " + lwHm(known.home)
+          : flex
+            ? "Flexible"
+            : "at home";
   const chip = open
     ? `<button type="button" class="tb lmvMini" data-once data-lf="lmvAte" data-d="${d}" title="Mark this day as eaten as planned">✓ all eaten</button>`
     : text
@@ -324,8 +353,8 @@ function lmvGridPanel(ctx) {
     title: lmvWeekLabel(mon),
     cls: "lmvWeekP",
     actions: nav,
-    foot: mgBeside() ? mgWeekFoot(ctx) : "",
-    body: lmvGridHtml(ctx),
+    foot: mgBeside() ? mwFoot(ctx) : "",
+    body: mgBeside() ? mwGridHtml(ctx) : lmvGridHtml(ctx),
     flush: true,
   });
 }
@@ -355,7 +384,10 @@ function lmvRender(el) {
   if (!isPhone()) wtShow();
   lmvTakeArg();
   const ctx = lmvCtx();
-  lfHtml(el, `<div class="lmvView${mgShut() ? " shut" : ""}"><div class="lfCol">${lmvGridPanel(ctx)}${mgBeside() ? "" : lmvCookPanel(ctx)}</div><div class="lfCol">${mgSide(ctx)}</div></div>`);
+  lfHtml(
+    el,
+    `<div class="lmvView${mgShut() ? " shut" : ""}"><div class="lfCol">${lmvGridPanel(ctx)}${mgBeside() ? "" : lmvCookPanel(ctx)}</div><div class="lfCol">${mgSide(ctx)}</div></div>`,
+  );
 }
 /* everything one drawing needs. The calendar may have changed since the last one */
 function lmvCtx() {
