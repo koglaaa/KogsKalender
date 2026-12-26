@@ -31,7 +31,10 @@ const app = require('./harness.js'), { world } = require(path.join(TABLE, 'nutri
       await table.evaluate(() => App.go('#more/sync')); await go(300);
       const form = table.locator('form').first();
       await form.locator('textarea').fill('const firebaseConfig = { apiKey: "AIzaSyTestTestTestTestTest", databaseURL: "https://live.firebaseio.com" };');
-      await form.locator('input[type=email]').fill('me@example.com'); await form.locator('input[type=password]').fill('right-password'); await form.locator('button[type=submit]').click();
+      await form.locator('input[type=email]').fill('me@example.com'); await form.locator('input[type=password]').fill('right-password'); // Morrow shows the frame a little smaller at this size; the tool's own click does not know that and lands below the button
+      const inside = await form.evaluate(f => { const r = f.querySelector('button[type=submit]').getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2, w: innerWidth }; });
+      const frame = await (await table.frameElement()).boundingBox(), scale = frame.width / inside.w;
+      await page.mouse.click(frame.x + inside.x * scale, frame.y + inside.y * scale);
       await until(() => table.evaluate(() => Syncing.state().s === 'ok'), 'live sync on the computer');
       await until(() => table.evaluate(() => Store.state.recipes.r1?.name === 'Käse-Lachs „Süß“'), 'the recipe of the phone');
       assert.ok(!seen.some(a => /refresh|auth=|right-password/.test(a)), 'no secret among the arguments');
