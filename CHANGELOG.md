@@ -2,6 +2,11 @@
 
 Versions follow the pattern major.minor.patch. The new features are explained in [FEATURES.md](FEATURES.md).
 
+## 3.7.0-beta.4 (2026-12-26, experimental)
+
+### Added
+- Morrow Table > Recipes: a bin beside the recipe's menu, and Backspace or Delete on the keyboard, ask "Delete recipe?". Undo brings it back.
+
 ## 3.7.0-beta.3 (2026-12-26, experimental)
 
 ### Added
