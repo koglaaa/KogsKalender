@@ -660,7 +660,7 @@
   color: var(--mute);
 }
 .tlP.done {
-  opacity: 0.55;
+  opacity: 0.8;
 }
 .tlP.moved {
   border-style: dashed;
