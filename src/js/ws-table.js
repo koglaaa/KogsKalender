@@ -466,7 +466,7 @@ function wtPlan() {
           slot: key + (demo[key] ? "#" + DM_MARK : ""),
           kind: slot.kind,
           ok: !!slot.ok && !slot.log,
-          name: slot.kind === "none" ? "Skipped" : lmvSlotText(key, slot, batches).name,
+          name: slot.kind === "none" ? slot.note || "Skipped" : lmvSlotText(key, slot, batches).name,
           batch: slot.batch || null,
           ...(slot.t && { t: slot.t }),
           recipeId: lmvTid(batch?.recipe),

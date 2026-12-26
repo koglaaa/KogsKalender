@@ -27,7 +27,7 @@ async function wtPlanTake(row = {}) {
       w = week(lmvWeekId(d)),
       old = w.slots[key];
     if (kind === "empty") delete w.slots[key];
-    else if (!dish) w.slots[key] = { kind, ...(row.name && kind !== "none" && { note: row.name }), ...(row.t && { t: row.t }) };
+    else if (!dish) w.slots[key] = { kind, ...(row.name && (kind !== "none" || row.name === "Food provided") && { note: row.name }), ...(row.t && { t: row.t }) };
     else {
       const id = row.batch || `kn-${d}-${meal}`,
         b = all.get(id),

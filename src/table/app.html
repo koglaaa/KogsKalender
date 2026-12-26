@@ -959,6 +959,49 @@ body.example .ps-count{margin-top:0}
 }
 @media(prefers-reduced-motion:reduce){.pt-wbar i,.pt-cup{transition:none}}
 
+/* "Plan my meals", see views/phone-plan.js */
+@media(max-width:759.9px){
+.pl{display:grid;gap:12px;grid-template-columns:minmax(0,1fr)}
+.pl-weeks{gap:2px}
+.pl-weeks button{flex:1;min-height:44px;border:0;border-radius:22px;background:none;font-weight:500}
+.pl-weeks button[aria-pressed=true]{background:var(--panel);box-shadow:var(--lift);font-weight:600}
+.pl-pick{padding:4px 10px 0}
+.pl-row{display:grid;grid-template-columns:58px repeat(4,minmax(0,1fr));gap:6px;align-items:center;padding:3px 0}
+.pl-top button{min-height:40px;border:0;background:none;font-size:.75rem;font-weight:600;color:var(--soft);padding:0}
+.pl-day{min-height:44px;border:0;background:none;text-align:left;padding:0 4px;line-height:1.15}
+.pl-day b{display:block;font-size:.9375rem}.pl-day small{color:var(--soft);font-size:.75rem}
+.pl-cell{display:flex;align-items:center;justify-content:center;min-height:44px;border:1px solid var(--edge);border-radius:12px;background:var(--panel);color:var(--soft);font-size:.75rem;padding:0}
+.pl-cell[aria-pressed=true]{background:var(--green);border-color:var(--green);color:var(--on-green)}
+.pl-cell.pl-set{background:var(--fill);border-color:transparent}
+.pl-cell .ico{width:18px;height:18px}
+.pl-hint{display:flex;align-items:center;justify-content:space-between;min-height:48px;padding-left:4px;font-size:.875rem}
+.pl-ways .row>.ico{align-self:center;margin-right:12px;width:20px;height:20px;color:var(--soft)}
+.pl-of{font-size:.875rem}.pl-q{font-size:1.375rem;line-height:1.2}
+.pl-opts{display:grid;gap:8px}
+.pl-opt{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:60px;padding:10px var(--pad);border:1px solid var(--line);border-radius:var(--rc);background:var(--panel);text-align:left}
+.pl-opt b{display:block;font-weight:600}.pl-opt small{display:block;color:var(--soft);font-size:.8125rem}
+.pl-opt .ico{visibility:hidden;color:var(--green);width:20px;height:20px}
+.pl-opt[aria-pressed=true]{border-color:var(--green);background:var(--green-wash)}
+.pl-opt[aria-pressed=true] .ico{visibility:visible}
+.pl-tools{display:flex;flex-wrap:wrap;gap:8px}
+.pl-meal .pl-why{color:var(--green-ink)}
+.pl-meal .pt-text b{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}
+.pl .panel .row>.ico{align-self:center;flex:none}
+.pl-keep span{display:inline-flex;align-items:center;min-height:32px;border-radius:16px;background:var(--fill);color:var(--soft);font-size:.8125rem;padding:0 12px}
+.pl-keep[aria-pressed=true] span{background:var(--green-wash);color:var(--green-ink)}
+.pl-foods{margin-bottom:4px}
+.pl-do h2{font-size:1rem;padding:14px var(--pad) 6px}
+.pl-do>p{padding:8px var(--pad) 14px;font-size:.8125rem}
+.pl-box{display:flex;gap:12px;align-items:center;min-height:56px;padding:6px var(--pad);border-top:1px solid var(--line)}
+.pl-box input{flex:none;width:22px;height:22px;accent-color:var(--green)}
+.pl-box b{display:block;font-weight:500}.pl-box small{display:block;color:var(--soft);font-size:.8125rem}
+/* always in reach, above the tabs */
+.pl-bar{position:sticky;bottom:calc(var(--nav) + var(--sab) + 18px);z-index:5;display:flex;align-items:center;gap:4px;padding:8px;border:1px solid var(--line);border-radius:28px;background:var(--panel);box-shadow:var(--lift)}
+.pl-bar .btn{flex:1}.pl-bar p{flex:1;font-size:.875rem;color:var(--soft);white-space:nowrap}.pl-bar p b{color:var(--ink)}
+.pl-bar p+.btn{flex:none;padding-inline:24px}
+.pl-bar .ib:disabled{opacity:.35}.pl-redo{transform:scaleX(-1)}
+}
+
 /* Shopping (ps-) and Pantry (pp-) on the phone, see views/phone-shopping.js and views/phone-pantry.js */
 @media(max-width:759.9px){
 /* its own line under the title, so that the header never grows when the figures do */
@@ -4907,10 +4950,10 @@ function hear(){
   if(w.target!==told.target){if(told.target!==undefined||!st().profile.waterTarget)ops.push({t:'profile.save',profile:{waterTarget:w.target}});told.target=w.target;keep()}
   if(ops.length)quiet(...ops);
 }
-// shared data → Morrow
+// shared data → Morrow. Dishes go before leftovers: a portion of a dish that Morrow does not know yet would count as cooked
 function hand(){
   const {more}=HOST;if(!more.days||more.wait)return;
-  if(Object.keys(more.days).length)for(const x of Object.values(st().plan))if(x.want)once('plan'+x.id+x.up,async()=>{
+  if(Object.keys(more.days).length)for(const x of Object.values(st().plan).sort((a,b)=>(a.kind==='left')-(b.kind==='left')))if(x.want)once('plan'+x.id+x.up,async()=>{
     const {want,at,up,id,...row}=x;
     try{await HOST.ask('plan',row)}catch(e){if(e.code!=='refused')throw e;App.toast(e.say||'Meal planning did not take this change over.');quiet({t:'plan.drop',planId:id});hear()}
   });
@@ -4923,6 +4966,104 @@ function hand(){
 Plan.start=()=>{hear();hand();Store.on(hand)};
 Plan.said=()=>{hear();hand()};
 })();
+
+</script>
+<script>/* mealplan.js */
+// "Plan my meals" on the phone: what to suggest for the meals that were chosen. Pure functions on a draft, nothing is saved here.
+// draft: {week (monday), sel:[slot], ask:{time, ahead, vary, use:[name]}, meals:{slot: meal}, seed}. slot = "<day>.<meal>"
+// meal: {kind, name, recipeId, from?, batch?, cook?, keep?, why}
+//   kind: cook, left (from = the slot of the draft it is cooked for; or batch + cook = portions that are in the pantry already), quick, out, none
+(function(root){'use strict';
+const KN=root.KN||require('./core.js');
+const ASK={time:'any',ahead:'lunch',vary:'some',use:[]};
+// the same single foods as Meal planning on the computer. [name, what it needs]
+const FOODS=[['Apple',[['Apples',1,'pc']]],['Banana',[['Bananas',1,'pc']]],['Berries',[['Berries',125,'g']]],['Cottage cheese and berries',[['Cottage cheese',200,'g'],['Berries',100,'g']]],
+  ['Skyr',[['Skyr',200,'g']]],['Yoghurt',[['Yoghurt',180,'g']]],['Protein shake',[['Protein powder',30,'g'],['Milk',300,'ml']]],['Protein bar',[['Protein bars',1,'pc']]],['Nuts',[['Nuts',30,'g']]],
+  ['Carrots and hummus',[['Carrots',2,'pc'],['Hummus',50,'g']]]].map(([name,ing])=>({name,serves:1,ing:ing.map(([n,q,u])=>({n,q,u,foodId:null}))}));
+const dayOf=k=>k.slice(0,10),mealOf=k=>k.slice(11);
+const order=(a,b)=>dayOf(a).localeCompare(dayOf(b))||KN.MEALS.indexOf(mealOf(a))-KN.MEALS.indexOf(mealOf(b));
+const cooked=k=>/lunch|dinner/.test(mealOf(k));
+const has=(r,re)=>re.test([r.name,...r.tags||[]].join(' | ').toLowerCase());
+// what a recipe is for: breakfast, cooked (lunch and dinner), snack
+function cats(r){
+  const out=[];
+  if(has(r,/breakfast|frühstück|porridge|overnight oats|m[uü]e?sli|granola|pancake|scrambled egg|skyr bowl|yogh?urt bowl/))out.push('breakfast');
+  if(has(r,/snack|shake|smoothie|protein bar|riegel/))out.push('snack');
+  if(!out.length||has(r,/\| (lunch|dinner|mittag|abend)/))out.push('cooked');
+  return out;
+}
+const fits=(r,meal)=>cats(r).includes(meal==='breakfast'||meal==='snack'?meal:'cooked');
+const main=r=>r.ing.map(i=>i.n.toLowerCase()).find(n=>/chicken|hähnchen|huhn|beef|rind|pork|schwein|turkey|pute|mince|faschiert|salmon|lachs|fish|fisch|tuna|tofu|egg|cheese|käse|pasta|lentil/.test(n))||r.ing[0]?.n.toLowerCase()||'';
+const reach=r=>Math.min(4,r.keeps??1); // days a dish keeps; never said: the next day
+const gap=(a,b)=>Math.round((Date.parse(dayOf(b))-Date.parse(dayOf(a)))/864e5);
+// the same small number for the same draft, so that a redraw never changes a suggestion
+const dice=t=>{let h=7;for(const c of t)h=(h*31+c.charCodeAt(0))>>>0;return h%1000/1000};
+const late=(cal,k)=>mealOf(k)==='dinner'&&(cal?.[dayOf(k)]||[]).find(e=>e.t>='17:00'&&e.t<'22:00');
+
+// the best dish for one meal. info: {today, list: KN.suggest(), recent:Set of recipe ids, cal:{day:[{t,name}]}}
+function best(draft,info,k,{not=[]}={}){
+  const ask={...ASK,...draft.ask},meal=mealOf(k),busy=late(info.cal,k),others=Object.entries(draft.meals).filter(([x,m])=>x!==k&&m.kind==='cook');
+  const rows=info.list.filter(x=>fits(x.recipe,meal)&&!not.includes(x.recipe.id)).map(x=>{
+    const r=x.recipe,used=others.filter(([,m])=>m.recipeId===r.id).length,why=[],min=r.total;let p=dice(k+r.id+draft.seed)*2.2;
+    const use=ask.use.filter(n=>r.ing.some(i=>KN.normName(i.n).includes(KN.normName(n))||KN.normName(n).includes(KN.normName(i.n))));
+    const lack=x.missing.filter(m=>m.short||m.status==='none').length;
+    if(use.length){p+=5*use.length;why.push('Uses '+use.slice(0,2).join(' and '))}
+    else if(x.soon&&gap(info.today+'.x',k)<=3){p+=2.5;why.push('Uses what has to be eaten soon')}
+    if(x.all){p+=1.5;why.push('Everything at home')}else p-=Math.min(2,lack*.25);
+    if(r.fav){p+=2;why.push('A favourite')}
+    if(info.recent.has(r.id))p-=2.5;
+    if(cooked(k)){
+      p-=used*7;
+      if((busy||ask.time==='quick')&&min>25){p-=busy?6:4}
+      else if(busy&&min){p+=2;why.unshift(`${min} min, because of ${busy.name} at ${busy.t}`)}
+      else if(ask.time==='quick'&&min)why.push(`Ready in ${min} min`);
+      if(!busy&&ask.time==='time'&&min>=35)p+=1.5;
+      if(others.some(([x_,m])=>cooked(x_)&&Math.abs(gap(x_,k))<=1&&info.by[m.recipeId]&&main(info.by[m.recipeId])===main(r)))p-=2;
+    }else p-=used*({same:-3,some:used>1?4:.5,much:5}[ask.vary]);
+    return{r,p,why:why[0]||(min?`${min} min`:'')};
+  }).sort((a,b)=>b.p-a.p);
+  return rows[0]?{kind:'cook',recipeId:rows[0].r.id,name:rows[0].r.name,why:rows[0].why}:null;
+}
+// leftovers of an earlier meal of the draft that can cover k: [[slot, meal]], nearest first
+const sources=(draft,info,k)=>Object.entries(draft.meals).filter(([x,m])=>m.kind==='cook'&&cooked(x)&&order(x,k)<0&&info.by[m.recipeId]&&gap(x,k)<=reach(info.by[m.recipeId])).sort((a,b)=>order(b[0],a[0]));
+const left=(from,m)=>({kind:'left',recipeId:m.recipeId,name:m.name,from,why:'Cooked once, eaten twice'});
+// fills every chosen meal that is empty; what is there stays
+function fill(draft,info){
+  const d={...draft,meals:{...draft.meals}},ask={...ASK,...d.ask},open=[...d.sel].sort(order).filter(k=>!d.meals[k]);
+  for(const k of open){
+    const near=ask.ahead!=='no'&&cooked(k)?sources(d,info,k).filter(([x])=>!Object.values(d.meals).some(m=>m.from===x)&&gap(x,k)>0):[];
+    if(near.length&&(mealOf(k)==='lunch'||ask.ahead==='much'||late(info.cal,k)))d.meals[k]=left(...near[0]);
+    else{const m=best(d,info,k);if(m)d.meals[k]=m}
+  }
+  return tidy(d,info);
+}
+// leftovers follow the dish they come from; without it, or before it is cooked, the meal is open again
+function tidy(draft,info){
+  const meals={};
+  for(const [k,m] of Object.entries(draft.meals)){
+    if(!draft.sel.includes(k))continue;
+    if(m.kind!=='left'||!m.from){meals[k]=m;continue}
+    const src=draft.meals[m.from],r=info.by[src?.recipeId];
+    if(src?.kind==='cook'&&draft.sel.includes(m.from)&&order(m.from,k)<0&&r&&gap(m.from,k)<=reach(r))meals[k]={...m,recipeId:src.recipeId,name:src.name};
+  }
+  return{...draft,meals};
+}
+// the operations that put the draft into the plan; dishes before the leftovers that need them
+function ops(draft,people,id){
+  const rows=Object.entries(draft.meals).sort((a,b)=>(a[1].kind==='left')-(b[1].kind==='left')||order(a[0],b[0]));
+  const batch=k=>`kn-${k.replace('.','-')}-${id}`.replace(/[^\w-]/g,'-');
+  return rows.map(([k,m])=>({t:'plan.set',d:dayOf(k),meal:mealOf(k),kind:m.kind,name:m.name,recipeId:m.recipeId||null,
+    ...(m.kind==='cook'&&{portions:portions(draft,k,people),batch:batch(k)}),
+    ...(m.kind==='left'&&{portions:people,batch:m.from?batch(m.from):m.batch,cook:m.from?dayOf(m.from):m.cook})}));
+}
+const portions=(draft,k,people)=>people*(1+Object.values(draft.meals).filter(m=>m.from===k).length);
+// what is cooked and what the single foods need: [{r, n}] for P.together
+const needs=(draft,info,people)=>Object.entries(draft.meals).flatMap(([k,m])=>{
+  const r=m.kind==='cook'?info.by[m.recipeId]:m.kind==='quick'?FOODS.find(f=>f.name===m.name):null;
+  return r?[{r,n:m.kind==='cook'?portions(draft,k,people):people}]:[]});
+const MealPlan={ASK,FOODS,dayOf,mealOf,order,cats,fits,best,sources,left,fill,tidy,ops,portions,needs,late,reach};
+if(typeof module!=='undefined'&&module.exports)module.exports=MealPlan;else root.MealPlan=MealPlan;
+})(typeof self!=='undefined'?self:this);
 
 </script>
 <script>/* dishes.js */
@@ -6424,7 +6565,7 @@ function hintList(){
 Views.today={
   render(sub){
     waterShow?.();
-    if(!App.wide())return sub==='week'?PhoneWeek.render():PhoneToday.render();
+    if(!App.wide())return sub==='week'?PhoneWeek.render():sub==='plan'?PhonePlan.render():PhoneToday.render();
     const d=App.day();
     return Overview.render(d,KN.day(P.st(),d),head(d));
   },
@@ -8616,7 +8757,7 @@ function info(d,m,day){
 function subOf(i){
   const {x,state,entries,m,d}=i,r=recipeOf(x),out=[P.MEAL[m]],sum=KN.sumN(entries.map(e=>e.n)).kcal;
   if(state==='empty')return d<App.today()?'Nothing logged':'Nothing planned';
-  if(state==='skip')return 'Skipped';
+  if(state==='skip')return i.at?.name==='Food provided'?'Food provided':'Skipped';
   if(state==='eaten'){
     if(entries.length&&sum.v!==null&&P.track()!=='none')out.push((P.partial(sum)?'≥ ':'')+P.nval('kcal',sum.v)+' kcal');
     else out.push(x?.ok&&!entries.length?'Eaten, not logged':'Eaten');
@@ -8931,7 +9072,7 @@ window.PhoneToday={render,info,mealRow,open,pickRecipe,missingList,svg,minutes,p
 // Meals read and act exactly as on Today (phone-today.js).
 (function(){'use strict';
 const {h,icon,sheet,run}=App;
-const {btn,row,ib}=P;
+const {btn,row,ib}=P,go_=App.go;
 let shift=0,on=false,y=0; // shift: weeks from the one that starts today. y: where the page stood when it was left
 
 function dayCard(d){
@@ -8983,6 +9124,7 @@ function render(){
       h('div',{class:'pw-switch'},ib('left','Seven days before',()=>go(-1),{key:'pw-prev'}),
         h('button',{type:'button',class:'txt',key:'pw-now','aria-label':shift?'Back to the days from today':'Days shown',onclick:()=>go(-shift)},shift?range:'Next 7 days, '+range),
         ib('right','Seven days after',()=>go(1),{key:'pw-next'})),
+      !window.HOST&&btn(PhonePlan.open()?'Continue your meal plan':'Plan my meals',()=>go_('#today/plan'),'main',{key:'pw-plan'}),
       summary(days),days.map(dayCard),
       window.HOST&&h('div',{class:'pw-host'},draft&&h('p',{class:'soft'},`Your draft for ${draft.label} is not saved yet.`),btn('Open Meal planning',()=>HOST.send({op:'open',arg:'meals'}),'',{key:'pw-morrow'})))};
 }
@@ -8991,6 +9133,197 @@ window.PhoneWeek={render,
   leave(){if(on){y=scrollY;on=false}},
   // back from a recipe the days stand where they were
   enter(){scrollTo(0,y)}};
+})();
+
+</script>
+<script>/* views/phone-plan.js */
+// "Plan my meals" on the phone (#today/plan): choose the meals, let the app suggest, answer questions or choose yourself, look
+// it over, save. One draft for all three ways. It stays on this device until it is saved; then the meals go into the plan
+// like any other change (Plan, App.run) and from there to Morrow and the other devices.
+(function(){'use strict';
+const {h,icon,sheet,run,go,toast}=App,{btn,row,ib,input}=P,M=MealPlan;
+const KEY='kogsnutrition-mealdraft';
+const fresh=week=>({week,step:'pick',sel:[],ask:{...M.ASK},meals:{},seed:1});
+let D=null,undo=[],redo=[],q=0,tick={shop:true};
+const today=()=>App.today();
+const people=()=>P.num(P.prof().household)||1;
+const spanOf=mon=>Array.from({length:7},(_,i)=>KN.addDays(mon,i)).filter(d=>d>=today());
+const thisWeek=()=>KN.monday(today()),nextWeek=()=>KN.addDays(thisWeek(),7);
+const taken=k=>{const x=Plan.at(M.dayOf(k),M.mealOf(k));return x&&x.kind!=='empty'?x:null};
+const eaten=k=>KN.day(P.st(),M.dayOf(k)).meals[M.mealOf(k)].length>0;
+function load(){
+  if(!D){if(!Store.isExample)try{D=JSON.parse(localStorage.getItem(KEY))}catch{}
+    if(!D?.sel||![thisWeek(),nextWeek()].includes(D.week))D=fresh(spanOf(thisWeek()).length>2?thisWeek():nextWeek())}
+  // meanwhile planned elsewhere, eaten or over: no longer part of the draft
+  const sel=D.sel.filter(k=>M.dayOf(k)>=today()&&!taken(k)&&!eaten(k));
+  if(sel.length!==D.sel.length)D=M.tidy({...D,sel},info());
+  return D;
+}
+const store=()=>{if(!Store.isExample)try{localStorage.setItem(KEY,JSON.stringify(D))}catch{}};
+const hush=()=>document.getElementById('toast').replaceChildren(); // an old message must not cover the bar
+// one change of the draft that can be taken back
+function put(next,say){undo.push(D);if(undo.length>40)undo.shift();redo=[];D=M.tidy(next,info());hush();store();App.redraw();if(say)toast(say)}
+const step=s=>{hush();D={...D,step:s};store();App.redraw();scrollTo(0,0)};
+const back=()=>{if(!undo.length)return;redo.push(D);D={...undo.pop(),step:D.step};store();App.redraw()};
+const again=()=>{if(!redo.length)return;undo.push(D);D={...redo.pop(),step:D.step};store();App.redraw()};
+function info(){
+  const st=P.st(),t=today(),from=KN.addDays(t,-8);
+  const recent=new Set([...Object.values(st.diary).filter(e=>e.d>=from).map(e=>e.recipeId),...Object.values(st.plan||{}).filter(x=>x.recipeId&&x.d>=from).map(x=>x.recipeId)].filter(Boolean));
+  const cal=Object.fromEntries(spanOf(D?.week||thisWeek()).map(d=>[d,Plan.day(d)?.cal||[]]));
+  return{today:t,list:KN.suggest(st,t,{}),by:st.recipes,recent,cal};
+}
+const named=d=>P.dayName(d)||P.dweek(d),whenOf=k=>`${P.MEAL[M.mealOf(k)]}, ${named(M.dayOf(k))}`;
+const head=(title,to)=>[h('button',{type:'button',class:'ib pw-back',key:'pl-back','aria-label':'Back',onclick:to},icon('left')),h('h1',null,title)];
+const bar=(...n)=>h('div',{class:'pl-bar'},n);
+
+// ---- 1 which meals ----
+function pick(){
+  const days=spanOf(D.week),all=days.flatMap(d=>KN.MEALS.map(m=>`${d}.${m}`)),free=all.filter(k=>!taken(k)&&!eaten(k)),on=new Set(D.sel);
+  const set=(list,want)=>{const s=new Set(D.sel);for(const k of list)want?s.add(k):s.delete(k);put({...D,sel:[...s].sort(M.order)})};
+  const flip=list=>{const f=list.filter(k=>free.includes(k));set(f,!f.every(k=>on.has(k)))};
+  const outs=k=>Plan.day(M.dayOf(k))?.cover?.[['breakfast','lunch','dinner'].indexOf(M.mealOf(k))]==='out';
+  const cell=k=>{const x=taken(k),e=eaten(k);
+    if(x||e)return h('span',{class:'pl-cell pl-set',role:'img','aria-label':`${whenOf(k)}: ${x?.kind==='none'?'skipped':x?.name||'eaten'}`},icon(x?.kind==='none'?'close':'check'));
+    return h('button',{type:'button',class:'pl-cell',key:'pl-c-'+k,'aria-pressed':String(on.has(k)),'aria-label':whenOf(k)+(outs(k)?', probably eating out':''),onclick:()=>set([k],!on.has(k))},on.has(k)?icon('check'):outs(k)?h('small',null,'Out'):null)};
+  const weeks=[thisWeek(),nextWeek()].filter(w=>spanOf(w).length);
+  const begin=how=>{const d={...D,how,step:how==='guided'?'ask':'draft'};q=0;
+    if(how==='auto')put(M.fill(d,info()));else put(d);scrollTo(0,0)};
+  const way=(how,ic,title,sub)=>row({title,sub,lead:icon(ic),after:icon('right'),key:'pl-'+how,onclick:()=>D.sel.length?begin(how):toast('Tap the meals you want to plan first.')});
+  const some=Object.keys(D.meals).length;
+  return{head:head('Plan my meals',()=>go('#today/week')),body:h('div',{class:'pl'},
+    h('div',{class:'pw-switch pl-weeks',role:'group','aria-label':'Week'},weeks.map(w=>h('button',{type:'button',key:'pl-w-'+w,'aria-pressed':String(w===D.week),onclick:()=>{if(w!==D.week)put({...fresh(w),ask:D.ask})}},w===thisWeek()?'This week':'Next week'))),
+    h('section',{class:'panel pl-pick','aria-label':'Which meals?'},
+      h('div',{class:'pl-row pl-top'},h('span'),KN.MEALS.map(m=>h('button',{type:'button',key:'pl-m-'+m,'aria-label':`${P.MEAL[m]}, all days`,onclick:()=>flip(all.filter(k=>M.mealOf(k)===m))},P.MEAL[m]))),
+      days.map(d=>h('div',{class:'pl-row'},h('button',{type:'button',class:'pl-day',key:'pl-d-'+d,'aria-label':named(d)+', all meals',onclick:()=>flip(all.filter(k=>M.dayOf(k)===d))},h('b',null,P.D(d,{weekday:'short'})),h('small',null,P.D(d,{day:'numeric',month:'short'}))),
+        KN.MEALS.map(m=>cell(`${d}.${m}`)))),
+      h('div',{class:'pl-hint'},h('p',{class:'soft','aria-live':'polite'},D.sel.length?`${D.sel.length} ${P.plural(D.sel.length,'meal')} chosen`:'Tap meals, days or a whole column.'),
+        h('button',{type:'button',class:'txt',key:'pl-none',disabled:!D.sel.length,onclick:()=>put({...D,sel:[]})},'Clear'))),
+    h('section',{class:'panel pl-ways'},
+      some&&D.sel.length?way('go','right','Continue this plan',`${some} of ${D.sel.length} meals have something`):null,
+      way('auto','star','Plan for me','A suggestion for every chosen meal'),
+      way('guided','more','Plan with me','Four short questions first'),
+      way('self','search','I’ll plan myself','Choose every dish yourself')))};
+}
+// ---- 2 questions ----
+const QUESTIONS=[
+  {k:'time',t:'How much time for cooking?',o:[['quick','Quick meals','25 minutes at most'],['any','A mix','Quick on evenings with an appointment'],['time','I like to cook','Longer dishes are welcome']]},
+  {k:'ahead',t:'Cook once, eat twice?',o:[['no','No, always fresh',''],['lunch','For the next lunch','Dinner makes a second portion'],['much','As often as possible','Fewer evenings at the stove']]},
+  {k:'vary',t:'Breakfast and snacks',o:[['same','The same every day','Least shopping'],['some','Two or three in turn',''],['much','Something different every day','']]},
+  {k:'use',t:'What should be used up?',multi:true}];
+function ask(){
+  const x=QUESTIONS[q],end=q===QUESTIONS.length-1,set=v=>{D={...D,ask:{...D.ask,[x.k]:v}};store();App.redraw()};
+  const next=()=>{hush();if(!end){q++;App.redraw();scrollTo(0,0);return}put({...M.fill(D,info()),step:'draft'});scrollTo(0,0)};
+  const opt=(on,t,sub,f,key)=>h('button',{type:'button',class:'pl-opt',key,'aria-pressed':String(on),onclick:f},h('span',null,h('b',null,t),sub&&h('small',null,sub)),icon('check'));
+  let list;
+  if(x.multi){
+    const names=[...new Map(KN.stock(P.st(),today()).filter(s=>s.q>0&&s.lot.kind!=='batch'&&s.state!=='blocked').sort((a,b)=>(b.state==='soon')-(a.state==='soon')||String(a.lot.date?.d||'9').localeCompare(String(b.lot.date?.d||'9'))).map(s=>[s.lot.name,s])).values()].slice(0,10),use=D.ask.use;
+    list=names.length?names.map((s,i)=>opt(use.includes(s.lot.name),s.lot.name,s.lot.date?.d?P.until?.(s)||P.D(s.lot.date.d,{day:'numeric',month:'short'}):'',()=>set(use.includes(s.lot.name)?use.filter(n=>n!==s.lot.name):[...use,s.lot.name]),'pl-u-'+i)):h('p',{class:'soft'},'Nothing in the pantry yet. You can go on.');
+  }else list=x.o.map(([v,t,sub])=>opt(D.ask[x.k]===v,t,sub,()=>set(v),`pl-o-${v}`));
+  return{head:head('Plan with me',()=>q?(q--,App.redraw()):step('pick')),body:h('div',{class:'pl'},
+    h('p',{class:'soft pl-of'},`Question ${q+1} of ${QUESTIONS.length}`),h('h2',{class:'pl-q'},x.t),h('div',{class:'pl-opts',role:'group','aria-label':x.t},list),
+    bar(btn(end?'Make the plan':'Next',next,'main',{key:'pl-next'})))};
+}
+// ---- 3 the draft ----
+const lead=(k,m)=>m?.recipeId&&P.st().recipes[m.recipeId]?P.dish(P.st().recipes[m.recipeId],'pt-pic'):h('span',{class:'pt-pic pt-disc t-'+M.mealOf(k)},icon('m-'+M.mealOf(k)));
+function subOf(k,m){
+  const r=P.st().recipes[m.recipeId],meal=P.MEAL[M.mealOf(k)];
+  if(m.kind==='out')return meal+' · Eating out';if(m.kind==='none')return meal+' · Nothing to do';if(m.kind==='quick')return meal+' · No cooking';
+  if(m.kind==='left')return `${meal} · Leftovers${m.from?' from '+named(M.dayOf(m.from)):''}`;
+  const n=M.portions(D,k,people());return [meal,PhoneToday.minutes(r?.total),n>people()&&P.qty(n,'portion')].filter(Boolean).join(' · ');
+}
+const change=(k,m,say)=>put({...D,meals:m?{...D.meals,[k]:m}:Object.fromEntries(Object.entries(D.meals).filter(([x])=>x!==k))},say);
+function draft(){
+  const days=[...new Set(D.sel.map(M.dayOf))].sort(),done=D.sel.filter(k=>D.meals[k]).length,open=D.sel.length-done,inf=info();
+  const line=k=>{const m=D.meals[k];
+    return h('div',{class:'pt-meal pw-meal pl-meal'+(m?'':' s-empty')},
+      h('button',{type:'button',class:'pt-open',key:'pl-s-'+k,onclick:()=>m?menu(k):choose(k)},lead(k,m),h('span',{class:'pt-text'},h('b',null,m?m.name:P.MEAL[M.mealOf(k)]),h('small',null,m?subOf(k,m):'Still open'),m?.why&&m.kind==='cook'&&h('small',{class:'pl-why'},m.why))),
+      m?h('button',{type:'button',class:'pt-trail pl-keep',key:'pl-k-'+k,'aria-pressed':String(!!m.keep),'aria-label':(m.keep?'Kept: ':'Keep ')+m.name,onclick:()=>change(k,{...m,keep:!m.keep})},h('span',null,m.keep?'Kept':'Keep'))
+        :h('button',{type:'button',class:'pt-trail pt-add',key:'pl-a-'+k,'aria-label':'Choose for '+whenOf(k),onclick:()=>choose(k)},icon('plus')))};
+  const other=()=>{const meals=Object.fromEntries(Object.entries(D.meals).filter(([,m])=>m.keep||!['cook','left'].includes(m.kind)||m.batch));put(M.fill({...D,meals,seed:D.seed+1},inf),'New suggestions. What you kept stayed.')};
+  return{head:head('Your plan',()=>step('pick')),body:h('div',{class:'pl'},
+    h('div',{class:'pl-tools'},open>0&&btn(`Suggest the ${open} open`,()=>put(M.fill(D,inf)),'small',{key:'pl-fill'}),done>0&&btn('Suggest again',other,'small',{key:'pl-again'})),
+    days.map(d=>h('section',{class:'pw-day','aria-label':P.dweek(d)},h('div',{class:'pw-head'},h('h2',null,P.dayName(d)?P.dayName(d)+', '+P.D(d,{day:'numeric',month:'short'}):P.D(d,{weekday:'long',day:'numeric',month:'short'})),(inf.cal[d]||[]).slice(0,3).map(c=>h('span',{class:'pw-cal'},[c.t,c.name].filter(Boolean).join(' ')))),
+      D.sel.filter(k=>M.dayOf(k)===d).map(line))),
+    bar(h('button',{type:'button',class:'ib',key:'pl-undo','aria-label':'Undo',disabled:!undo.length,onclick:back},PhoneToday.svg(ARROW)),h('button',{type:'button',class:'ib pl-redo',key:'pl-redo','aria-label':'Redo',disabled:!redo.length,onclick:again},PhoneToday.svg(ARROW)),
+      h('p',{'aria-live':'polite'},h('b',null,`${done} of ${D.sel.length}`),' planned'),btn('Review',()=>step('review'),'main',{key:'pl-review',disabled:!done})))};
+}
+const ARROW='<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M8 5L4 9l4 4M4 9h10a5.500 5.500 0 0 1 0 11H9"/></svg>';
+function menu(k){
+  const m=D.meals[k],inf=info();
+  Phone.actions(m.name,whenOf(k),[
+    m.kind==='cook'&&{icon:'sync',text:'Another suggestion',key:'pl-other',run:()=>{const n=M.best({...D,seed:D.seed+1},inf,k,{not:[m.recipeId,...(m.not||[])]});
+      if(n)put({...D,seed:D.seed+1,meals:{...D.meals,[k]:{...n,not:[...(m.not||[]),m.recipeId]}}});else toast('No other recipe fits this meal.')}},
+    {icon:'search',text:'Choose something else',key:'pl-choose',run:()=>choose(k)},
+    D.sel.length>1&&{icon:'right',text:'Swap with another meal',key:'pl-move',run:()=>swapSheet(k)},
+    m.recipeId&&{icon:'cook',text:'View recipe',key:'pl-view',run:()=>go('#cook/'+encodeURIComponent(m.recipeId))},
+    {icon:'close',text:'Leave this meal open',red:true,key:'pl-clear',run:()=>change(k,null)}]);
+}
+function swapSheet(k){
+  const s=sheet({title:'Swap '+D.meals[k].name,sub:whenOf(k),tall:D.sel.length>7});
+  s.body(h('div',{class:'rows'},D.sel.filter(x=>x!==k).map(x=>row({title:whenOf(x),sub:D.meals[x]?.name||'Still open',lead:lead(x,D.meals[x]),key:'pl-to-'+x,onclick:()=>{
+    const meals={...D.meals},a=meals[k],b=meals[x],turn=y=>y===k?x:y===x?k:y;delete meals[k];meals[x]=a;if(b)meals[k]=b;
+    for(const [y,m] of Object.entries(meals))if(m.from)meals[y]={...m,from:turn(m.from)};
+    s.close();const n=Object.keys(meals).length;put({...D,meals});toast(Object.keys(D.meals).length<n?'Swapped. Leftovers that came too early are open again.':'Swapped')}}))));
+}
+// the browser for one meal: recipes with filters, leftovers, food without cooking, eating out
+const FILTERS=[['fit','Fits'],['all','All'],['quick','Up to 25 min'],['home','All at home'],['fav','Favourites']];
+function choose(k){
+  const meal=M.mealOf(k),inf=info(),s=sheet({title:'Choose a meal',sub:whenOf(k),tall:true}),out=h('div'),chipBox=h('div');let f='fit',text='';
+  const take=(m,say)=>{s.close();change(k,m,say)};
+  const src=meal==='breakfast'||meal==='snack'?[]:M.sources(D,inf,k),lots=KN.stock(P.st(),today()).filter(x=>x.lot.kind==='batch'&&x.state!=='blocked'&&x.q>0);
+  const recipeRow=(x,find)=>{const r=x.recipe,n=x.missing.filter(y=>y.short||y.status==='none').length;
+    return row({title:P.mark(r.name,find),lead:P.dish(r,'pt-thumb'),key:'pl-r-'+r.id,sub:[PhoneToday.minutes(r.total),n?`${n} missing`:'All at home',x.soon?'Use soon':null].filter(Boolean).join(' · '),onclick:()=>take({kind:'cook',recipeId:r.id,name:r.name,why:'',keep:true})})};
+  const show=()=>{
+    chipBox.replaceChildren(Phone.chips('Filter',FILTERS,f,v=>{f=v;show()},'pl-f'));
+    const find=text.trim()?KN.matcher(text):null,test={fit:x=>M.fits(x.recipe,meal),all:()=>true,quick:x=>x.recipe.total&&x.recipe.total<=25,home:x=>x.all,fav:x=>x.recipe.fav}[f];
+    const list=inf.list.filter(x=>(find||test(x))&&(!find||find.test(x.recipe.name,...x.recipe.ing.map(i=>i.n)))),foods=(meal==='snack'||meal==='breakfast'||find)?M.FOODS.filter(x=>!find||find.test(x.name)):[];
+    const extra=find||f!=='fit'?[]:[...src.slice(0,4).map(([x,m])=>row({title:m.name,sub:'Leftovers from '+named(M.dayOf(x)),lead:lead(x,m),key:'pl-l-'+x,onclick:()=>take({...M.left(x,m),keep:true})})),
+      ...lots.slice(0,4).map(b=>{const c=Plan.list().find(x=>x.kind==='cook'&&x.recipeId===b.lot.recipeId&&x.d===b.lot.cooked&&x.batch);
+        return row({title:b.lot.name,sub:`${P.qty(b.q,'portion')} in the pantry`,lead:P.disc(meal,'m'),key:'pl-b-'+b.lot.id,onclick:()=>take({kind:'left',name:b.lot.name,recipeId:P.st().recipes[b.lot.recipeId]?b.lot.recipeId:null,batch:c?.batch||b.lot.id,cook:b.lot.cooked,keep:true,why:''})})}),
+      row({title:'Eating out',lead:icon('d-drinks'),key:'pl-out',onclick:()=>take({kind:'out',name:'Eating out',keep:true})}),
+      row({title:'Food is provided',sub:'At work, with friends, on the way',lead:icon('check'),key:'pl-given',onclick:()=>take({kind:'none',name:'Food provided',keep:true})})];
+    out.replaceChildren(...[extra.length&&h('div',{class:'rows'},extra),foods.length&&h('div',{class:'rows pl-foods'},foods.map(x=>row({title:x.name,sub:'No cooking',lead:P.disc(meal,'m'),key:'pl-q-'+x.name,onclick:()=>take({kind:'quick',name:x.name,keep:true})}))),
+      list.length?h('div',{class:'rows'},list.map(x=>recipeRow(x,find))):!foods.length&&h('p',{class:'soft'},find?`Nothing matches “${text.trim()}”.`:'No recipe here. Try another filter.'),
+      find&&meal&&row({title:`Just note “${text.trim()}”`,sub:'Without a recipe',lead:icon('plus'),key:'pl-own',onclick:()=>take({kind:'quick',name:text.trim(),keep:true})})].filter(Boolean));
+  };
+  const field=input({type:'search',placeholder:'Search recipes, food or ingredients','aria-label':'Search',key:'pl-search',oninput:()=>{text=field.value;show()}});
+  show();s.body(h('div',{class:'stack'},field,chipBox,out));
+}
+// ---- 4 look it over and save ----
+function review(){
+  const list=Object.entries(D.meals).sort((a,b)=>M.order(a[0],b[0])),n=kind=>list.filter(([,m])=>m.kind===kind).length,cook=list.filter(([,m])=>m.kind==='cook'),open=D.sel.length-list.length,inf=info();
+  const min=cook.reduce((a,[,m])=>a+(P.st().recipes[m.recipeId]?.total||0),0),need=P.lack(P.together(M.needs(D,inf,people())),1),todo=need.todo.length;
+  const names=[...new Set(list.filter(([,m])=>['cook','quick'].includes(m.kind)).map(([,m])=>m.name))];
+  const fact=(ic,t,sub)=>row({title:t,sub,lead:icon(ic)});
+  const box=(k,on,lock,t,sub)=>h('label',{class:'pl-box'},h('input',{type:'checkbox',checked:on,disabled:lock,key:'pl-t-'+k,onchange:e=>{tick[k]=e.target.checked;App.redraw()}}),h('span',null,h('b',null,t),h('small',null,sub)));
+  const shop=tick.shop&&todo>0;
+  const save=()=>{
+    const id=App.uid(),plan=M.ops(D,people(),id),keep=D;
+    if(!run([...plan,...(shop?[{t:'shop.add',items:P.lackItems(need.todo,names)}]:[])],{undo:false}))return;
+    D=fresh(D.week);D.ask=keep.ask;undo=[];redo=[];store();PhoneWeek.fresh();go('#today/week');
+    // Morrow may have taken the meals over in the meantime, so taking back also says that they are free again
+    toast(`${plan.length} ${P.plural(plan.length,'meal')} planned${shop?`, ${todo} on the shopping list`:''}`,{undo(){
+      if(!Store.undo())return toast('Something changed since, so this can no longer be undone');
+      run(plan.map(o=>({t:'plan.set',d:o.d,meal:o.meal,kind:'empty'})),{undo:false});D={...keep,step:'draft'};store();toast('Undone. Your draft is still there.')}});
+  };
+  return{head:head('Review',()=>step('draft')),body:h('div',{class:'pl'},
+    h('section',{class:'panel'},h('div',{class:'rows'},
+      fact('pot',`${cook.length} ${P.plural(cook.length,'meal')} to cook`,min?PhoneToday.minutes(min)+' in all':null),
+      n('left')>0&&fact('copy',`${n('left')} ${P.plural(n('left'),'time')} leftovers`,null),
+      n('quick')+n('out')+n('none')>0&&fact('check',`${n('quick')+n('out')+n('none')} without cooking`,null),
+      open>0&&row({title:`${open} still open`,sub:'You can save and plan them later',lead:icon('alert'),after:icon('right'),key:'pl-open',onclick:()=>step('draft')}),
+      row({title:need.list.length?`${need.list.length} ${P.plural(need.list.length,'ingredient')} missing`:'Everything is at home',sub:need.list.length&&!todo?'All on your list':null,lead:icon('shopping'),after:need.list.length?icon('right'):null,key:'pl-need',
+        onclick:need.list.length?()=>{const s=sheet({title:'Missing ingredients',sub:'For this plan',tall:need.list.length>6});s.body(PhoneToday.missingList(need.list))}:null}))),
+    h('section',{class:'panel pl-do'},h('h2',null,'What should Morrow do?'),
+      box('plan',true,true,'Save the meals',`${list.length} ${P.plural(list.length,'meal')} in your week plan`),
+      todo>0&&box('shop',tick.shop,false,'Add what is missing to Shopping',`${todo} ${P.plural(todo,'ingredient')}, only what is not at home`),
+      h('p',{class:'soft'},'Cooking times for your calendar are added in Morrow on the computer.')),
+    bar(btn(shop?'Save plan and shopping':'Save plan',save,'main',{key:'pl-save','data-once':true})))};
+}
+window.PhonePlan={
+  render(){load();if(D.step!=='pick'&&!D.sel.length)D.step='pick';const r=({pick,ask,draft,review}[D.step]||pick)();return{title:'Plan my meals',plain:true,...r}},
+  // meals of a draft that is not saved yet, for the week page
+  open:()=>{load();return Object.keys(D.meals).length}};
 })();
 
 </script>

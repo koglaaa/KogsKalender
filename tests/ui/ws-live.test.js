@@ -74,6 +74,19 @@ const app = require('./harness.js'), { world } = require(path.join(TABLE, 'nutri
       assert.equal(await T(`Object.keys(lmvWeek(lmvWeekId("${day}")).batches).length`), 0, 'nothing left to cook');
       await T(`void lmvSetSlot("${day}.breakfast", { kind: "out", note: "Café" }, "")`); await until(() => phone.evaluate(d => Plan.at(d, 'breakfast')?.name === 'Café', day), 'a change of Morrow on the phone');
       console.log('ok   meal plan both ways');
+      // "Plan my meals" on the phone: a dish for two days, one meal provided; next week, saved in one step
+      const mon = await phone.evaluate(() => KN.addDays(KN.monday(App.today()), 7)), [a, b, c] = [0, 1, 2].map(n => new Date(Date.parse(mon) + n * 864e5).toISOString().slice(0, 10));
+      await phone.evaluate(([a, b, c]) => {
+        const k = [a + '.dinner', b + '.lunch', c + '.lunch'], meals = { [k[1]]: { kind: 'left', from: k[0], recipeId: 'r1' }, [k[0]]: { kind: 'cook', recipeId: 'r1' }, [k[2]]: { kind: 'none', name: 'Food provided' } };
+        App.run(MealPlan.ops({ sel: k, meals }, 1, 'x'));
+      }, [a, b, c]);
+      const wk = () => T(`JSON.stringify(lmvWeek(lmvWeekId("${a}")))`).then(JSON.parse);
+      await until(async () => { const { slots } = await wk(); return slots[c + '.lunch'] && slots[b + '.lunch'] && slots[a + '.dinner']; }, 'the plan of the phone in Meal planning');
+      const { slots, batches } = await wk(), dish = batches[slots[a + '.dinner'].batch];
+      assert.deepStrictEqual([slots[b + '.lunch'].kind, slots[b + '.lunch'].batch, slots[c + '.lunch'].note], ['left', slots[a + '.dinner'].batch, 'Food provided']);
+      assert.deepStrictEqual([Object.keys(batches).length, dish.portions, dish.d, !!dish.done], [1, 2, a, false]);
+      await until(() => phone.evaluate(d => Plan.at(d, 'lunch')?.name === 'Food provided' && !Plan.at(d, 'lunch').want, c), 'taken over, said to the phone');
+      console.log('ok   a week planned on the phone');
       // Morrow is closed, the phone goes on; opened again it catches up
       assert.deepStrictEqual(errs?.filter?.(e => !/mock/.test(e)) || [], []);
       if (process.argv[2]) { await T('setTab("food")'); await go(500); await table.evaluate(() => App.go('#more/sync')); await go(400); await page.screenshot({ path: process.argv[2] }); }

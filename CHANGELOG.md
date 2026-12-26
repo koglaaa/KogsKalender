@@ -2,6 +2,13 @@
 
 Versions follow the pattern major.minor.patch. The new features are explained in [FEATURES.md](FEATURES.md).
 
+## 3.8.0-beta.2 (2026-12-26, experimental)
+
+**Meal planning 2.0, on the iPhone.** Morrow Table on the phone has "Plan my meals" on its week page: choose the meals, then Plan for me, Plan with me or I'll plan myself, change single meals, undo, review, save. The plan and its leftovers arrive in Meal planning on the computer.
+
+### Changed
+- "Food provided" keeps its name when it is told to or comes from Morrow Table.
+
 ## 3.8.0-beta.1 (2026-12-26, experimental)
 
 **Meal planning 2.0, on the computer.** First decide what to eat, then organise it.
