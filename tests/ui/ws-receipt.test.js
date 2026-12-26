@@ -28,6 +28,20 @@ const run = viewport => app({}, async ({ page, T, go }) => {
     assert.ok(await el.evaluate(e => { const r = e.getBoundingClientRect(), at = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2); if (e !== at && !e.contains(at)) return false; e.click(); return true; }), name + ' can be clicked'); await see(); };
   assert.ok(await frame.evaluate(() => HOST.photos), 'photos can be read');
 
+  // the phone: the same photo from "Finish shopping", then one page that says what agrees and one button
+  if (viewport.width < 700) {
+    await fill(['Milk', 'Chicken breast', 'Butter'], ['Milk', 'Chicken breast']);
+    await bill('10:00', [{ name: 'VOLLMILCH 1L', price: 1.5, want: 1 }, { name: 'HUEHNERFILET', price: 4, want: 2 }, { name: 'BANANEN', price: 1.2, plain: 'Bananas' }]);
+    await frame.locator('[data-k=finish]').click(); await see();
+    await photo();
+    assert.match(await frame.locator('#page').innerText(), /2 matching, 1 additional, 1 still missing/);
+    assert.deepStrictEqual(await pantry(), [], 'nothing is moved before the answer'); await shot('phone-check');
+    await click('button', 'Move 3 to Pantry');
+    assert.deepStrictEqual(await shop(), { Milk: 'bought', 'Chicken breast': 'bought', Butter: 'open' });
+    assert.deepStrictEqual(await pantry(), ['Bananas', 'Chicken breast', 'Milk']);
+    return;
+  }
+
   // ticks and receipt agree: no question
   await fill(['Milk', 'Chicken breast', 'Butter'], ['Milk', 'Chicken breast']);
   await bill('10:00', [{ name: 'VOLLMILCH 1L', price: 1.5, want: 1 }, { name: 'HUEHNERFILET', price: 4, want: 2 }]);

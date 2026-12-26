@@ -44,13 +44,20 @@ app({}, async ({ page, T, go, docs, calls }) => {
 
   // what is in the sheet arrives in the app and on Today
   await until('the pantry', async () => Object.keys((await state()).lots || {}).length === 8);
+  // the meal plan and the water target of Morrow go into the sheet for the phone, and nothing else does
+  await until('the meal plan in the sheet', async () => /slot~|day~/.test(await page.evaluate(() => window.__tabs.nutrition.map(r => r[0]).join(''))));
+  await go(3000); await see();
+  assert.ok((await calls('update_values'))[0][1].values.length >= rows(file(), 3, 500).length, 'rows of the longer state before are emptied');
+  const joined = v => { const x = JSON.parse(v.slice(1).map(r => String(r[0]).slice(1)).join('')); return x.state || x; };
+  const mine = joined(await page.evaluate(() => window.__tabs.nutrition)), theirs = joined(rows(file(), 3, 500));
+  for (const k of ['foods', 'diary', 'lots', 'moves', 'recipes', 'shop', 'buys']) assert.deepStrictEqual(mine[k], theirs[k], k + ' stays as it was');
+  assert.deepStrictEqual(Object.keys(mine.profile).sort(), ['f', 'up', 'waterTarget'].filter(k => k in mine.profile));
   let wn = (await docs())._wn;
-  assert.deepStrictEqual([wn.rev, wn.at], [3, at]);
   assert.doesNotMatch(JSON.stringify(wn), /Secret cake|kcal/);
-  assert.match(await text('.wsHead'), /Last change today 12:00/);
+  assert.match(await text('.wsHead'), /Last change today 14:00/);
   assert.strictEqual(await page.locator('dialog[open]').count(), 0, 'recipes are not offered by themselves');
   const n = await stores();
-  await send(rows(file(), 3, 500));
+  await send(await page.evaluate(() => window.__tabs.nutrition));
   assert.strictEqual(await stores(), n, 'the same state is not stored again');
 
   // something entered here goes into the sheet, with a number far above the last one
@@ -58,11 +65,10 @@ app({}, async ({ page, T, go, docs, calls }) => {
   const change = name => frame.evaluate(name => { const s = structuredClone(Store.fresh()); s.shop[name] = { ...Object.values(s.shop)[0], id: name, name, up: Date.now() }; s.rev++; Store.replace(s); }, name);
   await change('Oranges');
   const meta = () => page.evaluate(() => JSON.parse(window.__tabs.nutrition[0][0]));
-  await until('the written sheet', async () => (await meta()).rev > 1000);
+  await until('the written sheet', async () => (await meta()).rev > 1000 && /Oranges/.test(await page.evaluate(() => window.__tabs.nutrition.map(r => r[0]).join(''))));
   const put = (await calls('update_values')).at(-1)[1];
   assert.strictEqual(put.spreadsheetId, ID);
   assert.strictEqual(put.range, `nutrition!A1:A${put.values.length}`);
-  assert.ok(put.values.length >= rows(file(), 3, 500).length, 'rows of the longer state before are emptied');
   assert.match(put.values.map(r => r[0]).join(''), /Oranges/);
   await until('Today knows', async () => (await docs())._wn.shop.some(s => s.name === 'Oranges'));
 

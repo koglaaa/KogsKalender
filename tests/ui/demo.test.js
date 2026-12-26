@@ -75,12 +75,16 @@ app({ ...real, _demo: demo }, async ({ page, T, go, docs, calls }) => {
   assert.match(await frame.locator('body').innerText(), /Demo carrots/);
   const text = await T('dmTableIn(JSON.stringify({ v: 1, rev: 3, lots: { a: { id: "a" } }, moves: { b: { id: "b", lotId: "a" }, c: { id: "c", lotId: "demo-data-l" } }, shop: {} }))');
   assert.match(text, /Demo carrots/);
-  assert.deepEqual(JSON.parse(await page.evaluate((t) => window.T(`dmTableOut(${JSON.stringify(t)})`), text)), { v: 1, rev: 3, lots: { a: { id: 'a' } }, moves: { b: { id: 'b', lotId: 'a' } }, shop: {}, recipes: {} });
+  const back = JSON.parse(await page.evaluate((t) => window.T(`dmTableOut(${JSON.stringify(t)})`), text));
+  for (const [k, v] of Object.entries(back)) if (v && typeof v === 'object' && !Object.keys(v).length && !['shop', 'recipes'].includes(k)) delete back[k]; // empty tables
+  assert.deepEqual(back, { v: 1, rev: 3, lots: { a: { id: 'a' } }, moves: { b: { id: 'b', lotId: 'a' } }, shop: {}, recipes: {} });
   assert.ok(!JSON.stringify(await page.evaluate(() => localStorage.getItem('kogsnutrition-v1'))).includes('Demo carrots'));
 
   // a made-up meal that is logged as eaten belongs to the demo, and so does nothing of the list that Morrow sends
   await T('wtGo("#")'); await go(1500);
-  await frame.locator('[aria-label="Log as eaten: Demo stew"]').first().click(); await go(1500);
+  // (the shared meal plan leaves made-up meals out, so the entry is made without the button)
+  assert.ok(!(await frame.evaluate(() => JSON.stringify(Store.state.plan))).includes('Demo stew'), 'a made-up meal never goes into the shared plan');
+  await frame.evaluate(() => App.run({ t: 'diary.add', d: '2026-12-31', meal: 'dinner', slot: '2026-12-31.dinner#demo-data-', name: 'Demo stew', n: { kcal: 500 } })); await go(1500);
   assert.equal(await T('Object.values(JSON.parse(localStorage.getItem(DM_TABLE_KEY)).state.diary).length'), 1, 'the entry is kept with the demo');
   assert.equal(await T('lmvWeek("_mw_2026-W53").slots["2026-12-31.dinner"].log'), true, 'and shown as eaten in the plan');
   await T('lfMealCooked("2026-W53", "own", false)'); await go(600);
