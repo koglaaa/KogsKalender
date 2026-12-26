@@ -172,6 +172,8 @@ const PARTS = {
       "ws-food-sync.js",
       "ws-table-photo.js",
       "ws-table.js",
+      "ws-table-plan.js",
+      "ws-net.js",
       "ws-feel.js",
       "ws-backup.js",
       "ws-ask-core.js",

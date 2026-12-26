@@ -12,6 +12,8 @@
      file      a barcode or PDF reader from the folder table/, loaded when first needed
      save, copy, search
      at        which of its pages is open; the tabs above the frame (wtHeadHtml) and the address follow
+     plan      a meal that was changed in Morrow Table, see ws-table-plan.js; water: a glass, one taken back or the target
+     net, netOpen, netClose, netAllow   the way to the person's own database and Drive, see ws-net.js
      added     how many things came onto the shopping list
      cooked    a recipe was cooked: {recipeId, portions}
      answer    to wtAsk()
@@ -286,7 +288,6 @@ async function wtSummary({ first, text }) {
   else wsDraw();
 }
 const WT_OPS = {
-  water: hwFromTable,
   store: wtStore,
   pictures: wtPicsAll,
   keep: wtPicKeep,
@@ -400,7 +401,7 @@ function wtPlan() {
     return [...LM_MEALS, "snack"].flatMap((meal) => {
       const key = d + "." + meal,
         slot = slots[key];
-      if (!slot || slot.kind === "none") return [];
+      if (!slot) return [];
       const batch = batches.get(slot.batch);
       return [
         {
@@ -409,7 +410,8 @@ function wtPlan() {
           slot: key + (demo[key] ? "#" + DM_MARK : ""),
           kind: slot.kind,
           ok: !!slot.ok && !slot.log,
-          name: lmvSlotText(key, slot, batches).name,
+          name: slot.kind === "none" ? "Skipped" : lmvSlotText(key, slot, batches).name,
+          batch: slot.batch || null,
           ...(slot.t && { t: slot.t }),
           recipeId: lmvTid(batch?.recipe),
           done: !!batch?.done,
@@ -460,16 +462,18 @@ function wtCover() {
 }
 function wtMore() {
   const water = hwState();
-  if (!lfHasView("meals")) return { water };
+  if (!lfHasView("meals")) return { water, days: {} };
   const draft = mgOpenDraft(),
     mon = lfWeekStart(lfToday()),
     planned = Object.entries(lmvWeek(lmvWeekId(mon)).slots).filter(
       ([k, s]) => k.slice(0, 10) >= lfToday() && s && s.kind !== "none" && !s.ok,
     ).length,
     prep = wtNextPrep();
+  const cover = wtCover(),
+    events = allEvents(false);
   return {
     water,
-    cover: wtCover(),
+    days: Object.fromEntries(Object.keys(cover).map((d) => [d, { cover: cover[d], cal: wtCal(d, events) }])),
     week: { planned, open: lmvOpenSlots(mon).length },
     prep,
     draft: draft && { label: draft.label, items: draft.items.map(({ name, q, u, need }) => ({ name, q, u, need })) },
@@ -485,6 +489,13 @@ function wtPlanSay() {
   wtPlanSaid = text;
   wtSay({ say: "plan", plan, more });
 }
+/* what changes while another page is open: told once things are quiet */
+let wtLater = 0;
+function wtPlanLater() {
+  if (!wtApp.frame) return;
+  clearTimeout(wtLater);
+  wtLater = setTimeout(wtPlanSay, 300);
+}
 function wtMake(sheet) {
   const box = $("wtBox"),
     frame = document.createElement("iframe"),
@@ -493,6 +504,7 @@ function wtMake(sheet) {
       sync: !!sheet,
       /* whether Claude can really be asked shows at the first photo, with a reason if not */
       photos: !!window.claude?.use,
+      example: pvOn,
       dark: wtDark(),
       hash: wtApp.hash || wtAt.replace(/^#?(?=.)/, "#"),
       tabs: wtTabs(),
@@ -501,6 +513,7 @@ function wtMake(sheet) {
     };
   wtPlanSaid = JSON.stringify([boot.plan, boot.more]);
   wtLive = null;
+  wnCloseAll();
   Object.assign(frame, { id: "wtFrame", title: PRODUCTS.table.name, className: "new" });
   frame.addEventListener("load", () => frame.classList.remove("new"));
   frame.setAttribute("sandbox", "allow-scripts allow-forms");
@@ -526,6 +539,14 @@ function wtGo(hash) {
   wtAt = hash;
   setTab("food");
 }
+/* With live sync Morrow Table is opened out of sight soon after the start, so that Today knows at once about the glass or the
+   purchase from the phone */
+let wtEarlyAsked = false;
+function wtEarly() {
+  if (wtEarlyAsked || !loaded || pvOn || wtApp.frame) return;
+  wtEarlyAsked = true;
+  if (wtStored()["kogsnutrition-live"]) setTimeout(() => wtApp.frame || wtShow(), 1500);
+}
 /* the frame takes the rest of the window; its content scrolls inside */
 function wtFit() {
   const box = $("wtBox");
@@ -541,6 +562,8 @@ function wtPlace(on) {
   const box = $("wtBox");
   box.hidden = !(on && tab === "food" && loaded);
   if (!box.hidden) wtPlanSay();
+  else wtPlanLater();
+  wtEarly();
   wtFit();
   requestAnimationFrame(wtFit);
 }

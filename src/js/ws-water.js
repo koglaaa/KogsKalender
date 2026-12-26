@@ -2,9 +2,10 @@
    Stored with the goals (life-store.js): one document a month, `_lh_yyyy-mm`, with a field for each glass:
      w_<id>: {d: day, at: ms, ml}     null when it was taken back
    The target stands in the settings of the workspace: _ws.water (ml).
-     hwDay(d) → {ml, list}     hwAdd(ml)     hwDrop(id)     hwTarget()
+     hwDay(d) → {ml, list}     hwTarget()
    A day is a local date, so a new one begins at midnight by itself and the ones before stay as they are.
-   Morrow Table has no storage for it: it is told with every plan (wtMore) and asks with the op "water". */
+   Morrow Table has a copy of it, so that the phone has it too: it is told with every plan (wtMore) and hands over its own
+   glasses with the op "water" (ws-table-plan.js). */
 const HW_TARGET = 2000;
 const HW_MAX = 5000;
 const hwTarget = () => {
@@ -22,32 +23,6 @@ function hwDay(d = lfToday()) {
   return { ml: lfSum(list.map((x) => x.ml)), list };
 }
 const hwL = (ml) => (ml / 1000).toFixed(2);
-async function hwAdd(ml) {
-  const n = Math.round(+ml);
-  if (!(n > 0 && n <= HW_MAX)) {
-    toast(`Enter an amount from 1 to ${HW_MAX} ml.`);
-    return false;
-  }
-  const d = lfToday();
-  const r = await lfSaveDoc(hwDoc(d), { ["w_" + lfNewId()]: { d, at: Date.now(), ml: n } });
-  return lfDid(r, `${n} ml of water added`);
-}
-async function hwDrop(id) {
-  const x = hwDay().list.find((y) => y.id === id);
-  if (!x) return false;
-  return lfDid(await lfSaveDoc(hwDoc(lfToday()), { ["w_" + id]: null }), `${x.ml} ml taken off again`);
-}
-async function hwSetTarget(ml) {
-  const n = Math.round(+ml);
-  if (!(n >= 250 && n <= 10000)) {
-    toast("Enter a target from 250 to 10,000 ml.");
-    return false;
-  }
-  const done = await wsSave({ water: n });
-  if (done) lfDraw();
-  return done;
-}
-
 /* ---------- on Today: the foot of the card of Morrow Table ----------
    Two glasses, a small one and a large one, and a way back. Amounts of one's own and the target are set in Morrow Table */
 const HW_GLASS = { 250: ["Small glass", "M7.500 9h9l-1 11.500h-7z", "M8.150 14h7.700l-.550 6h-6.600z", 28], 500: ["Large glass", "M6 2.500h12l-1.500 18.500h-9z", "M6.700 9.500h10.600l-.950 11h-8.700z", 34] };
@@ -89,6 +64,7 @@ function hwClick(field, x) {
     await lfSaveDoc(doc, { [field]: x }).catch(fail);
     if (hwOwn.get(field) === x) hwOwn.delete(field);
     hwPaint();
+    wtPlanLater();
   });
 }
 LF_ACT.hwAdd = (b) => {
@@ -106,4 +82,3 @@ LF_ACT.hwUndo = () => {
 
 /* ---------- in Morrow Table ---------- */
 const hwState = () => ({ target: hwTarget(), ...hwDay() });
-const hwFromTable = (x = {}) => (x.drop ? hwDrop(String(x.drop)) : x.target ? hwSetTarget(x.target) : hwAdd(x.ml));

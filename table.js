@@ -37,6 +37,7 @@ function themed(css) {
 
 const page = read("index.html"),
   scripts = [...page.matchAll(/<script src="([^"]+)"><\/script>/g)].map((m) => m[1]),
+  styles = [...page.matchAll(/<link rel="stylesheet" href="([^"]+)">/g)].map((m) => m[1]),
   body = page.slice(page.indexOf("<body>") + 6, page.indexOf('<script src="'));
 if (scripts.length < 20 || scripts.at(-1) !== "boot.js")
   throw new Error("index.html of Morrow Table looks different, please check table.js");
@@ -52,7 +53,7 @@ write(
   `<!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><title>Morrow Table</title><meta name="viewport" content="width=device-width,initial-scale=1">
 <style>
-${themed(narrower(read("style.css")))}</style>
+${themed(narrower(styles.map(read).join("\n")))}</style>
 <!--morrow-->
 </head><body>${body.trim()}
 ${code}

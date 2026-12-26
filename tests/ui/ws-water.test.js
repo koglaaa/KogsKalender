@@ -28,9 +28,7 @@ app({}, async ({ page, go, T, docs }) => {
   assert.equal(await shown(), '0.75 / 2.00 L');
   await page.click('#hmWater [data-lf="hwUndo"]'); await go(700);
   assert.equal(await shown(), '0.25 / 2.00 L'); assert.equal(await page.locator('#hmWater input, #hmWater select').count(), 0);
-  await T('hwAdd(99999)'); await go(700);
-  assert.equal(await shown(), '0.25 / 2.00 L', 'an impossible amount is refused');
-  await T('hwSetTarget(3000)'); await go(700);
+  await T('void WT_OPS.water({ target: 3000 })'); await go(700);
   assert.equal(await shown(), '0.25 / 3.00 L'); assert.equal((await docs())._ws.water, 3000);
 
   // Morrow Table shows it and changes it
@@ -41,9 +39,12 @@ app({}, async ({ page, go, T, docs }) => {
   await frame.evaluate(() => document.querySelector('[data-k="w-500"]').click()); await page.waitForTimeout(300); await go(900); await page.waitForTimeout(200);
   assert.match(await table(), /0\.75 of 3\.00 L/);
   await T('setTab("today")'); await go(500); assert.equal(await shown(), '0.75 / 3.00 L');
+  // the same glass handed over twice counts once
+  for (const n of [1, 2]) { await T(`void WT_OPS.water({ id: "same", d: "2027-04-01", at: 1, ml: 300 })`); await go(400 * n); }
+  assert.equal((await glasses()).filter(x => x === 300).length, 1); await T('void WT_OPS.water({ drop: "same" })'); await go(500);
   // the same removal twice
   const id = await T('hwDay().list.at(-1).id');
-  await T(`void hwDrop("${id}")`); await go(500); await T(`void hwDrop("${id}")`); await go(500);
+  await T(`void WT_OPS.water({ drop: "${id}" })`); await go(500); await T(`void WT_OPS.water({ drop: "${id}" })`); await go(500);
   assert.equal(await shown(), '0.25 / 3.00 L');
 
   // tomorrow begins at zero, and today stays stored
