@@ -229,7 +229,7 @@ function waStartHtml() {
   const list = waStarters().map(
     (q) => `<button type="button" class="waQs" data-lf="waStart" data-q="${esc(q)}">${esc(q)}</button>`,
   );
-  return `<div class="waSt"><h3 aria-level="2">What do you want to know?</h3><p>It reads your calendar, tasks, goals and food, answers questions and proposes events, tasks and sessions. Nothing is added until you click.</p><div class="waQl">${list.join("")}</div><p class="waWk">For a complete plan, answer a few questions: ${waGoBtn("week", "Open Your next week")}</p></div>`;
+  return `<div class="waSt"><h3 aria-level="2">What do you want to know?</h3><p>Ask about your week, or say what should be planned. Proposals wait for your click.</p><div class="waQl">${list.join("")}</div><p class="waWk">For a complete plan, answer a few questions: ${waGoBtn("week", "Open Your next week")}</p></div>`;
 }
 function waMsgHtml(m) {
   if (m.role === "user") return `<div class="waU">${esc(m.text)}</div>`;
@@ -265,7 +265,7 @@ function waChipsHtml() {
     `<button type="button" class="waCh" data-lf="waScope" data-id="${id}" aria-pressed="${on[id]}" title="${esc(tip)}"${waRun ? " disabled" : ""}>${label}</button>`;
   return `<span>May read</span>${WA_AREAS.map(chip).join("")}`;
 }
-const waFrame = () => `${wsHeadHtml({ note: "Reads what you allow, adds nothing by itself", acts: `<span class="lfHr" id="waHr"></span>` })}
+const waFrame = () => `${wsHeadHtml({ note: "Reads only what you allow", acts: `<span class="lfHr" id="waHr"></span>` })}
 <div class="wsBody waB" data-fit><section class="pn waC" aria-label="Conversation"><div class="pnb waLog" id="waLog" data-keep="waLog" role="log"></div><form id="waF"><div class="waSc" id="waSc" role="group" aria-label="Areas the Guide may read"></div><div class="waIn"><textarea id="waQ" rows="2" maxlength="4000" aria-label="Your question" placeholder="Ask something, or say what should be planned …"></textarea><span id="waGo"></span></div><p class="waKy">Enter sends, Shift and Enter starts a new line</p></form></section><div class="waS" id="waSide"></div></div>`;
 /* the field is never redrawn, so the cursor stays where it is */
 function waRender(el) {

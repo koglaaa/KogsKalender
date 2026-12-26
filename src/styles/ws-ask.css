@@ -1,7 +1,7 @@
 /* ---- Workspace: the assistant ---- */
 .waB {
   display: grid;
-  grid-template-columns: minmax(0, 62fr) minmax(0, 38fr);
+  grid-template-columns: minmax(0, 1fr) 300px;
   gap: 12px;
 }
 .waC,
@@ -339,7 +339,9 @@
   align-items: center;
   justify-content: space-between;
   gap: 14px;
-  padding: 9px 0;
+  flex-wrap: wrap;
+  gap: 0 14px;
+  padding: 6px 0;
   border-bottom: 1px solid color-mix(in srgb, var(--line) 60%, transparent);
   font-size: 14px;
 }
@@ -362,5 +364,19 @@
   }
   .waLog {
     max-height: 60vh;
+  }
+}
+
+/* what an area holds stands below its name, so the list needs little width */
+.waFr li > span {
+  flex-basis: 100%;
+  padding-left: 32px;
+  font-size: 13px;
+  text-align: left;
+}
+/* proposals need more room than permissions */
+@media (min-width: 1001px) {
+  .waB:has(#waProps) {
+    grid-template-columns: minmax(0, 60fr) minmax(0, 40fr);
   }
 }

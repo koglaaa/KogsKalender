@@ -48,8 +48,11 @@ function wsWhere() {
   return page && page !== "today" ? "food/" + page : tab;
 }
 let wsMoving = false;
+/* the page of each place that was open last, so that the sidebar leads back to it (until the app is loaded again) */
+const wsLast = {};
 /* after every change of the page: the address follows, and the way back leads to the page before */
 function wsAddress() {
+  if (loaded) wsLast[wsPlace().id] = wsHashOf(wsWhere());
   const hash = "#" + wsHashOf(wsWhere());
   if (location.hash === hash) return;
   try {
@@ -58,29 +61,39 @@ function wsAddress() {
     /* the address bar keeps its old hash */
   }
 }
-/* opens the page of an address */
+/* opens the page of an address; the address itself is replaced, not added to the way back */
 function wsOpen(hash) {
-  const to = wsReadHash(hash);
-  if (!to) return;
   wsMoving = true;
   try {
-    if (to.view) lfGo(to.view);
-    else if (to.tab === "food") wtGo("#" + (to.page || "today"));
-    else if (WS_SUBS[to.tab]) wsSubGo(to.tab, to.sub);
-    else {
-      dkProjects = !!to.projects;
-      setTab(to.tab);
-    }
+    wsShowAt(wsReadHash(hash));
   } finally {
     wsMoving = false;
   }
+}
+function wsShowAt(to) {
+  if (!to) return;
+  if (to.view) lfGo(to.view);
+  else if (to.tab === "food") wtGo("#" + (to.page || "today"));
+  else if (WS_SUBS[to.tab]) wsSubGo(to.tab, to.sub);
+  else {
+    dkProjects = !!to.projects;
+    setTab(to.tab);
+  }
+}
+/* the sidebar: a product shows the page that was open there last. A click on the product that is open leads to its overview */
+function wsReturn(to) {
+  const last = wsLast[to];
+  if (!last || to === "today" || isPhone() || wsPlace().id === to) return wsGo(to);
+  /* the frame of Morrow Table kept its place, also inside a recipe */
+  if (to === "food" && wtApp.frame && last !== WS_HASH["life/meals"]) return setTab("food");
+  return wsShowAt(wsReadHash(last));
 }
 for (const event of ["popstate", "hashchange"])
   addEventListener(event, () => {
     if (location.hash && location.hash !== "#" + wsHashOf(wsWhere())) wsOpen(location.hash);
   });
 
-/* a product opens with its overview. A receipt or a recipe that is half done in Morrow Table stays as it is there: "Add a
+/* a product opens with its overview (wsReturn: where it was left). A receipt or a recipe that is half done in Morrow Table stays as it is there: "Add a
    receipt" and the recipe show it again */
 function wsGo(to) {
   if (to === "calendar") return setTab("plan");

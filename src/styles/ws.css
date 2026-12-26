@@ -636,3 +636,76 @@
   font-size: 0.8125rem;
   text-align: center;
 }
+
+/* ---------- settings: the parts on the left, the open one on the right; the dialog keeps its size ---------- */
+@media (min-width: 701px) {
+  #wsSetDlg .lfDb {
+    padding: 0;
+    overflow: hidden;
+  }
+  .wsSt {
+    display: grid;
+    grid-template-columns: 176px minmax(0, 1fr);
+    height: min(560px, calc(100vh - 170px));
+  }
+  .wsSt nav {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 14px 10px;
+    border-right: 1px solid var(--line);
+  }
+  .wsSt nav button {
+    min-height: 36px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 8px;
+    background: none;
+    color: var(--ink);
+    font: inherit;
+    font-size: 14px;
+    font-weight: 500;
+    text-align: left;
+    cursor: pointer;
+  }
+  .wsSt nav button:hover {
+    background: color-mix(in srgb, var(--ink) 5%, transparent);
+  }
+  .wsSt nav button[aria-pressed="true"] {
+    background: color-mix(in srgb, var(--ink) 9%, transparent);
+    font-weight: 600;
+  }
+  .wsStB {
+    overflow: auto;
+    padding: 18px 24px 24px;
+  }
+}
+/* sessions and the month in Morrow Train and Ledger */
+#wtNext h4 {
+  margin: 0 0 2px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--mute);
+}
+#wtNext ul + h4 {
+  margin-top: 16px;
+}
+.wtOk {
+  color: var(--ok);
+  font-weight: 600;
+}
+.wtNo {
+  color: var(--mute);
+}
+.wlCh {
+  height: 150px;
+  margin: 4px 0 14px;
+  display: grid;
+}
+/* the timer belongs to a task, not to the page: its colour stays */
+#tlChip {
+  --acc: #172633;
+}
+:root[data-theme="dark"] #tlChip {
+  --acc: #dfe6ec;
+}

@@ -110,7 +110,7 @@ function nwTripBands(ctx, d) {
     hi = lwAt(d, 1440);
   return nw.trips
     .filter((t) => t.is !== "usual" && t.is !== "home")
-    .flatMap((t) => lrSpans(t).map(([s, e]) => ({ is: t.is, s: Math.max(s, lo), e: Math.min(e, hi), word: !t.is || t.is === "later" ? "Not answered" : t.is === "free" ? "Kept free" : "Away" })))
+    .flatMap((t) => lrSpans(t).map(([s, e]) => ({ is: t.is, s: Math.max(s, lo), e: Math.min(e, hi), word: !t.is || t.is === "later" ? "Away?" : t.is === "free" ? "Kept free" : "Away" })))
     .filter((x) => x.e > x.s);
 }
 function nwColHtml(ctx, d, hours, preview) {

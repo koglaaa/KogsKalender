@@ -12816,6 +12816,41 @@ span.lfMode {
   display: block;
   font-size: 13px;
 }
+
+/* the seven days fit the panel: the plan gets the larger share, rows are close */
+@media (min-width: 1001px) {
+  .nwV {
+    grid-template-columns: minmax(320px, 34fr) minmax(0, 66fr);
+  }
+  .nwDy {
+    grid-template-columns: 92px minmax(0, 1fr);
+    padding: 5px 16px 4px 14px;
+    gap: 12px;
+  }
+  .nwDc {
+    gap: 0 12px;
+    margin-top: 3px;
+  }
+  .nwDc li,
+  .nwDc button {
+    min-height: 22px;
+  }
+  .nwDc > li > button {
+    border-radius: 5px;
+  }
+}
+
+/* the opening page fits its panel: ways first, then the facts of the week */
+@media (min-width: 1001px) {
+  .nwC:has(> .nwWs) {
+    padding-bottom: 6px;
+  }
+  .nwC:has(> .nwWs) + .nwFa {
+    padding-top: 10px;
+    gap: 4px 10px;
+    font-size: 13px;
+  }
+}
 /* ---- Life: questionnaire (lfz) and "What if" (lfwi); base in life.css ---- */
 
 /* the balance of a week as one bar */
@@ -17073,6 +17108,79 @@ button.lfzO {
   font-size: 0.8125rem;
   text-align: center;
 }
+
+/* ---------- settings: the parts on the left, the open one on the right; the dialog keeps its size ---------- */
+@media (min-width: 701px) {
+  #wsSetDlg .lfDb {
+    padding: 0;
+    overflow: hidden;
+  }
+  .wsSt {
+    display: grid;
+    grid-template-columns: 176px minmax(0, 1fr);
+    height: min(560px, calc(100vh - 170px));
+  }
+  .wsSt nav {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    padding: 14px 10px;
+    border-right: 1px solid var(--line);
+  }
+  .wsSt nav button {
+    min-height: 36px;
+    padding: 0 12px;
+    border: 0;
+    border-radius: 8px;
+    background: none;
+    color: var(--ink);
+    font: inherit;
+    font-size: 14px;
+    font-weight: 500;
+    text-align: left;
+    cursor: pointer;
+  }
+  .wsSt nav button:hover {
+    background: color-mix(in srgb, var(--ink) 5%, transparent);
+  }
+  .wsSt nav button[aria-pressed="true"] {
+    background: color-mix(in srgb, var(--ink) 9%, transparent);
+    font-weight: 600;
+  }
+  .wsStB {
+    overflow: auto;
+    padding: 18px 24px 24px;
+  }
+}
+/* sessions and the month in Morrow Train and Ledger */
+#wtNext h4 {
+  margin: 0 0 2px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--mute);
+}
+#wtNext ul + h4 {
+  margin-top: 16px;
+}
+.wtOk {
+  color: var(--ok);
+  font-weight: 600;
+}
+.wtNo {
+  color: var(--mute);
+}
+.wlCh {
+  height: 150px;
+  margin: 4px 0 14px;
+  display: grid;
+}
+/* the timer belongs to a task, not to the page: its colour stays */
+#tlChip {
+  --acc: #172633;
+}
+:root[data-theme="dark"] #tlChip {
+  --acc: #dfe6ec;
+}
 /* ---- Workspace: Morrow Table: head of the page, the frame of the app, card on Today ---- */
 .wfHead {
   flex-wrap: wrap;
@@ -17133,7 +17241,7 @@ button.lfzO {
 /* ---- Workspace: the assistant ---- */
 .waB {
   display: grid;
-  grid-template-columns: minmax(0, 62fr) minmax(0, 38fr);
+  grid-template-columns: minmax(0, 1fr) 300px;
   gap: 12px;
 }
 .waC,
@@ -17471,7 +17579,9 @@ button.lfzO {
   align-items: center;
   justify-content: space-between;
   gap: 14px;
-  padding: 9px 0;
+  flex-wrap: wrap;
+  gap: 0 14px;
+  padding: 6px 0;
   border-bottom: 1px solid color-mix(in srgb, var(--line) 60%, transparent);
   font-size: 14px;
 }
@@ -17494,6 +17604,20 @@ button.lfzO {
   }
   .waLog {
     max-height: 60vh;
+  }
+}
+
+/* what an area holds stands below its name, so the list needs little width */
+.waFr li > span {
+  flex-basis: 100%;
+  padding-left: 32px;
+  font-size: 13px;
+  text-align: left;
+}
+/* proposals need more room than permissions */
+@media (min-width: 1001px) {
+  .waB:has(#waProps) {
+    grid-template-columns: minmax(0, 60fr) minmax(0, 40fr);
   }
 }
 /* ---- Today: three columns that fill the window and stand still (ws-today.js) ----
@@ -22283,7 +22407,7 @@ body.tlOn .wsScroll {
    access to the computer, and Date starts at PV_AT. A reload begins again; switching it off (sidebar, header of Today or
    Settings) reloads the app with the real data, which was never touched.
    This part comes first: the constants below take the place of the browser's own Date and localStorage in the whole app.
-     pvOn            is it on? On a computer yes, until it was switched off there (PV_KEY). Never on a phone
+     pvOn            is it on? Only where it was switched on in Settings (PV_KEY). Never on a phone
      appUse(name)    what window.claude.use() gives, or its stand-in
    PRIVATE.previewWords {word: word} puts other names into the made-up data. */
 const PV_KEY = "morrow-example";
@@ -22297,7 +22421,7 @@ const pvStore = (() => {
 })();
 const pvOn = (() => {
   try {
-    return pvStore.getItem(PV_KEY) !== "off" && matchMedia("(min-width:701px)").matches;
+    return pvStore.getItem(PV_KEY) === "on" && matchMedia("(min-width:701px)").matches;
   } catch {
     return false;
   }
@@ -35879,12 +36003,15 @@ const WS_HASH = {
   "life/sim": "goals/what-if",
   "life/review": "goals/reviews",
 };
-/* the pages inside a product that Morrow draws itself: [id, label]. The first is the overview, its address is the product */
+/* the pages inside a product that Morrow draws itself: [id, label]. The first is the overview, its address is the product.
+   WS_SOON: not built yet. They stand nowhere in the app; an old link to one opens the overview of its product */
 const WS_SUBS = {
   train: [["", "Overview"], ["workouts", "Workouts"], ["routines", "Routines"], ["progress", "Progress"]],
   ledger: [["", "Overview"], ["transactions", "Transactions"], ["budgets", "Budgets"], ["savings", "Savings"]],
   utility: [["", "Overview"], ["tools", "Tools"], ["presets", "Presets"], ["history", "History"]],
 };
+const WS_SOON = new Set(["workouts", "routines", "progress", "transactions", "budgets", "savings", "tools", "presets", "history"]);
+const wsReadySubs = (product) => WS_SUBS[product].filter(([id]) => !WS_SOON.has(id));
 /* names from before 3.5 and other words for the same place */
 const WS_OLD_HASH = { life: "life/dash", overview: "plan", heute: "plan", kalender: "plan", zeit: "time", assistant: "assistant", food: "food", gym: "train", scan: "food/scan" };
 /* on a phone the calendar is the view by day and the first tab holds the tasks */
@@ -35901,7 +36028,7 @@ function wsReadHash(hash) {
     [name, view] = at.split("/");
   if (name === "life") return { tab: "life", view };
   if (name === "food") return { tab: "food", page: view || "" };
-  if (WS_SUBS[name]) return !view || WS_SUBS[name].some(([id]) => id === view) ? { tab: name, sub: view || "" } : null;
+  if (WS_SUBS[name]) return !view || WS_SUBS[name].some(([id]) => id === view) ? { tab: name, sub: WS_SOON.has(view) ? "" : view || "" } : null;
   return ["today", "plan", "kalender", "aufgaben", "time", "assistant"].includes(name) && !view ? { tab: name } : null;
 }
 function itemClick(e) {
@@ -38113,7 +38240,7 @@ function ckPages() {
     ["table/recipes", "Recipes", "table"],
     ["table/pantry", "Pantry", "table"],
     ["table/shopping", "Shopping", "table"],
-    ...Object.entries(WS_SUBS).flatMap(([p, pages]) => pages.slice(1).map(([id, label]) => [`${p}/${id}`, label, p, "coming soon"])),
+    ...Object.entries(WS_SUBS).flatMap(([p]) => wsReadySubs(p).slice(1).map(([id, label]) => [`${p}/${id}`, label, p])),
   ].map(([hash, t, product, more = ""]) => ({
     ...{ id: "go/" + hash, icon: wsTile(product), t, meta: PRODUCTS[product].name, more, kind: "Page" },
     run: () => wsOpen("#" + hash),
@@ -48339,7 +48466,7 @@ function nwHeadRow() {
     prefs = `<button type="button" class="tb" data-lf="nwPrefs">Preferences</button>`;
   const chip = ([v, label]) =>
     `<button type="button" class="chip" data-lf="nwWay" data-way="${v}" aria-pressed="${nw.way === v && !["start", "replan"].includes(nw.step)}">${label}</button>`;
-  return { pill: isPhone() ? pill : pill + prefs, tabs: `<div class="dkgrp lfVs">${NW_WAYS3.map(chip).join("")}</div>` };
+  return { pill: isPhone() ? pill : pill + prefs, tabs: nw.step === "start" ? "" : `<div class="dkgrp lfVs">${NW_WAYS3.map(chip).join("")}</div>` };
 }
 LF_ACT.nwKind = (b) => {
   const ctx = nwCtx(),
@@ -48398,7 +48525,7 @@ function nwStartHtml(ctx) {
   const change = now
     ? `<p class="nwMore">Something came up? <button type="button" class="nwLk" data-lf="nwReplan">Find new times for planned blocks</button></p>`
     : "";
-  return `${nwResumeHtml()}${nwCard("How do you want to plan this week?", "You can switch at any time without losing anything.", `<div class="nwWs">${NW_WAYS3.map(card).join("")}</div>${change}`)}${nwFactsHtml(nwFacts(ctx))}`;
+  return `${nwResumeHtml()}${nwCard("How do you want to plan this week?", "You can switch at any time.", `<div class="nwWs">${NW_WAYS3.map(card).join("")}</div>${change}`)}${nwFactsHtml(nwFacts(ctx))}`;
 }
 
 /* ---------- "Plan for me" ---------- */
@@ -49399,7 +49526,7 @@ function nwTripBands(ctx, d) {
     hi = lwAt(d, 1440);
   return nw.trips
     .filter((t) => t.is !== "usual" && t.is !== "home")
-    .flatMap((t) => lrSpans(t).map(([s, e]) => ({ is: t.is, s: Math.max(s, lo), e: Math.min(e, hi), word: !t.is || t.is === "later" ? "Not answered" : t.is === "free" ? "Kept free" : "Away" })))
+    .flatMap((t) => lrSpans(t).map(([s, e]) => ({ is: t.is, s: Math.max(s, lo), e: Math.min(e, hi), word: !t.is || t.is === "later" ? "Away?" : t.is === "free" ? "Kept free" : "Away" })))
     .filter((x) => x.e > x.s);
 }
 function nwColHtml(ctx, d, hours, preview) {
@@ -49895,7 +50022,7 @@ function nwLookHtml() {
   return `<span class="nwNav">${[
     ["days", "Days", "Your week, day by day"],
     ["hours", "Hours", "Your week, hour by hour"],
-    ["changes", "List", "Everything new, as a list"],
+    ["changes", "Changes", "What would be added or moved, as a list"],
   ]
     .map(one)
     .join("")}</span>`;
@@ -49929,14 +50056,14 @@ function nwDayHtml(ctx, d, preview) {
   const color = (x) => `--c:var(${tlCatVar(x.cat)})`,
     when = (x) => `${nwClock(x.s)}–${nwClock(x.e)}`;
   const ribbon = [
-    ...trips.map((t) => nwPiece(d, t, t.word === "Not answered" ? "tr open" : "tr")),
+    ...trips.map((t) => nwPiece(d, t, t.word === "Away?" ? "tr open" : "tr")),
     ...fixed.map((x) => nwPiece(d, x, x.free ? "free" : "ev", color(x), own.has(x.id) ? ` data-ev="${esc(x.id)}"` : "")),
     ...next.map((x) => nwPiece(d, x, "gh", "", ` data-gh="${preview.indexOf(x)}"`)),
     ...ops.map((o) => nwPiece(d, o, nwOpen(o) ? (o.kind === "rest" ? "rs" : "op") : "ev in", "", nwOpen(o) ? ` data-op="${esc(o.id)}"` : "")),
   ].join("");
   const chips = [
-    ...nw.trips.filter((t) => t.is !== "usual" && lrOnDay(t, d)).map((t) => ({ s: -1, html: `<li class="tp"><button type="button" data-lf="nwStep" data-q="${esc(nwTripId(t))}:what" title="${esc(t.name)}: change what it means"><span>${esc(t.is === "home" ? "Part-time" : trips[0]?.word || "Special")}</span></button></li>` })),
-    ...whole.map((x) => ({ s: 0, html: `<li class="al" style="${color(x)}"><span>${esc(x.name)}</span></li>` })),
+    ...nw.trips.filter((t) => t.is !== "usual" && lrOnDay(t, d)).map((t) => ({ s: -1, html: `<li class="tp"><button type="button" data-lf="nwStep" data-q="${esc(nwTripId(t))}:what" title="${esc(t.name)}: choose what it means for your plan"><span>${esc(`${t.name} · ${t.is === "home" ? "Part-time" : trips[0]?.word || "Special"}`)}</span></button></li>` })),
+    ...whole.filter((x) => !nw.trips.some((t) => t.is !== "usual" && t.name === x.name && lrOnDay(t, d))).map((x) => ({ s: 0, html: `<li class="al" style="${color(x)}"><span>${esc(x.name)}</span></li>` })),
     ...kept.map((k) => ({ s: lwSpan(k)[0], html: `<li class="rs"><span>Kept free</span></li>` })),
     ...fixed.map((x) => ({
       s: x.s,
@@ -49978,7 +50105,7 @@ function nwDaysHtml(ctx, preview) {
 function nwTotals(ctx) {
   if (!ctx.cal.ok) return "";
   const c = ctx.cap;
-  const parts = [[c.fixed, "appointments"], [c.planned, "planned"], [c.kept, "kept free"], [c.away, nw.trips.every((t) => ["away", "usual"].includes(t.is)) ? "away" : "special days"], [c.open, "free"]];
+  const parts = [[c.fixed, "appointments"], [c.planned, "planned"], [c.kept, "kept free"], [c.away, nw.trips.every((t) => ["away", "usual"].includes(t.is)) ? "away" : nw.trips.some((t) => !t.is || t.is === "later") ? "possibly away" : "on special days"], [c.open, "free"]];
   return parts.filter((x, i) => x[0] > 0 || i < 2).map(([n, word]) => `${hTxt(n)} ${word}`).join(" · ");
 }
 /* what is new against the calendar, and what stays without an appointment */
@@ -49996,7 +50123,7 @@ function nwChangesHtml(ctx) {
     next = nwTaskList().filter((t) => t.pick === "next").map((t) => plain(t.name, t.due ? "due " + lfDayText(t.due) : "")),
     un = Object.values(nw.answers.un).flat().map((u) => plain(u.name + (u.n > 1 ? " ×" + u.n : ""), u.why));
   const html = days.join("") + group("Kept free, not in your calendar", kept) + group("Optional", flex) + group("Next week", next) + group("Doesn't fit", un);
-  return `<div class="nwCv">${html || '<p class="lfAskT">Nothing new yet.</p>'}</div>`;
+  return `<div class="nwCv">${html || '<p class="lfAskT">No changes yet. What is in your calendar stands under Days and Hours.</p>'}</div>`;
 }
 /* ---- Life, next week: review, writing to Google, taking it back; the view itself ----
    nwApply()          the only place that writes the draft: reads Google again, goes back to the review when something
@@ -50612,7 +50739,7 @@ function nwAskPanel(ctx, step) {
   const btn = (lf, text, label, on) =>
     `<button type="button" class="tb" data-lf="${lf}"${on && !nw.run ? "" : " disabled"} title="${label}">${text}</button>`;
   const used = nw.ops.length || Object.keys(nw.answers.q).length;
-  const actions = `${btn("nwUndo", "Undo", "Undo (Ctrl+Z)", nw.undo.length)}${btn("nwRedo", "Redo", "Redo (Ctrl+Shift+Z)", nw.redo.length)}${btn("nwOver", "Start over", "Delete all answers and planned blocks of this week", used)}`;
+  const actions = !used && !nw.undo.length && !nw.redo.length ? "" : `${btn("nwUndo", "Undo", "Undo (Ctrl+Z)", nw.undo.length)}${btn("nwRedo", "Redo", "Redo (Ctrl+Shift+Z)", nw.redo.length)}${btn("nwOver", "Start over", "Delete all answers and planned blocks of this week", used)}`;
   const guided = nw.way === "guided" && (q || step === "review");
   const steps = guided ? `<ol class="nwPg" aria-label="Steps">${NW_STAGE_NAMES.map((name, k) => `<li class="${k === stage ? "on" : k < stage ? "ok" : ""}"${k === stage ? ' aria-current="step"' : ""}>${name}</li>`).join("")}</ol>` : "";
   const say = `<div class="nwIn"><input id="nwSay" autocomplete="off" maxlength="500" aria-label="Type what to change" placeholder="Type a change, e.g. Keep Friday free" title="${esc(NW_EXAMPLES)}"${nw.run ? " disabled" : ""}><button type="button" class="tb" data-lf="nwTell"${nw.run ? " disabled" : ""}>Change</button></div>`;
@@ -56367,7 +56494,8 @@ LF_SLOTS.insights = () => {
   if (goals.length && goals.every((g) => lfStatsOf(g.id)?.state === "waiting")) return lfStartCards(goals);
   /* another year is shown: today's questions do not belong there */
   if (lfYear() !== lfNiYear()) return "";
-  return lfNiNow().list.slice(0, 3).map(lfNiCard).join("");
+  /* a milestone asks for nothing: it stands under All insights */
+  return lfNiNow().list.filter((i) => i.type !== "milestone").slice(0, 3).map(lfNiCard).join("");
 };
 LF_SLOTS.insightCount = () => (lfYear() === lfNiYear() ? lfNiNow().list.length : 0);
 let lfNiCount = 0;
@@ -58252,7 +58380,7 @@ const WS_PAGES = [];
 const WS_CARDS = [];
 const WS_TABS = ["today", "assistant", "food", "train", "ledger", "utility"];
 /* the same as in package.json (tests/build.test.js); shown under Settings */
-const APP_VERSION = "3.5.0-beta.14";
+const APP_VERSION = "3.5.0-rc.1";
 const WS_FOLD_KEY = "todo-ws-fold";
 const WS_OFF_KEY = "todo-ws-off";
 const wsDocs = new Map();
@@ -58320,7 +58448,7 @@ let wsFolded = wsLocal(WS_FOLD_KEY),
 /* a phone has the bar at the bottom in place of the sidebar, always; elsewhere the sidebar is the only way to the pages */
 const wsOn = () => !wsOff || isPhone();
 
-LF_ACT.wsGo = (b) => wsGo(b.dataset.to);
+LF_ACT.wsGo = (b) => (b.closest("#wsNav") ? wsReturn : wsGo)(b.dataset.to);
 LF_ACT.wsTask = (b) => openForm(b.dataset.id);
 /* capture is one click from every page; the planner has its own button in the header */
 const WS_NEW = `<button type="button" class="tb" data-lf="wsNew" title="New task (n)">+ New task</button>`;
@@ -58378,8 +58506,11 @@ function wsWhere() {
   return page && page !== "today" ? "food/" + page : tab;
 }
 let wsMoving = false;
+/* the page of each place that was open last, so that the sidebar leads back to it (until the app is loaded again) */
+const wsLast = {};
 /* after every change of the page: the address follows, and the way back leads to the page before */
 function wsAddress() {
+  if (loaded) wsLast[wsPlace().id] = wsHashOf(wsWhere());
   const hash = "#" + wsHashOf(wsWhere());
   if (location.hash === hash) return;
   try {
@@ -58388,29 +58519,39 @@ function wsAddress() {
     /* the address bar keeps its old hash */
   }
 }
-/* opens the page of an address */
+/* opens the page of an address; the address itself is replaced, not added to the way back */
 function wsOpen(hash) {
-  const to = wsReadHash(hash);
-  if (!to) return;
   wsMoving = true;
   try {
-    if (to.view) lfGo(to.view);
-    else if (to.tab === "food") wtGo("#" + (to.page || "today"));
-    else if (WS_SUBS[to.tab]) wsSubGo(to.tab, to.sub);
-    else {
-      dkProjects = !!to.projects;
-      setTab(to.tab);
-    }
+    wsShowAt(wsReadHash(hash));
   } finally {
     wsMoving = false;
   }
+}
+function wsShowAt(to) {
+  if (!to) return;
+  if (to.view) lfGo(to.view);
+  else if (to.tab === "food") wtGo("#" + (to.page || "today"));
+  else if (WS_SUBS[to.tab]) wsSubGo(to.tab, to.sub);
+  else {
+    dkProjects = !!to.projects;
+    setTab(to.tab);
+  }
+}
+/* the sidebar: a product shows the page that was open there last. A click on the product that is open leads to its overview */
+function wsReturn(to) {
+  const last = wsLast[to];
+  if (!last || to === "today" || isPhone() || wsPlace().id === to) return wsGo(to);
+  /* the frame of Morrow Table kept its place, also inside a recipe */
+  if (to === "food" && wtApp.frame && last !== WS_HASH["life/meals"]) return setTab("food");
+  return wsShowAt(wsReadHash(last));
 }
 for (const event of ["popstate", "hashchange"])
   addEventListener(event, () => {
     if (location.hash && location.hash !== "#" + wsHashOf(wsWhere())) wsOpen(location.hash);
   });
 
-/* a product opens with its overview. A receipt or a recipe that is half done in Morrow Table stays as it is there: "Add a
+/* a product opens with its overview (wsReturn: where it was left). A receipt or a recipe that is half done in Morrow Table stays as it is there: "Add a
    receipt" and the recipe show it again */
 function wsGo(to) {
   if (to === "calendar") return setTab("plan");
@@ -58431,26 +58572,26 @@ function wsHeadHtml({ title = "", note = "", mid = "", acts = "", tabs = "", cls
   }`;
 }
 /* ---- Workspace: the pages inside Morrow Train, Ledger and Utility ----
-   Which pages there are stands in WS_SUBS (ws-address.js); the first one, "", is the overview and opens first. The others
-   are announced, not built: their page says only that.
-     wsSubPage({acts, body}) → HTML of the whole page of the open product; body belongs to the overview
-   To build a page: give its product a body for that id instead of wsSoonHtml(). */
+   Which pages there are stands in WS_SUBS (ws-address.js); the first one, "", is the overview and opens first. Pages in
+   WS_SOON are not built yet and are not shown. A product with only an overview has no row of tabs.
+     wsSubPage({acts, body}) → HTML of the whole page of the open product; body belongs to the page that is open
+   To build a page: take its id out of WS_SOON and give its product a body for that id. */
 const wsSub = { train: "", ledger: "", utility: "" };
 const wsSubLabel = () => WS_SUBS[tab]?.find(([id]) => id === wsSub[tab])?.[1] || "";
 function wsSubTabs() {
-  const chips = WS_SUBS[tab].map(([id, label]) => `<button type="button" class="chip" data-lf="wsSub" data-page="${id || "overview"}" aria-pressed="${id === wsSub[tab]}">${label}</button>`).join("");
+  const pages = wsReadySubs(tab);
+  if (pages.length < 2) return "";
+  const chips = pages.map(([id, label]) => `<button type="button" class="chip" data-lf="wsSub" data-page="${id || "overview"}" aria-pressed="${id === wsSub[tab]}">${label}</button>`).join("");
   return `<div class="dkgrp lfVs">${chips}</div>`;
 }
 LF_ACT.wsSub = (b) => wsSubGo(tab, b.dataset.page);
 function wsSubGo(product, page) {
-  wsSub[product] = WS_SUBS[product].some(([id]) => id === page) ? page : "";
+  wsSub[product] = wsReadySubs(product).some(([id]) => id === page) ? page : "";
   setTab(product);
 }
-const wsSoonHtml = () => `<section class="wsSoon"><h3>${wsSubLabel()}</h3><p>Coming soon</p></section>`;
 function wsSubPage({ acts = "", body }) {
-  const start = !wsSub[tab];
-  return `${wsHeadHtml({ acts: start ? acts : "", tabs: wsSubTabs() })}
-<div class="wsBody wsSubB" data-fit>${start ? body : wsSoonHtml()}<p class="wsPre">This is an experimental preview. The full version is still in development.</p></div>`;
+  return `${wsHeadHtml({ acts, tabs: wsSubTabs() })}
+<div class="wsBody wsSubB" data-fit>${body}</div>`;
 }
 /* ---- Workspace: the sidebar and the frame of its pages ---- */
 const wsIcon = (d) =>
@@ -58613,24 +58754,35 @@ function wsSettingsHtml() {
   const size = `<h4>Text size</h4><div class="wsPick" role="group" aria-label="Text size">${pick("wsSize", UI_SIZES, uiSize)}</div><p class="lfQuiet">On this computer.</p>`,
     dense = `<h4>Spacing</h4><div class="wsPick" role="group" aria-label="Spacing">${pick("wsDense", UI_DENSE, uiDense)}</div><p class="lfQuiet">How close rows and panels stand. The text keeps its size.</p>`;
   /* a phone has its own setting for the text size, no sidebar, and no room for the tour */
-  const phone = isPhone();
-  return `${phone ? "" : size + dense}
-<h4>Appearance</h4><div class="wsPick" role="group" aria-label="Appearance">${pick("wsTheme", Object.entries(TH), theme)}</div>
-<h4>Cards on Today</h4><ul class="wsCs">${rows}</ul>
-<label class="chk"><input type="checkbox" id="wsMoney" data-lfc="wsMoney"${set.money ? " checked" : ""}>Show amounts of money on Today and in Morrow Ledger</label>
-<h4>More</h4><div class="wsPick"><button type="button" class="tb" data-lf="wsHours">Working hours …</button><button type="button" class="tb" data-lf="ntOpen">Notifications …</button>${phone ? "" : `<button type="button" class="tb" data-lf="wsTour">What’s new</button>`}</div>
-${phone ? "" : `<label class="chk"><input type="checkbox" id="wsOffC" data-lfc="wsOffSet"${wsOff ? "" : " checked"}>Show the sidebar on this computer</label><p class="lfQuiet">Without it, the menu ⚙ at the top right brings it back.</p>`}
-${phone ? "" : `<label class="chk"><input type="checkbox" id="wsPv" data-lfc="wsPv"${pvOn ? " checked" : ""}>Example day with made-up data</label><p class="lfQuiet">Fills every page with a busy day, for testing. Your own data is neither read nor changed.</p>`}
-${phone && dm ? `<h4>Demo data</h4><div class="wsPick"><button type="button" class="tb" data-lf="dmRemove">Remove demo data</button></div>` : ""}
-<p class="lfQuiet">Morrow ${APP_VERSION}</p>`;
+  const phone = isPhone(),
+    look = `${phone ? "" : size + dense}<h4>Appearance</h4><div class="wsPick" role="group" aria-label="Appearance">${pick("wsTheme", Object.entries(TH), theme)}</div>${
+      phone ? "" : `<h4>Sidebar</h4><label class="chk"><input type="checkbox" id="wsOffC" data-lfc="wsOffSet"${wsOff ? "" : " checked"}>Show the sidebar on this computer</label><p class="lfQuiet">Without it, the menu ⚙ at the top right brings it back.</p>`
+    }`,
+    today_ = `<h4>Cards on Today</h4><ul class="wsCs">${rows}</ul><h4>Privacy</h4><label class="chk"><input type="checkbox" id="wsMoney" data-lfc="wsMoney"${set.money ? " checked" : ""}>Show amounts of money on Today and in Morrow Ledger</label>`,
+    plan = `<h4>Working hours</h4><p class="lfQuiet">The days and hours Morrow plans work in.</p><div class="wsPick"><button type="button" class="tb" data-lf="wsHours">Working hours …</button></div><h4>Notifications</h4><p class="lfQuiet">How often Morrow speaks up, and when it stays quiet.</p><div class="wsPick"><button type="button" class="tb" data-lf="ntOpen">Notifications …</button></div>`,
+    data = `<h4>Goals</h4>${lfGoalDataHtml()}${phone ? "" : `<h4>Example data</h4><label class="chk"><input type="checkbox" id="wsPv" data-lfc="wsPv"${pvOn ? " checked" : ""}>Show an example day with made-up data</label><p class="lfQuiet">Fills every page with a busy day. Your own data is neither read nor changed. Morrow loads again.</p>`}${phone && dm ? `<h4>Demo data</h4><div class="wsPick"><button type="button" class="tb" data-lf="dmRemove">Remove demo data</button></div>` : ""}`,
+    about = `<h4>Morrow ${APP_VERSION}</h4>${phone ? "" : `<div class="wsPick"><button type="button" class="tb" data-lf="wsTour">What’s new</button></div>`}`;
+  const parts = { look: ["Appearance", look], today: ["Today", today_], plan: ["Planning", plan], data: ["Data", data], about: ["About", about] };
+  if (phone) return Object.values(parts).map((x) => x[1]).join("");
+  const nav = Object.entries(parts).map(([id, [name]]) => `<button type="button" id="wsSt_${id}" data-lf="wsSetPart" data-v="${id}" aria-pressed="${id === wsSetAt}">${name}</button>`);
+  return `<div class="wsSt"><nav aria-label="Parts of the settings">${nav.join("")}</nav><div class="wsStB">${parts[wsSetAt][1]}</div></div>`;
 }
+/* the open part of the settings */
+let wsSetAt = "look";
+LF_ACT.wsSetPart = (b) => {
+  wsSetAt = b.dataset.v;
+  wsSettingsDraw();
+  $("wsSetDlg").querySelector(".wsStB").scrollTop = 0;
+};
 function wsSettingsDraw() {
   const box = $("wsSetDlg")?.querySelector(".lfDb");
   if (!$("wsSetDlg")?.open) return;
   const key = focusKey(document.activeElement),
     top = box.scrollTop;
+  const inner = box.querySelector(".wsStB")?.scrollTop || 0;
   box.innerHTML = wsSettingsHtml();
   box.scrollTop = top;
+  if (inner) box.querySelector(".wsStB").scrollTop = inner;
   if (key) box.querySelector(key)?.focus();
 }
 LF_ACT.wsSettings = () => lfDlg("wsSetDlg", { title: "Settings", body: wsSettingsHtml(), cls: "wsSetD" });
@@ -59168,9 +59320,12 @@ function hmBrief(now) {
     names = new Set(spans.map(hmName)),
     trip = !spans.length && days.find((x) => x.spans.some((y) => !names.has(hmName(y))));
   if (out.length < 3 && trip) {
-    const work = lfSum([{ d: today(), list }, ...days].filter((x) => x.d < trip.d).map((x) => hmMin(x.list.filter((y) => hmWork(y) && y.end > now), Math.max(x.d, now), addDays(x.d, 1)))),
-      when = hmWhen(trip.d).replace(/^on /, "");
-    out.push({ t: work >= 60 ? `${hmHours(work)} of work before ${when}` : `Away from ${when}`, act: { lf: "hmPlan", d: ymd(trip.d) } });
+    /* from tomorrow on, as in "Next 7 days"; what is left of today stands in the card of the day */
+    const before = days.filter((x) => x.d < trip.d),
+      work = lfSum(before.map((x) => hmMin(x.list.filter(hmWork), x.d, addDays(x.d, 1)))),
+      name = (x) => x.d.toLocaleDateString("en-GB", { weekday: "long" }),
+      span = before.length > 1 ? `from tomorrow to ${name(before.at(-1))}` : "tomorrow";
+    out.push({ t: work >= 60 ? `${hmHours(work)} of work ${span}, then away` : `Away ${hmWhen(trip.d).replace(/^on /, "from ")}`, act: { lf: "hmPlan", d: ymd(trip.d) } });
   }
   if (out.length < 3 && !trip) {
     const [top] = days.map((x) => ({ d: x.d, min: hmMin(x.list.filter(hmWork), x.d, addDays(x.d, 1)) })).sort((a, b) => b.min - a.min);
@@ -59240,7 +59395,7 @@ function hmNowHtml(x, acts, now) {
   const start = run ? (stop ? hmBtn("resume", "play", "Resume", "pri", data) : hmBtn("pause", "pause", "Pause", "pri", data)) : hmBtn("start", "play", "Start", "pri", data);
   const acts_ = x.done
     ? task ? hmBtn("tick", "back", "Open again", "", data) : ""
-    : start + (task ? hmBtn("done", "check", "Complete", "", data) + (run ? hmBtn("later", "move", "Later", "", `${data} title="Log the time, leave the task open and plan the rest"`) : hmBtn("plan", "move", "Move", "", `${data} title="Choose another time"`)) : "");
+    : start + (task ? hmBtn("done", "check", "Finish", "", data) + (run ? hmBtn("later", "move", "Continue later", "", `${data} title="Log the time, leave the task open and plan the rest"`) : hmBtn("plan", "move", "Move", "", `${data} title="Choose another time"`)) : "");
   const said = tracked >= 1 ? `${hmT(tracked)} tracked${stop ? ", paused" : ""}` : run ? "tracking" : task ? "not tracked yet" : "";
   const bar = span
     ? `<div class="nowB" role="img" aria-label="${esc(`${hmT(tracked)} tracked of ${hmT(span)} planned`)}"><i style="width:${lfPct(tracked / span)}%"></i><u style="left:${lfPct((now - x.s) / (x.e - x.s))}%" title="Now"></u></div>`
@@ -59483,7 +59638,7 @@ function hmAheadRow(x, i, all) {
     text = hmDayText(x),
     work = x.work >= 15 ? hmHours(x.work) : "",
     all_ = [...x.spans, ...x.own].map((e) => (hmIsSpan(e) ? "" : hm(e.s) + " ") + hmName(e)).join("\n");
-  return `<li><button type="button" class="hmDay${x.full ? " full" : ""}" data-lf="hmPlan" data-d="${ymd(x.d)}" title="${esc(all_)}" aria-label="${esc(`${dshort(x.d)}: ${text || "nothing planned"}, ${work ? work + " of work" : "no work"}${x.full ? ", a full day" : ""}. Open in the calendar`)}"><span class="hmDn">${WD[x.d.getDay()]}<b>${x.d.getDate()}</b></span><span class="hmTx${text ? "" : " none"}">${esc(text || "Nothing planned")}</span><span class="ld">${work || "—"}</span><u><s style="width:${lfPct(x.work / scale)}%"></s></u></button></li>`;
+  return `<li><button type="button" class="hmDay${x.full ? " full" : ""}" data-lf="hmPlan" data-d="${ymd(x.d)}" data-tip="${esc(all_)}" aria-label="${esc(`${dshort(x.d)}: ${text || "nothing planned"}, ${work ? work + " of work" : "no work"}${x.full ? ", a full day" : ""}. Open in the calendar`)}"><span class="hmDn">${WD[x.d.getDay()]}<b>${x.d.getDate()}</b></span><span class="hmTx${text ? "" : " none"}">${esc(text || "Nothing planned")}</span><span class="ld">${work || "—"}</span><u><s style="width:${lfPct(x.work / scale)}%"></s></u></button></li>`;
 }
 /* the calendar with this day */
 LF_ACT.hmPlan = (b) => {
@@ -59510,19 +59665,6 @@ LF_ACT.hmWeek = (b) => {
   wsDraw();
 };
 const hmDM = (d) => `${+d.slice(8)}.${+d.slice(5, 7)}.`;
-/* {done, target, ahead, state}: "hit" reached, "ok" what is planned is enough, "risk" it is not, "miss" the week is over */
-function hmGoalState(goal, week, sessions) {
-  const g = lfNowGoal(goal),
-    end = lfAdd(week, 6),
-    { target } = lfWeekTarget(goal, week, lfModes()),
-    entries = lfOwn(lfFill(goal, lfToday()), lfEntries(goal)).filter((e) => e.d >= week && e.d <= end),
-    done = lfTotalV(entries),
-    mine = sessions.filter((x) => x.g === goal.id && lfYmd(x.s) >= week && lfYmd(x.s) <= end),
-    next = mine.filter((x) => x.state === "planned" && x.e > Date.now()),
-    ahead = g.unit === "h" ? lfRound(lfSum(next.map((x) => (x.e - x.s) / 36e5))) : next.length;
-  const state = done >= target ? "hit" : end < lfToday() ? "miss" : done + ahead >= target ? "ok" : "risk";
-  return { goal, unit: g.unit === "h" ? "h" : "", target, entries, done, mine, ahead, state };
-}
 const HM_STATES = { hit: "reached", ok: "on track", risk: "at risk", miss: "not reached" };
 function hmGoalRow(x, week, i) {
   const { goal, unit, target, entries, done, mine, ahead, state } = x;
@@ -59535,7 +59677,7 @@ function hmGoalRow(x, week, i) {
 LF_ACT.hmGoal = (b) => {
   const goal = lfGoal(b.dataset.id),
     week = lfAdd(lfWeekStart(lfToday()), 7 * hmWeekAt),
-    x = hmGoalState(goal, week, lfSessions()),
+    x = lfGoalWeek(goal, week, lfSessions()),
     miss = lfRound(x.target - x.done - x.ahead);
   const text = {
     hit: "Reached for this week.",
@@ -59566,7 +59708,7 @@ wsAddCard({
       week = lfAdd(now, 7 * hmWeekAt),
       end = lfAdd(week, 6),
       sessions = lfSessions();
-    const list = routines.filter((g) => !(g.from > end) && !(g.to && g.to < week) && !lfWeekTarget(g, week, lfModes()).paused).map((g) => hmGoalState(g, week, sessions));
+    const list = routines.filter((g) => !(g.from > end) && !(g.to && g.to < week) && !lfWeekTarget(g, week, lfModes()).paused).map((g) => lfGoalWeek(g, week, sessions));
     const good = list.filter((x) => x.state === "hit" || x.state === "ok").length,
       word = hmWeekAt < 0 ? "reached" : "on track",
       first = routines.map((g) => g.from).sort()[0];
@@ -59591,8 +59733,8 @@ function hmDeadline(it) {
     need = Math.max(0, (+it.effort || 0) - (tlProgOf(it)?.min || 0));
   return { at, has, need, open: !at || at < lfToday() || has + 5 < need };
 }
-/* kinds of insights that already have a place on this page; a weekly goal at risk stands in the matrix */
-const HM_SAID = new Set(["shop", "capacity", "deadline", "confirm", "freed"]);
+/* kinds of insights that already have a place on this page or ask for nothing (a milestone); a weekly goal at risk stands in the matrix */
+const HM_SAID = new Set(["shop", "capacity", "deadline", "confirm", "freed", "milestone"]);
 /* [{icon, cls, t, sub, act, go, h}]; what already stands under "Today" or in the matrix of the goals is left out */
 /* a name as short as a heading needs it: "Seminar Paper – First draft" → "Seminar Paper" */
 const hmBrevity = (name) => (name.length > 24 && name.split(/\s+[–-]\s+|:\s+/)[0]) || name;
@@ -59634,7 +59776,7 @@ function hmNeeds() {
   if (lfNiGoals().length)
     for (const i of lfNiNow().list.filter((x) => !HM_SAID.has(x.type) && !(x.type === "warning" && lfRhythm(lfGoal(x.goalId) || {}))).slice(0, 3)) {
       lfNiShown.add(i.key);
-      out.push({ icon: "spark", cls: lfNiBad(i) ? "bad" : "", t: lfMask(i.title), sub: i.text && i.text.length <= 44 ? lfMask(i.text) : "A suggestion", act: { lf: "hmHint", key: i.key }, go: "Look" });
+      out.push({ icon: "spark", cls: lfNiBad(i) ? "bad" : "", t: lfMask(i.title), sub: i.text && i.text.length <= 44 ? lfMask(i.text) : "A suggestion", act: { lf: "hmHint", key: i.key }, go: "Open" });
     }
   for (const [d, list] of [...dues].sort())
     out.push({ icon: "flag", cls: "calm", t: list.length > 1 ? `${list.length} deadlines on ${lfDayText(d)}` : list[0].title, sub: list.length > 1 ? "All planned" : `Due ${lfDayText(d)}, planned`, act: list.length > 1 ? { lf: "wsGo", to: "aufgaben" } : { lf: "wsTask", id: list[0].id }, go: "Open" });
@@ -59780,7 +59922,7 @@ wsAddCard({
         : x.batch
           ? `<button type="button" class="nm" data-lf="hmRecipe" data-id="${esc(x.batch.recipe)}" title="${esc(x.name)}: open the recipe">${esc(hmDish(x.name))}</button>`
           : `<span class="nm" title="${esc(x.name)}">${esc(hmDish(x.name))}</span>`;
-    const end = (x) => (x.none ? `<button type="button" class="hmGo" data-lf="wsGo" data-to="meals" aria-label="Plan ${esc(x.label)}">Plan</button>` : x.state === "ok" ? `<small class="ok">Completed</small>` : `<small>${esc(x.t)}</small>`);
+    const end = (x) => (x.none ? `<button type="button" class="hmGo" data-lf="wsGo" data-to="meals" aria-label="Plan ${esc(x.label)}">Plan</button>` : x.state === "ok" ? `<small class="ok">Eaten</small>` : `<small>${esc(x.t)}</small>`);
     const row = (x) => `<li class="${x.state ? "past" : ""}"><span class="tm">${x.label}</span>${name(x)}${end(x)}</li>`,
       meals = all.filter((x) => x !== next && !(x.none && x.state)).map(row).join("");
     const line = (label, { text, cls = "", ...act }, i) => {
@@ -60217,7 +60359,7 @@ wsAddPage({
    There is no app for workouts yet. The page gathers what Morrow Plan already knows about training: the sessions in the
    calendar and the fitness goals. It keeps no data of its own; wsTraining() is in ws-today.js. */
 const wtRow = (x, goals, ask = false) => {
-  const name = esc(goals.get(x.g).name),
+  const name = esc(hmWorkout({ id: x.id, goal: goals.get(x.g) })),
     day = lfDayText(lfYmd(x.s));
   const answer = (yes, text) =>
     `<button type="button" class="tb" data-once data-lf="wtDone" data-id="${esc(x.id)}" data-yes="${yes}" aria-label="${text}: ${name}, ${day}">${text}</button>`;
@@ -60255,6 +60397,17 @@ LF_ACT.wtPlanWeek = () => {
   nwOpenWeek(week);
   toast(`Sessions for this week, ${nwSpanText(week)}${other ? ` Your draft for ${other} is kept.` : ""}`);
 };
+/* this week as it went and goes on, then what follows */
+function wtSessions(ahead, goals) {
+  const end = lfAdd(lfWeekStart(lfToday()), 6),
+    rows = hmTraining().rows.filter((r) => r.state !== "ask"),
+    later = ahead.filter((x) => lfYmd(x.s) > end).slice(0, 5);
+  const word = { done: '<span class="wtOk">done</span>', missed: '<span class="wtNo">missed</span>', planned: "planned" };
+  const row = (r) => `<li><span class="tm">${lfDayText(r.d)}</span><span>${esc(hmWorkout(r))}</span><small>${r.state === "planned" ? hmMs(r.s) : word[r.state]}</small></li>`;
+  const part = (title, list) => (list.length ? `<h4>${title}</h4><ul class="wsEv">${list.join("")}</ul>` : "");
+  const body = part("This week", rows.map(row)) + part("Later", later.map((x) => wtRow(x, goals)));
+  return body ? lfPanel("wtNext", { title: "Sessions", body }) : "";
+}
 function wtBody() {
   const { goals, ask, ahead } = wsTraining(),
     list = [...goals.values()];
@@ -60266,12 +60419,7 @@ function wtBody() {
     });
     return [[start], []];
   }
-  const next = ahead.length
-    ? lfPanel("wtNext", {
-        title: "Next sessions",
-        body: `<ul class="wsEv">${ahead.slice(0, 6).map((x) => wtRow(x, goals)).join("")}</ul>`,
-      })
-    : "";
+  const next = wtSessions(ahead, goals);
   const open = ask.length
     ? lfPanel("wtAsk", { title: "Did you train?", body: `<ul class="wsEv">${ask.map((x) => wtRow(x, goals, true)).join("")}</ul>` })
     : "";
@@ -60312,7 +60460,7 @@ function wlFacts(goal, s) {
     return [
       [over ? "Over the limit" : "Still free", qty(Math.abs(s.target - s.value)), over ? "kBad" : "", true],
       ["Heading for", s.projected == null ? "too early to say" : qty(s.projected), s.state === "behind" ? "kWarn" : "", s.projected != null],
-      [`Counts this ${word}, until`, lfDM(lfPeriod(g, lfToday()).end), "", false],
+      [`This ${word} ends`, lfDM(lfPeriod(g, lfToday()).end), "", false],
     ];
   }
   const gap = lfRound(s.value - s.expected);
@@ -60334,7 +60482,8 @@ function wlGoalPanel(goal) {
     ? `<p class="wlSum"><b>${wlHide(lfQty(g, s.value))}</b><span>${what} ${wlHide(total)}</span></p>`
     : `<p class="wlSum"><b>${wlHide(total)}</b><span>${g.kind === "limit" ? "is the limit, nothing entered yet" : "to save, nothing entered yet"}</span></p>`;
   /* a bar gives the share away, so it is empty while the amounts are hidden */
-  const bar = `<div class="wlBar"${wsSet().money ? "" : ' style="visibility:hidden"'}>${lfBarHtml(goal, s)}</div>`;
+  const month = known && goal.id === hmBudget()?.id;
+  const bar = month && wsSet().money ? `<div class="hmMon wlCh">${hmChart(hmMonth(goal))}</div>` : `<div class="wlBar"${wsSet().money ? "" : ' style="visibility:hidden"'}>${lfBarHtml(goal, s)}</div>`;
   const list = wlFacts(goal, s);
   const facts = list
     .map(([name, v, cls, money]) => wlFact(name, money ? wlHide(v) : esc(v), cls))
@@ -60361,7 +60510,7 @@ function wlRecent(goals) {
     .slice(0, 12);
   const row = (e) => {
     const g = lfNowGoal(e.goal);
-    return `<li><span class="tm">${lfDayText(e.d)}</span><b>${esc(e.goal.name)}${e.note ? `<small>${esc(e.note)}</small>` : ""}</b><span class="wlAmt">${wlHide((g.balance || g.kind === "limit" || e.v < 0 ? "" : "+") + lfQtyTyped(g, e.v))}</span></li>`;
+    return `<li><span class="tm">${lfDayText(e.d)}</span><b>${esc(e.note || e.goal.name)}${e.note ? `<small>${esc(e.goal.name)}</small>` : ""}</b><span class="wlAmt">${wlHide((g.balance || g.kind === "limit" || e.v < 0 ? "" : "+") + lfQtyTyped(g, e.v))}</span></li>`;
   };
   return lfPanel("wlRecent", {
     title: "Latest entries",
@@ -60371,7 +60520,8 @@ function wlRecent(goals) {
   });
 }
 function wlBody() {
-  const goals = wlGoals();
+  const month = hmBudget()?.id,
+    goals = wlGoals().sort((a, b) => (b.id === month) - (a.id === month));
   if (goals.length) return [goals.map(wlGoalPanel), [wlRecent(goals)]];
   const start = lfPanel("wlStart", {
     title: "Your first money goal",
@@ -61005,12 +61155,12 @@ function wtPlan() {
       { slots } = lmvWeek(lmvWeekId(d)),
       /* an entry made from a demo meal belongs to the demo: its slot says so */
       demo = dm?.part[lmvWeekId(d)]?.slots || {};
-    return LM_MEALS.flatMap((meal) => {
+    return [...LM_MEALS, "snack"].flatMap((meal) => {
       const key = d + "." + meal,
         slot = slots[key];
       if (!slot || slot.kind === "none") return [];
       const batch = batches.get(slot.batch);
-      return [{ d, meal, slot: key + (demo[key] ? "#" + DM_MARK : ""), kind: slot.kind, ok: !!slot.ok && !slot.log, name: lmvSlotText(key, slot, batches).name, recipeId: lmvTid(batch?.recipe), done: !!batch?.done, cook: batch?.d || "" }];
+      return [{ d, meal, slot: key + (demo[key] ? "#" + DM_MARK : ""), kind: slot.kind, ok: !!slot.ok && !slot.log, name: lmvSlotText(key, slot, batches).name, ...(slot.t && { t: slot.t }), recipeId: lmvTid(batch?.recipe), done: !!batch?.done, cook: batch?.d || "" }];
     });
   });
 }
@@ -61746,7 +61896,7 @@ function waStartHtml() {
   const list = waStarters().map(
     (q) => `<button type="button" class="waQs" data-lf="waStart" data-q="${esc(q)}">${esc(q)}</button>`,
   );
-  return `<div class="waSt"><h3 aria-level="2">What do you want to know?</h3><p>It reads your calendar, tasks, goals and food, answers questions and proposes events, tasks and sessions. Nothing is added until you click.</p><div class="waQl">${list.join("")}</div><p class="waWk">For a complete plan, answer a few questions: ${waGoBtn("week", "Open Your next week")}</p></div>`;
+  return `<div class="waSt"><h3 aria-level="2">What do you want to know?</h3><p>Ask about your week, or say what should be planned. Proposals wait for your click.</p><div class="waQl">${list.join("")}</div><p class="waWk">For a complete plan, answer a few questions: ${waGoBtn("week", "Open Your next week")}</p></div>`;
 }
 function waMsgHtml(m) {
   if (m.role === "user") return `<div class="waU">${esc(m.text)}</div>`;
@@ -61782,7 +61932,7 @@ function waChipsHtml() {
     `<button type="button" class="waCh" data-lf="waScope" data-id="${id}" aria-pressed="${on[id]}" title="${esc(tip)}"${waRun ? " disabled" : ""}>${label}</button>`;
   return `<span>May read</span>${WA_AREAS.map(chip).join("")}`;
 }
-const waFrame = () => `${wsHeadHtml({ note: "Reads what you allow, adds nothing by itself", acts: `<span class="lfHr" id="waHr"></span>` })}
+const waFrame = () => `${wsHeadHtml({ note: "Reads only what you allow", acts: `<span class="lfHr" id="waHr"></span>` })}
 <div class="wsBody waB" data-fit><section class="pn waC" aria-label="Conversation"><div class="pnb waLog" id="waLog" data-keep="waLog" role="log"></div><form id="waF"><div class="waSc" id="waSc" role="group" aria-label="Areas the Guide may read"></div><div class="waIn"><textarea id="waQ" rows="2" maxlength="4000" aria-label="Your question" placeholder="Ask something, or say what should be planned …"></textarea><span id="waGo"></span></div><p class="waKy">Enter sends, Shift and Enter starts a new line</p></form></section><div class="waS" id="waSide"></div></div>`;
 /* the field is never redrawn, so the cursor stays where it is */
 function waRender(el) {

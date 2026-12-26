@@ -20,7 +20,7 @@ function wlFacts(goal, s) {
     return [
       [over ? "Over the limit" : "Still free", qty(Math.abs(s.target - s.value)), over ? "kBad" : "", true],
       ["Heading for", s.projected == null ? "too early to say" : qty(s.projected), s.state === "behind" ? "kWarn" : "", s.projected != null],
-      [`Counts this ${word}, until`, lfDM(lfPeriod(g, lfToday()).end), "", false],
+      [`This ${word} ends`, lfDM(lfPeriod(g, lfToday()).end), "", false],
     ];
   }
   const gap = lfRound(s.value - s.expected);
@@ -42,7 +42,8 @@ function wlGoalPanel(goal) {
     ? `<p class="wlSum"><b>${wlHide(lfQty(g, s.value))}</b><span>${what} ${wlHide(total)}</span></p>`
     : `<p class="wlSum"><b>${wlHide(total)}</b><span>${g.kind === "limit" ? "is the limit, nothing entered yet" : "to save, nothing entered yet"}</span></p>`;
   /* a bar gives the share away, so it is empty while the amounts are hidden */
-  const bar = `<div class="wlBar"${wsSet().money ? "" : ' style="visibility:hidden"'}>${lfBarHtml(goal, s)}</div>`;
+  const month = known && goal.id === hmBudget()?.id;
+  const bar = month && wsSet().money ? `<div class="hmMon wlCh">${hmChart(hmMonth(goal))}</div>` : `<div class="wlBar"${wsSet().money ? "" : ' style="visibility:hidden"'}>${lfBarHtml(goal, s)}</div>`;
   const list = wlFacts(goal, s);
   const facts = list
     .map(([name, v, cls, money]) => wlFact(name, money ? wlHide(v) : esc(v), cls))
@@ -69,7 +70,7 @@ function wlRecent(goals) {
     .slice(0, 12);
   const row = (e) => {
     const g = lfNowGoal(e.goal);
-    return `<li><span class="tm">${lfDayText(e.d)}</span><b>${esc(e.goal.name)}${e.note ? `<small>${esc(e.note)}</small>` : ""}</b><span class="wlAmt">${wlHide((g.balance || g.kind === "limit" || e.v < 0 ? "" : "+") + lfQtyTyped(g, e.v))}</span></li>`;
+    return `<li><span class="tm">${lfDayText(e.d)}</span><b>${esc(e.note || e.goal.name)}${e.note ? `<small>${esc(e.goal.name)}</small>` : ""}</b><span class="wlAmt">${wlHide((g.balance || g.kind === "limit" || e.v < 0 ? "" : "+") + lfQtyTyped(g, e.v))}</span></li>`;
   };
   return lfPanel("wlRecent", {
     title: "Latest entries",
@@ -79,7 +80,8 @@ function wlRecent(goals) {
   });
 }
 function wlBody() {
-  const goals = wlGoals();
+  const month = hmBudget()?.id,
+    goals = wlGoals().sort((a, b) => (b.id === month) - (a.id === month));
   if (goals.length) return [goals.map(wlGoalPanel), [wlRecent(goals)]];
   const start = lfPanel("wlStart", {
     title: "Your first money goal",

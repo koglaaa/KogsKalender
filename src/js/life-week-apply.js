@@ -612,7 +612,7 @@ function nwAskPanel(ctx, step) {
   const btn = (lf, text, label, on) =>
     `<button type="button" class="tb" data-lf="${lf}"${on && !nw.run ? "" : " disabled"} title="${label}">${text}</button>`;
   const used = nw.ops.length || Object.keys(nw.answers.q).length;
-  const actions = `${btn("nwUndo", "Undo", "Undo (Ctrl+Z)", nw.undo.length)}${btn("nwRedo", "Redo", "Redo (Ctrl+Shift+Z)", nw.redo.length)}${btn("nwOver", "Start over", "Delete all answers and planned blocks of this week", used)}`;
+  const actions = !used && !nw.undo.length && !nw.redo.length ? "" : `${btn("nwUndo", "Undo", "Undo (Ctrl+Z)", nw.undo.length)}${btn("nwRedo", "Redo", "Redo (Ctrl+Shift+Z)", nw.redo.length)}${btn("nwOver", "Start over", "Delete all answers and planned blocks of this week", used)}`;
   const guided = nw.way === "guided" && (q || step === "review");
   const steps = guided ? `<ol class="nwPg" aria-label="Steps">${NW_STAGE_NAMES.map((name, k) => `<li class="${k === stage ? "on" : k < stage ? "ok" : ""}"${k === stage ? ' aria-current="step"' : ""}>${name}</li>`).join("")}</ol>` : "";
   const say = `<div class="nwIn"><input id="nwSay" autocomplete="off" maxlength="500" aria-label="Type what to change" placeholder="Type a change, e.g. Keep Friday free" title="${esc(NW_EXAMPLES)}"${nw.run ? " disabled" : ""}><button type="button" class="tb" data-lf="nwTell"${nw.run ? " disabled" : ""}>Change</button></div>`;

@@ -27,7 +27,7 @@ function nwLookHtml() {
   return `<span class="nwNav">${[
     ["days", "Days", "Your week, day by day"],
     ["hours", "Hours", "Your week, hour by hour"],
-    ["changes", "List", "Everything new, as a list"],
+    ["changes", "Changes", "What would be added or moved, as a list"],
   ]
     .map(one)
     .join("")}</span>`;
@@ -61,14 +61,14 @@ function nwDayHtml(ctx, d, preview) {
   const color = (x) => `--c:var(${tlCatVar(x.cat)})`,
     when = (x) => `${nwClock(x.s)}–${nwClock(x.e)}`;
   const ribbon = [
-    ...trips.map((t) => nwPiece(d, t, t.word === "Not answered" ? "tr open" : "tr")),
+    ...trips.map((t) => nwPiece(d, t, t.word === "Away?" ? "tr open" : "tr")),
     ...fixed.map((x) => nwPiece(d, x, x.free ? "free" : "ev", color(x), own.has(x.id) ? ` data-ev="${esc(x.id)}"` : "")),
     ...next.map((x) => nwPiece(d, x, "gh", "", ` data-gh="${preview.indexOf(x)}"`)),
     ...ops.map((o) => nwPiece(d, o, nwOpen(o) ? (o.kind === "rest" ? "rs" : "op") : "ev in", "", nwOpen(o) ? ` data-op="${esc(o.id)}"` : "")),
   ].join("");
   const chips = [
-    ...nw.trips.filter((t) => t.is !== "usual" && lrOnDay(t, d)).map((t) => ({ s: -1, html: `<li class="tp"><button type="button" data-lf="nwStep" data-q="${esc(nwTripId(t))}:what" title="${esc(t.name)}: change what it means"><span>${esc(t.is === "home" ? "Part-time" : trips[0]?.word || "Special")}</span></button></li>` })),
-    ...whole.map((x) => ({ s: 0, html: `<li class="al" style="${color(x)}"><span>${esc(x.name)}</span></li>` })),
+    ...nw.trips.filter((t) => t.is !== "usual" && lrOnDay(t, d)).map((t) => ({ s: -1, html: `<li class="tp"><button type="button" data-lf="nwStep" data-q="${esc(nwTripId(t))}:what" title="${esc(t.name)}: choose what it means for your plan"><span>${esc(`${t.name} · ${t.is === "home" ? "Part-time" : trips[0]?.word || "Special"}`)}</span></button></li>` })),
+    ...whole.filter((x) => !nw.trips.some((t) => t.is !== "usual" && t.name === x.name && lrOnDay(t, d))).map((x) => ({ s: 0, html: `<li class="al" style="${color(x)}"><span>${esc(x.name)}</span></li>` })),
     ...kept.map((k) => ({ s: lwSpan(k)[0], html: `<li class="rs"><span>Kept free</span></li>` })),
     ...fixed.map((x) => ({
       s: x.s,
@@ -110,7 +110,7 @@ function nwDaysHtml(ctx, preview) {
 function nwTotals(ctx) {
   if (!ctx.cal.ok) return "";
   const c = ctx.cap;
-  const parts = [[c.fixed, "appointments"], [c.planned, "planned"], [c.kept, "kept free"], [c.away, nw.trips.every((t) => ["away", "usual"].includes(t.is)) ? "away" : "special days"], [c.open, "free"]];
+  const parts = [[c.fixed, "appointments"], [c.planned, "planned"], [c.kept, "kept free"], [c.away, nw.trips.every((t) => ["away", "usual"].includes(t.is)) ? "away" : nw.trips.some((t) => !t.is || t.is === "later") ? "possibly away" : "on special days"], [c.open, "free"]];
   return parts.filter((x, i) => x[0] > 0 || i < 2).map(([n, word]) => `${hTxt(n)} ${word}`).join(" · ");
 }
 /* what is new against the calendar, and what stays without an appointment */
@@ -128,5 +128,5 @@ function nwChangesHtml(ctx) {
     next = nwTaskList().filter((t) => t.pick === "next").map((t) => plain(t.name, t.due ? "due " + lfDayText(t.due) : "")),
     un = Object.values(nw.answers.un).flat().map((u) => plain(u.name + (u.n > 1 ? " ×" + u.n : ""), u.why));
   const html = days.join("") + group("Kept free, not in your calendar", kept) + group("Optional", flex) + group("Next week", next) + group("Doesn't fit", un);
-  return `<div class="nwCv">${html || '<p class="lfAskT">Nothing new yet.</p>'}</div>`;
+  return `<div class="nwCv">${html || '<p class="lfAskT">No changes yet. What is in your calendar stands under Days and Hours.</p>'}</div>`;
 }

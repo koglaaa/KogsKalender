@@ -4,7 +4,7 @@
    access to the computer, and Date starts at PV_AT. A reload begins again; switching it off (sidebar, header of Today or
    Settings) reloads the app with the real data, which was never touched.
    This part comes first: the constants below take the place of the browser's own Date and localStorage in the whole app.
-     pvOn            is it on? On a computer yes, until it was switched off there (PV_KEY). Never on a phone
+     pvOn            is it on? Only where it was switched on in Settings (PV_KEY). Never on a phone
      appUse(name)    what window.claude.use() gives, or its stand-in
    PRIVATE.previewWords {word: word} puts other names into the made-up data. */
 const PV_KEY = "morrow-example";
@@ -18,7 +18,7 @@ const pvStore = (() => {
 })();
 const pvOn = (() => {
   try {
-    return pvStore.getItem(PV_KEY) !== "off" && matchMedia("(min-width:701px)").matches;
+    return pvStore.getItem(PV_KEY) === "on" && matchMedia("(min-width:701px)").matches;
   } catch {
     return false;
   }

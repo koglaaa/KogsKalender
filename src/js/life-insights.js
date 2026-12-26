@@ -294,7 +294,8 @@ LF_SLOTS.insights = () => {
   if (goals.length && goals.every((g) => lfStatsOf(g.id)?.state === "waiting")) return lfStartCards(goals);
   /* another year is shown: today's questions do not belong there */
   if (lfYear() !== lfNiYear()) return "";
-  return lfNiNow().list.slice(0, 3).map(lfNiCard).join("");
+  /* a milestone asks for nothing: it stands under All insights */
+  return lfNiNow().list.filter((i) => i.type !== "milestone").slice(0, 3).map(lfNiCard).join("");
 };
 LF_SLOTS.insightCount = () => (lfYear() === lfNiYear() ? lfNiNow().list.length : 0);
 let lfNiCount = 0;

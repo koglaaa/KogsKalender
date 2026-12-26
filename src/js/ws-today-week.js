@@ -86,7 +86,7 @@ function hmAheadRow(x, i, all) {
     text = hmDayText(x),
     work = x.work >= 15 ? hmHours(x.work) : "",
     all_ = [...x.spans, ...x.own].map((e) => (hmIsSpan(e) ? "" : hm(e.s) + " ") + hmName(e)).join("\n");
-  return `<li><button type="button" class="hmDay${x.full ? " full" : ""}" data-lf="hmPlan" data-d="${ymd(x.d)}" title="${esc(all_)}" aria-label="${esc(`${dshort(x.d)}: ${text || "nothing planned"}, ${work ? work + " of work" : "no work"}${x.full ? ", a full day" : ""}. Open in the calendar`)}"><span class="hmDn">${WD[x.d.getDay()]}<b>${x.d.getDate()}</b></span><span class="hmTx${text ? "" : " none"}">${esc(text || "Nothing planned")}</span><span class="ld">${work || "—"}</span><u><s style="width:${lfPct(x.work / scale)}%"></s></u></button></li>`;
+  return `<li><button type="button" class="hmDay${x.full ? " full" : ""}" data-lf="hmPlan" data-d="${ymd(x.d)}" data-tip="${esc(all_)}" aria-label="${esc(`${dshort(x.d)}: ${text || "nothing planned"}, ${work ? work + " of work" : "no work"}${x.full ? ", a full day" : ""}. Open in the calendar`)}"><span class="hmDn">${WD[x.d.getDay()]}<b>${x.d.getDate()}</b></span><span class="hmTx${text ? "" : " none"}">${esc(text || "Nothing planned")}</span><span class="ld">${work || "—"}</span><u><s style="width:${lfPct(x.work / scale)}%"></s></u></button></li>`;
 }
 /* the calendar with this day */
 LF_ACT.hmPlan = (b) => {
@@ -113,19 +113,6 @@ LF_ACT.hmWeek = (b) => {
   wsDraw();
 };
 const hmDM = (d) => `${+d.slice(8)}.${+d.slice(5, 7)}.`;
-/* {done, target, ahead, state}: "hit" reached, "ok" what is planned is enough, "risk" it is not, "miss" the week is over */
-function hmGoalState(goal, week, sessions) {
-  const g = lfNowGoal(goal),
-    end = lfAdd(week, 6),
-    { target } = lfWeekTarget(goal, week, lfModes()),
-    entries = lfOwn(lfFill(goal, lfToday()), lfEntries(goal)).filter((e) => e.d >= week && e.d <= end),
-    done = lfTotalV(entries),
-    mine = sessions.filter((x) => x.g === goal.id && lfYmd(x.s) >= week && lfYmd(x.s) <= end),
-    next = mine.filter((x) => x.state === "planned" && x.e > Date.now()),
-    ahead = g.unit === "h" ? lfRound(lfSum(next.map((x) => (x.e - x.s) / 36e5))) : next.length;
-  const state = done >= target ? "hit" : end < lfToday() ? "miss" : done + ahead >= target ? "ok" : "risk";
-  return { goal, unit: g.unit === "h" ? "h" : "", target, entries, done, mine, ahead, state };
-}
 const HM_STATES = { hit: "reached", ok: "on track", risk: "at risk", miss: "not reached" };
 function hmGoalRow(x, week, i) {
   const { goal, unit, target, entries, done, mine, ahead, state } = x;
@@ -138,7 +125,7 @@ function hmGoalRow(x, week, i) {
 LF_ACT.hmGoal = (b) => {
   const goal = lfGoal(b.dataset.id),
     week = lfAdd(lfWeekStart(lfToday()), 7 * hmWeekAt),
-    x = hmGoalState(goal, week, lfSessions()),
+    x = lfGoalWeek(goal, week, lfSessions()),
     miss = lfRound(x.target - x.done - x.ahead);
   const text = {
     hit: "Reached for this week.",
@@ -169,7 +156,7 @@ wsAddCard({
       week = lfAdd(now, 7 * hmWeekAt),
       end = lfAdd(week, 6),
       sessions = lfSessions();
-    const list = routines.filter((g) => !(g.from > end) && !(g.to && g.to < week) && !lfWeekTarget(g, week, lfModes()).paused).map((g) => hmGoalState(g, week, sessions));
+    const list = routines.filter((g) => !(g.from > end) && !(g.to && g.to < week) && !lfWeekTarget(g, week, lfModes()).paused).map((g) => lfGoalWeek(g, week, sessions));
     const good = list.filter((x) => x.state === "hit" || x.state === "ok").length,
       word = hmWeekAt < 0 ? "reached" : "on track",
       first = routines.map((g) => g.from).sort()[0];
@@ -194,8 +181,8 @@ function hmDeadline(it) {
     need = Math.max(0, (+it.effort || 0) - (tlProgOf(it)?.min || 0));
   return { at, has, need, open: !at || at < lfToday() || has + 5 < need };
 }
-/* kinds of insights that already have a place on this page; a weekly goal at risk stands in the matrix */
-const HM_SAID = new Set(["shop", "capacity", "deadline", "confirm", "freed"]);
+/* kinds of insights that already have a place on this page or ask for nothing (a milestone); a weekly goal at risk stands in the matrix */
+const HM_SAID = new Set(["shop", "capacity", "deadline", "confirm", "freed", "milestone"]);
 /* [{icon, cls, t, sub, act, go, h}]; what already stands under "Today" or in the matrix of the goals is left out */
 /* a name as short as a heading needs it: "Seminar Paper – First draft" → "Seminar Paper" */
 const hmBrevity = (name) => (name.length > 24 && name.split(/\s+[–-]\s+|:\s+/)[0]) || name;
@@ -237,7 +224,7 @@ function hmNeeds() {
   if (lfNiGoals().length)
     for (const i of lfNiNow().list.filter((x) => !HM_SAID.has(x.type) && !(x.type === "warning" && lfRhythm(lfGoal(x.goalId) || {}))).slice(0, 3)) {
       lfNiShown.add(i.key);
-      out.push({ icon: "spark", cls: lfNiBad(i) ? "bad" : "", t: lfMask(i.title), sub: i.text && i.text.length <= 44 ? lfMask(i.text) : "A suggestion", act: { lf: "hmHint", key: i.key }, go: "Look" });
+      out.push({ icon: "spark", cls: lfNiBad(i) ? "bad" : "", t: lfMask(i.title), sub: i.text && i.text.length <= 44 ? lfMask(i.text) : "A suggestion", act: { lf: "hmHint", key: i.key }, go: "Open" });
     }
   for (const [d, list] of [...dues].sort())
     out.push({ icon: "flag", cls: "calm", t: list.length > 1 ? `${list.length} deadlines on ${lfDayText(d)}` : list[0].title, sub: list.length > 1 ? "All planned" : `Due ${lfDayText(d)}, planned`, act: list.length > 1 ? { lf: "wsGo", to: "aufgaben" } : { lf: "wsTask", id: list[0].id }, go: "Open" });

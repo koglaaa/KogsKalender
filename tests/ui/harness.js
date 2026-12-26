@@ -19,7 +19,7 @@ const { chromium } = loadPlaywright();
 /* Runs inside the page before the app. Everything it exposes starts with __ . */
 const mock = ({ seed, events, calendars, pageSize, dbHold, persist, tourDone, preview }) => {
   if (window !== top) return;         // not in the frame of Morrow Table
-  if (!preview) localStorage.setItem('morrow-example', 'off');   // real data, not the made-up day of src/js/preview.js
+  if (preview && !localStorage.getItem('morrow-example')) localStorage.setItem('morrow-example', 'on');   // the made-up day of src/js/preview.js
   if (tourDone) localStorage.setItem('todo-tour-seen', JSON.stringify(tourDone));
   /* persist: documents survive page.reload(), as they do on the server */
   const kept = persist && sessionStorage.getItem('mock-db');

@@ -19,12 +19,15 @@ const WS_HASH = {
   "life/sim": "goals/what-if",
   "life/review": "goals/reviews",
 };
-/* the pages inside a product that Morrow draws itself: [id, label]. The first is the overview, its address is the product */
+/* the pages inside a product that Morrow draws itself: [id, label]. The first is the overview, its address is the product.
+   WS_SOON: not built yet. They stand nowhere in the app; an old link to one opens the overview of its product */
 const WS_SUBS = {
   train: [["", "Overview"], ["workouts", "Workouts"], ["routines", "Routines"], ["progress", "Progress"]],
   ledger: [["", "Overview"], ["transactions", "Transactions"], ["budgets", "Budgets"], ["savings", "Savings"]],
   utility: [["", "Overview"], ["tools", "Tools"], ["presets", "Presets"], ["history", "History"]],
 };
+const WS_SOON = new Set(["workouts", "routines", "progress", "transactions", "budgets", "savings", "tools", "presets", "history"]);
+const wsReadySubs = (product) => WS_SUBS[product].filter(([id]) => !WS_SOON.has(id));
 /* names from before 3.5 and other words for the same place */
 const WS_OLD_HASH = { life: "life/dash", overview: "plan", heute: "plan", kalender: "plan", zeit: "time", assistant: "assistant", food: "food", gym: "train", scan: "food/scan" };
 /* on a phone the calendar is the view by day and the first tab holds the tasks */
@@ -41,6 +44,6 @@ function wsReadHash(hash) {
     [name, view] = at.split("/");
   if (name === "life") return { tab: "life", view };
   if (name === "food") return { tab: "food", page: view || "" };
-  if (WS_SUBS[name]) return !view || WS_SUBS[name].some(([id]) => id === view) ? { tab: name, sub: view || "" } : null;
+  if (WS_SUBS[name]) return !view || WS_SUBS[name].some(([id]) => id === view) ? { tab: name, sub: WS_SOON.has(view) ? "" : view || "" } : null;
   return ["today", "plan", "kalender", "aufgaben", "time", "assistant"].includes(name) && !view ? { tab: name } : null;
 }

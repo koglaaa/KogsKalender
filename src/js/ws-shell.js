@@ -159,24 +159,35 @@ function wsSettingsHtml() {
   const size = `<h4>Text size</h4><div class="wsPick" role="group" aria-label="Text size">${pick("wsSize", UI_SIZES, uiSize)}</div><p class="lfQuiet">On this computer.</p>`,
     dense = `<h4>Spacing</h4><div class="wsPick" role="group" aria-label="Spacing">${pick("wsDense", UI_DENSE, uiDense)}</div><p class="lfQuiet">How close rows and panels stand. The text keeps its size.</p>`;
   /* a phone has its own setting for the text size, no sidebar, and no room for the tour */
-  const phone = isPhone();
-  return `${phone ? "" : size + dense}
-<h4>Appearance</h4><div class="wsPick" role="group" aria-label="Appearance">${pick("wsTheme", Object.entries(TH), theme)}</div>
-<h4>Cards on Today</h4><ul class="wsCs">${rows}</ul>
-<label class="chk"><input type="checkbox" id="wsMoney" data-lfc="wsMoney"${set.money ? " checked" : ""}>Show amounts of money on Today and in Morrow Ledger</label>
-<h4>More</h4><div class="wsPick"><button type="button" class="tb" data-lf="wsHours">Working hours …</button><button type="button" class="tb" data-lf="ntOpen">Notifications …</button>${phone ? "" : `<button type="button" class="tb" data-lf="wsTour">What’s new</button>`}</div>
-${phone ? "" : `<label class="chk"><input type="checkbox" id="wsOffC" data-lfc="wsOffSet"${wsOff ? "" : " checked"}>Show the sidebar on this computer</label><p class="lfQuiet">Without it, the menu ⚙ at the top right brings it back.</p>`}
-${phone ? "" : `<label class="chk"><input type="checkbox" id="wsPv" data-lfc="wsPv"${pvOn ? " checked" : ""}>Example day with made-up data</label><p class="lfQuiet">Fills every page with a busy day, for testing. Your own data is neither read nor changed.</p>`}
-${phone && dm ? `<h4>Demo data</h4><div class="wsPick"><button type="button" class="tb" data-lf="dmRemove">Remove demo data</button></div>` : ""}
-<p class="lfQuiet">Morrow ${APP_VERSION}</p>`;
+  const phone = isPhone(),
+    look = `${phone ? "" : size + dense}<h4>Appearance</h4><div class="wsPick" role="group" aria-label="Appearance">${pick("wsTheme", Object.entries(TH), theme)}</div>${
+      phone ? "" : `<h4>Sidebar</h4><label class="chk"><input type="checkbox" id="wsOffC" data-lfc="wsOffSet"${wsOff ? "" : " checked"}>Show the sidebar on this computer</label><p class="lfQuiet">Without it, the menu ⚙ at the top right brings it back.</p>`
+    }`,
+    today_ = `<h4>Cards on Today</h4><ul class="wsCs">${rows}</ul><h4>Privacy</h4><label class="chk"><input type="checkbox" id="wsMoney" data-lfc="wsMoney"${set.money ? " checked" : ""}>Show amounts of money on Today and in Morrow Ledger</label>`,
+    plan = `<h4>Working hours</h4><p class="lfQuiet">The days and hours Morrow plans work in.</p><div class="wsPick"><button type="button" class="tb" data-lf="wsHours">Working hours …</button></div><h4>Notifications</h4><p class="lfQuiet">How often Morrow speaks up, and when it stays quiet.</p><div class="wsPick"><button type="button" class="tb" data-lf="ntOpen">Notifications …</button></div>`,
+    data = `<h4>Goals</h4>${lfGoalDataHtml()}${phone ? "" : `<h4>Example data</h4><label class="chk"><input type="checkbox" id="wsPv" data-lfc="wsPv"${pvOn ? " checked" : ""}>Show an example day with made-up data</label><p class="lfQuiet">Fills every page with a busy day. Your own data is neither read nor changed. Morrow loads again.</p>`}${phone && dm ? `<h4>Demo data</h4><div class="wsPick"><button type="button" class="tb" data-lf="dmRemove">Remove demo data</button></div>` : ""}`,
+    about = `<h4>Morrow ${APP_VERSION}</h4>${phone ? "" : `<div class="wsPick"><button type="button" class="tb" data-lf="wsTour">What’s new</button></div>`}`;
+  const parts = { look: ["Appearance", look], today: ["Today", today_], plan: ["Planning", plan], data: ["Data", data], about: ["About", about] };
+  if (phone) return Object.values(parts).map((x) => x[1]).join("");
+  const nav = Object.entries(parts).map(([id, [name]]) => `<button type="button" id="wsSt_${id}" data-lf="wsSetPart" data-v="${id}" aria-pressed="${id === wsSetAt}">${name}</button>`);
+  return `<div class="wsSt"><nav aria-label="Parts of the settings">${nav.join("")}</nav><div class="wsStB">${parts[wsSetAt][1]}</div></div>`;
 }
+/* the open part of the settings */
+let wsSetAt = "look";
+LF_ACT.wsSetPart = (b) => {
+  wsSetAt = b.dataset.v;
+  wsSettingsDraw();
+  $("wsSetDlg").querySelector(".wsStB").scrollTop = 0;
+};
 function wsSettingsDraw() {
   const box = $("wsSetDlg")?.querySelector(".lfDb");
   if (!$("wsSetDlg")?.open) return;
   const key = focusKey(document.activeElement),
     top = box.scrollTop;
+  const inner = box.querySelector(".wsStB")?.scrollTop || 0;
   box.innerHTML = wsSettingsHtml();
   box.scrollTop = top;
+  if (inner) box.querySelector(".wsStB").scrollTop = inner;
   if (key) box.querySelector(key)?.focus();
 }
 LF_ACT.wsSettings = () => lfDlg("wsSetDlg", { title: "Settings", body: wsSettingsHtml(), cls: "wsSetD" });

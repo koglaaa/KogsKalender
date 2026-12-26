@@ -88,7 +88,7 @@ function ckPages() {
     ["table/recipes", "Recipes", "table"],
     ["table/pantry", "Pantry", "table"],
     ["table/shopping", "Shopping", "table"],
-    ...Object.entries(WS_SUBS).flatMap(([p, pages]) => pages.slice(1).map(([id, label]) => [`${p}/${id}`, label, p, "coming soon"])),
+    ...Object.entries(WS_SUBS).flatMap(([p]) => wsReadySubs(p).slice(1).map(([id, label]) => [`${p}/${id}`, label, p])),
   ].map(([hash, t, product, more = ""]) => ({
     ...{ id: "go/" + hash, icon: wsTile(product), t, meta: PRODUCTS[product].name, more, kind: "Page" },
     run: () => wsOpen("#" + hash),

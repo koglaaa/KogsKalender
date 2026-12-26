@@ -2,7 +2,7 @@
    There is no app for workouts yet. The page gathers what Morrow Plan already knows about training: the sessions in the
    calendar and the fitness goals. It keeps no data of its own; wsTraining() is in ws-today.js. */
 const wtRow = (x, goals, ask = false) => {
-  const name = esc(goals.get(x.g).name),
+  const name = esc(hmWorkout({ id: x.id, goal: goals.get(x.g) })),
     day = lfDayText(lfYmd(x.s));
   const answer = (yes, text) =>
     `<button type="button" class="tb" data-once data-lf="wtDone" data-id="${esc(x.id)}" data-yes="${yes}" aria-label="${text}: ${name}, ${day}">${text}</button>`;
@@ -40,6 +40,17 @@ LF_ACT.wtPlanWeek = () => {
   nwOpenWeek(week);
   toast(`Sessions for this week, ${nwSpanText(week)}${other ? ` Your draft for ${other} is kept.` : ""}`);
 };
+/* this week as it went and goes on, then what follows */
+function wtSessions(ahead, goals) {
+  const end = lfAdd(lfWeekStart(lfToday()), 6),
+    rows = hmTraining().rows.filter((r) => r.state !== "ask"),
+    later = ahead.filter((x) => lfYmd(x.s) > end).slice(0, 5);
+  const word = { done: '<span class="wtOk">done</span>', missed: '<span class="wtNo">missed</span>', planned: "planned" };
+  const row = (r) => `<li><span class="tm">${lfDayText(r.d)}</span><span>${esc(hmWorkout(r))}</span><small>${r.state === "planned" ? hmMs(r.s) : word[r.state]}</small></li>`;
+  const part = (title, list) => (list.length ? `<h4>${title}</h4><ul class="wsEv">${list.join("")}</ul>` : "");
+  const body = part("This week", rows.map(row)) + part("Later", later.map((x) => wtRow(x, goals)));
+  return body ? lfPanel("wtNext", { title: "Sessions", body }) : "";
+}
 function wtBody() {
   const { goals, ask, ahead } = wsTraining(),
     list = [...goals.values()];
@@ -51,12 +62,7 @@ function wtBody() {
     });
     return [[start], []];
   }
-  const next = ahead.length
-    ? lfPanel("wtNext", {
-        title: "Next sessions",
-        body: `<ul class="wsEv">${ahead.slice(0, 6).map((x) => wtRow(x, goals)).join("")}</ul>`,
-      })
-    : "";
+  const next = wtSessions(ahead, goals);
   const open = ask.length
     ? lfPanel("wtAsk", { title: "Did you train?", body: `<ul class="wsEv">${ask.map((x) => wtRow(x, goals, true)).join("")}</ul>` })
     : "";

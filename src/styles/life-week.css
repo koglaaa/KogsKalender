@@ -1691,3 +1691,38 @@
   display: block;
   font-size: 13px;
 }
+
+/* the seven days fit the panel: the plan gets the larger share, rows are close */
+@media (min-width: 1001px) {
+  .nwV {
+    grid-template-columns: minmax(320px, 34fr) minmax(0, 66fr);
+  }
+  .nwDy {
+    grid-template-columns: 92px minmax(0, 1fr);
+    padding: 5px 16px 4px 14px;
+    gap: 12px;
+  }
+  .nwDc {
+    gap: 0 12px;
+    margin-top: 3px;
+  }
+  .nwDc li,
+  .nwDc button {
+    min-height: 22px;
+  }
+  .nwDc > li > button {
+    border-radius: 5px;
+  }
+}
+
+/* the opening page fits its panel: ways first, then the facts of the week */
+@media (min-width: 1001px) {
+  .nwC:has(> .nwWs) {
+    padding-bottom: 6px;
+  }
+  .nwC:has(> .nwWs) + .nwFa {
+    padding-top: 10px;
+    gap: 4px 10px;
+    font-size: 13px;
+  }
+}

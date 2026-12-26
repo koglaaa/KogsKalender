@@ -322,12 +322,12 @@ function wtPlan() {
       { slots } = lmvWeek(lmvWeekId(d)),
       /* an entry made from a demo meal belongs to the demo: its slot says so */
       demo = dm?.part[lmvWeekId(d)]?.slots || {};
-    return LM_MEALS.flatMap((meal) => {
+    return [...LM_MEALS, "snack"].flatMap((meal) => {
       const key = d + "." + meal,
         slot = slots[key];
       if (!slot || slot.kind === "none") return [];
       const batch = batches.get(slot.batch);
-      return [{ d, meal, slot: key + (demo[key] ? "#" + DM_MARK : ""), kind: slot.kind, ok: !!slot.ok && !slot.log, name: lmvSlotText(key, slot, batches).name, recipeId: lmvTid(batch?.recipe), done: !!batch?.done, cook: batch?.d || "" }];
+      return [{ d, meal, slot: key + (demo[key] ? "#" + DM_MARK : ""), kind: slot.kind, ok: !!slot.ok && !slot.log, name: lmvSlotText(key, slot, batches).name, ...(slot.t && { t: slot.t }), recipeId: lmvTid(batch?.recipe), done: !!batch?.done, cook: batch?.d || "" }];
     });
   });
 }

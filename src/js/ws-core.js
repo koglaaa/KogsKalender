@@ -20,7 +20,7 @@ const WS_PAGES = [];
 const WS_CARDS = [];
 const WS_TABS = ["today", "assistant", "food", "train", "ledger", "utility"];
 /* the same as in package.json (tests/build.test.js); shown under Settings */
-const APP_VERSION = "3.5.0-beta.14";
+const APP_VERSION = "3.5.0-rc.1";
 const WS_FOLD_KEY = "todo-ws-fold";
 const WS_OFF_KEY = "todo-ws-off";
 const wsDocs = new Map();
@@ -88,7 +88,7 @@ let wsFolded = wsLocal(WS_FOLD_KEY),
 /* a phone has the bar at the bottom in place of the sidebar, always; elsewhere the sidebar is the only way to the pages */
 const wsOn = () => !wsOff || isPhone();
 
-LF_ACT.wsGo = (b) => wsGo(b.dataset.to);
+LF_ACT.wsGo = (b) => (b.closest("#wsNav") ? wsReturn : wsGo)(b.dataset.to);
 LF_ACT.wsTask = (b) => openForm(b.dataset.id);
 /* capture is one click from every page; the planner has its own button in the header */
 const WS_NEW = `<button type="button" class="tb" data-lf="wsNew" title="New task (n)">+ New task</button>`;

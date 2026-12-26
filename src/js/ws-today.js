@@ -274,9 +274,12 @@ function hmBrief(now) {
     names = new Set(spans.map(hmName)),
     trip = !spans.length && days.find((x) => x.spans.some((y) => !names.has(hmName(y))));
   if (out.length < 3 && trip) {
-    const work = lfSum([{ d: today(), list }, ...days].filter((x) => x.d < trip.d).map((x) => hmMin(x.list.filter((y) => hmWork(y) && y.end > now), Math.max(x.d, now), addDays(x.d, 1)))),
-      when = hmWhen(trip.d).replace(/^on /, "");
-    out.push({ t: work >= 60 ? `${hmHours(work)} of work before ${when}` : `Away from ${when}`, act: { lf: "hmPlan", d: ymd(trip.d) } });
+    /* from tomorrow on, as in "Next 7 days"; what is left of today stands in the card of the day */
+    const before = days.filter((x) => x.d < trip.d),
+      work = lfSum(before.map((x) => hmMin(x.list.filter(hmWork), x.d, addDays(x.d, 1)))),
+      name = (x) => x.d.toLocaleDateString("en-GB", { weekday: "long" }),
+      span = before.length > 1 ? `from tomorrow to ${name(before.at(-1))}` : "tomorrow";
+    out.push({ t: work >= 60 ? `${hmHours(work)} of work ${span}, then away` : `Away ${hmWhen(trip.d).replace(/^on /, "from ")}`, act: { lf: "hmPlan", d: ymd(trip.d) } });
   }
   if (out.length < 3 && !trip) {
     const [top] = days.map((x) => ({ d: x.d, min: hmMin(x.list.filter(hmWork), x.d, addDays(x.d, 1)) })).sort((a, b) => b.min - a.min);
@@ -346,7 +349,7 @@ function hmNowHtml(x, acts, now) {
   const start = run ? (stop ? hmBtn("resume", "play", "Resume", "pri", data) : hmBtn("pause", "pause", "Pause", "pri", data)) : hmBtn("start", "play", "Start", "pri", data);
   const acts_ = x.done
     ? task ? hmBtn("tick", "back", "Open again", "", data) : ""
-    : start + (task ? hmBtn("done", "check", "Complete", "", data) + (run ? hmBtn("later", "move", "Later", "", `${data} title="Log the time, leave the task open and plan the rest"`) : hmBtn("plan", "move", "Move", "", `${data} title="Choose another time"`)) : "");
+    : start + (task ? hmBtn("done", "check", "Finish", "", data) + (run ? hmBtn("later", "move", "Continue later", "", `${data} title="Log the time, leave the task open and plan the rest"`) : hmBtn("plan", "move", "Move", "", `${data} title="Choose another time"`)) : "");
   const said = tracked >= 1 ? `${hmT(tracked)} tracked${stop ? ", paused" : ""}` : run ? "tracking" : task ? "not tracked yet" : "";
   const bar = span
     ? `<div class="nowB" role="img" aria-label="${esc(`${hmT(tracked)} tracked of ${hmT(span)} planned`)}"><i style="width:${lfPct(tracked / span)}%"></i><u style="left:${lfPct((now - x.s) / (x.e - x.s))}%" title="Now"></u></div>`

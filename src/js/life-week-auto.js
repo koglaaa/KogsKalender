@@ -35,7 +35,7 @@ function nwHeadRow() {
     prefs = `<button type="button" class="tb" data-lf="nwPrefs">Preferences</button>`;
   const chip = ([v, label]) =>
     `<button type="button" class="chip" data-lf="nwWay" data-way="${v}" aria-pressed="${nw.way === v && !["start", "replan"].includes(nw.step)}">${label}</button>`;
-  return { pill: isPhone() ? pill : pill + prefs, tabs: `<div class="dkgrp lfVs">${NW_WAYS3.map(chip).join("")}</div>` };
+  return { pill: isPhone() ? pill : pill + prefs, tabs: nw.step === "start" ? "" : `<div class="dkgrp lfVs">${NW_WAYS3.map(chip).join("")}</div>` };
 }
 LF_ACT.nwKind = (b) => {
   const ctx = nwCtx(),
@@ -94,7 +94,7 @@ function nwStartHtml(ctx) {
   const change = now
     ? `<p class="nwMore">Something came up? <button type="button" class="nwLk" data-lf="nwReplan">Find new times for planned blocks</button></p>`
     : "";
-  return `${nwResumeHtml()}${nwCard("How do you want to plan this week?", "You can switch at any time without losing anything.", `<div class="nwWs">${NW_WAYS3.map(card).join("")}</div>${change}`)}${nwFactsHtml(nwFacts(ctx))}`;
+  return `${nwResumeHtml()}${nwCard("How do you want to plan this week?", "You can switch at any time.", `<div class="nwWs">${NW_WAYS3.map(card).join("")}</div>${change}`)}${nwFactsHtml(nwFacts(ctx))}`;
 }
 
 /* ---------- "Plan for me" ---------- */
