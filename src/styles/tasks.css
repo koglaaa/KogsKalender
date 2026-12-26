@@ -166,12 +166,14 @@ i.du {
 }
 .dktbl tr.dkg th span small {
   color: var(--mute);
+  font-size: 12px;
   font-weight: 500;
   margin-left: 4px;
 }
 .dktbl tr.dkg th > small {
   float: right;
   color: var(--warn);
+  font-size: 12px;
   font-weight: 500;
 }
 .dktbl tbody tr[data-dsel] {

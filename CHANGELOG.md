@@ -8,8 +8,8 @@ Versions follow the pattern major.minor.patch. The new features are explained in
 
 ### Added
 - **Your place is kept.** The sidebar opens a product where you left it, with its list, filter and scroll position. A second click leads to its overview.
-- **Goals:** *Your data* and *Week by week* moved from Reviews to **Settings > Data**, which also holds the switch for the example day.
-- **Time:** time without a project says so and can start one with **+ New project**.
+- **Goals:** *Your data* moved from Reviews to **Settings > Data**, which also holds the switch for the example day.
+- **Projects:** **+ New project** starts one, also when there is none yet.
 - **Morrow Table:** pictures by main ingredient for foods without one; department list in Shopping with everything in view.
 
 ### Changed
@@ -27,10 +27,12 @@ Versions follow the pattern major.minor.patch. The new features are explained in
 ### Fixed
 - Month forgot the chosen day when it was opened a second time.
 - A goal was "on track" on Today and "behind" in Goals in the same week.
+- On a small window, Today hid what is missing for dinner and showed what was eaten.
 - Text of the program code appeared in one dialog of Meal planning.
 - Units such as "1 cup" or "2 cloves" keep their amount on the shopping list.
 - A receipt is read to the end when you leave Morrow Table meanwhile.
-- A quick double click no longer counts a glass or a food twice.
+- A double click on *Log as eaten* no longer logs a food twice, and a planned recipe counts as that meal whichever way it is logged.
+- The meal plan no longer asks for what you have put on the shopping list yourself, if that is enough.
 
 ### Removed
 - Nine pages that only said "Coming soon". Old links lead to the overview of the product.

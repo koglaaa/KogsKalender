@@ -54,7 +54,7 @@ The **Time** tab shows one day from left to right, 07:00 to 22:00, or the whole 
   - **late** or **early**: you started at least 5 minutes late, or before the planned time.
   - **carried**: the delay came from the block before, so it isn't counted as your own late start.
   - **longer**: you worked longer than planned.
-- Three figures lead: planned time, worked time and the share of the plan you kept to ("On plan"). Late starts, pauses, blocks without logged time and outside hours stand smaller beside them.
+- Three figures lead: planned time, worked time and the difference. The share of the plan you kept to ("On plan"), late starts, pauses, blocks without logged time and outside hours stand smaller beside them.
 - **To review** lists past blocks without logged time. Choose **Log** if you worked as planned, or **Skip** if you didn't.
 - Click a block or event for its details. The left and right arrow keys change the day, and `t` returns to today.
 

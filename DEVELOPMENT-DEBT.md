@@ -12,5 +12,6 @@ Open points that could matter for a release. A row is deleted once it is solved 
 | Shopping on Today | Opens a short list of what is missing today; Morrow Table has no view filtered to today | low | Add the filter in Morrow Table | open |
 | Goals | With entries in most months of a year and a running timer, the right column scrolls in windows below about 900 px | low | Decide whether Consistency shows the last six months there | open |
 | Timer | The bar at the bottom covers the lower edge of a page while a timer runs (the page keeps room for it). A place in the sidebar would cover nothing | low | Design it with the folded sidebar | open |
-| Shopping list from the meal plan | Whether something is on the list already is decided by its name | low | Compare the food's id as well | open |
+| Shopping list from the meal plan | What you put on the list yourself is recognised by its name only | low | Compare the food's id as well | open |
+| Accessibility | Some small notes in the calendar and in the goal cells of Today are 10 to 11 px high, and past days in the calendar are pale on purpose (about 4.5:1) | low | Look at them with the next change of the design tokens | open |
 | Goals | After *Delete all goal data* and Undo, an open Settings window keeps showing the old numbers until it is opened again | low | Draw the window again | open |

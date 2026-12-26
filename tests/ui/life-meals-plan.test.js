@@ -265,7 +265,7 @@ async ({ page, act, text, T, go, docs: all }) => {
   await op({ t: 'shop.buy', name: 'Eggs', q: 6, u: 'pc', cents: null, d: '2027-01-02', stock: { loc: 'fridge', date: null } });
   await op({ t: 'shop.add', items: [{ name: 'Soap', foodId: null, q: 1, u: 'pc', aisle: '', need: [], src: 'me' }] });
   await go(1500);
-  const want = [['eggs', 10, 'pc'], ['milk', null, null], ['soap', 1, 'pc'], ['tomatoes', 4, 'pack']];
+  const want = [['eggs', 10, 'pc'], ['milk', 4, 'cup'], ['soap', 1, 'pc'], ['tomatoes', 4, 'pack']];
   await T('(mg.tab = "prep", lfDraw(), 1)'); await go(1200);
   // no answer: said, nothing counts as sent
   await T('(window.__tell = wtTell, wtTell = () => {}, WT_WAIT.ms = 300, 1)');
@@ -287,7 +287,7 @@ async ({ page, act, text, T, go, docs: all }) => {
   await T(`lmvWrite(() => ({ "${W}": { batches: { b: { recipe: "omelette", name: "Omelette", portions: 3, d: "2027-01-12" } } } }))`); await go(1500);
   assert.match(await text('.lmvShop'), /Your plan changed/);
   await T('LF_ACT.lmvSend()'); await go(1500);
-  assert.deepStrictEqual((await list()).map(x => x.slice(0, 2)), [['eggs', 2], ['milk', null], ['soap', 1], ['tomatoes', 3]]);
+  assert.deepStrictEqual((await list()).map(x => x.slice(0, 2)), [['eggs', 2], ['milk', 3], ['soap', 1], ['tomatoes', 3]]);
 });
 
 /* a planned meal logged in Morrow Table is eaten in the plan, as long as the entry is there */

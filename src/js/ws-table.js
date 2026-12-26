@@ -346,7 +346,7 @@ function wtMore() {
   if (!lfHasView("meals")) return { water };
   const draft = mgOpenDraft(),
     mon = lfWeekStart(lfToday()),
-    planned = Object.entries(lmvWeek(lmvWeekId(mon)).slots).filter(([k, s]) => k.slice(0, 10) >= lfToday() && s && s.kind !== "none").length,
+    planned = Object.entries(lmvWeek(lmvWeekId(mon)).slots).filter(([k, s]) => k.slice(0, 10) >= lfToday() && s && s.kind !== "none" && !s.ok).length,
     prep = wtNextPrep();
   return { water, week: { planned, open: lmvOpenSlots(mon).length }, prep, draft: draft && { label: draft.label, items: draft.items.map(({ name, q, u, need }) => ({ name, q, u, need })) } };
 }

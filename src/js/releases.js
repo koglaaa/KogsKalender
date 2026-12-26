@@ -96,7 +96,7 @@ const RELEASES = [
         tab: "time",
         targets: ["#time"],
         title: "Three figures first",
-        text: "Planned, worked and on plan lead the page. The whole day from 07 to 22 fits without scrolling.",
+        text: "Planned, worked and the difference lead the page. The whole day from 07 to 22 fits without scrolling.",
       },
       {
         tab: "life",
@@ -135,7 +135,7 @@ const RELEASES = [
         "Month keeps the day you chose",
         "Units such as cups and cloves keep their amount",
         "A receipt is read to the end when you leave the page",
-        "A double click no longer counts a glass twice",
+        "A double click no longer logs a meal twice",
       ],
     },
   },

@@ -60,8 +60,10 @@ function fitMonth() {
 addEventListener("resize", () => fitMonth());
 document.addEventListener("keydown", (e) => {
   if (e.key !== "Escape" || !mDay || tab !== "kalender" || isPhone() || document.querySelector("dialog[open]")) return;
+  const day = mDay;
   mDay = null;
   render();
+  $("cal").querySelector(`.mc[data-day="${day}"]`)?.focus({ preventScroll: true });
 });
 /* the chosen day, listed under the month */
 function monthDayListHtml(all) {

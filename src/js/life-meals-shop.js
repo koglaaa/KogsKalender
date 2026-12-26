@@ -106,11 +106,13 @@ const lmvAmounts = (list) => list.map((a) => lmQty(a)).join(" + ");
 const lmvMissing = (item) => item.buy.length > 0 && !item.bought;
 /* names on the shopping list of Morrow Table, as keys */
 const lmvListed = () => new Set((wtFood()?.shop || []).map((x) => lmKey(x.name)));
-/* What is left to somebody's own line on the list is not asked for a second time. Before the first sending every line
-   there is somebody's own; afterwards the week remembers which ones were (list.skip) */
-function lmvOwnLines(week) {
-  const open = new Set((wtFood()?.shop || []).filter((x) => !x.checked).map((x) => lmKey(x.name)));
-  return week.list ? new Set((week.list.skip || []).filter((k) => open.has(k))) : open;
+/* What somebody has put on the list by hand is not asked for a second time, as long as it is enough: a line without an
+   amount, or one with at least what the week needs. A line that a plan has sent never counts, it belongs to its week.
+   After the first sending the week remembers which needs were left to such lines (list.skip) */
+function lmvIsOnList(week, item) {
+  if (week.list && !(week.list.skip || []).includes(item.key)) return false;
+  const own = (wtFood()?.shop || []).filter((x) => !x.checked && !x.week && lmKey(x.name) === item.key);
+  return own.some((x) => x.q == null || item.buy.every((a) => a.q !== null && LMV_UNITS[a.u] === x.u && x.q >= a.q));
 }
 function lmvItemHtml(item, listed, preview) {
   const k = esc(item.key),
@@ -156,12 +158,11 @@ function lmvShopData(week) {
      lmvNeeds(week)              the needs as Morrow Table takes them
      lmvSendList(weekId)         → the answer; throws when there was none
      lmvListState(week)          what would change, {sig, state: "ask"|"ok"|"off", res}; asks in the background */
-const LMV_UNITS = { g: "g", ml: "ml", pcs: "pc", pack: "pack", can: "pack", bunch: "pc" };
+const LMV_UNITS = { g: "g", ml: "ml", pcs: "pc", pack: "pack", can: "pack", bunch: "pc", cup: "cup", clove: "clove", pinch: "pinch", slice: "slice" };
 function lmvNeeds(week) {
   /* what a demo dish needs stays here: Shopping is shared with other devices */
-  const own = lmvOwnLines(week);
   return lmvShopData(dmStrip(week)).flatMap((g) =>
-    g.items.filter((x) => lmvMissing(x) && !own.has(x.key)).flatMap((x) =>
+    g.items.filter((x) => lmvMissing(x) && !lmvIsOnList(week, x)).flatMap((x) =>
       /* two amounts that cannot be added up are two lines; one that Morrow Table cannot count goes without its number */
       x.buy.map((a) => {
         const u = a.q === null ? null : LMV_UNITS[a.u] || null,
@@ -176,7 +177,7 @@ async function lmvSendList(weekId) {
   /* what is at home may have changed a second ago */
   await wtFreshFood();
   const week = lmvWeek(weekId),
-    skip = [...lmvOwnLines(week)].filter((k) => lmvShopData(dmStrip(week)).some((g) => g.items.some((x) => x.key === k && lmvMissing(x)))),
+    skip = lmvShopData(dmStrip(week)).flatMap((g) => g.items.filter((x) => lmvMissing(x) && lmvIsOnList(week, x)).map((x) => x.key)),
     n = lmvNeeds(week).length,
     res = await lmvAskList(week, false);
   await lmvWrite(() => ({ [weekId]: { list: { at: Date.now(), n, ...(skip.length && { skip }) } } }));

@@ -1,6 +1,6 @@
 /* v11 calendar polish */
 .pcol.past .pbody > *:not(.pwin, .hln, .pedit) {
-  opacity: 0.7;
+  opacity: 0.82;
 }
 .pcol.past .phead b {
   color: var(--mute);

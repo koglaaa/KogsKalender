@@ -305,7 +305,7 @@ function lfWiPick(goals) {
   return `<div class="lfwiP">${goals
     .map(
       (g) =>
-        `<button type="button" class="lfLi${g.id === lfWi.id ? " on" : ""}" data-lf="wiGoal" data-id="${esc(g.id)}" aria-pressed="${g.id === lfWi.id}" title="${esc(`${g.name}: ${lfRule(g, lfStatsOf(g.id))}`)}"><b>${esc(g.name)}</b></button>`,
+        `<button type="button" class="lfLi${g.id === lfWi.id ? " on" : ""}" data-lf="wiGoal" data-id="${esc(g.id)}" aria-pressed="${g.id === lfWi.id}" title="${esc(lfMask(`${g.name}: ${lfRule(g, lfStatsOf(g.id))}`))}"><b>${esc(g.name)}</b></button>`,
     )
     .join("")}</div>`;
 }

@@ -48,8 +48,14 @@ $("cal").addEventListener("click", (e) => {
   }
   const md = e.target.closest("[data-day]");
   if (md) {
-    mDay = mDay === md.dataset.day ? null : md.dataset.day;
+    const byKey = md.contains(document.activeElement),
+      day = md.dataset.day;
+    mDay = mDay === day ? null : day;
     render();
+    if (byKey) {
+      const cell = $("cal").querySelector(`[data-day="${day}"]`);
+      (cell?.matches("button, [tabindex]") ? cell : cell?.querySelector("button, [tabindex]"))?.focus({ preventScroll: true });
+    }
     const l = $("cal").querySelector(".mdlist");
     l && mDay && l.scrollIntoView({ block: "nearest", behavior: "smooth" });
     return;

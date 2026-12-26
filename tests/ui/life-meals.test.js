@@ -83,8 +83,13 @@ const starters = () => open({ _life_2027: { year: 2027, meals: true }, _mr_soup:
   assert.ok(!/carrot/.test(copied), 'owned stays off');
 
   // what somebody has put on the list is not asked for again; after sending, only the lines left out then stay out
-  const needs = (list) => page.evaluate((l) => window.T(`(() => { const was = wtLive; wtLive = { ...wtFood(), at: 9e15, shop: [{ name: 'onion', checked: false }] };
-    const out = lmvNeeds({ ...lmvWeek(lmvShown()), list: ${l} }).map((x) => x.name); wtLive = was; return out; })()`), list);
+  const needs = (list, line = "{ name: 'onion', checked: false }") => page.evaluate(([l, o]) => window.T(`(() => { const was = wtLive; wtLive = { ...wtFood(), at: 9e15, shop: [${o}] };
+    const out = lmvNeeds({ ...lmvWeek(lmvShown()), list: ${l} }).map((x) => x.name); wtLive = was; return out; })()`), [list, line]);
+  // ... but only if it is enough, and never because another week's plan has sent it
+  assert.ok((await needs('null', "{ name: 'red lentils', q: 100, u: 'g', checked: false }")).includes('red lentils'), 'too little on the list');
+  assert.ok(!(await needs('null', "{ name: 'red lentils', q: 900, u: 'g', checked: false }")).includes('red lentils'));
+  assert.ok((await needs('null', "{ name: 'red lentils', q: 900, u: 'g', week: '2027-W20', checked: false }")).includes('red lentils'), 'a line of another week');
+  assert.deepStrictEqual(await page.evaluate(() => window.T('[LMV_UNITS.clove, LMV_UNITS.cup]')), ['clove', 'cup']);
   assert.ok(!(await needs('null')).includes('onion'));
   assert.ok((await needs('{ at: 1, n: 3 }')).includes('onion'), 'a line the plan itself has sent is kept up to date');
   assert.ok(!(await needs('{ at: 1, n: 2, skip: ["onion"] }')).includes('onion'));

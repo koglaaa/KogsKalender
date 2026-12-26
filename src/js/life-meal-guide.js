@@ -63,7 +63,7 @@ function mgSide(ctx) {
 const mgDishes = (ctx) => lmvCookPanel(ctx) || lfPanel("lmvCookP", { title: "Cooking this week", body: `<div class="lfNone"><p>Nothing to cook yet. The dishes stand here once the plan is saved.</p></div>` });
 /* what else belongs to the week, one click away */
 function mgWeekFoot(ctx) {
-  const dishes = lmvDishes(ctx).length,
+  const dishes = lmvDishes(ctx).filter((b) => !b.done).length,
     buy = lmvShopData((mgDraftShop(ctx) || ctx).week).flatMap((g) => g.items.filter(lmvMissing)).length;
   /* the counts are for the week on screen, not for tonight's dinner: say so */
   const mon = lmvMonday(),
