@@ -32,18 +32,19 @@ async function wnReady() {
 function wnCurl(lines, onText, onEnd) {
   const run = wuDesk.childProcess.spawn("curl.exe", ["-q", "-K", "-"]);
   let over = false;
-  const end = (code) => {
+  const end = (code, say = "") => {
     if (over) return;
     over = true;
-    onEnd(code);
+    onEnd(code, say);
   };
   run.stdout.on("data", onText);
-  run.on("error", (e) => end(/^EPERM/.test(e.message) ? "denied" : "app"));
-  run.on("close", (code) => end(code ? WN_CODES[code] || "offline" : null));
+  run.on("error", (e) => (/^EPERM/.test(e.message) ? end("denied") : end("offline", String(e.message).slice(0, 80))));
+  run.on("close", (code) => end(code ? WN_CODES[code] || "offline" : null, code ? "curl " + code : ""));
   run.stdin
-    .write(lines.join("\n") + "\n")
+    /* Windows asks whether a certificate was withdrawn; where nobody answers that, go on, as browsers do */
+    .write([...lines, "ssl-revoke-best-effort"].join("\n") + "\n")
     .then(() => run.stdin.end())
-    .catch(() => end("app"));
+    .catch((e) => end("offline", String(e?.message || "").slice(0, 80)));
   return run;
 }
 async function wnSend({ url, method = "GET", type, body }) {
@@ -59,9 +60,9 @@ async function wnSend({ url, method = "GET", type, body }) {
     wnCurl(
       lines,
       (s) => (out += s),
-      (code) => {
+      (code, say) => {
         const cut = out.lastIndexOf("\n");
-        if (code || cut < 0) no(wtFail(code || "offline"));
+        if (code || cut < 0) no(wtFail(code || "offline", say));
         else yes({ status: +out.slice(cut + 1), text: out.slice(0, cut) });
       },
     ),

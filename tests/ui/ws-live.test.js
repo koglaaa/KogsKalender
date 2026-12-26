@@ -34,7 +34,12 @@ const app = require('./harness.js'), { world } = require(path.join(TABLE, 'nutri
       await form.locator('input[type=email]').fill('me@example.com'); await form.locator('input[type=password]').fill('right-password'); // Morrow shows the frame a little smaller at this size; the tool's own click does not know that and lands below the button
       const inside = await form.evaluate(f => { const r = f.querySelector('button[type=submit]').getBoundingClientRect(); return { x: r.x + r.width / 2, y: r.y + r.height / 2, w: innerWidth }; });
       const frame = await (await table.frameElement()).boundingBox(), scale = frame.width / inside.w;
-      await page.mouse.click(frame.x + inside.x * scale, frame.y + inside.y * scale);
+      const press = () => page.mouse.click(frame.x + inside.x * scale, frame.y + inside.y * scale), why = t => form.getByText(t).waitFor({ timeout: 8000 });
+      // what stops the sign-in is said as it is
+      await T('wuInit(null)'); await press(); await why('needs the installed Morrow app');
+      await page.evaluate(() => { const d = window.__dk.childProcess, real = d.spawn; window.__real = () => { d.spawn = real; }; d.spawn = () => { const on = {}; return { stdin: { write: async () => {}, end: async () => on.close(35) }, stdout: { on() {} }, on: (e, f) => { on[e] = f; }, kill: async () => {} }; }; });
+      await T('wuInit(window.__dk)'); await form.locator('button[type=submit]').evaluate(b => b.click()); await why('(curl 35)'); await page.evaluate(() => window.__real());
+      await form.locator('button[type=submit]').evaluate(b => b.click()); console.log('ok   why a sign-in did not work');
       await until(() => table.evaluate(() => Syncing.state().s === 'ok'), 'live sync on the computer');
       await until(() => table.evaluate(() => Store.state.recipes.r1?.name === 'Käse-Lachs „Süß“'), 'the recipe of the phone');
       assert.ok(!seen.some(a => /refresh|auth=|right-password/.test(a)), 'no secret among the arguments');

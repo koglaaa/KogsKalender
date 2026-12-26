@@ -2,7 +2,13 @@
 
 Versions follow the pattern major.minor.patch. The new features are explained in [FEATURES.md](FEATURES.md).
 
-## 3.7.0-beta.1 (2026-12-26, branch `claude/table-mobile`)
+## 3.7.0-beta.2 (2026-12-26, experimental)
+
+### Fixed
+- Live sync, sign-in: Morrow says what is really in the way (not the installed app, not allowed, or the error of the connection) instead of "Firebase could not be reached" every time.
+- On Windows, the connection no longer fails only because the check for withdrawn certificates gets no answer.
+
+## 3.7.0-beta.1 (2026-12-26, experimental)
 
 **Morrow Table on the phone and in Morrow is one product.** Live sync and photos need a one-time setup: `sync/SETUP.md` in the repository KogsScanner. Without it everything works as before.
 

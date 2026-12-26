@@ -6,7 +6,7 @@ Morrow Plan is the planner of the Morrow workspace (until version 3.1 it was cal
 
 A planning app for tasks with deadlines, estimates, parts and time blocks, next to your Google Calendar week. It also tracks the time you work and compares it with your plan.
 
-**Current version: 3.7.0-beta.1** (branch `experimental`; the stable version on `main` is 2.0.0). [All new features explained](FEATURES.md) · [Changelog](CHANGELOG.md) · [Update an existing copy](SETUP.md#updating-an-existing-copy)
+**Current version: 3.7.0-beta.2** (branch `experimental`; the stable version on `main` is 2.0.0). [All new features explained](FEATURES.md) · [Changelog](CHANGELOG.md) · [Update an existing copy](SETUP.md#updating-an-existing-copy)
 
 It is built for Claude: it runs as a **Claude artifact** on claude.ai and uses three things that only exist there:
 
