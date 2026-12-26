@@ -1,0 +1,803 @@
+/* ---- Meal planning 2.0: choosing the meals, the bar below, recipes, the review ---- */
+/* the snack is a narrow fourth column, in every state of the week */
+@media (min-width: 901px) {
+  .mwRow {
+    grid-template-columns: 150px repeat(3, minmax(0, 1fr)) minmax(76px, 0.42fr);
+  }
+  .lmvWeekP .mwCell.lmvCell.sn {
+    padding-inline: 8px;
+  }
+  .lmvWeekP .mwCell.sn .mwT b {
+    font-size: 12.5px;
+    line-height: 16px;
+  }
+  .lmvWeekP .mwCell.sn.empty {
+    justify-content: center;
+  }
+  .lmvView.mpl {
+    grid-template-columns: minmax(0, 1fr) clamp(350px, 33%, 420px);
+    grid-template-rows: minmax(0, 1fr) auto;
+    gap: 10px 14px;
+  }
+  .lmvView.mpl.shut {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .lmvView.review {
+    grid-template-columns: minmax(0, 0.95fr) minmax(500px, 1fr);
+  }
+}
+.lmvView.review .mwRow {
+  grid-template-columns: 84px repeat(3, minmax(0, 1fr)) minmax(58px, 0.42fr);
+}
+.lmvView.review .mwCell .mwPic,
+.lmvView.review .mwDay :is(.mgAt, .mwWhat) {
+  display: none;
+}
+@media (max-width: 1500px) and (min-width: 901px) {
+  .lmvView.mpl:not(.review) .mwRow {
+    grid-template-columns: 128px repeat(3, minmax(0, 1fr)) minmax(70px, 0.42fr);
+  }
+}
+
+/* ---------- choosing the meals ---------- */
+.msC {
+  position: relative;
+  cursor: pointer;
+  touch-action: none;
+  user-select: none;
+}
+.lmvWeekP .mwCell.lmvCell.msC:not(.past) {
+  border: 1px solid var(--line);
+  background: var(--bg);
+}
+.lmvWeekP .mwCell.lmvCell.msC.on {
+  border-color: color-mix(in srgb, var(--acc) 55%, var(--bg));
+  background: color-mix(in srgb, var(--acc) 13%, var(--bg));
+}
+.lmvWeekP .mwCell.lmvCell.msC.past {
+  background: none;
+  cursor: default;
+}
+.lmvWeekP .mwCell.lmvCell.msC.kept:not(.on) {
+  background: var(--card);
+}
+.msC .mwT {
+  flex: 1;
+}
+.msTick {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 20px;
+  height: 20px;
+  margin-left: auto;
+  border: 1.5px solid color-mix(in srgb, var(--mute) 55%, var(--bg));
+  border-radius: 6px;
+}
+.msC.kept:not(.on) .msTick {
+  visibility: hidden;
+}
+.msC.on .msTick {
+  border-color: var(--acc);
+  background: var(--acc);
+}
+.msC.on .msTick::after {
+  content: "";
+  width: 5px;
+  height: 9px;
+  margin-top: -2px;
+  border: solid var(--bg);
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+.pickD,
+.pickM {
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+.pickD {
+  border-radius: 8px;
+}
+.pickM {
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 8px;
+}
+:is(.pickD, .pickM):hover {
+  background: var(--tint);
+  color: var(--acc);
+}
+.msR {
+  display: grid;
+  gap: 6px;
+}
+.msR.four {
+  grid-template-columns: repeat(3, auto) 1fr;
+}
+.msR.two {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.msR .mgCh {
+  display: flex;
+  align-items: center;
+  white-space: nowrap;
+}
+.msR.four .mgCh {
+  padding-inline: 9px;
+}
+.msR.four .mgCh::before {
+  display: none;
+}
+.msR.four .mgCh[aria-pressed="true"],
+.msCus[data-on] {
+  background: color-mix(in srgb, var(--acc) 12%, var(--bg));
+  color: var(--acc);
+}
+.nwCh.msCus {
+  cursor: default;
+  justify-content: center;
+}
+.msAll {
+  display: flex;
+  gap: 16px;
+  margin-top: 12px;
+}
+.mgNav.msGo {
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.msGo p {
+  display: grid;
+  min-width: 0;
+  margin: 0;
+  font-size: 13.5px;
+}
+.msGo p span {
+  font-size: 12.5px;
+  color: var(--mute);
+}
+.msGo > div {
+  display: flex;
+  gap: 8px;
+  flex: none;
+}
+.mgGuide > .pnb {
+  position: relative;
+}
+.mgGuide > .pnb > .mgNav.stay {
+  margin-top: auto;
+}
+
+/* ---------- the bar ---------- */
+.msBar {
+  grid-column: 1 / -1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 48px;
+  padding: 7px 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg);
+}
+.msBar .mgU {
+  padding-inline: 10px;
+}
+.msT {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-width: 0;
+  padding-left: 8px;
+  font-size: 13.5px;
+  white-space: nowrap;
+}
+.msT > span {
+  color: var(--mute);
+}
+.msM {
+  flex: 0 1 110px;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--card2, var(--line));
+  overflow: hidden;
+}
+.msM i {
+  display: block;
+  height: 100%;
+  border-radius: 3px;
+  background: var(--acc);
+}
+.msX {
+  color: var(--mute);
+}
+.msBar .pri {
+  min-width: 142px;
+}
+
+/* ---------- ways and answers ---------- */
+.mgPick {
+  display: grid;
+  gap: 10px;
+}
+.mgOpt {
+  display: grid;
+  grid-template-columns: 40px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 14px;
+  padding: 16px 14px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--bg);
+  font: inherit;
+  text-align: left;
+  color: var(--ink);
+  cursor: pointer;
+}
+.mgOpt:hover,
+.mgOpt:focus-visible {
+  border-color: var(--acc);
+  background: color-mix(in srgb, var(--acc) 5%, var(--bg));
+}
+.mgOpt svg {
+  width: 40px;
+  height: 40px;
+  padding: 9px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--acc) 12%, var(--bg));
+  fill: none;
+  stroke: var(--acc);
+  stroke-width: 1.7;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+.mgOpt b {
+  display: block;
+  font-size: 15px;
+  font-weight: 650;
+}
+.mgOpt b em {
+  margin-left: 8px;
+  font-size: 12px;
+  font-style: normal;
+  font-weight: 400;
+  color: var(--mute);
+}
+.mgOpt small {
+  display: block;
+  margin-top: 2px;
+  font-size: 13px;
+  line-height: 1.4;
+  color: var(--mute);
+}
+.mgOpt > i {
+  font-style: normal;
+  font-size: 18px;
+  color: var(--mute);
+}
+.mgActs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 12px;
+}
+.maP {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 12.5px;
+}
+.maP li {
+  border-top: 3px solid var(--line);
+  color: var(--mute);
+}
+.maP li:is(.done, .now) {
+  border-color: var(--acc);
+}
+.maP li.now {
+  font-weight: 650;
+  color: var(--ink);
+}
+.maP li > * {
+  display: block;
+  width: 100%;
+  min-height: 28px;
+  padding: 5px 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+}
+.maP button {
+  cursor: pointer;
+}
+.maP button:hover {
+  color: var(--acc);
+}
+.maO {
+  display: grid;
+  gap: 6px;
+  margin-top: 10px;
+}
+.maC.mgCh {
+  width: 100%;
+  min-height: 40px;
+  text-align: left;
+}
+.maC small {
+  margin-left: auto;
+  font-size: 12.5px;
+  line-height: 1.3;
+  text-align: right;
+  color: var(--mute);
+}
+.maC.two {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.maC b {
+  flex: none;
+}
+.maK {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 6px;
+  margin-top: 10px;
+}
+.maK.one {
+  grid-template-columns: minmax(0, 1fr);
+}
+.maG {
+  padding: 2px 0 4px;
+}
+.maL {
+  display: grid;
+  gap: 6px;
+  margin-top: 14px;
+  font-size: 13px;
+  font-weight: 600;
+}
+.maL :is(input, select) {
+  width: 100%;
+  font-weight: 400;
+}
+.maT {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+.mgGrid.maW {
+  grid-template-columns: auto repeat(var(--c, 3), minmax(0, 1fr));
+}
+.maH li {
+  flex-wrap: wrap;
+}
+.maH details {
+  flex: 1 1 100%;
+  font-size: 12.5px;
+  color: var(--mute);
+}
+.maH summary {
+  cursor: pointer;
+}
+.maH li > span {
+  flex: 1;
+}
+.maCmp {
+  margin-top: 12px;
+}
+
+/* ---------- food that is ready ---------- */
+.mrd {
+  padding: 12px;
+  border: 1px solid color-mix(in srgb, var(--acc) 40%, var(--line));
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--acc) 6%, var(--bg));
+  font-size: 13.5px;
+}
+.lmvRecipes .mrd {
+  margin: 12px 12px 0;
+}
+.mrd h4 {
+  display: flex;
+  justify-content: space-between;
+  margin: 0 0 8px;
+  font-size: 13px;
+  font-weight: 650;
+}
+.mrd h4 small {
+  font-weight: 400;
+  color: var(--mute);
+}
+.mrdT {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.mrdT b,
+.mrdT small {
+  display: block;
+}
+.mrdT small {
+  font-size: 12.5px;
+  color: var(--mute);
+}
+.mrd p {
+  margin: 8px 0;
+  line-height: 1.4;
+}
+.mrdA {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+/* ---------- drafts in the week ---------- */
+.lmvWeekP .mwCell .mgLock {
+  flex: none;
+  margin-left: auto;
+}
+.mwCell .mgLock svg {
+  display: block;
+  width: 15px;
+  height: 15px;
+  fill: none;
+  stroke: var(--mute);
+  stroke-width: 1.8;
+}
+.mwCell.sn .mgLock {
+  display: none;
+}
+
+/* ---------- recipes ---------- */
+.lmvFor {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--line);
+}
+.lmvFor b,
+.lmvFor small {
+  display: block;
+}
+.lmvFor b {
+  font-size: 14px;
+}
+.lmvFor small {
+  font-size: 12.5px;
+  line-height: 1.35;
+  color: var(--mute);
+}
+.lmvFor .tb {
+  flex: none;
+}
+.lmvCats {
+  display: flex;
+  gap: 2px;
+  padding: 6px 8px 0;
+  border-bottom: 1px solid var(--line);
+}
+.lmvCats button {
+  min-height: 32px;
+  padding: 0 9px;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: none;
+  font: inherit;
+  font-size: 13px;
+  color: var(--mute);
+  white-space: nowrap;
+  cursor: pointer;
+}
+.lmvCats button[aria-pressed="true"] {
+  border-color: var(--acc);
+  font-weight: 650;
+  color: var(--ink);
+}
+.lmvFilter {
+  flex-wrap: wrap;
+}
+.lmvFilter #lmvQ {
+  flex: 1 1 100%;
+}
+.lmvChip.off {
+  margin-left: auto;
+}
+.lmvChip:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+.lmvElse {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 12px;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+  color: var(--mute);
+}
+.lmvTo {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 6px 0 10px;
+}
+
+/* ---------- the review ---------- */
+.mrP > .pnb.flush {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+}
+.mrS {
+  flex: none;
+  padding: 10px 14px 0;
+}
+.mrB {
+  flex: 1;
+  min-height: 0;
+  padding: 4px 14px 14px;
+  overflow-y: auto;
+}
+.mrD,
+.mrO {
+  margin-top: 12px;
+}
+.mrB h3 {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 0;
+  padding-bottom: 4px;
+  border-bottom: 1px solid var(--line);
+  font-size: 13.5px;
+  font-weight: 650;
+}
+.mrB h3 small {
+  font-size: 12.5px;
+  font-weight: 400;
+  color: var(--mute);
+}
+.mrB ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.mrD > ul > li,
+.mrO li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 42px;
+  padding: 5px 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--line) 60%, var(--bg));
+  font-size: 13.5px;
+}
+.mrN,
+.mrO li > span {
+  flex: 1;
+  min-width: 0;
+}
+.mrB li :is(b, small) {
+  display: block;
+}
+.mrB li b {
+  font-weight: 600;
+}
+.mrB li small {
+  font-size: 12.5px;
+  line-height: 1.35;
+  color: var(--mute);
+}
+.mrB li small.lmvWarn,
+.mrB .lmvWarn {
+  color: var(--warn);
+}
+.mrT {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  font-size: 13px;
+}
+.mrT.left > span:first-child {
+  color: var(--mute);
+  font-size: 12.5px;
+  text-align: right;
+}
+.mrE {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.mrB input.lmvIn:is([type="time"], [type="number"]) {
+  width: 84px;
+  height: 30px;
+  padding: 0 6px;
+  font-size: 13px;
+}
+.mrB input.lmvIn[type="number"] {
+  width: 56px;
+}
+.mrT em {
+  min-width: 62px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.mrMore {
+  min-width: 30px;
+  padding: 0;
+}
+.mrL {
+  max-width: 60%;
+  text-align: right;
+  font-size: 13px;
+  color: var(--mute);
+}
+.mrAll,
+.mrAdd {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  font-size: 13px;
+}
+.mrAdd > span {
+  flex: 1;
+  color: var(--mute);
+}
+.mrA {
+  display: flex;
+  gap: 6px;
+}
+.mrD.ses {
+  padding: 8px 12px;
+  border: 1px solid var(--line);
+  border-left: 3px solid var(--acc);
+  border-radius: 10px;
+}
+.mrD li > .lfSel {
+  flex: none;
+  width: 158px;
+  font-size: 12.5px;
+}
+.mrF {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 6px;
+}
+.mrB > .mrF {
+  margin-top: 12px;
+}
+.mrF li {
+  padding: 8px 4px;
+  border-radius: 10px;
+  background: var(--card);
+  font-size: 12px;
+  text-align: center;
+  color: var(--mute);
+}
+.mrB .mrF b {
+  font-size: 18px;
+  line-height: 22px;
+  color: var(--ink);
+}
+.mrOk {
+  margin: 10px 0 0;
+  font-size: 13px;
+  color: var(--ok);
+}
+.mrX {
+  padding: 4px 0;
+  border-bottom: 1px solid color-mix(in srgb, var(--line) 60%, var(--bg));
+}
+.mrX .mgBy {
+  margin: 0 0 6px 28px;
+}
+.mrX .mgBy .tb {
+  margin-top: 6px;
+}
+.mrX i {
+  font-style: normal;
+}
+.mrB :is(.mrI, .mrJ) li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 32px;
+  font-size: 13px;
+}
+.mrB .mrJ b {
+  flex: 0 0 150px;
+  font-weight: 500;
+}
+.mrI li span,
+.mrJ li span {
+  flex: 1;
+  min-width: 0;
+}
+.mrI .tb {
+  min-width: 86px;
+}
+.mrI .had :is(span, b) {
+  color: var(--mute);
+  text-decoration: line-through;
+}
+
+/* one column: the bar stays at the lower edge of the page */
+@media (max-width: 900px) {
+  .msBar {
+    position: sticky;
+    bottom: 0;
+    flex-wrap: wrap;
+    z-index: 3;
+  }
+  .mrP > .pnb.flush,
+  .mrB {
+    overflow: visible;
+  }
+  .mrF {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  .mrD > ul > li {
+    flex-wrap: wrap;
+  }
+}
+.maL + .mgNote {
+  margin-top: 14px;
+}
+.mgPick {
+  margin-top: 14px;
+}
+.maH li {
+  gap: 2px 10px;
+  padding: 6px 0;
+}
+.mgSaved .mwNone {
+  margin: 0;
+}
+#life .mrB input.mrTi {
+  flex: none;
+  width: 84px;
+  min-width: 0;
+}
+#life .mrMn input {
+  flex: none;
+  width: 56px;
+  min-width: 0;
+}
+.lmvView.review .mgBar :is(small, .lmvMini) {
+  display: none;
+}
+.lmvView.review .mgBar > button:first-child {
+  grid-template-columns: auto minmax(0, 1fr);
+}
+.mgGuide > .pnb {
+  overflow-x: hidden;
+}
+.mrX .mgBox > span {
+  display: grid;
+}
+#life .mrX .mgBox input {
+  align-self: start;
+  height: 16px;
+  min-height: 0;
+  margin: 3px 0 0;
+}

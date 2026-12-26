@@ -136,7 +136,7 @@ function ckRecords() {
     ...{ id: "goal/" + g.id, icon: ckLine("goal"), t: g.name || "Goal", meta: LF_AREA_NAMES[g.area] || "", kind: "Goal" },
     run: () => lfGo("goals", g.id),
   }));
-  const recipes = lmvRecipes().map((r) => ({
+  const recipes = lmvDishList().map((r) => ({
     ...{ id: "recipe/" + r.id, icon: ckLine("food"), t: r.name || "Recipe", kind: "Recipe" },
     ...{ meta: lmvMinutes(r) === null ? "" : lmvMinutes(r) + " min", texts: (r.ing || []).map((i) => i.n) },
     run: () => lmvOpenRecipe(r.id),

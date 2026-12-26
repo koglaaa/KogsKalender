@@ -1,35 +1,53 @@
 /* ---- Meals view: recipe list, the dialog for recipes from before 3.5, and the meal preferences ----
    Recipes are written and changed in Morrow Table. One that only exists here (_mr_) can still be changed here. */
 const LMV_TIMES = [20, 30, 45];
+const LMV_CATS = [
+  ["breakfast", "Breakfast"],
+  ["cooked", "Cooked meals"],
+  ["snack", "Snacks"],
+  ["", "All"],
+];
+/* lmvCat null: the kind that belongs to the meal it is for */
 let lmvQ = "",
   lmvFav = false,
   lmvMax = 0,
+  lmvHome = false,
+  lmvCat = null,
   lmvForm = null;
+/* a filter belongs to one search: the next meal starts without it */
+function lmvFindOff() {
+  lmvQ = "";
+  lmvFav = lmvHome = false;
+  lmvMax = 0;
+  lmvCat = null;
+}
+const mgCatOf = (key) => (mpLight(key) ? mpOccOf(key) : "cooked");
+const lmvCatNow = () => lmvCat ?? (mg.slot ? mgCatOf(mg.slot) : mgOn() ? "cooked" : "");
 
 /* ---------- list ---------- */
 /* what finds a recipe beside its name */
 const lmvFoundBy = (r) => [...(r.tags || []), ...(r.ing || []).map((i) => i.n)].filter(Boolean);
 function lmvFiltered(recipes) {
-  const q = lmvQ.trim();
+  const q = lmvQ.trim(),
+    cat = lmvCatNow(),
+    ctx = lmvHome ? { week: lmvWeek(lmvWeekId(mg.mon)) } : null;
   return recipes
+    .filter((r) => (cat ? mpCats(r).includes(cat) : !r.food || mg.slot || mgOn()))
     .filter((r) => !lmvFav || r.fav)
     .filter((r) => !lmvMax || (lmvMinutes(r) !== null && lmvMinutes(r) <= lmvMax))
     .filter((r) => !q || sxRank(q, [r.name, ...lmvFoundBy(r)].join(" ")))
+    .filter((r) => !ctx || (r.ing?.length && mwHave(r, r.serves, ctx).every((i) => i.state !== "miss")))
     .sort(
       (a, b) =>
         (q && sxRank(q, b.name) - sxRank(q, a.name)) ||
         !!b.fav - !!a.fav ||
+        !!a.food - !!b.food ||
         String(a.name).localeCompare(String(b.name)),
     );
 }
-function lmvRecipeRow(r) {
-  const id = esc(r.id),
-    min = lmvMinutes(r);
-  const facts = [
-    min === null ? "" : min + " min",
-    r.n?.protein != null ? `${r.n.protein} g protein` : "",
-    r.serves ? "serves " + lfNum(r.serves) : "",
-  ];
+/* one recipe: a drag puts it into the week, the name shows it, the button adds it to the meal it is for or asks for one */
+function lmvRecipeRow(r, facts, no = "") {
+  const id = esc(r.id);
   /* found by an ingredient: it is named, because the row would not show why */
   const by = lmvQ.trim()
     ? sxSnippet(
@@ -38,52 +56,100 @@ function lmvRecipeRow(r) {
         lmvQ,
       )
     : "";
-  return `<li class="lmvRec" draggable="true" data-lmvdrag="r:${id}">${mwPic(r, "s")}<button type="button" class="lmvStar${r.fav ? " on" : ""}" data-lf="lmvStar" data-id="${id}" aria-pressed="${!!r.fav}" aria-label="Favourite: ${esc(r.name)}">${r.fav ? "★" : "☆"}</button><span class="lmvName" tabindex="0" role="button" data-lf="lmvEdit" data-id="${id}"><b>${esc(r.name)}</b><small>${by ? "with " + by + " · " : ""}${esc(facts.filter(Boolean).join(" · "))}</small></span><button type="button" class="tb lmvMini" data-once data-lf="lmvAddCook" data-id="${id}" title="Add it to “Cooking this week”, without a day">Add</button></li>`;
+  const star = r.food
+    ? '<span class="lmvStar"></span>'
+    : `<button type="button" class="lmvStar${r.fav ? " on" : ""}" data-lf="lmvStar" data-id="${id}" aria-pressed="${!!r.fav}" aria-label="Favourite: ${esc(r.name)}">${r.fav ? "★" : "☆"}</button>`;
+  const add = mg.slot
+    ? `<button type="button" class="tb lmvMini" data-lf="mgForSlot" data-id="${id}" aria-label="Add ${esc(r.name)} to ${esc(lmvSlotName(mg.slot))}">Add</button>`
+    : mgOn()
+      ? `<button type="button" class="tb lmvMini" data-lf="lmvAddTo" data-id="${id}" aria-label="Add ${esc(r.name)}: choose the meal">Add</button>`
+      : `<button type="button" class="tb lmvMini" data-once data-lf="lmvAddCook" data-id="${id}" title="Add it to “Cooking this week”, without a day">Add</button>`;
+  return `<li class="lmvRec${no ? " no" : ""}" draggable="true" data-lmvdrag="r:${id}">${mwPic(r, "s")}${star}<span class="lmvName"${r.food ? "" : ` tabindex="0" role="button" data-lf="lmvEdit" data-id="${id}"`}><b>${esc(r.name)}</b><small>${by ? "with " + by + " · " : ""}${esc(facts.filter(Boolean).join(" · "))}</small></span>${add}</li>`;
+}
+function lmvFacts(r) {
+  const min = lmvMinutes(r);
+  return [
+    r.food ? "single food" : min === null ? "" : min + " min",
+    r.n?.protein != null ? `${r.n.protein} g protein` : "",
+    r.serves && !r.food ? "serves " + lfNum(r.serves) : "",
+  ];
 }
 /* the recipes for one meal: time that evening first, then the reasons */
 function lmvFitRow({ r, fit, why, no }) {
-  const id = esc(r.id),
-    min = lmvMinutes(r);
-  const facts = no
-    ? [min === null ? "" : min + " min", no]
-    : [
-        fit.serve ? `eat ${lwHm(fit.serve)}` : "",
-        min === null ? "time not known" : min + " min",
-        r.active != null && r.active !== min ? r.active + " min of work" : "",
-        r.serves ? "serves " + lfNum(r.serves) : "",
-        r.n?.protein != null ? `${r.n.protein} g protein` : "",
-        ...why.filter((x) => x !== "much protein").slice(0, 2),
-      ];
-  return `<li class="lmvRec${no ? " no" : ""}" draggable="true" data-lmvdrag="r:${id}">${mwPic(r, "s")}<span class="lmvName" tabindex="0" role="button" data-lf="lmvEdit" data-id="${id}"><b>${r.fav ? "★ " : ""}${esc(r.name)}</b><small>${esc(facts.filter(Boolean).join(" · "))}</small></span><button type="button" class="tb lmvMini" data-lf="mgForSlot" data-id="${id}" aria-label="Add ${esc(r.name)} to the plan">Add to plan</button></li>`;
+  const min = lmvMinutes(r);
+  if (r.food) return lmvRecipeRow(r, lmvFacts(r));
+  return lmvRecipeRow(
+    r,
+    no
+      ? [min === null ? "" : min + " min", no]
+      : [
+          fit?.serve ? `eat ${lwHm(fit.serve)}` : "",
+          min === null ? "time not known" : min + " min",
+          r.n?.protein != null ? `${r.n.protein} g protein` : "",
+          ...why.filter((x) => x !== "much protein").slice(0, 2),
+        ],
+    no,
+  );
 }
 function lmvListHtml(recipes) {
-  if (mg.slot) {
-    const shown = new Set(lmvFiltered(recipes).map((r) => r.id)),
-      list = mgFits(mg.slot).filter((x) => shown.has(x.r.id));
-    return list.length
-      ? `<ul>${list.map(lmvFitRow).join("")}</ul>`
-      : `<div class="lfNone"><p>${mpOccOf(mg.slot) === "breakfast" ? "No recipe has the tag “breakfast”." : "No recipe matches."}</p></div>`;
-  }
-  const list = lmvFiltered(recipes);
-  return list.length
-    ? `<ul>${list.map(lmvRecipeRow).join("")}</ul>`
-    : `<div class="lfNone"><p>No recipe matches.</p></div>`;
+  const list = lmvFiltered(recipes),
+    shown = new Set(list.map((r) => r.id));
+  const rows =
+    mg.slot && lmvCatNow() === mgCatOf(mg.slot)
+      ? mgFits(mg.slot)
+          .filter((x) => shown.has(x.r.id))
+          .map(lmvFitRow)
+      : list.map((r) => lmvRecipeRow(r, lmvFacts(r)));
+  if (rows.length) return `<ul>${rows.join("")}</ul>`;
+  const cat = lmvCatNow(),
+    any = cat && !recipes.some((r) => mpCats(r).includes(cat));
+  return `<div class="lfNone"><p>${any && cat === "breakfast" ? "No recipe is marked as breakfast yet. Open a recipe to mark it." : any ? "No recipe of this kind yet." : "No recipe matches."}</p>${lmvAnyFilter() ? '<button type="button" class="tb" data-lf="lmvReset">Reset filters</button>' : ""}</div>`;
 }
+const lmvAnyFilter = () => !!(lmvQ || lmvFav || lmvHome || lmvMax);
 const LMV_NO_RECIPES = `<div class="lfNone"><p>No recipes yet. Morrow Table has ten to start with, or you write your own there.</p><button type="button" class="tb" data-lf="wtTab" data-page="cook">Open Recipes</button></div>`;
+/* what stands above the recipes while a plan is made: the meal they are for, or what can be done without one */
+function lmvPlanTop() {
+  if (!mgOn()) return "";
+  const { d } = mg;
+  if (mg.slot) {
+    const day = mgDay(mpDayOf(mg.slot)),
+      home = day?.home && mpOccOf(mg.slot) === "dinner" ? `home ${mgHome(day)}` : "",
+      now = d.plan[mg.slot];
+    return `<div class="lmvFor"><span><b>${esc(lmvSlotName(mg.slot))}</b><small>${esc([now ? "instead of " + now.name : "", home].filter(Boolean).join(" · ") || "choose a recipe")}</small></span><button type="button" class="tb" data-lf="mgSlotOff">${d.way === "self" ? "Any meal" : "Back to the plan"}</button></div>`;
+  }
+  return `${mrdHtml(d)}<div class="lmvFor"><span><small>Drag a recipe into the week, or click a meal there first.</small></span>${d.open.length ? `<button type="button" class="tb" data-lf="mgFill" title="${lfCount(d.open.length, "open meals")}. What you chose stays">Plan the rest for me</button>` : `<button type="button" class="tb" data-lf="msOpen">Select meals</button>`}</div>`;
+}
+/* a selected meal without cooking */
+const lmvElse = () =>
+  mgOn() && mg.slot
+    ? `<div class="lmvElse"><span>Or</span>${["out", "provided", "skip"].map((v) => `<button type="button" class="tb" data-lf="mgElse" data-v="${v}">${MG_WHERE[v]}</button>`).join("")}</div>`
+    : "";
+LF_ACT.mgElse = (b) => {
+  const key = mg.slot;
+  mg.slot = "";
+  lmvFindOff();
+  mgDo((d) => {
+    if (d.sel && !d.sel.includes(key)) d.sel = [...d.sel, key].sort();
+    maWhereSet(d, [key], b.dataset.v);
+    mgTidy(d);
+  });
+};
 function lmvRecipePanel(ctx) {
-  const n = ctx.recipes.length;
+  const n = ctx.recipes.filter((r) => !r.food).length,
+    cat = lmvCatNow();
   const chip = (lf, label, on, data = "") =>
     `<button type="button" class="lmvChip" data-lf="${lf}" aria-pressed="${on}"${data}>${label}</button>`;
   const filters = n
-    ? `<div class="lmvFilter"><input type="search" id="lmvQ" class="lmvIn" placeholder="Search" aria-label="Search recipes" value="${esc(lmvQ)}">${chip("lmvOnlyFav", "★", lmvFav, ' aria-label="Favourites only"')}${LMV_TIMES.map((t) => chip("lmvTime", "≤ " + t, lmvMax === t, ` data-min="${t}" aria-label="At most ${t} minutes"`)).join("")}</div>`
+    ? `<div class="lmvCats" role="group" aria-label="Kind of meal">${LMV_CATS.map(([v, label]) => `<button type="button" data-lf="lmvCat" data-v="${v}" aria-pressed="${cat === v}">${label}</button>`).join("")}</div><div class="lmvFilter"><input type="search" id="lmvQ" class="lmvIn" placeholder="Search" aria-label="Search recipes" value="${esc(lmvQ)}">${chip("lmvOnlyFav", "★", lmvFav, ' aria-label="Favourites only" title="Favourites only"')}${chip("lmvOnlyHome", "At home", lmvHome, ' title="Everything for it is at home"')}${LMV_TIMES.map((t) => chip("lmvTime", "≤ " + t, lmvMax === t, ` data-min="${t}" aria-label="At most ${t} minutes" title="At most ${t} minutes"`)).join("")}<button type="button" class="lmvChip off" data-lf="lmvReset" id="lmvReset" aria-label="Reset filters" title="Reset filters"${lmvAnyFilter() ? "" : " disabled"}>×</button></div>`
     : "";
   return lfPanel("lmvRecP", {
-    title: mg.slot ? lmvSlotName(mg.slot) : "Recipes",
-    sub: mg.slot ? "" : n ? String(n) : "",
-    actions: mg.slot
-      ? `<button type="button" class="tb" data-lf="mgSlotOff">Show all recipes</button>`
-      : `<button type="button" class="tb" data-lf="wtTab" data-page="cook/new">New recipe</button>`,
-    body: filters + `<div id="lmvList">${n ? lmvListHtml(ctx.recipes) : LMV_NO_RECIPES}</div>`,
+    title: mg.slot && !mgOn() ? lmvSlotName(mg.slot) : "Recipes",
+    sub: mg.slot && !mgOn() ? "" : n ? String(n) : "",
+    actions:
+      mg.slot && !mgOn()
+        ? `<button type="button" class="tb" data-lf="mgSlotOff">Show all recipes</button>`
+        : `<button type="button" class="tb" data-lf="wtTab" data-page="cook/new">New recipe</button>`,
+    body: lmvPlanTop() + filters + `<div id="lmvList">${n ? lmvListHtml(ctx.recipes) : LMV_NO_RECIPES}</div>` + lmvElse(),
     cls: `${n ? "lfGrow " : ""}lmvRecipes`,
     flush: true,
   });
@@ -91,10 +157,25 @@ function lmvRecipePanel(ctx) {
 document.addEventListener("input", (e) => {
   if (e.target.id !== "lmvQ") return;
   lmvQ = e.target.value;
-  $("lmvList").innerHTML = lmvListHtml(lmvRecipes());
+  $("lmvList").innerHTML = lmvListHtml(mgRecipes());
+  $("lmvReset").disabled = !lmvAnyFilter();
 });
+LF_ACT.lmvCat = (b) => {
+  lmvCat = b.dataset.v;
+  lfDraw();
+};
+LF_ACT.lmvReset = () => {
+  const cat = lmvCat;
+  lmvFindOff();
+  lmvCat = cat;
+  lfDraw();
+};
 LF_ACT.lmvOnlyFav = () => {
   lmvFav = !lmvFav;
+  lfDraw();
+};
+LF_ACT.lmvOnlyHome = () => {
+  lmvHome = !lmvHome;
   lfDraw();
 };
 LF_ACT.lmvTime = (b) => {
@@ -109,6 +190,48 @@ LF_ACT.lmvStar = (b) => {
   }, "Favourite changed");
 };
 LF_ACT.lmvAddCook = (b) => lmvCook(b.dataset.id, lmvRecipes().find((r) => r.id === b.dataset.id)?.serves || 2);
+/* the meals a recipe could go to while a plan is made: selected and open ones first, then every free one */
+function mgPlaces(r) {
+  const cats = mpCats(r),
+    { d } = mg,
+    free = lmvDays(mg.mon)
+      .filter((x) => x >= lfToday())
+      .flatMap((x) => MS_MEALS.map((m) => `${x}.${m}`))
+      .filter((k) => (r.food ? ["snack", "breakfast"].includes(mpOccOf(k)) : cats.includes(mgCatOf(k))) && msFree(k) && !d.plan[k]);
+  return { want: free.filter((k) => msHas(d, k)), more: free.filter((k) => !msHas(d, k)) };
+}
+LF_ACT.lmvAddTo = (b) => {
+  const r = mgRecipes().find((x) => x.id === b.dataset.id);
+  if (!r) return;
+  const { want, more } = mgPlaces(r),
+    id = esc(r.id),
+    to = (k) => `<button type="button" class="tb" data-lf="mgAddAt" data-id="${id}" data-slot="${esc(k)}">${esc(lmvSlotName(k))}</button>`;
+  lfPop(
+    b,
+    `<h4>${esc(r.name)}</h4>${want.length ? `<p class="lmvHint">Open meals</p><div class="lmvTo">${want.slice(0, 8).map(to).join("")}</div>` : ""}${more.length ? `<label class="mgPl"><span>${want.length ? "Another meal" : "Meal"}</span><select class="lfSel" data-lfc="mgAddSel" data-id="${id}">${lfOptions([["", "choose"], ...more.map((k) => [k, lmvSlotName(k)])], "")}</select></label>` : ""}${want.length || more.length ? "" : '<p class="lmvHint">Every meal of this kind is planned. Drop the recipe on a planned meal to replace it.</p>'}${r.food || mpCats(r).every((c) => c === "breakfast") ? "" : `<div class="lfPopA"><button type="button" class="tb" data-lf="mgExtra" data-id="${id}">Cook it without a meal</button></div>`}`,
+    r.name,
+  );
+};
+const mgAddTo = (id, key) => {
+  lfPopClose();
+  mgDo((d) =>
+    mgPut(
+      d,
+      key,
+      mgRecipes().find((x) => x.id === id),
+    ),
+  );
+};
+LF_ACT.mgAddAt = (b) => mgAddTo(b.dataset.id, b.dataset.slot);
+LF_ACT.mgAddSel = (f) => f.value && mgAddTo(f.dataset.id, f.value);
+/* cooked, but not for a meal of this week: the review shows it with its portions */
+LF_ACT.mgExtra = (b) => {
+  const r = mgRecipes().find((x) => x.id === b.dataset.id);
+  lfPopClose();
+  if (!r) return;
+  mgDo((d) => (d.extras = [...d.extras, { id: "x" + lfNewId(), recipe: r.id, name: r.name, portions: r.serves || 2, d: "" }]));
+  toast(`${r.name} is in the draft without a meal. Its day is set in the review.`);
+};
 /* ---------- recipe dialog ---------- */
 /* an ingredient as the line it was typed from */
 const lmvLine = (i) =>
@@ -330,7 +453,8 @@ LF_ACT.lmvSavePrefs = async () => {
     b = a && (await mgPrefSave(prefs));
   if (!b) return a?.undo();
   $("lmvPrefDlg").close();
+  /* they count from the next suggestion on: an open draft keeps its recipes */
   mg.res = null;
-  if (mgOn() && mg.d.way !== "self") mgReplan();
+  lfDraw();
   lfDid({ undo: async () => (await b.undo()) && a.undo() }, "Meal preferences saved");
 };

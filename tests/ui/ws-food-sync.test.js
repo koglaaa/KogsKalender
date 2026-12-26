@@ -93,7 +93,7 @@ app({}, async ({ page, T, go, docs, calls }) => {
   assert.match(await text('.wsHead'), /Last change/);
   if (process.argv[2]) await page.screenshot({ path: process.argv[2] });
 
-  assert.strictEqual(await T('lmvRecipes().length'), 2, 'the recipes of the sheet are there for the meals');
+  assert.strictEqual(await T('lmvDishList().length'), 2, 'the recipes of the sheet are there for the meals');
   await sheet();
   await click('[data-lf="wfUnlink"]');
   assert.strictEqual((await docs())._ws.foodSheet, '');

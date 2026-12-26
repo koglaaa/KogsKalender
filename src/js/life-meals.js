@@ -67,17 +67,21 @@ function lmvRecipes() {
     all = new Map(stored.map((r) => [r.id, r]));
   for (const { id, data } of wfLiveRecipes(stored)) all.set(id, { ...data, id });
   const live = new Map((wfLink.recipes || []).map((r) => [r.id, r.n]));
-  return [...all.values()].map((r) => ({
+  const own = [...all.values()].map((r) => ({
     ...r,
     id: r.id.slice(4),
     n: live.get(r.id) || live.get("_mr_kn-" + r.id.slice(4)) || null,
   }));
+  return [...own, ...MF_FOODS];
 }
+/* without the single foods for a snack */
+const lmvDishList = () => lmvRecipes().filter((r) => !r.food);
 /* the id a recipe has in Morrow Table, "" while it is not known there. Ids differ: what Morrow stores must be safe as the
    name of a document. Every link into Morrow Table goes through here */
 const lmvTid = (id) => (wfLink.recipes || []).find((r) => r.id === "_mr_" + id || r.id === "_mr_kn-" + id)?.tid || "";
 /* opens a recipe: in Morrow Table, or the copy kept here when it is not there (any more) */
 function lmvOpenRecipe(id) {
+  if (MF_FOODS.some((x) => x.id === id)) return toast("A single food has no recipe.");
   const tid = lmvTid(id);
   if (tid) return wtGo("#cook/" + encodeURIComponent(tid));
   if (lfDoc("_mr_" + id)) return lmvRecipeDialog(id);
@@ -86,7 +90,7 @@ function lmvOpenRecipe(id) {
 /* fields for the copy of a recipe that has none yet, for a write together with what plans it */
 function lmvKeepRecipe(id) {
   const r = lfDoc("_mr_" + id) ? null : lmvRecipes().find((x) => x.id === id);
-  if (!r) return {};
+  if (!r || r.food) return {};
   const { id: own, n, ...data } = r;
   return { ["_mr_" + own]: data };
 }
@@ -202,7 +206,7 @@ function lfWeekMeals(weekKey) {
   const n = lmvShopCount(week);
   return { cook, shop: n ? { minutes: 45, n } : null, open: lmvOpenSlots(mon).length };
 }
-const lmvIsBreakfast = (b) => !!b?.slots.length && b.slots.every((k) => k.endsWith("breakfast"));
+const lmvIsBreakfast = (b) => !!b?.slots.length && b.slots.every(mpLight);
 /* the days and meals that are planned in a week: those of its plan, else the usual ones */
 function lmvScope(mon) {
   const plan = lfDoc(mgDocId(lfWeekKey(mon))),
@@ -267,7 +271,7 @@ function lmvSlotText(key, slot, batches) {
   const first = b.d === day && b.slots.find((k) => k.startsWith(day)) === key;
   return {
     name: b.name,
-    kind: first ? "Cook" : b.ses ? "from " + mgWd(b.d) : b.frozen ? "Frozen" : "Leftovers",
+    kind: mpLight(key) && first ? "" : first ? "Cook" : b.ses ? (b.done ? "Prepared " : "Prep on ") + mgWd(b.d) : b.frozen ? "Frozen" : "Leftovers",
     warn: b.d && day < b.d ? "before cooking" : b.over && b.slots.indexOf(key) >= b.made ? "no portion left" : "",
   };
 }
@@ -285,6 +289,7 @@ function lmvCellHtml(key, ctx) {
       t.warn ? `<i class="lmvWarn">${esc(t.warn)}</i>` : marks || `<i>${esc(t.kind)}</i>`
     }</small></div>`;
   }
+  if (msOn()) return msCell(key, ctx, "");
   const draft = mgCell(key, ctx);
   if (draft) return draft;
   const c = ctx.covered.get(key);
@@ -348,17 +353,19 @@ function lmvWeekLabel(mon) {
 function lmvGridPanel(ctx) {
   const mon = lmvMonday(),
     now = mon === lfWeekStart(lfToday());
-  const nav = `<button type="button" class="tb${mgOn() || mg.d.status === "saved" ? "" : " pri"}" data-lf="mgOpen">Plan my meals</button><button type="button" class="tb" data-lf="lmvPrefs">Preferences</button><span class="lmvNav"><button type="button" class="tb" data-lf="lmvShift" data-by="-7" aria-label="Previous week">‹</button><button type="button" class="tb" data-lf="lmvShift" data-by="0"${now ? " disabled" : ""}>This week</button><button type="button" class="tb" data-lf="lmvShift" data-by="7" aria-label="Next week">›</button></span>`;
+  const nav = `<button type="button" class="tb${mgOn() || mg.d.status === "saved" ? "" : " pri"}" data-lf="mgOpen">${mgOn() && mg.tab !== "guide" ? "Continue planning" : "Plan my meals"}</button><button type="button" class="tb" data-lf="lmvPrefs">Preferences</button><span class="lmvNav"><button type="button" class="tb" data-lf="lmvShift" data-by="-7" aria-label="Previous week">‹</button><button type="button" class="tb" data-lf="lmvShift" data-by="0"${now ? " disabled" : ""}>This week</button><button type="button" class="tb" data-lf="lmvShift" data-by="7" aria-label="Next week">›</button></span>`;
   return lfPanel("lmvGridP", {
     title: lmvWeekLabel(mon),
     cls: "lmvWeekP",
     actions: nav,
-    foot: mgBeside() ? mwFoot(ctx) : "",
+    foot: mgBeside() && !mgOn() ? mwFoot(ctx) : "",
     body: mgBeside() ? mwGridHtml(ctx) : lmvGridHtml(ctx),
     flush: true,
   });
 }
 LF_ACT.mgOpen = () => {
+  /* a saved week: a new draft for whatever is still open, the saved meals stay */
+  if (mg.d.status === "saved") mgAnew();
   mgShow("guide");
   /* in one column the guide stands below the week */
   $("mgGuideP")?.scrollIntoView({ block: "nearest" });
@@ -382,11 +389,13 @@ function lmvTakeArg() {
 function lmvRender(el) {
   /* its recipes, stock and shopping list are needed here */
   if (!isPhone()) wtShow();
+  /* while meals are being marked with the pointer the week stays as it is */
+  if (msPaint) return;
   lmvTakeArg();
   const ctx = lmvCtx();
   lfHtml(
     el,
-    `<div class="lmvView${mgShut() ? " shut" : ""}"><div class="lfCol">${lmvGridPanel(ctx)}${mgBeside() ? "" : lmvCookPanel(ctx)}</div><div class="lfCol">${mgSide(ctx)}</div></div>`,
+    `<div class="lmvView${mgShut() ? " shut" : ""}${mgOn() ? " mpl" : ""}${mrOn() ? " review" : ""}"><div class="lfCol">${lmvGridPanel(ctx)}${mgBeside() || mgOn() ? "" : lmvCookPanel(ctx)}</div><div class="lfCol">${mgSide(ctx)}</div>${mgOn() ? msBar() : ""}</div>`,
   );
 }
 /* everything one drawing needs. The calendar may have changed since the last one */

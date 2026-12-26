@@ -288,7 +288,7 @@ const recipeDialog = () => open(meals, async ({ page, go, click, text, doc, docs
   await page.fill('#lmvAvoid', 'coconut, beef'); await page.fill('#lmvMaxMin', '30');
   await click('[data-lf="lmvSavePrefs"]');
   assert.deepStrictEqual((await doc('_life_2027')).mealPrefs, { avoid: ['coconut', 'beef'], tags: [], maxMin: 30 });
-  await tab('guide'); await click('[data-lf="lmvShift"][data-by="7"]'); await go(900); await click('[data-lf="mgWay"][data-way="auto"]');
+  await click('[data-lf="lmvShift"][data-by="7"]'); await go(900); await click('[data-lf="mgOpen"]'); await click('[data-lf="mgWay"][data-way="auto"]'); await click('[data-lf="mgRegen"]');
   const plan = Object.values((await doc('_mp_2027-W14')).plan);
   assert.ok(plan.length && !plan.some(m => /coconut|Chili|soup/.test(m.name)), JSON.stringify(plan.map(m => m.name)));
 });
@@ -303,9 +303,9 @@ const hostile = () => open({ ...meals, _mr_evil: { ...rec(evil, 10, 2, '1 - x'),
     await click(cell('2027-03-29.dinner')); await page.keyboard.press('Escape');
     await click(cell('2027-04-03.dinner')); await page.keyboard.press('Escape');
     await click('.lmvName[data-id="evil"]'); await page.keyboard.press('Escape');
-    await tab('prep'); await tab('guide');
+    await tab('prep'); await click('[data-lf="mgOpen"]');
     for (const way of ['self', 'guided', 'auto']) await click(`[data-lf="mgWay"][data-way="${way}"]`);
-    await click('[data-lf="mgCheck"]');
+    await click('[data-lf="mgRegen"]'); await click('[data-lf="mgCheck"]'); await click('.msBar .pri'); await click('.msBar .pri');
     assert.equal(await page.evaluate(() => window.__pwn), undefined);
     assert.equal(await page.locator('#life img, dialog img, #lfPop img').count(), 0);
   }, { events: { p: [{ id: 'h', summary: 'Dinner ' + evil, start: { dateTime: iso('2027-04-02', 19) }, end: { dateTime: iso('2027-04-02', 20) } }] } });
@@ -334,13 +334,13 @@ const prefsStay = () => { const docs = structuredClone(meals); docs._life_2027.m
     assert.ok(ok.length && !ok.some(n => /coconut/.test(n)) && out.some(n => /coconut/.test(n)));
   }); };
 const dark = () => open(meals, async ({ click, tab }) => {
-  await click('[data-lf="mgWay"][data-way="auto"]'); await tab('recipes'); await tab('prep');
+  await click('[data-lf="mgOpen"]'); await click('[data-lf="mgWay"][data-way="auto"]'); await click('[data-lf="mgRegen"]'); await click('[data-lf="mgLeave"]'); await tab('recipes'); await tab('prep');
 }, { colorScheme: 'dark', viewport: { width: 1280, height: 720 } });
 
 if (require.main === module) (async () => {
   const only = process.argv[2];
   for (const t of [starters, none, portions, panel, goals, pantryAndPlanner, recipeDialog, hostile, failing, prefsStay, hidden, dark]) {
-    if (only && t.name !== only) continue;
+    if (only && !only.split(',').includes(t.name)) continue;
     await t();
     console.log('ok ' + t.name);
   }

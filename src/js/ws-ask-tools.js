@@ -225,7 +225,7 @@ function waFood(run) {
   return {
     kogsNutrition: nutrition || "No copy has been read yet, so the stock at home is unknown.",
     mealPlan: [waMealWeek(today), waMealWeek(lfAdd(today, 7))],
-    recipes: lmvRecipes()
+    recipes: lmvDishList()
       .slice(0, 100)
       .map((r) => ({
         name: waText(r.name),

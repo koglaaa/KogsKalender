@@ -110,7 +110,7 @@ function lmvWhen(b, day) {
 function lmvFillHtml(key) {
   const day = key.slice(0, 10),
     free = lmvFreeFor(key),
-    recipes = lmvRecipes().sort((a, b) => !!b.fav - !!a.fav || String(a.name).localeCompare(String(b.name)));
+    recipes = lmvDishList().sort((a, b) => !!b.fav - !!a.fav || String(a.name).localeCompare(String(b.name)));
   const left = free.length
     ? `<div class="lmvSec">Portions still free</div><div class="lmvOpts">${free
         .map(
@@ -164,7 +164,7 @@ LF_ACT.lmvSlot = (cell) => {
   const key = cell.dataset.slot,
     full = lmvWeek(lmvWeekId(key.slice(0, 10))).slots[key];
   /* while a plan is open, an empty meal asks for its recipe on the right */
-  if (!full && mgOn() && key.slice(0, 10) >= lfToday()) return mgPickSlot(key);
+  if (!full && mgOn() && mg.tab === "guide" && key.slice(0, 10) >= lfToday()) return mgPickSlot(key);
   /* where the panel is open it shows the meal; otherwise a small window beside it */
   if (mwOpen()) return mwSelect(key);
   return lfPop(cell, full ? lmvFullHtml(key) : lmvFillHtml(key), lmvSlotName(key));
@@ -238,8 +238,9 @@ document.addEventListener("dragstart", (e) => {
   const el = e.target.closest?.("#life [data-lmvdrag]");
   if (!el) return;
   lmvDrag = el.dataset.lmvdrag;
-  e.dataTransfer.setData("text/plain", "");
-  e.dataTransfer.effectAllowed = "copy";
+  /* some browsers start no drag without data */
+  e.dataTransfer.setData("text/plain", el.innerText.split("\n")[0] || "meal");
+  e.dataTransfer.effectAllowed = "copyMove";
   lfPopClose();
 });
 document.addEventListener("dragend", () => {
@@ -251,6 +252,7 @@ document.addEventListener("dragover", (e) => {
   for (const x of document.querySelectorAll(".lmvOver")) if (x !== cell) x.classList.remove("lmvOver");
   if (!cell) return;
   e.preventDefault();
+  e.dataTransfer.dropEffect = lmvDrag[0] === "r" || lmvDrag[0] === "b" || (lmvDrag[0] === "m" && (e.ctrlKey || e.metaKey)) ? "copy" : "move";
   cell.classList.add("lmvOver");
 });
 document.addEventListener("drop", (e) => {
@@ -263,18 +265,33 @@ document.addEventListener("drop", (e) => {
   const key = cell.dataset.lmvdrop;
   if (kind === "s") mgSesDrop(id, mpDayOf(key));
   else if (kind === "w") mwMove(id, key);
-  else if (kind === "m") id !== key && mgMove(id, key);
+  /* with Ctrl the meal stays and comes a second time */
+  else if (kind === "m") id !== key && (e.ctrlKey || e.metaKey ? mgCopy(id, key) : mgMove(id, key));
+  else if (kind === "b" && mgOn() && !msSaved(key)) mgDropPortion(id, key);
   else if (kind === "b") lmvAssign(id, key);
-  else if (mgOn() && !lmvWeek(lmvWeekId(mpDayOf(key))).slots[key])
-    mgDo((d) =>
-      mgPut(
-        d,
-        key,
-        mgRecipes().find((r) => r.id === id),
-      ),
-    );
+  else if (mgOn()) mgDropRecipe(id, key);
+  else if (msSaved(key)) toast(`${lmvSlotName(key)} is planned already. Remove that meal first.`);
   else lmvCook(id, lmvRecipes().find((r) => r.id === id)?.serves || 2, key);
 });
+
+/* while a plan is made everything goes into the draft; what is saved is only changed by itself */
+function mgDropNo(key) {
+  if (mpDayOf(key) < lfToday()) return "That day has passed.";
+  return msSaved(key) && !mg.d.replace.includes(key) ? `${lmvSlotName(key)} is saved already. Remove that meal first.` : "";
+}
+function mgDropRecipe(id, key) {
+  const no = mgDropNo(key),
+    r = mgRecipes().find((x) => x.id === id);
+  if (no) return toast(no);
+  mg.slot = "";
+  mgDo((d) => mgPut(d, key, r));
+}
+function mgDropPortion(id, key) {
+  const no = mgDropNo(key);
+  if (no) return toast(no);
+  if (!mgReadyLeft().some((p) => p.id === id)) return toast("No portion of it is free, or nobody said how long it keeps.");
+  mgDo((d) => mrdPut(d, id, key));
+}
 
 /* ---------- what was cooked lately ---------- */
 /* recipes cooked in the two weeks before the shown one, or already in it */

@@ -6,17 +6,21 @@
       home:{ymd:"HH:MM"}, kitchen:{ymd:"full|reheat|provided|none"}, kitchenAt:{ymd: the trip it was said for, "" = none},
       strat, declined, cover:[slot]|null, ses:{d,s?,min}|null, ses2, variety, rest, pantryOnly, seed,
       plan:{slot:meal}, sessions:[session], open:[{key,why}], m, notes, replace:[slot],
-      cal:{sessionId:{eventId,cal,s,e}}, wrote:{…}, fail:[…]}      meal, session and option: see life-meal-plan.js
+      cal:{jobId:{eventId,cal,s,e}}, wrote:{…}, fail:[…],
+      since 3.8 also  sel:[slot]|null the selected meals (null: an older plan, days × meals), selDef, gen (was planned once),
+      wk, how, effort, vary, arr, nSes, brk, must, useT, avoidT (answers), ppl:{slot:n}, noReady:[portion id],
+      extras:[{id,recipe,name,portions,d}] dishes without a meal, rev the open part of the review, tripSet, have:{key}}      meal, session and option: see life-meal-plan.js
    Preferences and what was learned: _mp_prefs = MP_PREFS + {places:{name:"home"|"away"}, recipes:{id:{keeps,freeze}}, log:[…]}.
 
    mgDo(change)            one undoable change of the draft, stored at once    mgSet(fields)   the same with fields
-   mgReplan({only,all})    plans again; what is locked stays. only: [ymd] = just these days
+   mgPlanInto(d,{gaps})    chooses recipes; what is locked stays. gaps: only what is open. It runs for the buttons that say
+                           so (mgGenerate): no answer, time or selection does it by itself
    mgInput(d)              what the engine gets       mgDay(ymd)   what is known about one day */
 const MG_PREFS_ID = "_mp_prefs";
 const MG_WAYS = [
-  ["auto", "Plan for me", "A complete plan that you can change."],
-  ["guided", "Plan with me", "A few short questions, each with a suggestion."],
-  ["self", "I'll plan myself", "You place the meals. Recipes that fit are shown first."],
+  ["auto", "Plan for me", "Choose your meals and let Morrow fill the week."],
+  ["guided", "Plan with me", "Choose your meals and answer a few questions."],
+  ["self", "I'll plan myself", "Browse recipes and place them directly into your week."],
 ];
 const MG_FOOD = ["home", "packed"];
 /* key: the week it was read for; res: the plans of the last round (made again when missing); undo and redo hold drafts */
@@ -96,6 +100,8 @@ function mgNew(mon) {
       pantryOnly: false,
       seed: 0,
     },
+    ...{ sel: null, selDef: false, gen: false, wk: {}, how: "", effort: "", vary: "", arr: "", nSes: 1, ahead: null, brk: [], must: [] },
+    ...{ useT: "", avoidT: "", ppl: {}, noReady: [], extras: [], more: {}, have: {}, rev: "eat", tripSet: null, asks: [] },
     ...{ plan: {}, sessions: [], open: [], notes: [], m: null, pick: "", replace: [], cal: {}, fail: [] },
   };
 }
@@ -108,7 +114,7 @@ function mgLoad(mon = lmvMonday()) {
       ...mg,
       key,
       mon,
-      d: { ...mgNew(mon), ...(stored.v ? stored : {}) },
+      d: mgUpgrade({ ...mgNew(mon), ...(stored.v ? stored : {}) }, mon),
       undo: [],
       redo: [],
       res: null,
@@ -122,6 +128,18 @@ function mgLoad(mon = lmvMonday()) {
     };
   }
   return mg.d;
+}
+/* an open draft from before 3.8 gets its selected meals: what its days and meals meant, and what is planned already */
+function mgUpgrade(d, mon) {
+  if (d.sel || d.status === "saved" || !d.way) return d;
+  const plan = Object.keys(d.plan);
+  return {
+    ...d,
+    sel: [...new Set([...lmvDays(mon).flatMap((x) => MS_MEALS.map((m) => `${x}.${m}`)).filter((k) => MG_FOOD.includes(mgWhere(k, d))), ...plan])].sort(),
+    selDef: true,
+    gen: plan.length > 0,
+    step: d.step === "check" ? "check" : plan.length ? "" : d.way === "self" ? "" : "slots",
+  };
 }
 const mgOn = (d = mg.d) => !!d && d.status === "draft" && !!d.way;
 /* the draft that is still open, of the shown week or of the next one that has one: what it needs is not on any list yet */
@@ -148,7 +166,7 @@ function mgDo(change, { quiet: still = false } = {}) {
   if (mg.run) return;
   const before = structuredClone(mg.d);
   change(mg.d);
-  mg.known = null;
+  mg.known = mg.res = mg.warn = null;
   if (JSON.stringify(before) === JSON.stringify(mg.d)) return void lfDraw();
   mg.d.at = Date.now();
   if (!still) {
@@ -175,7 +193,13 @@ function mgEvents(list = allEvents(false)) {
   const p = mgPrefs(),
     sport = new Set([...lf.goals.values()].filter((g) => g.area === "fitness").map((g) => g.id)),
     known = new Map(lfSessions().map((x) => [x.id, x.g]));
-  const own = list.map((x) => {
+  const mine = new Set(
+    lfDocs("_mp_")
+      .flatMap((x) => [...Object.entries(x.was || {}), ...Object.entries(x.cal || {})])
+      .filter(([id]) => /^[cer]:/.test(id))
+      .map(([, x]) => x.eventId),
+  );
+  const own = list.filter((x) => !mine.has(x.ev.id)).map((x) => {
     const ev = { ...nwEvent(x), loc: String(x.ev.location || "") };
     return sport.has(known.get(ev.id)) ? { ...ev, train: true } : ev;
   });
@@ -265,9 +289,14 @@ function mgBusyNext(now) {
 }
 
 /* ---------- which meals ---------- */
+const MS_MEALS = [...LM_MEALS, "snack"];
 const mgWhere = (key, d = mg.d) =>
   d.where[key] ||
-  (d.days.includes(key.slice(0, 10)) && d.meals.includes(key.slice(11))
+  (d.sel
+    ? d.sel.includes(key) || d.cover?.includes(key)
+      ? "home"
+      : ""
+    : d.days.includes(key.slice(0, 10)) && d.meals.includes(key.slice(11))
     ? "home"
     : key.slice(11) === "lunch"
       ? "out"
@@ -279,7 +308,7 @@ function mgSlots(d = mg.d) {
     out = [];
   const days = [...new Set([...lmvDays(mg.mon), ...(d.cover || []).map(mpDayOf)])].sort();
   for (const day of days)
-    for (const meal of LM_MEALS) {
+    for (const meal of MS_MEALS) {
       const key = day + "." + meal,
         chosen = MG_FOOD.includes(mgWhere(key, d)) || d.cover?.includes(key);
       if (!chosen || day < today) continue;
@@ -289,7 +318,7 @@ function mgSlots(d = mg.d) {
     }
   return out;
 }
-const mgDinners = () => mgSlots().filter((k) => mpOccOf(k) !== "breakfast");
+const mgDinners = () => mgSlots().filter((k) => !mpLight(k));
 
 /* ---------- planning ---------- */
 /* portions that were cooked, or will be, and belong to no meal yet; also those that only Morrow Table knows */
@@ -305,6 +334,7 @@ function mgPortions(p = mgPrefs()) {
       name: b.name,
       left: b.left,
       d: b.d,
+      done: b.done,
       until: b.frozen ? null : until(recipes.get(b.recipe), b.d),
       frozen: b.frozen,
     }))
@@ -323,12 +353,37 @@ function mgPortions(p = mgPrefs()) {
       left: Math.floor(x.q),
       d: today,
       until: x.date.d,
+      done: true,
       table: true,
     }));
   return [...own, ...table];
 }
+/* how often to cook, and how often one dish may come, from the answers */
+function mgLimits(d, n, p) {
+  const cook = { little: Math.ceil(n / 4), few: Math.ceil(n / 2.5), most: Math.max(1, n - 1) }[d.effort] || 0,
+    vary = { twice: Math.ceil(n / 2), max: Math.ceil(n / 4) }[d.vary] || 0,
+    both = [cook, vary].filter(Boolean);
+  return {
+    repeat: { diff: 1, twice: 2, max: Math.max(p.repeat, Math.ceil(n / Math.max(1, Math.ceil(n / 4)))) }[d.vary] || p.repeat,
+    maxCook: both.length ? Math.max(1, Math.min(...both)) : 0,
+    extraMax: d.vary === "diff" ? 1 : d.vary === "twice" ? 2 : 0,
+  };
+}
+const mgWords = (text) =>
+  String(text || "")
+    .split(/[,;\n]/)
+    .map((x) => x.trim())
+    .filter(Boolean);
 function mgInput(d = mg.d, { locked = null, known = mgKnown() } = {}) {
-  const p = mgPrefs(),
+  const own = mgPrefs(),
+    main = mgSlots(d).filter((k) => !mpLight(k)).length,
+    limits = mgLimits(d, main, own),
+    p = {
+      ...own,
+      repeat: limits.repeat,
+      avoid: [...(own.avoid || []), ...mgWords(d.avoidT)],
+      ...(d.wk?.busy && { maxMin: Math.min(own.maxMin || 30, 30) }),
+    },
     slots = mgSlots(d),
     has = !!wtFood()?.stock?.length || Object.keys(lmvOwnStock()).length > 0;
   const lock = locked || Object.fromEntries(Object.entries(d.plan).filter(([k, m]) => m.lock && slots.includes(k)));
@@ -345,7 +400,14 @@ function mgInput(d = mg.d, { locked = null, known = mgKnown() } = {}) {
       sessions: d.sessions,
     },
     ...{
-      portions: mgPortions(p),
+      portions: mgReadyLeft(d),
+      useStock: d.how === "ready",
+      packed: slots.filter((k) => mgWhere(k, d) === "packed"),
+      must: d.must,
+      want: mgWords(d.useT),
+      brk: d.brk,
+      maxCook: limits.maxCook,
+      extraMax: limits.extraMax,
       pantry: has ? lmvPantry("_mw_" + mg.key) : null,
       recent: lmvRecent(mg.mon),
       affinity: p.learn ? mpAffinity(p.log) : new Map(),
@@ -357,7 +419,7 @@ function mgInput(d = mg.d, { locked = null, known = mgKnown() } = {}) {
       cover: d.cover,
       ses: d.ses,
       ses2: d.ses2,
-      variety: d.variety,
+      variety: d.arr || (d.vary === "diff" ? "max" : d.vary === "max" ? "one" : d.variety),
       rest: d.rest,
       pantryOnly: d.pantryOnly,
     },
@@ -393,28 +455,19 @@ function mgPlanInto(d, { only = null, gaps = false } = {}) {
       : null;
   const slots = mgSlots(d);
   const locked = stay && Object.fromEntries(Object.entries(stay).filter(([k]) => slots.includes(k)));
+  mgSesPlan(d);
   mg.res = mpPlan(mgInput(d, { locked }));
   mgTake(d, mgChoose(mg.res, d));
+  d.asks = mg.res.asks;
+  d.gen = true;
+  mgTidy(d);
 }
-const mgReplan = (how) => mgDo((d) => mgPlanInto(d, how));
-/* the plans to compare; after a reload they are worked out again */
-const mgResult = () => (mg.res ||= mpPlan(mgInput()));
-/* the questions change what is planned. In "I'll plan myself" only the gaps the user asks for are filled */
-const mgAnswer = (id, change) =>
-  mgDo((d) => {
-    change(d);
-    if (id) d.ans[id] = true;
-    if (d.way !== "self") mgPlanInto(d);
-    if (d.way === "guided") d.step = mgNext(d, id);
-  });
-
 /* ---------- single changes ---------- */
 /* portions and meals of a session always follow the plan: nothing stale stays behind */
 function mgTidy(d) {
-  const p = mgPrefs(),
-    used = (batch) => Object.entries(d.plan).filter(([, m]) => m.batch === batch);
+  const uses = (batch) => Object.keys(d.plan).filter((k) => d.plan[k].batch === batch);
   for (const s of d.sessions) {
-    for (const x of s.dishes) x.portions = Math.max(used(x.batch).length * p.people, x.min || 0);
+    for (const x of s.dishes) x.portions = Math.max(lfSum(uses(x.batch).map((k) => mgPpl(d, k))), x.min || 0);
     s.dishes = s.dishes.filter((x) => x.portions);
     s.slots = Object.keys(d.plan)
       .filter((k) => d.plan[k].ses === s.id)
@@ -422,59 +475,86 @@ function mgTidy(d) {
   }
   d.sessions = d.sessions.filter((s) => s.dishes.length);
   /* leftovers of a dinner that is not cooked any more */
+  const lost = new Map();
   for (const [k, m] of Object.entries(d.plan))
-    if (m.kind === "extra" && !Object.values(d.plan).some((x) => x.kind === "fresh" && x.batch === m.batch))
+    if (m.kind === "extra" && !Object.values(d.plan).some((x) => x.kind === "fresh" && x.batch === m.batch)) {
+      lost.set(k, `${m.name} is not cooked before it any more`);
       delete d.plan[k];
+    }
   const slots = mgSlots(d);
-  d.open = slots.filter((k) => !d.plan[k]).map((key) => d.open.find((x) => x.key === key) || { key, why: "" });
+  d.open = slots
+    .filter((k) => !d.plan[k])
+    .map((key) => (lost.has(key) ? { key, why: lost.get(key) } : d.open.find((x) => x.key === key) || { key, why: "" }));
+}
+/* how many eat a meal */
+const mgPpl = (d, key) => d.ppl?.[key] || mgPrefs().people;
+/* a meal belongs to the selected ones from now on */
+function mgInclude(d, key) {
+  if (d.sel && !d.sel.includes(key)) d.sel = [...d.sel, key].sort();
+  if (!MG_FOOD.includes(mgWhere(key, d)) || (d.sel && lmvProposals(mg.mon).has(key))) d.where[key] = "home";
+}
+/* the time of a meal on its day. A time that was typed stays; what does not work is marked, never changed */
+function mgRefit(d, key) {
+  const m = d.plan[key];
+  if (!m) return;
+  delete m.bad;
+  delete m.no;
+  const ses = m.ses && d.sessions.find((s) => s.id === m.ses),
+    p = mgPrefs(),
+    recipe = mgRecipes(p).find((r) => r.id === m.recipe);
+  if (!mpLight(key) && !m.own) {
+    const day = mgDay(mpDayOf(key)),
+      fit = day && mgWhere(key, d) !== "packed" ? mpFit(day, mpTimes(recipe || {}, p, m.kind === "fresh" ? "fresh" : "left"), p, mpOccOf(key)) : null;
+    Object.assign(m, { start: fit?.start ?? null, serve: fit?.serve ?? null, tier: fit?.tier ?? 0 });
+    if (day && !fit && mgWhere(key, d) !== "packed") m.bad = true;
+  }
+  if (ses && (m.serve || lwAt(mpDayOf(key), 1140)) < ses.e) Object.assign(m, { bad: true, no: `is cooked on ${mgSpan(ses.s, ses.e)}, after this meal` });
+  else if (ses && recipe && !mpReach(recipe, p, ses.d, mpDayOf(key)))
+    Object.assign(m, { bad: true, no: mpKeeps(recipe, p).days === null ? "nobody said how long it keeps" : `keeps ${lfCount(mpKeeps(recipe, p).days, "days")} after cooking` });
 }
 /* one meal by hand: it is locked, so that planning again does not touch it */
 function mgPut(d, key, recipe) {
-  const p = mgPrefs(),
-    day = mgDay(mpDayOf(key)),
-    fit = day && mpOccOf(key) !== "breakfast" ? mpFit(day, mpTimes(recipe, p), p, mpOccOf(key)) : null;
-  if (!MG_FOOD.includes(mgWhere(key, d))) d.where[key] = "home";
-  d.plan[key] = {
-    kind: "fresh",
-    recipe: recipe.id,
-    name: recipe.name,
-    batch: "p" + lfNewId(),
-    start: fit?.start ?? null,
-    serve: fit?.serve ?? null,
-    tier: fit?.tier ?? 0,
-    bad: day && !fit && mpOccOf(key) !== "breakfast",
-    lock: true,
-  };
+  if (!recipe) return;
+  mgInclude(d, key);
+  d.plan[key] = { kind: "fresh", recipe: recipe.id, name: recipe.name, batch: "p" + lfNewId(), tier: 0, lock: true, hand: true };
+  mgRefit(d, key);
   mgTidy(d);
 }
-/* two days change places; a portion never comes before it is cooked */
+/* two meals change places, or one moves to an empty place; a portion never comes before it is cooked */
 function mgSwap(d, a, b) {
-  const p = mgPrefs(),
-    recipes = new Map(mgRecipes(p).map((r) => [r.id, r]));
-  const put = (key, m) => {
-    if (!m) return delete d.plan[key];
-    const day = mgDay(mpDayOf(key)),
-      fit =
-        day && mpOccOf(key) !== "breakfast"
-          ? mpFit(day, mpTimes(recipes.get(m.recipe) || {}, p, m.kind === "fresh" ? "fresh" : "left"), p, mpOccOf(key))
-          : null;
-    const { start, serve, tier, bad, ...rest } = m;
-    d.plan[key] = {
-      ...rest,
-      lock: true,
-      start: fit?.start ?? null,
-      serve: fit?.serve ?? null,
-      tier: fit?.tier ?? 0,
-      ...(day && !fit && mpOccOf(key) !== "breakfast" && { bad: true }),
-    };
-    if (!MG_FOOD.includes(mgWhere(key, d))) d.where[key] = "home";
-    return true;
-  };
   const x = d.plan[a],
     y = d.plan[b];
-  put(b, x);
-  put(a, y);
+  /* a place that was not selected takes the selection along */
+  if (d.sel && !d.sel.includes(b)) d.sel = d.sel.filter((k) => k !== a);
+  for (const [key, m] of [
+    [b, x],
+    [a, y],
+  ]) {
+    if (!m) {
+      delete d.plan[key];
+      continue;
+    }
+    mgInclude(d, key);
+    const { own, ...rest } = m;
+    d.plan[key] = { ...rest, lock: true };
+    mgRefit(d, key);
+  }
   mgTidy(d);
+}
+/* the same meal once more: a portion more where that works, else cooked again */
+function mgCopyTo(d, from, to) {
+  const m = d.plan[from],
+    r = m && mgRecipes().find((x) => x.id === m.recipe);
+  if (!m || from === to) return;
+  if (m.kind === "prep" && !mgMoveNo(d, from, to)) {
+    mgInclude(d, to);
+    const { own, ...rest } = m;
+    d.plan[to] = { ...rest, lock: true };
+    mgRefit(d, to);
+    return void mgTidy(d);
+  }
+  if (r) mgPut(d, to, r);
+  else toast("There is no second portion of it.");
 }
 /* why a prepared meal cannot go to another day, "" when it can */
 function mgMoveNo(d, from, to) {
@@ -497,25 +577,16 @@ function mgMoveNo(d, from, to) {
   }
   return "";
 }
-/* the session at another time; meals before it, or after what keeps, are planned again */
+/* the session at another time. Its meals stay; one that would come before it, or after what keeps, is marked */
 function mgSesTo(id, s, e) {
   mgDo((d) => {
     const ses = d.sessions.find((x) => x.id === id);
     if (!ses) return;
     const min = Math.round((e - s) / LW_MIN);
     Object.assign(ses, { d: lfYmd(s), s, e, min, own: true });
-    d.ses = { d: ses.d, s, min };
-    const p = mgPrefs(),
-      recipes = new Map(mgRecipes(p).map((r) => [r.id, r])),
-      gone = Object.keys(d.plan).filter(
-        (k) =>
-          d.plan[k].ses === id &&
-          ((d.plan[k].serve || lwAt(mpDayOf(k), 1140)) < e ||
-            (recipes.has(d.plan[k].recipe) && !mpReach(recipes.get(d.plan[k].recipe), p, ses.d, mpDayOf(k)))),
-      );
-    for (const k of gone) delete d.plan[k];
+    if (d.sessions.length === 1) d.ses = { d: ses.d, s, min };
+    for (const k of Object.keys(d.plan)) if (d.plan[k].ses === id) mgRefit(d, k);
     mgTidy(d);
-    if (gone.length && d.way !== "self") mgPlanInto(d, { gaps: true });
   });
 }
 

@@ -196,6 +196,10 @@ Choose a goal, move the amount, target or end date, and the chart shows where yo
 
 Open **Morrow Table → Meal planning**. Plan breakfast, lunch and dinner, cook once and use the portions for several meals.
 
+- **Plan my meals:** choose the meals (click or draw over the week), then *Plan for me* fills them, *Plan with me* asks a few questions first, and *I'll plan myself* shows the recipes to drag into the week. All three work on the same draft, saved as you go.
+- **Click a planned meal** to change the recipe, lock it, move or repeat it, set the number of people or remove it. Dragging works too, with Ctrl the meal is repeated.
+- **Ready at home:** cooked portions that still keep are offered for a meal that would take long to cook.
+- **Finish & review** goes through cooking and eating times, meal preparation, and what Morrow should do: save the plan, add the ingredients to the shopping list, put sessions, cooking, meals, shopping or reminders into the calendar. Until *Apply weekly plan* nothing outside the draft changes. *Take the plan back* undoes it.
 - **Plan my meals** makes a plan for the week that fits your calendar. *Plan for me* makes all of it, *Plan with me* asks a few questions, *I'll plan myself* shows the recipes that fit when you click a meal. All three work on the same draft.
 - The time under each day says when you are home: the last appointment plus your way home. Click it to see why, or to correct it.
 - When several evenings are too short, a **cooking session** before them is suggested. Drag it or press *Change the time*; *Don't cook ahead* turns it off for this week.

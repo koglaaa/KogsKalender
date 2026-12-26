@@ -34,7 +34,7 @@ app({}, async ({ page, T, go, docs }) => {
   assert.doesNotMatch(JSON.stringify(stored), /Secret cake|kcal|4321/);
   assert.ok(await page.evaluate(() => /Minced meat/.test(localStorage.getItem('kogsnutrition-v1'))));
   // its recipes are there for the meals at once, without copies
-  assert.strictEqual(await T('lmvRecipes().length'), 2);
+  assert.strictEqual(await T('lmvDishList().length'), 2);
   assert.deepStrictEqual(await recipes(), []);
   if (process.argv[2]) await page.screenshot({ path: process.argv[2] });
 

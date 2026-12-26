@@ -1,12 +1,47 @@
-/* ---- Plan my meals: the check, saving, and taking it back ----
+/* ---- Plan my meals: saving, and taking it back ----
 
-   Nothing leaves the draft before "Save the plan". Each destination has its own box: the meal plan, the cooking sessions in
-   the calendar, the shopping list of Morrow Table, a shopping trip. Right before saving the calendar is asked again; when
-   the plan does not fit any more, it says so and saves nothing.
+   Nothing leaves the draft before "Apply weekly plan" in the review (life-meal-review.js). Each destination has its own box:
+   the meal plan, the shopping list of Morrow Table, and what goes into the calendar. Right before saving the calendar is
+   asked again; when the plan does not fit any more, it says so and saves nothing.
    Everything written has an id from the draft (batches, sessions) or is looked up first (events, list), so saving twice, or
    again after a failure, adds nothing twice. d.fail lists what did not work: [{what:"cal"|"shop", id, text}]. */
 const mgSesName = (s) => `Cook ahead: ${s.dishes.map((x) => x.name).join(", ")}`;
-const mgBoxes = (d) => ({ cal: true, shop: true, trip: false, ...d.box });
+/* what Morrow does: the calendar only when it is asked for, and then again the next time */
+const MG_BOX = { shop: true, cal: false, cook: false, eat: false, trip: false, rem: false };
+const mgBoxes = (d) => ({ ...MG_BOX, ...mgPrefs().box, ...d.box });
+/* every entry the plan could put into the calendar: [{id, box, name, s, e, more}]. The review shows them, saving writes
+   those whose box is ticked */
+function mgJobs(d) {
+  const p = mgPrefs(),
+    out = [],
+    add = (id, box, name, s, e, more = {}) => s && e > s && s > Date.now() && out.push({ id, box, name, s, e, more });
+  for (const s of d.sessions) add(s.id, "cal", mgSesName(s), s.s, s.e);
+  const keys = Object.keys(d.plan)
+    .filter((k) => !mpLight(k) && d.plan[k].serve)
+    .sort(mpByDay);
+  for (const k of keys) {
+    const m = d.plan[k];
+    if (m.kind === "fresh") add("c:" + k, "cook", `Cook: ${m.name}`, m.start, m.serve);
+    add("e:" + k, "eat", `${LMV_MEAL_NAMES[mpOccOf(k)]}: ${m.name}`, m.serve, m.serve + p.eat * LW_MIN);
+  }
+  const trip = d.tripSet || mgTripAt(d);
+  if (trip) add("trip", "trip", "Groceries", trip.s, trip.e);
+  /* the evening before: what has to thaw, and that there is something to cook */
+  for (const k of keys)
+    if (d.plan[k].frozen) {
+      const at = lwAt(lfAdd(mpDayOf(k), -1), 1140);
+      add("r:" + k, "rem", `Take ${d.plan[k].name} out of the freezer`, at, at + 15 * LW_MIN);
+    }
+  for (const s of d.sessions) {
+    const at = lwAt(lfAdd(s.d, -1), 1140);
+    add("r:" + s.id, "rem", `Get ready to cook ahead: ${s.dishes.map((x) => x.name).join(", ")}`, at, at + 15 * LW_MIN);
+  }
+  return out;
+}
+function mgTripAt(d) {
+  const { trip } = mgTripFor(mgShopNeed(d).needs);
+  return trip ? { s: trip.s, e: trip.s + trip.min * LW_MIN } : null;
+}
 
 /* ---------- shopping ---------- */
 /* one trip before the first cooking that needs something. needs: [{at}] */
@@ -17,15 +52,29 @@ function mgTripFor(needs) {
 function mgCookAt(d) {
   const at = new Map();
   for (const s of d.sessions) for (const x of s.dishes) at.set(x.batch, s.s);
-  for (const [k, m] of Object.entries(d.plan)) if (m.kind === "fresh") at.set(m.batch, Math.min(at.get(m.batch) ?? Infinity, m.start ?? lwAt(mpDayOf(k), mpOccOf(k) === "breakfast" ? 420 : 1080)));
+  for (const [k, m] of Object.entries(d.plan)) if (m.kind === "fresh") at.set(m.batch, Math.min(at.get(m.batch) ?? Infinity, m.start ?? lwAt(mpDayOf(k), mpLight(k) ? 420 : 1080)));
   return at;
 }
 /* the week as it will be, for the shopping list: nothing is written */
 function mgWeekAfter(d) {
   const w = lmvWeek("_mw_" + mg.key),
-    { slots, batches } = mgBuild(d);
-  const own = Object.fromEntries(Object.entries(slots).filter(([k]) => lmvWeekId(mpDayOf(k)) === "_mw_" + mg.key));
-  return { ...w, slots: { ...w.slots, ...own }, batches: { ...w.batches, ...batches } };
+    { slots, batches } = mgBuild(d),
+    gone = Object.keys(mgReplaced(d));
+  const own = Object.fromEntries(Object.entries(slots).filter(([k]) => lmvWeekId(mpDayOf(k)) === "_mw_" + mg.key)),
+    stay = Object.fromEntries(Object.entries(w.batches).filter(([b]) => !gone.includes(b)));
+  return { ...w, slots: { ...w.slots, ...own }, batches: { ...stay, ...batches }, have: { ...w.have, ...d.have } };
+}
+/* saved dishes that nobody eats any more once their meals are planned anew: they are not cooked and not bought */
+function mgReplaced(d) {
+  const w = lmvWeek("_mw_" + mg.key),
+    out = {};
+  for (const k of d.replace) {
+    if (!d.plan[k] && !["out", "provided", "skip"].includes(d.where[k])) continue;
+    const id = w.slots[k]?.batch,
+      b = lmvBatches().get(id);
+    if (b && !b.done && w.batches[id] && b.slots.every((x) => d.replace.includes(x))) out[id] = w.batches[id];
+  }
+  return out;
 }
 function mgShopNeed(d) {
   const week = mgWeekAfter(d),
@@ -56,11 +105,11 @@ function mgShopLine(d) {
 function mgMealText(key, m) {
   if (m.kind === "prep") {
     const s = mg.d.sessions.find((x) => x.id === m.ses);
-    return `cooked ${s ? lfDayText(s.d) : "before"}${m.frozen ? ", frozen: take it out the day before" : ""}`;
+    return `prep on ${s ? lfDayText(s.d) : "an earlier day"}${m.frozen ? ", frozen: take it out the day before" : ""}`;
   }
-  if (m.kind === "extra") return `cooked ${lfDayText(mpDayOf(m.from || key))}`;
-  if (m.kind === "stock") return "ready at home";
-  if (mpOccOf(key) === "breakfast") return "";
+  if (m.kind === "extra") return `leftovers from ${lfDayText(mpDayOf(m.from || key))}`;
+  if (m.kind === "stock") return m.frozen ? "ready at home, in the freezer" : "ready at home";
+  if (mpLight(key)) return "";
   return m.start ? `cook ${lwHm(m.start)}, eat ${lwHm(m.serve)}` : "cook fresh";
 }
 /* what the plan asks of the user that is not as they like it */
@@ -68,9 +117,9 @@ function mgWarnings(d) {
   const p = mgPrefs(),
     out = [];
   for (const [k, m] of Object.entries(d.plan).sort()) {
-    if (mpOccOf(k) === "breakfast") continue;
+    if (mpLight(k)) continue;
     const day = lfDayText(mpDayOf(k));
-    if (m.bad) out.push(`${day}: ${m.name} does not fit the time at home.`);
+    if (m.bad) out.push(`${day}: ${m.name} ${m.no || "does not fit the time at home"}.`);
     else if (m.tier === 2) out.push(`${day}: ${m.name} would be ready at ${lwHm(m.serve)}, later than ${lwHm(lwAt(mpDayOf(k), p.to * 60))}.`);
   }
   return out;
@@ -90,37 +139,12 @@ function mgTrainHtml(d) {
   const text = ({ day, t }) => `<li><b>${esc(mgWd(day.d))}</b> ${t.ok ? `${lwHm(t.s)}–${lwHm(t.e)}, ${esc(t.why)}` : "no room beside dinner"}</li>`;
   return `<details class="mgTrain" data-keep="mgTrain"><summary>When you could train</summary><ul>${rows.map(text).join("")}</ul><button type="button" class="tb" data-lf="view" data-view="week">Open Your next week</button></details>`;
 }
-function mgCheckHtml(d) {
-  const keys = Object.keys(d.plan).sort(),
-    dinners = keys.filter((k) => mpOccOf(k) !== "breakfast"),
-    mornings = keys.length - dinners.length,
-    box = mgBoxes(d),
-    { items, needs } = mgShopNeed(d),
-    { trip } = mgTripFor(needs),
-    listed = !!lmvWeek("_mw_" + mg.key).list;
-  const row = (k) => {
-    const m = d.plan[k];
-    return `<li><b>${esc(mgWd(mpDayOf(k)))}</b><span>${esc(m.name)}<small>${esc(mgMealText(k, m))}</small></span></li>`;
-  };
-  const check = (id, label, small, on, off = false) =>
-    `<label class="mgBox"><input type="checkbox" data-lfc="mgBox" data-box="${id}"${on ? " checked" : ""}${off ? " disabled" : ""}><span><b>${esc(label)}</b><small>${esc(small)}</small></span></label>`;
-  const boxes = [
-    check("plan", "Meal plan", `${lfCount(keys.length, "meals")}${d.open.length ? `, ${d.open.length} not planned` : ""}`, true, true),
-    d.sessions.length ? check("cal", d.sessions.length === 1 ? "Cooking session in the calendar" : "Cooking sessions in the calendar", d.sessions.map((s) => mgSpan(s.s, s.e)).join(", "), box.cal) : "",
-    items.length || listed ? check("shop", listed ? "Update the shopping list" : "Shopping list", `${lfCount(items.length, "ingredients")} to buy. Your own items stay.`, box.shop) : "",
-    trip ? check("trip", "Shopping in the calendar", mgSpan(trip.s, trip.s + trip.min * LW_MIN), box.trip) : "",
-  ].join("");
-  const warn = [...(mg.warn || []), ...mgWarnings(d)].map((x) => `<li>${esc(x)}</li>`).join("");
-  const busy = !!mg.run;
-  return (
-    mgCard(
-      "Does this work for you?",
-      "",
-      `<ul class="mgSum">${mornings ? `<li><b>${mornings} ×</b><span>${esc([...new Set(keys.filter((k) => mpOccOf(k) === "breakfast").map((k) => d.plan[k].name))].join(", "))}<small>breakfast</small></span></li>` : ""}${dinners.map(row).join("")}</ul>${d.sessions.map((s) => mgSesHtml(s)).join("")}${warn ? `<ul class="mgWarn" role="alert">${warn}</ul>` : ""}<h4>What should be saved?</h4><div class="mgBoxes">${boxes}</div>${mgTrainHtml(d)}`,
-    ) + `<div class="mgNav stay"><button type="button" class="tb" data-lf="mgBack">Back to the plan</button><span class="lfSp"></span>${keys.length ? `<button type="button" class="tb pri" data-lf="mgSave"${busy ? " disabled" : ""}>${busy ? esc(mg.run) : mg.warn ? "Save it anyway" : "Save the plan"}</button>` : ""}</div>`
-  );
-}
-LF_ACT.mgBox = (f) => mgDo((d) => (d.box = { ...mgBoxes(d), [f.dataset.box]: f.checked }), { quiet: true });
+/* ticked once, it is ticked the next time too */
+LF_ACT.mgBox = (f) => {
+  const box = { ...mgBoxes(mg.d), [f.dataset.box]: f.checked };
+  mgPrefSave({ box });
+  mgDo((d) => (d.box = box), { quiet: true });
+};
 
 /* ---------- saving ---------- */
 /* the draft as slots, batches and sessions of the meal weeks */
@@ -135,16 +159,34 @@ function mgBuild(d) {
   }
   const table = new Map(mgPortions(p).filter((x) => x.table).map((x) => [x.id, x]));
   for (const [k, m] of Object.entries(d.plan)) {
-    const day = mpDayOf(k);
-    if (m.kind === "fresh") {
-      const uses = Object.values(d.plan).filter((x) => x.batch === m.batch).length;
-      batches[m.batch] = { recipe: m.recipe, name: m.name, portions: uses * p.people, d: day };
-    }
+    if (m.kind === "fresh") batches[m.batch] = { recipe: m.recipe, name: m.name, portions: mgMade(d, m.batch), d: mpDayOf(k) };
     if (m.kind === "stock" && table.has(m.batch)) batches[m.batch] = { recipe: "", name: m.name, portions: table.get(m.batch).left, d: lfToday(), done: true };
-    slots[k] = { kind: m.kind === "fresh" ? "cook" : "left", batch: m.batch, ...(p.people > 1 && { n: p.people }) };
+    const n = mgPpl(d, k);
+    slots[k] = { kind: m.kind === "fresh" ? "cook" : "left", batch: m.batch, ...(n > 1 && { n }), ...(m.serve && { t: lwHm(m.serve) }) };
+  }
+  /* cooked without a meal: portions that are free */
+  for (const x of d.extras || []) batches[x.id] = { recipe: x.recipe, name: x.name, portions: x.portions, d: x.d || null };
+  /* decided without cooking */
+  for (const k of d.sel || []) {
+    const how = !slots[k] && msFreeOr(d, k) && d.where[k];
+    if (how === "out") slots[k] = { kind: "out" };
+    if (how === "provided") slots[k] = { kind: "none", note: "Food provided" };
+    if (how === "skip") slots[k] = { kind: "none" };
   }
   return { slots, batches, sessions };
 }
+/* nothing saved there, or it was picked to be planned anew */
+const msFreeOr = (d, k) => msFree(k) || (mpDayOf(k) >= lfToday() && d.replace.includes(k));
+/* portions of a dish that is cooked for its meals, or more when that was asked for */
+const mgMade = (d, batch) =>
+  Math.max(
+    lfSum(
+      Object.keys(d.plan)
+        .filter((k) => d.plan[k].batch === batch)
+        .map((k) => mgPpl(d, k)),
+    ),
+    d.more?.[batch] || 0,
+  );
 /* docId → fields: the meals go to their own weeks, batches and sessions to the week of the plan */
 function mgWrites(d) {
   const { slots, batches, sessions } = mgBuild(d),
@@ -158,13 +200,15 @@ function mgWrites(d) {
       lmvChange(id, (w) => {
         for (const [k, slot] of Object.entries(slots)) {
           /* filled by hand in the meantime: that stays, unless this plan was to replace it */
-          if (lmvWeekId(mpDayOf(k)) !== id || (w.slots[k] && w.slots[k].batch !== slot.batch && !d.replace.includes(k))) continue;
+          if (lmvWeekId(mpDayOf(k)) !== id || (w.slots[k] && (w.slots[k].batch !== slot.batch || w.slots[k].kind !== slot.kind) && !d.replace.includes(k))) continue;
           w.slots[k] = slot;
         }
         if (id !== home) return ["slots"];
+        for (const b of Object.keys(d.beforeB || {})) delete w.batches[b];
+        w.have = { ...w.have, ...d.have };
         for (const [b, x] of Object.entries(batches)) w.batches[b] = { ...w.batches[b], ...x };
         for (const [s, x] of Object.entries(sessions)) w.sessions[s] = { ...w.sessions[s], ...x };
-        return ["slots", "batches", "sessions"];
+        return ["slots", "batches", "sessions", "have"];
       }),
     );
   return out;
@@ -189,7 +233,7 @@ function mgRecheck(d, list) {
   for (const [k, m] of Object.entries(d.plan)) {
     const day = mpDayOf(k),
       was = mgDay(day);
-    if (mpOccOf(k) !== "dinner" || !was || m.bad) continue;
+    if (mpOccOf(k) !== "dinner" || !was || m.bad || m.own || mgWhere(k, d) === "packed") continue;
     const now = mpDay({ d: day, events: [...known, ...drafts].filter((x) => x.kind === "event" && lfYmd(x.s) === day), prefs: p, home: d.home[day] || "", kitchen: mgKitchenOf(d, day, was.trip), trip: was.trip }),
       t = mpTimes(recipes.get(m.recipe) || {}, p, m.kind === "fresh" ? "fresh" : "left");
     if (!mpFit(now, t, p)) out.push(`${lfDayText(day)}: ${m.name} does not fit any more.${now.home ? ` You are home at ${lwHm(now.home)}.` : ""}`);
@@ -223,23 +267,27 @@ async function mgSend(d) {
 async function mgSaveRest(d, fresh) {
   const box = mgBoxes(d),
     failed = [];
-  const jobs = box.cal ? d.sessions.map((s) => ({ id: s.id, op: { name: mgSesName(s), s: s.s, e: s.e, more: {} } })) : [];
-  if (box.trip && d.tripAt) jobs.push({ id: "trip", op: { name: "Groceries", s: d.tripAt.s, e: d.tripAt.e } });
-  for (const { id, op } of jobs)
+  for (const { id, box: b, ...op } of d.jobs || [])
     try {
-      await mgSaveCal(d, id, op, fresh);
+      if (box[b]) await mgSaveCal(d, id, op, fresh);
     } catch (e) {
       console.error(e);
-      failed.push({ what: "cal", id, text: `${id === "trip" ? "Shopping" : "Cooking"} ${mgSpan(op.s, op.e)}: ${nwErrText(e)}` });
+      failed.push({ what: "cal", id, text: `${op.name}, ${mgSpan(op.s, op.e)}: ${nwErrText(e)}` });
     }
   const linked = d.sessions.filter((s) => d.cal[s.id]);
-  if (linked.length)
+  const cooked = Object.keys(d.plan).filter((k) => d.cal["c:" + k]);
+  if (linked.length || cooked.length)
     await lmvWrite(() =>
       lmvChange("_mw_" + mg.key, (w) => {
         for (const s of linked) {
           const { eventId, cal } = d.cal[s.id];
           if (w.sessions[s.id]) w.sessions[s.id] = { ...w.sessions[s.id], eventId, calId: cal };
           for (const x of s.dishes) if (w.batches[x.batch]) w.batches[x.batch] = { ...w.batches[x.batch], eventId };
+        }
+        /* a dish with its own block needs none in Your next week */
+        for (const k of cooked) {
+          const { batch } = d.plan[k];
+          if (w.batches[batch]) w.batches[batch] = { ...w.batches[batch], eventId: d.cal["c:" + k].eventId };
         }
         return ["batches", "sessions"];
       }),
@@ -260,13 +308,14 @@ LF_ACT.mgSave = async () => {
   mgSay("Looking at your calendar …");
   try {
     const from = lfParse(lfAdd(mg.mon, -7)),
-      box = mgBoxes(d);
+      box = mgBoxes(d),
+      jobs = mgJobs(d);
     try {
       fresh = await nwFresh(from, lfParse(lfAdd(mg.mon, 7)));
     } catch (e) {
       console.error(e);
       /* without the calendar the meals can still be saved; nothing is said to be checked */
-      if ((box.cal && d.sessions.length) || box.trip) {
+      if (jobs.some((x) => box[x.box])) {
         mg.warn = ["Your calendar could not be read, so nothing was saved. Try again, or leave the calendar out."];
         return;
       }
@@ -277,8 +326,7 @@ LF_ACT.mgSave = async () => {
       return;
     }
     mgSay("Saving …");
-    const { trip } = mgTripFor(mgShopNeed(d).needs);
-    d.tripAt = trip ? { s: trip.s, e: trip.s + trip.min * LW_MIN } : null;
+    Object.assign(d, { jobs, beforeB: mgReplaced(d) });
     const before = Object.fromEntries(d.replace.map((k) => [k, lmvWeek(lmvWeekId(mpDayOf(k))).slots[k] || null]));
     if (!(await lmvWrite(() => mgWrites(d)))) {
       mg.warn = ["The plan could not be saved. Nothing was changed, please try again."];
@@ -290,6 +338,8 @@ LF_ACT.mgSave = async () => {
     mg.warn = null;
     await mgRemember(d);
     if (Object.keys(d.cal).length) refreshCalendar();
+    mg.tab = mgBeside() ? "week" : "guide";
+    toast(d.fail.length ? "Your plan is saved. Not everything reached your calendar." : "Your week is planned.");
   } catch (e) {
     console.error(e);
     mg.warn = ["Something went wrong while saving. Try again: nothing is added twice."];
@@ -321,7 +371,7 @@ LF_ACT.mgRetry = async () => {
 async function mgRemember(d) {
   const p = mgPrefs();
   if (!p.learn) return;
-  const took = [...new Set(Object.entries(d.plan).filter(([k]) => mpOccOf(k) !== "breakfast").map(([, m]) => m.recipe).filter(Boolean))],
+  const took = [...new Set(Object.entries(d.plan).filter(([k]) => !mpLight(k)).map(([, m]) => m.recipe).filter(Boolean))],
     line = { week: mg.key, strat: d.sessions.length ? "prep" : Object.values(d.plan).some((m) => m.kind === "extra") ? "extra" : "fresh", days: [...new Set(Object.keys(d.plan).map((k) => lfParse(mpDayOf(k)).getDay()))].sort(), took, out: (d.out || []).filter((r) => !took.includes(r)) };
   await mgPrefSave({ log: [...p.log.filter((x) => x.week !== mg.key), line].sort((a, b) => (a.week < b.week ? -1 : 1)).slice(-26) });
 }
@@ -330,8 +380,7 @@ async function mgRemember(d) {
 function mgSavedHtml(d) {
   const broken = mgBroken(),
     n = Object.keys(d.plan).length,
-    cal = Object.keys(d.cal).filter((x) => x !== "trip").length,
-    open = lmvOpenSlots(mg.mon).length;
+    cal = Object.keys(d.cal).length;
   const fail = d.fail.length
     ? `<ul class="mgWarn" role="alert">${d.fail.map((x) => `<li>Not in your calendar. ${esc(x.text)}</li>`).join("")}</ul><button type="button" class="tb pri" data-lf="mgRetry"${mg.run ? " disabled" : ""}>${mg.run ? esc(mg.run) : "Try again"}</button>`
     : "";
@@ -345,30 +394,29 @@ function mgSavedHtml(d) {
     ? `<ul class="mgWarn" role="alert"><li>Your meal plan is saved. The shopping list is not confirmed yet, because Morrow Table did not answer.</li></ul>${d.fail.length ? "" : `<button type="button" class="tb pri" data-lf="mgRetry">Try the list again</button>`}`
     : "";
   const list = d.shop?.state === "ok" ? (d.shop.n ? `${lfCount(d.shop.n, "ingredients")} on your shopping list.` : "Nothing to buy for it.") : !d.shop && lmvNeeds(lmvWeek("_mw_" + mg.key)).length ? "The shopping list was not changed." : "";
-  const text = [`${lfCount(n, "meals")} planned.`, cal ? `${lfCount(cal, "cooking sessions")} in your calendar.` : "", mg.run || list].filter(Boolean).join(" ");
+  const text = [`${lfCount(n, "meals")} planned.`, cal ? `${lfCount(cal, "entries").replace("entrie", cal === 1 ? "entry" : "entrie")} in your calendar.` : "", mg.run || list].filter(Boolean).join(" ");
   return (
     off +
-    mgCard(
-      "Your meals are planned",
-      text,
-      `${fail}${noList}${d.sessions.map((s) => mgSesHtml(s)).join("")}<div class="nwAs">${open ? mgBtn("mgAgain", "Plan the other meals", lfCount(open, "meals"), {}, "pri") : ""}${mgBtn("mgTab", "What to buy and cook", "", { tab: "prep" }, open ? "" : "pri")}${mgBtn("mgTakeBack", "Take the plan back", "out of the week and the calendar")}</div>`,
+    mwPart(
+      "Your plan is applied",
+      `<p class="mwNone">${esc(text)}</p>${fail}${noList}<div class="mgActs"><button type="button" class="tb" data-lf="mgOpen">Plan more meals</button><button type="button" class="tb" data-lf="mgTakeBack" title="Out of the week, the calendar and the shopping list. It is a draft again">Take the plan back</button></div>`,
     )
   );
 }
-/* a new draft for what is open; keep: the days that are planned again although something is there */
-function mgFresh(replace = []) {
-  const old = mg.d,
-    d = mgNew(mg.mon);
-  Object.assign(d, { days: old.days, meals: old.meals, where: old.where, home: old.home, kitchen: old.kitchen, kitchenAt: old.kitchenAt || {}, declined: old.declined, replace, way: "auto", kept: old.kept });
-  /* one evening alone is no reason to cook ahead */
-  if (replace.length) Object.assign(d, { days: [], where: { ...old.where, [replace[0]]: "home" }, declined: true });
+/* a new draft beside a saved plan. It is stored with its first decision; the saved meals stay as they are */
+function mgAnew(fields = {}) {
+  const old = mg.d;
+  const d = Object.assign(mgNew(mg.mon), { home: old.home, kitchen: old.kitchen, kitchenAt: old.kitchenAt || {}, kept: old.kept, was: { ...old.was, ...old.cal } }, fields);
   Object.assign(mg, { d, undo: [], redo: [], res: null, known: null, warn: null });
-  mgPlanInto(d);
-  mgStore();
-  lfDraw();
+  return d;
 }
-LF_ACT.mgAgain = () => mgFresh();
-LF_ACT.mgFix = (b) => mgFresh([b.dataset.slot]);
+/* one evening again: its saved meal is replaced once the new plan is applied */
+LF_ACT.mgFix = (b) => {
+  const { slot } = b.dataset;
+  mgPlanInto(mgAnew({ way: "auto", sel: [slot], selDef: true, replace: [slot], where: { [slot]: "home" }, how: "fresh" }));
+  mgStore();
+  mgShow("guide");
+};
 LF_ACT.mgKeep = (b) => mgDo((d) => (d.kept = [...(d.kept || []), b.dataset.slot]), { quiet: true });
 LF_ACT.mgTakeBack = async () => {
   const { d } = mg,
@@ -400,12 +448,13 @@ LF_ACT.mgTakeBack = async () => {
         lmvChange(id, (w) => {
           /* eaten, or changed by hand since: that stays */
           for (const [k, s] of Object.entries(slots)) {
-            if (w.slots[k]?.batch !== s.batch || w.slots[k].ok) continue;
+            if (!w.slots[k] || w.slots[k].batch !== s.batch || w.slots[k].kind !== s.kind || w.slots[k].ok) continue;
             if (d.before?.[k]) w.slots[k] = d.before[k];
             else delete w.slots[k];
           }
           const used = new Set(lmvWeeks().flatMap((x) => Object.values(x.id === id ? w.slots : x.slots || {})).map((x) => x?.batch));
           for (const b of Object.keys(batches)) if (w.batches[b] && !w.batches[b].done && (!used.has(b) || Object.values(slots).some((s) => s.batch === b && !Object.values(w.slots).some((x) => x?.batch === b)))) delete w.batches[b];
+          if (id === "_mw_" + mg.key) Object.assign(w.batches, d.beforeB);
           for (const s of Object.keys(sessions)) if (!left.includes(s)) delete w.sessions[s];
           return ["slots", "batches", "sessions"];
         }),
@@ -414,14 +463,14 @@ LF_ACT.mgTakeBack = async () => {
   );
   let listOk = true;
   if (ok) {
-    Object.assign(d, { status: "draft", step: "", fail: [], shop: null });
+    Object.assign(d, { status: "draft", step: "", fail: [], shop: null, jobs: [], beforeB: {} });
     if (lmvWeek("_mw_" + mg.key).list)
       listOk = await lmvSendList("_mw_" + mg.key).then(
         () => true,
         (e) => (console.error(e), false),
       );
   }
-  Object.assign(mg, { run: "", known: null });
+  Object.assign(mg, { run: "", known: null, tab: ok ? "guide" : mg.tab });
   await mgStore();
   refreshCalendar();
   lfDraw();

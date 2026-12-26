@@ -220,7 +220,7 @@ function waStarters() {
     "What should I do today?",
     "How much free time do I have next week?",
     goals && sport ? "Plan two gym sessions this week" : "Which tasks have no time planned yet?",
-    food && (wsDoc("_wn") || lmvRecipes().length)
+    food && (wsDoc("_wn") || lmvDishList().length)
       ? "What can I cook with what is at home?"
       : "Which deadlines are coming up?",
   ];

@@ -137,7 +137,20 @@ function mpDay({ d, events, prefs, home = "", kitchen = "", trip = null, shop = 
 /* ---------- recipes ---------- */
 const mpTags = (r) => (r.tags || []).map(lmFold);
 const mpHasTag = (r, re) => mpTags(r).some((t) => re.test(t));
-const mpIsBreakfast = (r) => mpHasTag(r, /^(breakfast|fruhstuck)$/);
+/* what a recipe is for: "breakfast", "cooked" (lunch and dinner) and "snack", one or more. What the user said (r.cats)
+   comes first, then the tags, then what its name says */
+const MP_CATS = ["breakfast", "cooked", "snack"];
+const MP_AS_BREAKFAST = /\b(porridge|overnight oats|muesli|musli|granola|pancakes?|scrambled eggs?|skyr bowl|yogh?urt bowl|breakfast)\b/;
+const MP_AS_SNACK = /\b(shake|smoothie|protein bars?|snack|riegel)\b/;
+function mpCats(r) {
+  if (r.cats?.length) return MP_CATS.filter((c) => r.cats.includes(c));
+  const main = mpHasTag(r, /^(lunch|mittagessen|dinner|abendessen)$/),
+    name = lmFold(r.name);
+  let out = [mpHasTag(r, /^(breakfast|fruhstuck)$/) && "breakfast", main && "cooked", mpHasTag(r, /^snacks?$/) && "snack"].filter(Boolean);
+  if (!out.length) out = MP_AS_BREAKFAST.test(name) ? ["breakfast"] : MP_AS_SNACK.test(name) ? ["snack"] : ["cooked"];
+  return out;
+}
+const mpIsBreakfast = (r) => mpCats(r).includes("breakfast");
 const mpSteps = (r) => (Array.isArray(r.steps) ? r.steps.join("\n") : String(r.steps || ""));
 const mpNeedsOven = (r) => mpHasTag(r, /^(oven|ofen|backofen)$/) || /\b(oven|backofen|bake|backen|roast)\b/i.test(mpSteps(r));
 /* minutes that need no hands, only when the steps say that something cooks by itself */
@@ -156,13 +169,12 @@ function mpPool(recipes, prefs, occ = "dinner") {
   for (const r of recipes) {
     const t = mpTimes(r, prefs);
     let why = "";
-    /* tagged for breakfast and for a main meal: good for both. Only a snack: for neither */
-    const main = mpHasTag(r, /^(lunch|mittagessen|dinner|abendessen)$/);
-    if (occ === "breakfast" ? !mpIsBreakfast(r) : (mpIsBreakfast(r) || mpHasTag(r, /^snack$/)) && !main) continue;
+    const light = occ === "breakfast" || occ === "snack";
+    if (!mpCats(r).includes(light ? occ : "cooked")) continue;
     if (lmAvoided(r, prefs.avoid)) why = "contains something you avoid";
     else if (!prefs.oven && mpNeedsOven(r)) why = "needs an oven";
-    else if (occ !== "breakfast" && prefs.maxMin && t.total > prefs.maxMin) why = `takes longer than ${prefs.maxMin} min`;
-    else if (occ !== "breakfast" && prefs.maxActive && t.active > prefs.maxActive) why = `more than ${prefs.maxActive} min of work`;
+    else if (!light && prefs.maxMin && t.total > prefs.maxMin) why = `takes longer than ${prefs.maxMin} min`;
+    else if (!light && prefs.maxActive && t.active > prefs.maxActive) why = `more than ${prefs.maxActive} min of work`;
     if (why) out.push({ recipe: r, why });
     else ok.push(r);
   }
@@ -186,7 +198,7 @@ function mpAlike(a, b) {
 }
 /* ctx {prefs, used:[recipe], recent:[recipeId], stock (lmStock) | null, soon:Set of keys, affinity: Map, seed} */
 function mpRank(pool, ctx) {
-  const { prefs, used = [], recent = [], stock = null, soon = new Set(), affinity = new Map(), seed = 0 } = ctx;
+  const { prefs, used = [], recent = [], stock = null, soon = new Set(), affinity = new Map(), seed = 0, want = null } = ctx;
   const liked = (prefs.tags || []).map(lmFold),
     anyFav = pool.some((r) => r.fav),
     anyRich = prefs.protein && pool.some((r) => r.n?.protein != null && r.n?.kcal > 0);
@@ -216,8 +228,10 @@ function mpRank(pool, ctx) {
       if (due.length) why.push(`uses ${due[0].n} soon`);
       else if (have.length > 1) why.push(`${have.length} ingredients at home`);
     }
+    const wish = want?.size ? (r.ing || []).find((i) => want.has(lmKey(i.n))) : null;
+    if (wish) why.unshift(`uses ${wish.n}, as you wished`);
     const sum = parts.reduce((m, [w]) => m + w, 0);
-    return { r, score: sum ? parts.reduce((m, [w, v]) => m + w * v, 0) / sum : 0, why };
+    return { r, score: (wish ? 0.4 : 0) + (sum ? parts.reduce((m, [w, v]) => m + w * v, 0) / sum : 0), why };
   });
   list.sort((a, b) => b.score - a.score || String(a.r.name).localeCompare(String(b.r.name)) || (a.r.id < b.r.id ? -1 : 1));
   if (!seed || list.length < 2) return list;
@@ -337,14 +351,20 @@ function mpSpread(n, dishes, variety) {
   if (variety === "pair") return Array.from({ length: n }, (_, i) => Math.min(k - 1, Math.floor((i * k) / n)));
   return Array.from({ length: n }, (_, i) => i % k);
 }
-const mpWanted = (variety, n, room) => (variety === "one" ? 1 : variety === "max" ? n : Math.min(2, Math.max(1, Math.ceil(n / 2)), room));
+/* no dish more often than the user likes, as long as nobody asked for one dish only */
+const mpWanted = (variety, n, room, repeat = 2) =>
+  variety === "one" ? 1 : variety === "max" ? n : Math.min(room, Math.max(["alt", "pair"].includes(variety) ? 2 : 1, Math.min(2, Math.ceil(n / 2)), Math.ceil(n / Math.max(1, repeat))));
 /* the dishes of one session: as many as wanted, as long as the time allows it */
 function mpDishes(ctx, slots, win, variety) {
   const { prefs } = ctx,
     before = (r) => slots.filter((k) => mpReach(r, prefs, win.d, k.slice(0, 10))).length;
-  const pool = ctx.dinner.filter((r) => before(r) && ctx.buyable(r, win.s)),
+  const often = (r) => ctx.rank.used.filter((u) => u.id === r.id).length,
+    can = ctx.dinner.filter((r) => before(r) && ctx.buyable(r, win.s)),
+    rare = can.filter((r) => often(r) < prefs.repeat),
+    pool = rare.length ? rare : can,
+    must = (r) => ctx.input.must?.includes(r.id) && !often(r),
     room = Math.round((win.e - win.s) / LW_MIN);
-  const want = Math.min(mpWanted(variety, slots.length, slots.length), pool.length);
+  const want = Math.min(mpWanted(variety, slots.length, slots.length, prefs.repeat), pool.length);
   for (let k = want; k > 0; k--) {
     const picked = [];
     for (let i = 0; i < k; i++) {
@@ -353,7 +373,7 @@ function mpDishes(ctx, slots, win, variety) {
         { ...ctx.rank, used: [...ctx.rank.used, ...picked], seed: i ? 0 : ctx.rank.seed },
       );
       /* what keeps longest comes before what is only liked */
-      const best = ranked.sort((a, b) => before(b.r) - before(a.r)).find((x) => mpSequence([...picked, x.r].map((r) => ({ r })), prefs).total <= room);
+      const best = ranked.sort((a, b) => must(b.r) - must(a.r) || before(b.r) - before(a.r)).find((x) => mpSequence([...picked, x.r].map((r) => ({ r })), prefs).total <= room);
       if (!best) break;
       picked.push(best.r);
     }
@@ -370,6 +390,8 @@ const mpId = (ctx, ...p) => "p" + lfSafe([ctx.key, ...p].join("|")).split("_").a
 const mpByDay = (a, b) => (a < b ? -1 : 1);
 const mpDayOf = (k) => k.slice(0, 10);
 const mpOccOf = (k) => k.slice(11);
+/* breakfasts and snacks: no time at the stove to plan, repeated on purpose */
+const mpLight = (k) => /\.(breakfast|snack)$/.test(k);
 function mpContext(input) {
   const prefs = { ...MP_PREFS, ...input.prefs },
     recipes = [...input.recipes].sort((a, b) => (a.id < b.id ? -1 : 1)),
@@ -391,7 +413,7 @@ function mpContext(input) {
     ...{ input, prefs, recipes, days, stock, soon, dinner, canShop, atHome, key: input.key || "" },
     byId: new Map(recipes.map((r) => [r.id, r])),
     buyable: (r, at) => (input.pantryOnly ? atHome(r) : canShop(at) || atHome(r)),
-    rank: { prefs, stock, soon, recent: input.recent || [], affinity: input.affinity || new Map(), used: [], seed: input.seed || 0 },
+    rank: { prefs, stock, soon, recent: input.recent || [], affinity: input.affinity || new Map(), used: [], seed: input.seed || 0, want: new Set((input.want || []).map(lmKey)) },
   };
 }
 /* one plan: strat "fresh" | "extra" | "prep"; cover = the meals a session is for */
@@ -410,29 +432,39 @@ function mpBuild(ctx, { strat, cover = [], ses = null, variety = "auto", label, 
     meals[key] = meal;
     todo.splice(todo.indexOf(key), 1);
   };
-  /* breakfast is a routine of its own: repeated on purpose, never part of the variety of the evenings */
-  const mornings = todo.filter((k) => mpOccOf(k) === "breakfast"),
-    early = mpPool(ctx.recipes, prefs, "breakfast").ok;
-  mornings.forEach((key, i) => {
-    const day = days.get(mpDayOf(key));
-    if (!["full", "reheat"].includes(day?.kitchen) || input.rest === "open") {
-      open.push({ key, why: input.rest === "open" ? "left open" : mpWhyOpen(ctx, day, 0) });
-      todo.splice(todo.indexOf(key), 1);
-      return;
+  /* breakfast is a routine of its own: repeated on purpose, never part of the variety of the evenings. Snacks change */
+  const early = mpPool(ctx.recipes, prefs, "breakfast").ok,
+    bites = mpPool(ctx.recipes, prefs, "snack").ok,
+    counts = { breakfast: 0, snack: 0 };
+  for (const key of todo.filter(mpLight)) {
+    const day = days.get(mpDayOf(key)),
+      occ = mpOccOf(key),
+      i = counts[occ]++,
+      leave = (why) => {
+        open.push({ key, why });
+        todo.splice(todo.indexOf(key), 1);
+      };
+    if (occ === "breakfast" && !["full", "reheat"].includes(day?.kitchen)) {
+      leave(mpWhyOpen(ctx, day, 0, key));
+      continue;
     }
-    const own = early.find((r) => r.id === prefs.breakfast) || (input.rest !== "rotate" && early.length === 1 ? early[0] : null),
-      r = input.rest === "rotate" ? mpRank(early, { ...ctx.rank, used: [] })[i % Math.max(1, early.length)]?.r : own;
+    if (occ === "breakfast" && input.rest === "open") {
+      leave("left open");
+      continue;
+    }
+    const all = occ === "snack" ? bites : early,
+      picked = occ === "breakfast" && input.rest === "alt" ? all.filter((r) => input.brk?.includes(r.id)) : [],
+      own = occ === "breakfast" && !picked.length && input.rest !== "rotate" ? all.find((r) => r.id === prefs.breakfast) || (all.length === 1 ? all[0] : null) : null,
+      list = picked.length ? picked.map((r) => ({ r })) : mpRank(all, { ...ctx.rank, used: [] }),
+      r = own || list[i % Math.max(1, list.length)]?.r;
     if (r) put(key, { kind: "fresh", recipe: r.id, name: r.name, batch: mpId(ctx, "f", key), start: null, serve: null, tier: 0 });
-    else {
-      open.push({ key, why: early.length ? "choose a breakfast" : "no breakfast recipe yet" });
-      todo.splice(todo.indexOf(key), 1);
-    }
-  });
+    else leave(occ === "snack" ? "no snack that suits you" : "no breakfast recipe yet");
+  }
   const level = (key) => mpEvening(days.get(mpDayOf(key)), ctx.dinner, prefs, mpOccOf(key)).level,
     hardness = { impossible: 0, busy: 1, tight: 2, easy: 3, off: 4 };
   const hardFirst = [...todo].sort((a, b) => hardness[level(a)] - hardness[level(b)] || mpByDay(a, b));
   /* portions that exist already go to the hardest evenings, each one once */
-  if (input.useStock !== false)
+  if (input.useStock)
     for (const p of input.portions || []) {
       let n = p.left;
       for (const key of [...hardFirst]) {
@@ -442,7 +474,7 @@ function mpBuild(ctx, { strat, cover = [], ses = null, variety = "auto", label, 
         const fit = mpFit(days.get(d), left(byId.get(p.recipe) || {}), prefs, mpOccOf(key));
         if (!fit || n < prefs.people) continue;
         n -= prefs.people;
-        put(key, { kind: "stock", recipe: p.recipe || "", name: p.name, batch: p.id, ...fit });
+        put(key, { kind: "stock", recipe: p.recipe || "", name: p.name, batch: p.id, ...(p.frozen && { frozen: true }), ...fit });
         if (byId.has(p.recipe)) used.push(byId.get(p.recipe));
       }
     }
@@ -476,7 +508,7 @@ function mpBuild(ctx, { strat, cover = [], ses = null, variety = "auto", label, 
     });
     const real = dishes.filter((x) => x.portions);
     if (!real.length) return;
-    used.push(...real.map((x) => byId.get(x.recipe)));
+    used.push(...real.flatMap((x) => Array(Math.round(x.portions / prefs.people)).fill(byId.get(x.recipe))));
     sessions.push({ id: sid, d: win.d, s: win.s, e: win.e, min: Math.round((win.e - win.s) / LW_MIN), dishes: real, slots });
     rest = rest.filter((k) => !slots.includes(k));
   });
@@ -487,16 +519,19 @@ function mpBuild(ctx, { strat, cover = [], ses = null, variety = "auto", label, 
       .filter((x) => x.fit && ctx.buyable(x.r, x.fit.start));
   const count = (r) => used.filter((u) => u.id === r.id).length;
   const meant = (m) => Object.values(meals).filter((x) => x.batch === m.batch).length;
-  const extraFor = (key) => {
-    const d = mpDayOf(key);
+  const extraFor = (key, most = prefs.repeat) => {
+    const d = mpDayOf(key),
+      packed = input.packed?.includes(key);
     const from = Object.entries(meals)
-      .filter(([k, m]) => m.kind === "fresh" && mpOccOf(k) === "dinner" && mpDayOf(k) < d && meant(m) < prefs.repeat && !m.lock && byId.has(m.recipe) && mpReach(byId.get(m.recipe), prefs, mpDayOf(k), d))
+      .filter(([k, m]) => m.kind === "fresh" && mpOccOf(k) === "dinner" && mpDayOf(k) < d && meant(m) < most && !m.lock && byId.has(m.recipe) && mpReach(byId.get(m.recipe), prefs, mpDayOf(k), d))
       .sort((a, b) => mpByDay(b[0], a[0]))[0];
-    const fit = from && mpFit(days.get(d), left(byId.get(from[1].recipe)), prefs, mpOccOf(key));
+    const fit = from && (packed ? { start: null, serve: null, tier: 0 } : mpFit(days.get(d), left(byId.get(from[1].recipe)), prefs, mpOccOf(key)));
     return fit ? { kind: "extra", recipe: from[1].recipe, name: from[1].name, batch: from[1].batch, from: from[0], ...fit } : null;
   };
-  const later = [];
+  const later = [],
+    boxed = todo.filter((k) => input.packed?.includes(k));
   for (const { key, list } of todo.map((key) => ({ key, list: choices(key) })).sort((a, b) => a.list.length - b.list.length || mpByDay(a.key, b.key))) {
+    if (boxed.includes(key)) continue;
     const hard = hardness[level(key)] < 3 || days.get(mpDayOf(key)).kitchen === "reheat";
     if (strat === "extra" && hard) {
       later.push({ key, list });
@@ -507,29 +542,66 @@ function mpBuild(ctx, { strat, cover = [], ses = null, variety = "auto", label, 
   function mpFresh(key, list) {
     const tier = Math.min(...list.map((x) => x.fit.tier)),
       fine = list.filter((x) => x.fit.tier === tier),
-      few = fine.filter((x) => count(x.r) < prefs.repeat);
+      rare = fine.filter((x) => count(x.r) < prefs.repeat),
+      least = Math.min(...fine.map((x) => count(x.r))),
+      /* more often than the user likes is better than an empty meal; the notes say so */
+      few = rare.length ? rare : fine.filter((x) => count(x.r) === least);
     if (!few.length) {
       const day = days.get(mpDayOf(key));
-      open.push({ key, why: mpWhyOpen(ctx, day, fine.length) });
+      open.push({ key, why: mpWhyOpen(ctx, day, fine.length, key) });
       todo.splice(todo.indexOf(key), 1);
       return;
     }
-    const best = mpRank(
-      few.map((x) => x.r),
-      { ...ctx.rank, used },
-    )[0];
+    const wished = list.filter((x) => x.fit.tier < 2 && input.must?.includes(x.r.id) && !count(x.r)),
+      best = mpRank(
+        (wished.length ? wished : few).map((x) => x.r),
+        { ...ctx.rank, used },
+      )[0];
     used.push(best.r);
-    put(key, { kind: "fresh", recipe: best.r.id, name: best.r.name, batch: mpId(ctx, "f", key), why: best.why, ...fine.find((x) => x.r === best.r).fit });
+    put(key, { kind: "fresh", recipe: best.r.id, name: best.r.name, batch: mpId(ctx, "f", key), why: best.why, ...list.find((x) => x.r === best.r).fit });
   }
   for (const { key, list } of later.sort((a, b) => mpByDay(a.key, b.key))) {
     const meal = extraFor(key);
     if (meal) put(key, meal);
     else mpFresh(key, list);
   }
+  /* food to take along is what was cooked the evening before */
+  for (const key of boxed.filter((k) => todo.includes(k))) {
+    const meal = extraFor(key, Math.max(2, prefs.repeat));
+    if (meal) put(key, meal);
+    else {
+      open.push({ key, why: "nothing cooked before it to take along" });
+      todo.splice(todo.indexOf(key), 1);
+    }
+  }
+  /* not more cooking than was wanted: a later dinner is eaten from an earlier one, as far as that keeps */
+  const cooks = () => Object.entries(meals).filter(([k, m]) => !mpLight(k) && m.kind === "fresh");
+  if (input.maxCook) {
+    const main = Object.keys(meals).filter((k) => !mpLight(k)).length,
+      most = input.extraMax || Math.max(prefs.repeat, Math.ceil(main / input.maxCook));
+    for (let go = true; go && cooks().length + sessions.length > input.maxCook; ) {
+      go = false;
+      for (const [key, m] of cooks().sort((a, b) => mpByDay(b[0], a[0]))) {
+        if (m.lock || meant(m) > 1 || input.must?.includes(m.recipe)) continue;
+        const meal = extraFor(key, most);
+        if (!meal || meal.batch === m.batch) continue;
+        meals[key] = meal;
+        go = true;
+        break;
+      }
+    }
+    const n = cooks().length + sessions.length;
+    if (n > input.maxCook) notes.push(`You cook ${n} times instead of ${input.maxCook}: the dishes do not keep long enough, or nobody said how long they do.`);
+  }
+  /* a dish more often than the user likes is said, never hidden */
+  const often = new Map();
+  for (const [k, m] of Object.entries(meals)) if (!mpLight(k)) often.set(m.recipe || m.name, [...(often.get(m.recipe || m.name) || []), m.name]);
+  for (const [, names] of often) if (names.length > prefs.repeat) notes.push(`${names[0]} is planned ${names.length} times, you like at most ${prefs.repeat}. More recipes that fit, or a longer cooking session, would change that.`);
+  for (const id of input.must || []) if (byId.has(id) && !Object.values(meals).some((m) => m.recipe === id)) notes.push(`${byId.get(id).name} did not fit any of the selected meals.`);
   open.sort((a, b) => mpByDay(a.key, b.key));
   return mpFigures(ctx, { id, label, strat, meals, sessions, open, notes });
 }
-function mpWhyOpen(ctx, day, n) {
+function mpWhyOpen(ctx, day, n, key) {
   if (day.kitchen === "ask") return "kitchen not known yet";
   if (day.kitchen === "provided") return "meals are provided";
   if (day.kitchen === "reheat") return "only warming up there, nothing cooked before keeps until then";
@@ -538,12 +610,12 @@ function mpWhyOpen(ctx, day, n) {
   if (!ctx.dinner.length) return "no recipe passes your preferences";
   if (n) return `every dish that fits is planned ${ctx.prefs.repeat} times already`;
   if (!ctx.canShop(lwAt(day.d, 1200)) && !ctx.input.pantryOnly) return "shops are closed until then";
-  return ctx.input.pantryOnly ? "not everything for a dish is at home" : "no dish fits the time at home";
+  return ctx.input.pantryOnly ? "not everything for a dish is at home" : mpOccOf(key) === "lunch" ? "you are not at home long enough. Take something along, or choose a recipe" : "no dish fits the time at home";
 }
 /* the figures plans are compared by. All of them count the same meals, with reheating and cleaning up */
 function mpFigures(ctx, o) {
   const { prefs, byId } = ctx,
-    dinners = Object.entries(o.meals).filter(([k]) => mpOccOf(k) !== "breakfast");
+    dinners = Object.entries(o.meals).filter(([k]) => !mpLight(k));
   let week = 0,
     shop = new Set();
   for (const [, m] of dinners) {
@@ -567,7 +639,7 @@ function mpFigures(ctx, o) {
   /* a prepared meal on an evening with time to cook is a loss: what is fresh stays fresh */
   const needless = dinners.filter(([k, x]) => x.kind === "prep" && mpEvening(ctx.days.get(mpDayOf(k)), ctx.dinner, prefs, mpOccOf(k)).level === "easy").length;
   const m = {
-    ...{ none: o.open.length, open: o.open.filter((x) => mpOccOf(x.key) !== "breakfast").length, late: dinners.filter(([, x]) => x.tier === 2).length, quick },
+    ...{ none: o.open.length, open: o.open.filter((x) => !mpLight(x.key)).length, late: dinners.filter(([, x]) => x.tier === 2).length, quick },
     ...{ week, ahead, session: total, weekend, dishes: new Set(names).size, buy: shop.size, waste, n: dinners.length },
   };
   m.cost = m.week + m.ahead + m.weekend * 0.5 + m.quick * 12 + m.waste * 20 + (m.n - m.dishes) * 8 + needless * 20;
@@ -580,7 +652,7 @@ const mpShape = (o) => JSON.stringify([Object.entries(o.meals).map(([k, m]) => [
 function mpPlan(input) {
   const ctx = mpContext(input),
     { prefs, days } = ctx,
-    dinners = input.slots.filter((k) => mpOccOf(k) !== "breakfast" && !input.locked?.[k]).sort(mpByDay);
+    dinners = input.slots.filter((k) => !mpLight(k) && !input.locked?.[k]).sort(mpByDay);
   const evenings = Object.fromEntries(dinners.map((k) => [k, mpEvening(days.get(mpDayOf(k)), ctx.dinner, prefs, mpOccOf(k))]));
   const warm = (k) => days.get(mpDayOf(k)).kitchen === "reheat",
     hard = dinners.filter((k) => ["busy", "impossible", "tight"].includes(evenings[k].level) || warm(k)),

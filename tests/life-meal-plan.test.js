@@ -111,7 +111,7 @@ ok(L.mpSequence([{ r: dish('a', 60) }, { r: dish('b', 60) }], P).total < 145);
 /* locked meals stay, portions are used once, and only as long as they keep */
 r = plan({ slots: dinners(MON, 4), days: calm, locked: { [tue + '.dinner']: { kind: 'fresh', recipe: 'c', name: 'Dish c', batch: 'x', lock: true, tier: 0 } }, seed: 3 });
 eq(r.options[0].meals[tue + '.dinner'].batch, 'x');
-r = plan({ slots: dinners(MON, 4), days: busy, portions: [{ id: 'old', recipe: 'a', name: 'Dish a', left: 1, d: SUN, until: '2026-12-30' }] });
+r = plan({ slots: dinners(MON, 4), days: busy, useStock: true, portions: [{ id: 'old', recipe: 'a', name: 'Dish a', left: 1, d: SUN, until: '2026-12-30' }] });
 for (const o of r.options) eq(Object.values(o.meals).filter((m) => m.kind === 'stock').length, 1);
 
 /* words to avoid hold in every plan; an unknown kitchen plans nothing */

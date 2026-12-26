@@ -39,45 +39,65 @@ function mgSesBar(ctx, only = () => true) {
 }
 
 /* ---------- a draft in the week ---------- */
-const MG_KIND = { fresh: "Cook", prep: "Cooked ahead", extra: "From the day before", stock: "Ready at home" };
 function mgCell(key, ctx) {
   const m = mgOn() && mg.d.plan[key];
   if (!m) return "";
   const label = `${lmvSlotName(key)}: ${m.name}, draft${m.lock ? ", locked" : ""}`,
     lit = ctx.lit?.has(key) ? " lit" : "",
-    kind =
-      m.kind === "extra" && m.from
-        ? `from ${mgWd(mpDayOf(m.from))}`
-        : m.kind === "prep"
-          ? `from ${mgWd(mg.d.sessions.find((s) => s.id === m.ses)?.d || mpDayOf(key))}`
-          : MG_KIND[m.kind];
-  const small = m.bad
-    ? '<i class="lmvWarn">does not fit</i>'
-    : m.tier === 2
-      ? `<i class="lmvWarn">late, ${lwHm(m.serve)}</i>`
-      : mpOccOf(key) === "breakfast"
-        ? ""
-        : `<i>${esc(m.kind === "fresh" && m.serve ? "eat " + lwHm(m.serve) : kind)}</i>`;
-  return `<div class="lmvCell draft k-${m.kind === "fresh" ? "cook" : "left"}${key.slice(0, 10) === ctx.today ? " now" : ""}${lit}" tabindex="0" role="button" draggable="true" data-lmvdrag="m:${esc(key)}" data-lf="mgMeal1" data-slot="${esc(key)}" data-lmvdrop="${esc(key)}" aria-label="${esc(label)}"><b>${esc(m.name)}</b><small>${small}${m.lock ? '<i class="mgLock" title="Locked: it stays when you plan again">locked</i>' : ""}</small></div>`;
+    { text, warn } = mgCellSay(key, m, ctx.recipes.find((r) => r.id === m.recipe)),
+    small = text ? `<i class="${warn ? "lmvWarn" : ""}">${esc(text)}</i>` : "";
+  return `<div class="lmvCell draft k-${m.kind === "fresh" ? "cook" : "left"}${key.slice(0, 10) === ctx.today ? " now" : ""}${lit}" tabindex="0" role="button" draggable="true" data-lmvdrag="m:${esc(key)}" data-lf="mgMeal1" data-slot="${esc(key)}" data-lmvdrop="${esc(key)}" aria-label="${esc(label)}"><b>${esc(m.name)}</b><small>${small}${m.lock ? '<i class="mgLock" title="Locked: it stays when recipes are suggested again">locked</i>' : ""}</small></div>`;
 }
 /* what can be done with a planned meal, without dragging too */
 LF_ACT.mgMeal1 = (cell) => {
   const key = cell.dataset.slot,
     m = mg.d.plan[key];
   if (!m) return;
-  const k = esc(key),
+  const { d } = mg,
+    k = esc(key),
     text = [lmvSlotName(key), mgMealText(key, m)].filter(Boolean).join(" · "),
     why = m.why?.length ? `Chosen for: ${m.why.join(", ")}.` : "",
-    meal = mpOccOf(key),
-    to = [...new Set([...mgSlots(), ...Object.keys(mg.d.plan)])].filter((x) => x !== key && mpOccOf(x) === meal).sort();
-  const move = to.length
-    ? `<label class="mgPl"><span>Move to</span><select class="lfSel" data-lfc="mgMoveTo" data-slot="${k}">${lfOptions([["", "choose a day"], ...to.map((x) => [x, lfDayText(mpDayOf(x)) + (mg.d.plan[x] ? `: swap with ${mg.d.plan[x].name}` : "")])], "")}</select></label>`
-    : "";
+    r = mgRecipes().find((x) => x.id === m.recipe),
+    cats = r ? (r.food ? ["snack", "breakfast"] : mpCats(r)) : ["cooked"],
+    all = lmvDays(mg.mon)
+      .filter((x) => x >= lfToday())
+      .flatMap((x) => MS_MEALS.map((y) => `${x}.${y}`))
+      .filter((x) => x !== key && !mgDropNo(x) && (cats.includes(mgCatOf(x)) || mpOccOf(x) === mpOccOf(key)))
+      /* selected meals of the same kind first */
+      .sort((a, b) => (mpOccOf(b) === mpOccOf(key)) - (mpOccOf(a) === mpOccOf(key)) || msHas(d, b) - msHas(d, a) || mpByDay(a, b)),
+    pick = (lf, label, first, name) =>
+      all.length
+        ? `<label class="mgPl"><span>${label}</span><select class="lfSel" data-lfc="${lf}" data-slot="${k}">${lfOptions([["", first], ...all.map((x) => [x, lmvSlotName(x) + (d.plan[x] ? `: ${name} ${d.plan[x].name}` : "")])], "")}</select></label>`
+        : "";
+  const n = mgPpl(d, key),
+    por =
+      m.kind === "stock" || mpLight(key)
+        ? ""
+        : `<div class="mgPl"><span>People at the table</span><span class="lmvStep"><button type="button" class="tb" data-lf="mgPplBy" data-slot="${k}" data-by="-1" aria-label="Fewer people"${n <= 1 ? " disabled" : ""}>−</button><em>${n}</em><button type="button" class="tb" data-lf="mgPplBy" data-slot="${k}" data-by="1" aria-label="More people">+</button></span></div>`;
   lfPop(
     cell,
-    `<h4>${esc(m.name)}</h4><p class="lmvHint">${esc(text)}${why ? "<br>" + esc(why) : ""}</p><div class="lmvKinds"><button type="button" class="tb${m.lock ? " on" : ""}" data-lf="mgLockIt" data-slot="${k}" aria-pressed="${!!m.lock}" title="A locked meal stays when you plan again">${m.lock ? "Unlock" : "Lock"}</button><button type="button" class="tb" data-lf="mgPick" data-slot="${k}">Choose another recipe</button></div>${move}<div class="lfPopA"><button type="button" class="tb" data-lf="mgOther" data-slot="${k}">Suggest one for me</button><button type="button" class="tb dng" data-lf="mgOut" data-slot="${k}">Remove</button></div>`,
+    `<h4>${esc(m.name)}</h4><p class="lmvHint">${esc(text)}${why ? "<br>" + esc(why) : ""}</p><div class="lmvKinds"><button type="button" class="tb" data-lf="mgPick" data-slot="${k}">Choose another recipe</button><button type="button" class="tb" data-lf="mgOther" data-slot="${k}">Suggest another</button>${r && !r.food ? `<button type="button" class="tb" data-lf="lmvOpen" data-id="${esc(r.id)}">View recipe</button>` : ""}<button type="button" class="tb${m.lock ? " on" : ""}" data-lf="mgLockIt" data-slot="${k}" aria-pressed="${!!m.lock}" title="A locked meal stays when recipes are suggested again">${m.lock ? "Unlock" : "Lock"}</button></div>${pick("mgMoveTo", "Move to", "choose a meal", "swap with")}${m.kind === "stock" ? "" : pick("mgCopyOn", "Again on", "choose a meal", "instead of")}${por}${mrTrainBtns(key)}<div class="lfPopA"><button type="button" class="tb dng" data-lf="mgOut" data-slot="${k}">Remove</button></div>`,
     lmvSlotName(key),
   );
+};
+/* the popover shows the new number, the plan changes with it */
+LF_ACT.mgPplBy = (b) => {
+  const { slot } = b.dataset;
+  mgDo((d) => {
+    d.ppl = { ...d.ppl, [slot]: Math.max(1, mgPpl(d, slot) + +b.dataset.by) };
+    mgTidy(d);
+  });
+  const cell = document.querySelector(`#life ${mrOn() ? ".mrMore" : ".draft"}[data-slot="${CSS.escape(slot)}"]`);
+  if (cell) LF_ACT.mgMeal1(cell);
+};
+function mgCopy(from, to) {
+  const no = mgDropNo(to);
+  if (no) return toast(no);
+  return mgDo((d) => mgCopyTo(d, from, to));
+}
+LF_ACT.mgCopyOn = (f) => {
+  lfPopClose();
+  if (f.value) mgCopy(f.dataset.slot, f.value);
 };
 LF_ACT.mgLockIt = (b) => {
   lfPopClose();
@@ -108,16 +128,19 @@ LF_ACT.mgOther = (b) => {
         .filter(([k]) => k !== key)
         .map(([, m]) => m.recipe),
     ),
-    good = list.filter((x) => x.fit && x.r.id !== now && !used.has(x.r.id)),
+    other = list.filter((x) => !x.no && !x.r.food && x.r.id !== now),
+    good = other.some((x) => !used.has(x.r.id)) ? other.filter((x) => !used.has(x.r.id)) : other,
     next = good.find((x) => !(mg.d.out || []).includes(x.r.id)) || good[0];
-  if (!next) return toast("No other recipe fits this evening.");
+  if (!next) return toast("No other recipe fits this meal.");
   mgDo((d) => {
     mgNotAgain(d, d.plan[key]);
     mgPut(d, key, next.r);
+    /* a suggestion is not a choice: it may be changed again */
+    delete d.plan[key].lock;
   });
 };
 function mgMove(from, to) {
-  const no = mgMoveNo(mg.d, from, to);
+  const no = mgDropNo(to) || mgMoveNo(mg.d, from, to);
   if (no) return toast(no);
   return mgDo((d) => mgSwap(d, from, to));
 }
@@ -162,7 +185,7 @@ function mgFits(key) {
     affinity: input.affinity,
   });
   const rows = ranked.map((x) => {
-    const fit = occ === "breakfast" ? { tier: 0 } : day && mpFit(day, mpTimes(x.r, p), p, occ);
+    const fit = mpLight(key) || mgWhere(key) === "packed" ? { tier: 0 } : day && mpFit(day, mpTimes(x.r, p), p, occ);
     return {
       ...x,
       fit,
@@ -253,7 +276,7 @@ function mgPortionRows(ctx) {
         mpDayOf(k) >= today ||
         lfDiff(mpDayOf(k), today) > 7 ||
         (s.kind === "cook" && !b.done) ||
-        mpOccOf(k) === "breakfast"
+        mpLight(k)
       )
         continue;
       missed.push({ k, b });

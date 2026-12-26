@@ -2,6 +2,26 @@
 
 Versions follow the pattern major.minor.patch. The new features are explained in [FEATURES.md](FEATURES.md).
 
+## 3.8.0-beta.1 (2026-12-26, experimental)
+
+**Meal planning 2.0, on the computer.** First decide what to eat, then organise it.
+
+### Added
+- **Choose the meals first:** Mon–Thu, Mon–Fri, the whole week, or any pattern. Click or draw over the week, or use a day or a column. Nothing is planned while you choose.
+- **Plan with me** asks one question at a time (unusual days, where you eat, when you are home, how and how often to cook, preparation, variety, breakfast, wishes) and plans only with "Generate meal plan".
+- **I'll plan myself:** recipes under Breakfast, Cooked meals and Snacks, with search, favourites, what is at home and cooking time. Drag them into the week, drag with Ctrl to repeat a meal.
+- **Snacks** have their own column. Ten simple foods, such as an apple or skyr, can be planned without a recipe.
+- **Ready at home:** cooked portions that are known to keep are offered in all three ways, reserved while they are in the draft, and given back when removed.
+- **One bar below the plan** with undo, redo, progress of the chosen meals and "Finish & review".
+- **Review in three steps:** cooking and eating times, meal preparation with one or more sessions, then what Morrow should do. The shopping list and each kind of calendar entry have their own box.
+
+### Changed
+- Recipes are only chosen when a button says so. Answers, times and moving a meal leave the rest of the plan alone.
+- Calendar entries are off until you tick them once.
+
+### Fixed
+- Removed prepared dishes came back; "Add session" changed the existing session; meals of the future were called "cooked ahead"; "14 of 21" counted meals nobody wanted; the number of ingredients differed between comparison, list and check; filters stayed on for the next meal; "Eat out" could disappear.
+
 ## 3.7.0-beta.4 (2026-12-26, experimental)
 
 ### Added
