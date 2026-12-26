@@ -9,6 +9,8 @@
      summary   without a sheet: its data, for the card on Today and the recipes for Meals
      look      asks Open Food Facts; only the installed app can (curl)
      photos    ws-table-photo.js
+     photo     {do, t, …}: where the app keeps its photos
+     samples   the recipes of the example, with their photos
      file      a barcode or PDF reader from the folder table/, loaded when first needed
      save, copy, search
      at        which of its pages is open; the tabs above the frame (wtHeadHtml) and the address follow
@@ -83,6 +85,47 @@ async function wtPicWork(mode, run) {
   return new Promise((yes, no) => {
     const t = db.transaction("p", mode),
       r = run(t.objectStore("p"));
+    t.oncomplete = () => yes(r?.result);
+    t.onerror = t.onabort = () => no(wtFail(t.error?.name === "QuotaExceededError" ? "full" : "blocked"));
+  });
+}
+
+/* The photos of Morrow Table. Its frame has no storage, so they are kept here: card (small), full (original, until it is
+   in Drive) and todo (picked, not yet worked on). In the example they stay in memory. */
+const WT_SHELF = ["card", "full", "todo"],
+  wtShelfMem = new Map();
+let wtShelfDb = null;
+const wtShelf = () =>
+  (wtShelfDb ||= new Promise((yes, no) => {
+    const r = indexedDB.open("morrow-table-photos", 1);
+    r.onupgradeneeded = () => WT_SHELF.forEach((t) => r.result.createObjectStore(t, { keyPath: "id" }));
+    r.onsuccess = () => yes(r.result);
+    r.onerror = r.onblocked = () => {
+      wtShelfDb = null;
+      no(wtFail("blocked"));
+    };
+  }));
+async function wtPhotoShelf(q) {
+  if (q?.do !== "wipe" && !WT_SHELF.includes(q?.t)) throw wtFail("bad");
+  if (pvOn) {
+    const key = (id) => q.t + "|" + id;
+    if (q.do === "all") return [...wtShelfMem].filter(([k]) => k.startsWith(q.t + "|")).map(([, r]) => r);
+    if (q.do === "get") return wtShelfMem.get(key(q.id));
+    if (q.do === "put") return void wtShelfMem.set(key(q.r.id), q.r);
+    if (q.do === "del") return void wtShelfMem.delete(key(q.id));
+    return void wtShelfMem.clear();
+  }
+  const db = await wtShelf();
+  const stores = q.do === "wipe" ? WT_SHELF : [q.t];
+  return new Promise((yes, no) => {
+    const t = db.transaction(stores, q.do === "all" || q.do === "get" ? "readonly" : "readwrite"),
+      s = t.objectStore(stores[0]);
+    let r;
+    if (q.do === "all") r = s.getAll();
+    else if (q.do === "get") r = s.get(q.id);
+    else if (q.do === "put") s.put(q.r);
+    else if (q.do === "del") s.delete(q.id);
+    else if (q.do === "wipe") stores.forEach((n) => t.objectStore(n).clear());
     t.oncomplete = () => yes(r?.result);
     t.onerror = t.onabort = () => no(wtFail(t.error?.name === "QuotaExceededError" ? "full" : "blocked"));
   });
@@ -238,6 +281,15 @@ async function wtFiles(name) {
     }),
   );
 }
+/* the recipes of the example with their photos, for the person who wants to keep them */
+async function wtSamples() {
+  const get = async (f) => {
+    const r = await fetch(`table/${f}.txt`);
+    if (!r.ok) throw wtFail("load");
+    return r.json();
+  };
+  return { recipes: await get("sample-recipes"), photos: await get("recipe-photos").catch(() => null) };
+}
 async function wtSaveFile({ name, text }) {
   const dl = await appUse("downloads");
   if (!dl) throw wtFail("unavailable");
@@ -297,6 +349,8 @@ const WT_OPS = {
   look: wtLook,
   photos: wtPhotos,
   file: wtFiles,
+  samples: wtSamples,
+  photo: wtPhotoShelf,
   save: wtSaveFile,
   copy: (text) => navigator.clipboard.writeText(String(text)),
   search: () => ckOpen(),
@@ -309,7 +363,9 @@ const WT_OPS = {
 const wtSay = (m) => wtApp.frame?.contentWindow?.postMessage({ table: 1, ...m }, "*");
 addEventListener("message", async (e) => {
   const m = e.data;
-  if (!wtApp.frame || e.source !== wtApp.frame.contentWindow || m?.table !== 1 || !Object.hasOwn(WT_OPS, m.op)) return;
+  if (!wtApp.frame || e.source !== wtApp.frame.contentWindow || m?.table !== 1) return;
+  /* a question Morrow does not know is answered too: without an answer the app would wait for ever */
+  if (!Object.hasOwn(WT_OPS, m.op)) return void (m.id && wtSay({ id: m.id, ok: false, code: "unknown" }));
   let answer;
   try {
     answer = { ok: true, value: await WT_OPS[m.op](m.arg) };

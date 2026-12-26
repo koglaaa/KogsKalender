@@ -72,6 +72,9 @@ for (const [to, file] of [
   ["pdf-2", "pdfjs/pdf.min.mjs"],
 ])
   write(`table/${to}.txt`, fs.readFileSync(path.join(from, file), "utf8"));
+/* the recipes of the example, for "Sample recipes"; their photos are private and lie beside this file only in the private app */
+const example = read("example.js");
+write("table/sample-recipes.txt", JSON.stringify(Object.values(JSON.parse(example.slice(example.indexOf("=") + 1).trim().replace(/;$/, "")).recipes)));
 console.log(
   `Morrow Table taken over: ${scripts.length + 1} scripts, ${Math.round(fs.statSync(path.join(__dirname, "src/table/app.html")).size / 1024)} KB`,
 );

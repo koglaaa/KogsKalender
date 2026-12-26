@@ -2,6 +2,14 @@
 
 Versions follow the pattern major.minor.patch. The new features are explained in [FEATURES.md](FEATURES.md).
 
+## 3.7.0-beta.3 (2026-12-26, experimental)
+
+### Added
+- Morrow Table > More > Settings > **Sample recipes**: the 30 recipes of the example, with their photos where this copy has them, become your own. They can be removed again in one step.
+
+### Fixed
+- Inside Morrow, adding a photo in Morrow Table waited for ever and nothing was kept.
+
 ## 3.7.0-beta.2 (2026-12-26, experimental)
 
 ### Fixed
