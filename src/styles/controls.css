@@ -159,10 +159,12 @@
   white-space: normal;
 }
 @media (min-width: 701px) and (max-width: 1200px) {
-  /* figures in two rows of two: the same left edge in both */
+  /* four figures in two rows of two: the same left edge in both; fewer stand in one row */
   .kpis.lfKp.wlK {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 14px 0;
+  }
+  .kpis.lfKp.wlK:has(> :nth-child(4)) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
   .kpis.lfKp.wlK .kpi {
     padding: 0;

@@ -164,7 +164,7 @@ const severalReleases = () => run(async ({ page, T, go }) => {
   for (let i = 0; i < n; i++) await key(page, go, 'ArrowRight');
   assert.ok((await text(page, 'tourList')).indexOf('A newer thing.') < (await text(page, 'tourList')).indexOf('slot'));
   await press(page, go, 'Done');
-  assert.deepStrictEqual((await docsOf(page))._tour.seen.sort(), ['2026-12-a', '2027-01-a', '2027-01-b', '2027-01-c', '2027-01-d', '2027-01-e', '2027-01-f', '2027-01-g', '2027-01-h', '2027-01-j', '2027-02-a']);
+  assert.deepStrictEqual((await docsOf(page))._tour.seen.sort(), ['2026-12-a', '2027-01-a', '2027-01-b', '2027-01-c', '2027-01-d', '2027-01-e', '2027-01-f', '2027-01-g', '2027-01-h', '2027-01-j', '2027-01-k', '2027-02-a']);
 }, { dbHold: true });
 
 /* highlight on the target, card inside the window and beside the target when there is room */
@@ -188,7 +188,8 @@ function checkPlaces(m, where) {
   const t = m.target;
   for (const k of ['l', 't', 'w', 'h'])
     assert.ok(Math.abs(m.spot[k] - t[k]) <= 2, where + ': highlight ' + k + ' ' + m.spot[k] + ' vs ' + t[k]);
-  const room = t.l - 20 >= c.w || m.vw - t.r - 20 >= c.w || t.t - 20 >= c.h || m.vh - t.b - 20 >= c.h;
+  const gaps = 45; // its distance to the target and to the edge, and a scrollbar
+  const room = t.l - gaps >= c.w || m.vw - t.r - gaps >= c.w || t.t - gaps >= c.h || m.vh - t.b - gaps >= c.h;
   const over = c.l < t.r && c.r > t.l && c.t < t.b && c.b > t.t;
   assert.ok(!room || !over, where + ': card covers the target');
 }

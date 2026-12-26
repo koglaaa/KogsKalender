@@ -22,7 +22,7 @@ Opening `index.html` directly in a browser shows the interface only; nothing is 
 - **Track:** a timer on every tab, or add time afterwards.
 - **Compare:** the Time tab shows each day's plan next to what you worked.
 - **Report:** hours by week, month, quarter and year, as CSV or printed timesheet.
-- **Live:** goals for the year, a planner for the next week, meals, insights and reviews.
+- **Life:** goals for the year, a planner for the next week, meals, insights and reviews.
 - **Add with AI:** type or dictate tasks, events and worked time in plain words.
 
 ## What you need

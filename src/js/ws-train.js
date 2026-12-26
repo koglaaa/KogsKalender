@@ -47,7 +47,7 @@ function wtSessions(ahead, goals) {
     later = ahead.filter((x) => lfYmd(x.s) > end).slice(0, 5);
   const word = { done: '<span class="wtOk">done</span>', missed: '<span class="wtNo">missed</span>', planned: "planned" };
   const row = (r) => `<li><span class="tm">${lfDayText(r.d)}</span><span>${esc(hmWorkout(r))}</span><small>${r.state === "planned" ? hmMs(r.s) : word[r.state]}</small></li>`;
-  const part = (title, list) => (list.length ? `<h4>${title}</h4><ul class="wsEv">${list.join("")}</ul>` : "");
+  const part = (title, list) => (list.length ? `<h3>${title}</h3><ul class="wsEv">${list.join("")}</ul>` : "");
   const body = part("This week", rows.map(row)) + part("Later", later.map((x) => wtRow(x, goals)));
   return body ? lfPanel("wtNext", { title: "Sessions", body }) : "";
 }

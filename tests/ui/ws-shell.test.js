@@ -22,12 +22,14 @@ app({}, async ({ page, T, go, docs }) => {
   await page.evaluate(() => setTab('aufgaben')); await see();
   await click('#wsNav [data-to="today"]');
   await click('#wsNav [data-to="calendar"]');
-  assert.strictEqual(await T('tab'), 'plan', 'a product opens where it starts');
+  assert.strictEqual(await T('tab'), 'aufgaben', 'a product opens where it was left');
+  await click('#wsNav [data-to="calendar"]');
+  assert.strictEqual(await T('tab'), 'plan', 'a second click leads to its overview');
 
   // cards: hidden, stored in _ws
   await click('#wsNav [data-to="today"]');
   await click('#wsNav [data-lf="wsSettings"]');
-  await click('#wsC_agenda');
+  await click('#wsSt_today'); await click('#wsC_agenda');
   assert.ok(!(await shown('#wsAgenda')));
   const set = (await docs())._ws;
   assert.strictEqual(set.cards.agenda, false);
@@ -63,7 +65,7 @@ app({}, async ({ page, T, go, docs }) => {
   await click('#wsNav [data-lf="wsSettings"]');
 
   // off: the app looks as before, the menu brings it back
-  await click('#wsOffC');
+  await click('#wsSt_look'); await click('#wsOffC');
   assert.ok(!(await shown('#wsNav')) && await shown('header'));
   assert.strictEqual(await T('tab'), 'plan');
   await T('setTab("today")'); await see();

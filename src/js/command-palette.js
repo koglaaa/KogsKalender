@@ -54,7 +54,8 @@ function ckActions() {
 }
 /* [id, text, words that also find it, the control that takes the focus or what opens it] */
 function ckSettings() {
-  const at = (field) => () => {
+  const at = (part, field) => () => {
+    wsSetAt = part;
     LF_ACT.wsSettings();
     $(field)?.focus();
   };
@@ -62,13 +63,14 @@ function ckSettings() {
     ["settings", "Settings", "options preferences", () => LF_ACT.wsSettings()],
     ["links", "Connections", "google calendar sheet backup drive", () => LF_ACT.wsLinks()],
     ...(isPhone() ? [] : [
-      ["size", "Text size", "font larger smaller zoom", at("wsSize_" + uiSize)],
-      ["dense", "Spacing", "density compact comfortable", at("wsDense_" + uiDense)],
+      ["size", "Text size", "font larger smaller zoom", at("look", "wsSize_" + uiSize)],
+      ["dense", "Spacing", "density compact comfortable", at("look", "wsDense_" + uiDense)],
     ]),
-    ["theme", "Appearance", "dark light theme colours", at("wsTheme_" + theme)],
-    ["cards", "Cards on Today", "order hide", at("wsC_" + wsCardList()[0]?.id)],
-    ["money", "Show amounts of money", "hide ledger", at("wsMoney")],
+    ["theme", "Appearance", "dark light theme colours", at("look", "wsTheme_" + theme)],
+    ["cards", "Cards on Today", "order hide", at("today", "wsC_" + wsCardList()[0]?.id)],
+    ["money", "Show amounts of money", "hide ledger", at("today", "wsMoney")],
     ["hours", "Working hours", "day limit block", () => $("hrsB").click()],
+    ["data", "Goal data and example day", "export csv json delete demo preview", at("data", "wsSt_data")],
     ["notify", "Notifications", "remind reminder", () => LF_ACT.ntOpen()],
   ].map(([id, t, more, run]) => ({ id: "do/" + id, icon: ckLine("set"), t, more, kind: "Setting", run }));
 }

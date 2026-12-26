@@ -77,6 +77,57 @@ const lfHeadBtn = (view) => (view === "week" ? wsNavBtn(view) : [`#life .lfTop [
 const wsNavBtn = (to) => [`#wsNav [data-to="${to}"]`];
 const RELEASES = [
   {
+    id: "2027-01-k",
+    title: "What's new: One app, once more from the start",
+    steps: [
+      {
+        tab: "today",
+        targets: ["#wsNav"],
+        title: "Your place is kept",
+        text: "A product opens where you left it, with its list and filter. A second click leads to its overview.",
+      },
+      {
+        tab: "plan",
+        targets: ["#tvw", ".filters"],
+        title: "A calmer calendar",
+        text: "Month shows only the weeks it needs. A short appointment now lies on top of the long block it overlaps.",
+      },
+      {
+        tab: "time",
+        targets: ["#time"],
+        title: "Three figures first",
+        text: "Planned, worked and on plan lead the page. The whole day from 07 to 22 fits without scrolling.",
+      },
+      {
+        tab: "life",
+        targets: ["#life .wsTabs"],
+        title: "Judged by this week",
+        text: "A weekly routine says the same everywhere: on Today, in Goals and in Train.",
+      },
+      {
+        tab: "today",
+        targets: ['#wsNav [data-lf="wsSettings"]', "#wsNav"],
+        title: "Settings in five groups",
+        text: "Data holds your goal data and the example day, which is now off until you switch it on.",
+      },
+    ],
+    changes: {
+      improved: [
+        "Your next week fits seven days in the window",
+        "Ledger opens with the month and its chart",
+        "What if shows all goals at once",
+        "Shopping keeps its departments in view",
+        "Pages that only said “Coming soon” are gone",
+      ],
+      fixed: [
+        "Month keeps the day you chose",
+        "Units such as cups and cloves keep their amount",
+        "A receipt is read to the end when you leave the page",
+        "A double click no longer counts a glass twice",
+      ],
+    },
+  },
+  {
     id: "2027-01-j",
     title: "What's new: Overview everywhere",
     steps: [
@@ -115,12 +166,6 @@ const RELEASES = [
         targets: [".tlSide", "#time"],
         title: "Time by category",
         text: "This week shows your courses under their category, so the numbers add up.",
-      },
-      {
-        tab: "train",
-        targets: ["#ws .wsTabs"],
-        title: "Overview first",
-        text: "Every product opens with its overview. Train, Ledger and Utility already show the pages that are coming.",
       },
     ],
     changes: {

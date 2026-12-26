@@ -129,6 +129,7 @@ function hmFit(el = $("ws")) {
     if (fits) {
       if (past) hmStretch(box, "--hr", "li:not(.gap, .hmNow)", 40);
       if (card.dataset.card === "food") hmStretch(box, "--mr", "li", 36);
+      if (card.dataset.card === "due") hmStretch(box, "--nr", "li", 46);
     }
     const more = card.querySelector(".hmMore"),
       n = box.querySelectorAll("[data-h][hidden]:not([data-q])").length;

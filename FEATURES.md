@@ -54,7 +54,7 @@ The **Time** tab shows one day from left to right, 07:00 to 22:00, or the whole 
   - **late** or **early**: you started at least 5 minutes late, or before the planned time.
   - **carried**: the delay came from the block before, so it isn't counted as your own late start.
   - **longer**: you worked longer than planned.
-- The figures at the top show planned and worked time, the share of the plan you kept to ("On plan"), late starts, pauses, blocks without logged time, and outside hours.
+- Three figures lead: planned time, worked time and the share of the plan you kept to ("On plan"). Late starts, pauses, blocks without logged time and outside hours stand smaller beside them.
 - **To review** lists past blocks without logged time. Choose **Log** if you worked as planned, or **Skip** if you didn't.
 - Click a block or event for its details. The left and right arrow keys change the day, and `t` returns to today.
 
@@ -159,8 +159,8 @@ A normal week looks like this: on Thursday or later, open **Your next week** and
 
 ## 15. Overview of Morrow Goals
 
-- **To decide:** the most important insights, with buttons.
-- **Goals:** progress, where you should be today, and the state in words.
+- **To decide:** what needs you most, on one line with its button.
+- **Goals:** progress, where you should be today, and the state in words. A weekly routine is judged by this week, on every page in the same way.
 - **This week:** planned and done sessions by day, and the next steps of your projects.
 - **Time this week** and **Consistency**, a calendar of the days with an entry.
 
@@ -216,20 +216,20 @@ System notifications work in the **installed desktop app while it is open**. In 
 
 - **Week, month, quarter:** what happened, one or two questions, and which goals to keep, lower or raise from the next Monday.
 - **The year:** one page with figures, hours and the outcome of every goal, to print or save as PDF.
-- **Your data:** export goals and entries as CSV or everything as JSON. **Delete all goal data** removes it from the app; sessions already in Google Calendar stay there.
+- **Your data** (Settings > Data): export goals and entries as CSV or everything as JSON. **Delete all goal data** removes it from the app; sessions already in Google Calendar stay there.
 - Other apps can hand over workouts and recipes: see [INTEGRATIONS.md](INTEGRATIONS.md).
 
 ## 21. Workspace: sidebar and Today
 
-The **sidebar** leads to Today, Your next week and Guide, and to the products: Morrow Plan (all tabs as before, formerly KogsKalender), Morrow Table (formerly KogsNutrition), Morrow Train (sessions and training goals; there is no app for workouts yet), Morrow Ledger (savings goals and spending limits with what remains, the plan and the latest entries) and Morrow Utility (its one tool so far, the Markdown converter, formerly KogsKonverter, opens from there in the installed app on Windows). The arrow folds it. **Connections** shows what is linked and how old it is, can save a daily backup to your Google Drive, and can switch the sidebar off on this computer; **⚙ > Sidebar** brings it back.
+The **sidebar** leads to Today, Your next week and Guide, and to the products: Morrow Plan (all tabs as before, formerly KogsKalender), Morrow Table (formerly KogsNutrition), Morrow Train (sessions and training goals; there is no app for workouts yet), Morrow Ledger (savings goals and spending limits with what remains, the plan and the latest entries) and Morrow Utility (its one tool so far, the Markdown converter, formerly KogsKonverter, opens from there in the installed app on Windows). The arrow folds it. A product opens where you left it; a second click on it leads to its overview. **Connections** shows what is linked and how old it is, can save a daily backup to your Google Drive, and can switch the sidebar off on this computer; **⚙ > Sidebar** brings it back.
 
 **Search** (`Ctrl+F`) finds pages, commands, tasks (finished ones too), goals, appointments, settings and ingredients. The words can be typed in any order, a typing mistake is forgiven, and each result says why it was found.
 
-**Settings** holds the text size, the spacing (compact, standard or comfortable; it never changes the text), the appearance, the cards of Today, money and working hours.
+**Settings** has five groups: *Appearance* (theme, text size, spacing, sidebar), *Today* (its cards, amounts of money), *Planning* (working hours, notifications), *Data* (goal data, example day) and *About*.
 
 **Today** (key `0`) shows the day, the week ahead and your products without scrolling. Left: what is on now, with planned and tracked time, then the rest of the day, the tasks without a time and ideas for a quiet moment. Middle: the next seven days, one line each with the hours of work (a click opens the calendar on that day), the goals of one calendar week, and what needs a decision. Right: the next meal, whether shopping and the pantry are in order, water, the workouts of this week, and the month's spending against its budget. What does not fit stands behind "+3". **Settings** hides cards. Amounts of money, and the line drawn from them, stay hidden until you press the eye.
 
-**Example data** fills the whole app with a made-up day for testing. Nothing real is read or changed. *Exit* at the top of Today or in the sidebar ends it, Settings switches it on again.
+**Example data** (Settings > Data) fills the whole app with a made-up day, to try things out. It is off at first. Nothing real is read or changed, and *Exit* at the top of Today or in the sidebar ends it.
 
 ## 22. Guide
 

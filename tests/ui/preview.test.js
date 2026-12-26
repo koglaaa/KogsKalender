@@ -1,4 +1,4 @@
-// Preview: on by default, a full made-up day that touches nothing real, one click to leave, a switch in Settings to come back.
+// Example day: off until it is switched on, a full made-up day that touches nothing real, one click to leave, a switch in Settings.
 const assert = require('assert'), app = require('./harness.js');
 
 app({}, async ({ page, go, T, docs }) => {
@@ -17,7 +17,7 @@ app({}, async ({ page, go, T, docs }) => {
   await page.click('#hmWater [data-ml="500"]'); await go(800);
   assert.match(await page.locator('#hmWater .hwN').innerText(), /1\.75 \/ 2\.00 L/);
   assert.equal(JSON.stringify(await docs()), real, 'nothing reaches the real storage');
-  assert.equal(await page.evaluate(() => localStorage.getItem('morrow-example')), null);
+  assert.equal(await page.evaluate(() => localStorage.getItem('morrow-example')), 'on');
 
   // Exit: the real data and the real clock
   await page.click('.hmPv'); await loaded();

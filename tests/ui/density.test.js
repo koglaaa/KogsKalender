@@ -14,7 +14,7 @@ let pw; try { pw = require('playwright'); } catch { pw = require(process.env.PLA
     await c.route(/^https?:/, r => r.abort());
     const page = await c.newPage(), errors = [], T = s => page.evaluate(x => window.T(x), s), wait = ms => page.waitForTimeout(ms);
     page.on('pageerror', e => errors.push(e.message));
-    await page.goto('file://' + file); await page.waitForFunction(() => window.T?.('loaded')); await wait(1200); await T('(setTab("today"), 0)'); await wait(700);
+    await page.addInitScript(() => self === top && localStorage.setItem('morrow-example', 'on')); await page.goto('file://' + file); await page.waitForFunction(() => window.T?.('loaded')); await wait(1200); await T('(setTab("today"), 0)'); await wait(700);
     const scrolls = () => page.evaluate(() => document.documentElement.scrollHeight - innerHeight);
 
     const home = await page.evaluate(() => { const r = s => { const x = document.querySelector(s).getBoundingClientRect(); return { w: x.width, b: x.bottom }; };
@@ -23,7 +23,7 @@ let pw; try { pw = require('playwright'); } catch { pw = require(process.env.PLA
     assert.ok(Math.abs(home.a.w - home.f.w) < 1, at + 'equal columns'); assert.ok(Math.abs(home.a.b - home.f.b) < 1, at + 'end on one line');
     assert.strictEqual(home.days.length, 7);
     for (const d of home.days) assert.match(d, /^(Mon|Tue|Wed|Thu|Fri|Sat|Sun)\s*\d+\s+\S[^]*\s([\d.]+h|—)$/, at + d);
-    assert.match(home.table, /2 items missing/); assert.match(home.table, /Completed/); assert.doesNotMatch(home.table, /Salmon,|Spring onions/);
+    assert.match(home.table, /2 items missing/); assert.match(home.table, /Eaten/); assert.doesNotMatch(home.table, /Salmon,|Spring onions/);
     assert.match(home.needs, /conflict\s+30 min overlap/);
     await page.click('.hmDays li:nth-child(4) button'); await wait(400);
     assert.strictEqual(await T('tab + ymd(anchor)'), 'plan2026-12-29', 'a day opens the calendar there');

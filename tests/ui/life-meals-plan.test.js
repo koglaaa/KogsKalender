@@ -296,7 +296,7 @@ async ({ page, T, go, docs: all }) => {
   const frame = () => page.frames().find(f => f !== page.mainFrame());
   const ok = async () => JSON.parse(await T(`JSON.stringify(Object.fromEntries(Object.entries(lmvWeek("${W}").slots).map(([k, s]) => [k.slice(8), !!s.ok])))`));
   await T('wtGo("#today")'); await go(1500);
-  assert.match(await frame().locator('.nextm').innerText(), /Next: lunch today\s+Canteen/);
+  assert.match(await frame().locator('.row.plan.next').innerText(), /Canteen\s+Up next/);
   const log = frame().getByRole('button', { name: 'Log as eaten: Chili' });
   await log.click(); await go(1500);
   assert.equal(await log.count(), 0);

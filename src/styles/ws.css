@@ -681,13 +681,13 @@
   }
 }
 /* sessions and the month in Morrow Train and Ledger */
-#wtNext h4 {
+#wtNext .pnb h3 {
   margin: 0 0 2px;
   font-size: 13px;
   font-weight: 600;
   color: var(--mute);
 }
-#wtNext ul + h4 {
+#wtNext .pnb ul + h3 {
   margin-top: 16px;
 }
 .wtOk {
@@ -698,7 +698,7 @@
   color: var(--mute);
 }
 .wlCh {
-  height: 150px;
+  height: clamp(104px, 17vh, 150px);
   margin: 4px 0 14px;
   display: grid;
 }

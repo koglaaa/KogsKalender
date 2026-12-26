@@ -1021,12 +1021,15 @@ li:is(:hover, :focus-within) > .hmHov {
 }
 
 /* ---- needs attention ---- */
+.hmDue .hmB {
+  --nr: 36px;
+}
 .hmNd {
   display: flex;
   align-items: center;
   gap: 10px;
   width: calc(100% + 12px);
-  height: 36px;
+  height: var(--nr);
   margin: 0 -6px;
   padding: 0 6px;
   border: 0;
@@ -1056,7 +1059,7 @@ li:is(:hover, :focus-within) > .hmHov {
 .hmNd b {
   font-size: 14px;
   font-weight: 500;
-  line-height: 18px;
+  line-height: 17px;
 }
 .hmNd.calm b {
   color: var(--mute);
@@ -1065,7 +1068,7 @@ li:is(:hover, :focus-within) > .hmHov {
 .hmNd small {
   color: var(--mute);
   font-size: 12.5px;
-  line-height: 16px;
+  line-height: 15px;
   font-variant-numeric: tabular-nums;
 }
 .hmNd .go {

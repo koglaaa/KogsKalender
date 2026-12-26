@@ -2,6 +2,39 @@
 
 Versions follow the pattern major.minor.patch. The new features are explained in [FEATURES.md](FEATURES.md).
 
+## 3.5.0-rc.1 (2026-12-26, experimental)
+
+**The release candidate of 3.5: every page was gone through once more as one app.** Nothing stored has changed; the previous version still reads all data.
+
+### Added
+- **Your place is kept.** The sidebar opens a product where you left it, with its list, filter and scroll position. A second click leads to its overview.
+- **Goals:** *Your data* and *Week by week* moved from Reviews to **Settings > Data**, which also holds the switch for the example day.
+- **Time:** time without a project says so and can start one with **+ New project**.
+- **Morrow Table:** pictures by main ingredient for foods without one; department list in Shopping with everything in view.
+
+### Changed
+- **The example day is off by default.** Settings > Data switches it on.
+- **Calendar:** Month shows only the weeks it needs and fits the window. Short appointments lie on top of the long block they overlap. One toolbar row, and a side panel that folds.
+- **Tasks:** no sideways scrolling, a slim row of figures, and details that say each thing once.
+- **Time:** three leading figures, the rest smaller. 07:00 to 22:00 fits without scrolling, and the legend names only what is on the page.
+- **Goals:** a weekly routine is judged by this week, with the same words on Today, in Goals and in Train. *To decide* is a slim strip, *Archive* and *Delete* stand under **More**.
+- **What if** shows all goals at once, with the rate in readable numbers.
+- **Your next week** starts with one set of choices, fits seven days in the window and shows *Undo* only when there is something to undo.
+- **Ledger** opens with the monthly budget and its chart. **Train** lists the workouts of this week, then later ones.
+- **Settings** has five groups beside each other instead of one long page.
+- **Meals** say "planned", "cooked", "eaten" and "logged" for four different things, everywhere.
+
+### Fixed
+- Month forgot the chosen day when it was opened a second time.
+- A goal was "on track" on Today and "behind" in Goals in the same week.
+- Text of the program code appeared in one dialog of Meal planning.
+- Units such as "1 cup" or "2 cloves" keep their amount on the shopping list.
+- A receipt is read to the end when you leave Morrow Table meanwhile.
+- A quick double click no longer counts a glass or a food twice.
+
+### Removed
+- Nine pages that only said "Coming soon". Old links lead to the overview of the product.
+
 ## 3.5.0-beta.14 (2026-12-25, experimental)
 
 ### Added
