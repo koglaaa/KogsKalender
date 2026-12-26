@@ -160,7 +160,7 @@ function wsSettingsHtml() {
     dense = `<h4>Spacing</h4><div class="wsPick" role="group" aria-label="Spacing">${pick("wsDense", UI_DENSE, uiDense)}</div><p class="lfQuiet">How close rows and panels stand. The text keeps its size.</p>`;
   /* a phone has its own setting for the text size, no sidebar, and no room for the tour */
   const phone = isPhone(),
-    look = `${phone ? "" : size + dense}<h4>Appearance</h4><div class="wsPick" role="group" aria-label="Appearance">${pick("wsTheme", Object.entries(TH), theme)}</div>${
+    look = `${phone ? "" : size + dense}<h4>Theme</h4><div class="wsPick" role="group" aria-label="Theme">${pick("wsTheme", Object.entries(TH), theme)}</div>${
       phone ? "" : `<h4>Sidebar</h4><label class="chk"><input type="checkbox" id="wsOffC" data-lfc="wsOffSet"${wsOff ? "" : " checked"}>Show the sidebar on this computer</label><p class="lfQuiet">Without it, the menu ⚙ at the top right brings it back.</p>`
     }`,
     today_ = `<h4>Cards on Today</h4><ul class="wsCs">${rows}</ul><h4>Privacy</h4><label class="chk"><input type="checkbox" id="wsMoney" data-lfc="wsMoney"${set.money ? " checked" : ""}>Show amounts of money on Today and in Morrow Ledger</label>`,

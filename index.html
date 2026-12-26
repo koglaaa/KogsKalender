@@ -18487,7 +18487,7 @@ li:is(:hover, :focus-within) > .hmHov {
   align-items: center;
 }
 .hmWk button {
-  min-width: 22px;
+  min-width: 20px;
   height: 24px;
   padding: 0;
   border: 0;
@@ -18498,7 +18498,7 @@ li:is(:hover, :focus-within) > .hmHov {
   cursor: pointer;
 }
 .hmWk button:nth-child(2) {
-  width: 68px;
+  width: 62px;
   font-variant-numeric: tabular-nums;
 }
 .hmWk button:hover:not(:disabled) {
@@ -19247,8 +19247,8 @@ li:is(:hover, :focus-within) > .hmHov {
     height: 50px;
     padding-block: 2px;
   }
-  .hmNd {
-    height: 34px;
+  .hmDue .hmB {
+    --nr: 36px;
   }
 }
 
@@ -19296,8 +19296,8 @@ li:is(:hover, :focus-within) > .hmHov {
   .hmDay {
     min-height: 22px;
   }
-  .hmNd {
-    height: 33px;
+  .hmDue .hmB {
+    --nr: 33px;
   }
   .hmCh {
     min-height: 40px;
@@ -38223,7 +38223,7 @@ function ckSettings() {
       ["size", "Text size", "font larger smaller zoom", at("look", "wsSize_" + uiSize)],
       ["dense", "Spacing", "density compact comfortable", at("look", "wsDense_" + uiDense)],
     ]),
-    ["theme", "Appearance", "dark light theme colours", at("look", "wsTheme_" + theme)],
+    ["theme", "Theme", "appearance dark light colours", at("look", "wsTheme_" + theme)],
     ["cards", "Cards on Today", "order hide", at("today", "wsC_" + wsCardList()[0]?.id)],
     ["money", "Show amounts of money", "hide ledger", at("today", "wsMoney")],
     ["hours", "Working hours", "day limit block", () => $("hrsB").click()],
@@ -58762,7 +58762,7 @@ function wsSettingsHtml() {
     dense = `<h4>Spacing</h4><div class="wsPick" role="group" aria-label="Spacing">${pick("wsDense", UI_DENSE, uiDense)}</div><p class="lfQuiet">How close rows and panels stand. The text keeps its size.</p>`;
   /* a phone has its own setting for the text size, no sidebar, and no room for the tour */
   const phone = isPhone(),
-    look = `${phone ? "" : size + dense}<h4>Appearance</h4><div class="wsPick" role="group" aria-label="Appearance">${pick("wsTheme", Object.entries(TH), theme)}</div>${
+    look = `${phone ? "" : size + dense}<h4>Theme</h4><div class="wsPick" role="group" aria-label="Theme">${pick("wsTheme", Object.entries(TH), theme)}</div>${
       phone ? "" : `<h4>Sidebar</h4><label class="chk"><input type="checkbox" id="wsOffC" data-lfc="wsOffSet"${wsOff ? "" : " checked"}>Show the sidebar on this computer</label><p class="lfQuiet">Without it, the menu ⚙ at the top right brings it back.</p>`
     }`,
     today_ = `<h4>Cards on Today</h4><ul class="wsCs">${rows}</ul><h4>Privacy</h4><label class="chk"><input type="checkbox" id="wsMoney" data-lfc="wsMoney"${set.money ? " checked" : ""}>Show amounts of money on Today and in Morrow Ledger</label>`,
@@ -59931,7 +59931,8 @@ wsAddCard({
           ? `<button type="button" class="nm" data-lf="hmRecipe" data-id="${esc(x.batch.recipe)}" title="${esc(x.name)}: open the recipe">${esc(hmDish(x.name))}</button>`
           : `<span class="nm" title="${esc(x.name)}">${esc(hmDish(x.name))}</span>`;
     const end = (x) => (x.none ? `<button type="button" class="hmGo" data-lf="wsGo" data-to="meals" aria-label="Plan ${esc(x.label)}">Plan</button>` : x.state === "ok" ? `<small class="ok">Eaten</small>` : `<small>${esc(x.t)}</small>`);
-    const row = (x) => `<li class="${x.state ? "past" : ""}"><span class="tm">${x.label}</span>${name(x)}${end(x)}</li>`,
+    /* with little room, what was eaten makes way for what is missing */
+    const row = (x, i) => `<li class="${x.state ? "past" : ""}"${x.state === "ok" ? ` data-h="${345 - i}"` : ""}><span class="tm">${x.label}</span>${name(x)}${end(x)}</li>`,
       meals = all.filter((x) => x !== next && !(x.none && x.state)).map(row).join("");
     const line = (label, { text, cls = "", ...act }, i) => {
       const { lf, ...data } = act;
@@ -63386,6 +63387,18 @@ const RELEASES = [
         text: "A weekly routine says the same everywhere: on Today, in Goals and in Train.",
       },
       {
+        tab: "week",
+        targets: ["#nwCalP", "#wPlan"],
+        title: "Seven days at one glance",
+        text: "The whole week fits the window. Days you may be away are marked until you decide.",
+      },
+      {
+        tab: "food",
+        targets: ['.wsTabs [data-page="shopping"]', "#wtFrame"],
+        title: "Shopping by department",
+        text: "The list stands in columns by department. Units such as cups and cloves keep their amount.",
+      },
+      {
         tab: "today",
         targets: ['#wsNav [data-lf="wsSettings"]', "#wsNav"],
         title: "Settings in five groups",
@@ -63533,7 +63546,7 @@ const RELEASES = [
     steps: [
       {
         tab: "week",
-        targets: ["#life .lfVs", "#wPlan"],
+        targets: ["#nwAskP", "#wPlan"],
         title: "Three ways to plan",
         text: "Plan for me, Plan with me, or I'll plan myself. You can switch at any time without losing anything.",
       },

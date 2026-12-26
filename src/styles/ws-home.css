@@ -865,7 +865,7 @@ li:is(:hover, :focus-within) > .hmHov {
   align-items: center;
 }
 .hmWk button {
-  min-width: 22px;
+  min-width: 20px;
   height: 24px;
   padding: 0;
   border: 0;
@@ -876,7 +876,7 @@ li:is(:hover, :focus-within) > .hmHov {
   cursor: pointer;
 }
 .hmWk button:nth-child(2) {
-  width: 68px;
+  width: 62px;
   font-variant-numeric: tabular-nums;
 }
 .hmWk button:hover:not(:disabled) {
@@ -1625,8 +1625,8 @@ li:is(:hover, :focus-within) > .hmHov {
     height: 50px;
     padding-block: 2px;
   }
-  .hmNd {
-    height: 34px;
+  .hmDue .hmB {
+    --nr: 36px;
   }
 }
 
@@ -1674,8 +1674,8 @@ li:is(:hover, :focus-within) > .hmHov {
   .hmDay {
     min-height: 22px;
   }
-  .hmNd {
-    height: 33px;
+  .hmDue .hmB {
+    --nr: 33px;
   }
   .hmCh {
     min-height: 40px;

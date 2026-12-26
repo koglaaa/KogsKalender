@@ -127,7 +127,8 @@ wsAddCard({
           ? `<button type="button" class="nm" data-lf="hmRecipe" data-id="${esc(x.batch.recipe)}" title="${esc(x.name)}: open the recipe">${esc(hmDish(x.name))}</button>`
           : `<span class="nm" title="${esc(x.name)}">${esc(hmDish(x.name))}</span>`;
     const end = (x) => (x.none ? `<button type="button" class="hmGo" data-lf="wsGo" data-to="meals" aria-label="Plan ${esc(x.label)}">Plan</button>` : x.state === "ok" ? `<small class="ok">Eaten</small>` : `<small>${esc(x.t)}</small>`);
-    const row = (x) => `<li class="${x.state ? "past" : ""}"><span class="tm">${x.label}</span>${name(x)}${end(x)}</li>`,
+    /* with little room, what was eaten makes way for what is missing */
+    const row = (x, i) => `<li class="${x.state ? "past" : ""}"${x.state === "ok" ? ` data-h="${345 - i}"` : ""}><span class="tm">${x.label}</span>${name(x)}${end(x)}</li>`,
       meals = all.filter((x) => x !== next && !(x.none && x.state)).map(row).join("");
     const line = (label, { text, cls = "", ...act }, i) => {
       const { lf, ...data } = act;

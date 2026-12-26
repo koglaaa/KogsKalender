@@ -105,6 +105,18 @@ const RELEASES = [
         text: "A weekly routine says the same everywhere: on Today, in Goals and in Train.",
       },
       {
+        tab: "week",
+        targets: ["#nwCalP", "#wPlan"],
+        title: "Seven days at one glance",
+        text: "The whole week fits the window. Days you may be away are marked until you decide.",
+      },
+      {
+        tab: "food",
+        targets: ['.wsTabs [data-page="shopping"]', "#wtFrame"],
+        title: "Shopping by department",
+        text: "The list stands in columns by department. Units such as cups and cloves keep their amount.",
+      },
+      {
         tab: "today",
         targets: ['#wsNav [data-lf="wsSettings"]', "#wsNav"],
         title: "Settings in five groups",
@@ -252,7 +264,7 @@ const RELEASES = [
     steps: [
       {
         tab: "week",
-        targets: ["#life .lfVs", "#wPlan"],
+        targets: ["#nwAskP", "#wPlan"],
         title: "Three ways to plan",
         text: "Plan for me, Plan with me, or I'll plan myself. You can switch at any time without losing anything.",
       },

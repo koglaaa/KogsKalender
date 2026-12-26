@@ -105,7 +105,7 @@ const palette = () => {
     const gym = await find('gym');
     any(gym, /Go to the gym[^]*Privat, Thu 1\.4\. 17:30 · Event/); any(gym, /Go to the gym[^]*Goal/); any(gym, /Old gym contract[^]*Done Mon 1\.3\. · Task/);
     assert.ok(gym.findIndex(t => /Old gym/.test(t)) > gym.findIndex(t => /Goal/.test(t)), 'finished ones last');
-    any(await find('dark light'), /Appearance[^]*Setting/); any(await find('kuerbis'), /Kürbissuppe[^]*35 min · Recipe/); any(await find('recipes'), /Morrow Table · Page/);
+    any(await find('dark light'), /Theme[^]*Setting/); any(await find('kuerbis'), /Kürbissuppe[^]*35 min · Recipe/); any(await find('recipes'), /Morrow Table · Page/);
     any(await find('kitchn'), /Kitchen/); assert.match(await page.locator('#ckE').innerText(), /Nothing matches “kitchn”\. Shown: “kitchen”/);
     // no amounts, and no hit that gives one away
     any(await find('rent'), /Pay the rent ••••/); any(await find('landlord'), /says •••• is the limit/);

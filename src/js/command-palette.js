@@ -66,7 +66,7 @@ function ckSettings() {
       ["size", "Text size", "font larger smaller zoom", at("look", "wsSize_" + uiSize)],
       ["dense", "Spacing", "density compact comfortable", at("look", "wsDense_" + uiDense)],
     ]),
-    ["theme", "Appearance", "dark light theme colours", at("look", "wsTheme_" + theme)],
+    ["theme", "Theme", "appearance dark light colours", at("look", "wsTheme_" + theme)],
     ["cards", "Cards on Today", "order hide", at("today", "wsC_" + wsCardList()[0]?.id)],
     ["money", "Show amounts of money", "hide ledger", at("today", "wsMoney")],
     ["hours", "Working hours", "day limit block", () => $("hrsB").click()],
