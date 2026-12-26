@@ -17,4 +17,5 @@ Open points that could matter for a release. A row is deleted once it is solved 
 | Goals | After *Delete all goal data* and Undo, an open Settings window keeps showing the old numbers until it is opened again | low | Draw the window again | open |
 | Morrow Table, redesign | Not looked at in the installed desktop app; dark mode seen at one size only; the phone pages keep the old design | medium | Personal look at 3.6.0-beta.1 | open |
 | Recipe photos | Kept on one device; the sync does not carry pictures | low | Decide whether pictures should travel with the recipes | open |
+| Receipt photo | Tested with a made-up answer of Claude, not with a real photo | medium | One real receipt | open |
 | Example data | Nutrition values are estimates; the timer bar covers the lower edge of lists while it runs | low | None before a release | open |

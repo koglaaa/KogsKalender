@@ -491,6 +491,8 @@ function wtMake(sheet) {
     boot = {
       store: wtStored(),
       sync: !!sheet,
+      /* whether Claude can really be asked shows at the first photo, with a reason if not */
+      photos: !!window.claude?.use,
       dark: wtDark(),
       hash: wtApp.hash || wtAt.replace(/^#?(?=.)/, "#"),
       tabs: wtTabs(),

@@ -2,6 +2,20 @@
 
 Versions follow the pattern major.minor.patch. The new features are explained in [FEATURES.md](FEATURES.md).
 
+## 3.6.0-beta.2 (2026-12-26, experimental)
+
+**Two ways to finish shopping.**
+
+### Added
+- **Photo of the receipt**, in Shopping: what is ticked and on the receipt goes to the pantry without a question. Only differences are asked, in one window: ticked but not on the receipt, on the receipt but not ticked, and food that was never on the list.
+- The names on the shopping list go to Claude together with the photo, so that a German receipt finds an English list. The printed name is remembered.
+- Under *Change* an item of a receipt can be matched with the list by hand.
+
+### Fixed
+- **Photos of receipts could not be read inside Morrow at all**: Morrow Table was never told that Claude is there.
+- Recipes and Shopping: the scrollbar cut off the right edge of the cards.
+- A ticked item no longer leaves a rest on the list when the pack on the receipt was smaller.
+
 ## 3.6.0-beta.1 (2026-12-26, experimental)
 
 **Morrow Table, redesigned.** Five pages that fit the window; only long lists and reading panes scroll. Nothing stored has changed, and 3.5.0-rc.1 stays the candidate for `main`.
