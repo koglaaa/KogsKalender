@@ -247,6 +247,8 @@ Beside the name it says where the data is kept. **Kept on this device only** mea
 
 Today, Guide and Meal planning use the recipes, the stock and the shopping list of Morrow Table. Of the diary they only get the number of logged days, never what was eaten.
 
+**On the phone** Morrow Table has its own pages for Today, Pantry, Scan, Cook and Shopping. With live sync, a change appears on the other devices by itself, also of the meal plan and of water; photos are kept in your own Google Drive. Both are off until you set them up once (`sync/SETUP.md` in the repository KogsScanner).
+
 ## 24. Morrow on the phone
 
 Open the same page on a phone (up to 700 px wide). It shows the same data; nothing has to be moved or set up.

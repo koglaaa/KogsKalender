@@ -199,6 +199,7 @@ input::-webkit-date-and-time-value{text-align:left}
 #toast{position:fixed;z-index:40;left:var(--gap);right:var(--gap);bottom:calc(var(--nav) + var(--sab) + 18px);display:flex;justify-content:center;pointer-events:none}
 .sheeton div#toast{bottom:calc(84px + var(--sab) + var(--kb))}
 .toast{pointer-events:auto;display:flex;align-items:center;background:var(--ink);color:var(--ground);border-radius:26px;min-height:52px;max-width:480px;padding:4px 6px 4px 16px;box-shadow:0 6px 24px #0004}
+.syncmore summary{display:flex;align-items:center;min-height:52px;padding:0 var(--pad);font-weight:600;cursor:pointer}
 .toast p{padding:6px 10px 6px 0;font-weight:500}
 .toast button{border:0;background:none;color:inherit;min-height:44px;min-width:64px;padding:0 14px;font-weight:700;text-decoration:underline;text-underline-offset:4px;border-radius:var(--rc)}
 .toast button:focus-visible{outline-color:currentColor;outline-offset:-4px}
@@ -834,6 +835,7 @@ body.fit #main{flex:1;min-height:0;display:flex;flex-direction:column;padding-bo
 .pchips button{flex:none;min-height:44px;padding:0 14px;border:1px solid var(--line);border-radius:22px;background:var(--panel);font-size:.875rem;font-weight:500;transition:background-color .15s,color .15s}
 .pchips button[aria-pressed=true]{background:var(--green-wash);border-color:transparent;color:var(--green-ink);font-weight:600}
 .pchips small{font-size:.8125rem;color:var(--soft);font-weight:500}
+body.example .ps-count{margin-top:0}
 
 /* Today and the week on the phone, see views/phone-today.js and views/phone-week.js. */
 :root{--water:#2f7fc1;--water-wash:#e4f0fa;--hero:#2f6d47;--hero-ink:#fff}
@@ -913,6 +915,8 @@ body.fit #main{flex:1;min-height:0;display:flex;flex-direction:column;padding-bo
 .pt-miss span,.pt-go span{display:inline-flex;align-items:center;gap:5px;min-height:32px;padding:0 10px;border-radius:16px;font-size:.75rem;font-weight:600;white-space:nowrap}
 .pt-miss span{background:var(--amber-wash);color:var(--amber)}
 .pt-miss .ico{width:14px;height:14px}
+.pt-miss span.on{background:var(--fill);color:var(--soft);gap:3px}
+@media(min-height:800px){.pt-meals .pt-text b{white-space:normal;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2}}
 .pt-go span{background:var(--green-wash);color:var(--green-ink);font-size:.875rem;padding:0 14px}
 .pt-done{color:var(--green)}
 .pt-done .ico{width:22px;height:22px;stroke-width:2.4}
@@ -1020,10 +1024,11 @@ body.sheeton:has(.ps-bar:not([hidden])) div#toast{bottom:calc(84px + var(--sab) 
 .ps-meal .dish{flex:none;width:52px;height:40px;object-fit:cover;border-radius:10px}
 .ps-meal .ico{color:var(--soft);width:20px;height:20px}
 
-.ps-buy{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;gap:4px 10px;padding:8px 0 12px;border-top:1px solid var(--line)}
+.ps-buy{display:grid;grid-template-columns:36px minmax(0,1fr) 98px 82px;align-items:center;gap:6px;padding:6px 0;margin-left:-6px;border-top:1px solid var(--line)}
 .ps-buy:first-child{border-top:0;padding-top:0}
 .ps-buyname b{display:block;font-weight:600;overflow-wrap:anywhere}.ps-buyname small{display:block;font-size:.8125rem;color:var(--soft)}
-.ps-buy>.txt{justify-self:end;margin-right:-10px;color:var(--soft);font-weight:500}
+.ps-back{width:44px;height:44px;margin-left:-4px;padding:0;border:0;background:none;display:grid;place-items:center}
+.ps-back span{width:24px;height:24px;border-radius:6px;background:var(--green);color:var(--on-green);display:grid;place-items:center}.ps-back .ico{width:16px;height:16px;stroke-width:2.6}
 
 /* shopping mode */
 body.ps-inmode{overflow:hidden}
@@ -1171,7 +1176,11 @@ body.ps-inmode{overflow:hidden}
 .ck-name{font:400 1.5rem/1.25 var(--serif);padding:0 4px;overflow-wrap:anywhere}
 .ck-facts{display:flex;flex-wrap:wrap;gap:4px 22px;padding:0 4px}
 .ck-facts dt{font-size:.75rem;color:var(--soft)}.ck-facts dd{font-weight:600}
-.ck-actions{display:grid;gap:8px}
+.ck-start{position:fixed;z-index:19;left:var(--gap);right:var(--gap);max-width:612px;margin-inline:auto;bottom:calc(var(--nav) + var(--sab) + 28px);min-height:52px;display:flex;align-items:center;justify-content:center;padding:0 16px;border-radius:26px;background:var(--green);color:var(--on-green);box-shadow:0 6px 18px #17263340;font-weight:600;text-decoration:none}
+.kbup .ck-start{display:none}
+main:has(.ck-start){padding-bottom:calc(var(--nav) + var(--sab) + 104px)}
+body:has(.ck-start) div#toast{bottom:calc(var(--nav) + var(--sab) + 88px)}
+body.sheeton:has(.ck-start) div#toast{bottom:calc(84px + var(--sab) + var(--kb))}
 .ck-two{display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5rem,1fr));gap:8px}
 .ck-sec{padding:14px var(--pad);display:grid;gap:10px;grid-template-columns:minmax(0,1fr)}
 .ck-sec h3,.ck-done-photo h3{font-size:1rem;font-weight:700}
@@ -1258,15 +1267,15 @@ body.ps-inmode{overflow:hidden}
 .choice.scn-modes label{flex:1}
 .choice.scn-modes span{display:flex;align-items:center;justify-content:center;min-height:44px;width:100%;padding:0 6px;border:0;border-radius:22px;background:none;color:#fff;font-weight:600;font-size:.875rem;transition:background-color .15s}
 .choice.scn-modes input:checked+span{background:#fff;color:#14361f}
-.scn-dock{flex:none;height:164px;display:flex;flex-direction:column;justify-content:flex-start;gap:8px}
+.scn-dock{flex:none;height:174px;display:flex;flex-direction:column;justify-content:flex-start;gap:8px}
 .scn-dock>.btn{width:100%}
 .scn-dock>.txt{align-self:center}
 .scn-dock .btn{min-height:48px;padding:6px 10px}
 .scn-two{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .scn-two>.scn-wide,.scn-two>p,.scn-two>.btn:only-child{grid-column:1/-1}
 .scn-say{font-size:.875rem;min-height:56px;padding:4px}
-.scn-slot{height:108px;flex:none}
-.scn-card{height:108px;display:flex;flex-direction:column;justify-content:space-between;gap:4px;padding:6px 8px;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--lift)}
+.scn-slot{height:118px;flex:none}
+.scn-card{height:118px;display:flex;flex-direction:column;justify-content:space-between;gap:4px;padding:6px 8px;background:var(--panel);border:1px solid var(--line);border-radius:var(--r);box-shadow:var(--lift)}
 .scn-card .btn{min-height:44px;font-size:.875rem}
 .scn-card .scn-two>p{min-height:44px;display:flex;align-items:center;justify-content:center}
 .scn-hint{justify-content:center;text-align:center;color:var(--soft);padding:12px 20px}
@@ -1275,7 +1284,8 @@ body.ps-inmode{overflow:hidden}
 .scn-name b,.scn-name small{display:block;overflow-wrap:anywhere}
 .scn-name b{font-weight:600;line-height:1.25}
 .scn-name small{font-size:.8125rem;color:var(--soft);line-height:1.3}
-.scn-card .scn-name b,.scn-card .scn-name small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.scn-card .scn-name b{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;line-height:1.2}
+.scn-card .scn-name small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .scn-count{flex:none;display:flex;align-items:center;background:var(--fill);border-radius:22px}
 .scn-count output{min-width:22px;text-align:center;font-weight:700}
 .scn-item{display:flex;align-items:center;gap:4px;min-height:64px;padding:6px 6px 6px var(--pad);border-top:1px solid var(--line)}
@@ -8274,12 +8284,12 @@ const mark=()=>{const e=h('button',{type:'button',class:'smark',onclick:details}
 function details(){
   const s=sheet({title:'Sync'}),l=h('p',{class:'statusline',role:'status'},state().text);
   s.body(h('div',{class:'stack'},l,h('p',{class:'photoline'},photoLine())));
-  s.foot(h('div',{class:'btns'},btn('Settings',()=>{s.close();App.go('#more/sync')}),btn('Try again now',()=>again(),'main')));
+  s.foot(h('div',{class:'btns'},btn('Settings',()=>{s.close();App.go('#more/sync')}),btn('Sync now',()=>again(),'main')));
 }
 const again=async()=>{if(HOST)await HOST.ask('netAllow').catch(()=>{});live?.wake();run();Photos.pump()};
 const DWHY={allow:LWHY.allow,denied:LWHY.denied,off:'They stay on this device until Google Drive is connected',script:'Your Google Sheet still has the older script, which cannot take photos. The guide says how to replace it',app:'Google Drive needs the installed Morrow app on this computer',key:'the key is not right',offline:'they go to Google Drive when it can be reached'};
 function photoLine(){
-  const all=Object.keys(Store.state.media||{}).length,{code,waiting}=Photos.state;if(!all)return '';
+  const all=Object.keys(Store.state.media||{}).length,{code,waiting}=Photos.state;if(!all)return 'No photos yet.';
   const what=`${all} ${P.plural(all,'photo')}`;
   return !waiting&&code!=='off'?`${what}, all in your Google Drive`:`${what}, ${waiting} not in Google Drive yet. ${DWHY[code]?DWHY[code][0].toUpperCase()+DWHY[code].slice(1):'They go there by themselves'}.`;
 }
@@ -8314,8 +8324,8 @@ const bodyOf=(...k)=>h('div',{class:'pbody stack'},...k);
 const p={autocapitalize:'off',autocorrect:'off',spellcheck:'false'};
 function livePanel(){
   if(liveCfg)return panel({title:'Live sync'},bodyOf(h('p',{class:'statusline',role:'status'},state().text),
-    h('p',{class:'soft'},`Signed in as ${liveCfg.email}. Shopping is on your other devices in about a second, everything else a moment later.`),
-    h('div',{class:'btns'},btn('Try again now',again,'main'),btn('Turn off here',()=>{const n=live?.status.pending||0;
+    h('p',{class:'soft'},'Signed in as '+liveCfg.email),
+    h('div',{class:'btns'},btn('Sync now',again),btn('Turn off here',()=>{const n=live?.status.pending||0;
       const s=sheet({title:'Turn off live sync here?'});s.body(h('p',null,(n?`${n} ${P.plural(n,'change')} from this device ${n===1?'has':'have'} not been sent yet. `:'')+'Your data stays on this device and on the others.'));
       s.foot(h('div',{class:'btns'},btn('Cancel',()=>s.close()),btn('Turn off',()=>{liveOff();s.close();App.redraw()},'main')))}))));
   const err=h('p',{class:'bad',role:'alert'}),conf=h('textarea',{class:'in',rows:'4',placeholder:'const firebaseConfig = { … }',...p}),mail=input({type:'email',inputmode:'email',autocomplete:'username',...p}),pass=input({type:'password',autocomplete:'current-password'}),go=h('button',{type:'submit',class:'btn main'},'Turn on live sync');
@@ -8331,7 +8341,7 @@ function livePanel(){
     h('p',{class:'soft'},'Setting it up once takes about ten minutes. ',h('a',{href:GUIDE,target:'_blank',rel:'noopener'},'Open the guide')),
     field('Firebase configuration',conf,'from your project settings'),field('Email',mail),field('Password',pass,'not kept on this device'),err,h('div',{class:'btns'},go)));
 }
-const drivePanel=()=>panel({title:'Photos'},bodyOf(h('p',{class:'photoline',role:'status'},photoLine()||'No photos yet.'),h('p',{class:'soft'},'Originals go to the folder Morrow in your own Google Drive, through the script of your Google Sheet. It can open only files that it made itself.'),HOST&&driveForm()));
+const drivePanel=()=>panel({title:'Photos'},bodyOf(h('p',{class:'photoline',role:'status'},photoLine()),HOST&&driveForm()));
 // inside Morrow the sheet is read through Morrow, but only its script may write photos: it needs the same address and key as the phone
 function driveForm(){
   const c=parsed(DRIVE);
@@ -8348,12 +8358,13 @@ function scriptForm(label,done,...top){
 }
 function sheetPanel(){
   if(cfg)return panel({title:'Google Sheet'},bodyOf(h('p',{class:'syncline',role:'status'},line()),h('p',{class:'soft'},liveCfg?'With live sync on, the sheet is your backup and is written every few minutes.':'Changes go out after a moment. While you are shopping, the app looks for changes every eight seconds.'),
-      h('div',{class:'btns'},btn('Sync now',run),!HOST&&btn('Turn off here',()=>{clearTimeout(timer);cfg=client=status=null;put(KEY,null);toast('The sheet is no longer used here. The data stays.');App.redraw()}))));
+      h('div',{class:'btns'},btn(liveCfg?'Update the sheet now':'Sync now',run),!HOST&&btn('Turn off here',()=>{clearTimeout(timer);cfg=client=status=null;put(KEY,null);toast('The sheet is no longer used here. The data stays.');App.redraw()}))));
   if(HOST)return panel({title:'Google Sheet'},bodyOf(h('p',null,'Not connected. Open “More” at the top of this page and choose “Connect a Google Sheet”.')));
   return panel({title:'Google Sheet'},h('div',{class:'pbody'},scriptForm('Connect the sheet',(v,err)=>{cfg={...v,rev:0,at:null};if(!save()){cfg=null;err.textContent='This browser does not allow saving.';return}connect();App.redraw();run()},
     h('p',null,'A backup in a private Google Sheet of your own. It also joins your devices, more slowly than live sync, and it carries your photos to Google Drive.'))));
 }
-const page=()=>Store.isExample?panel(null,P.empty('The example is on. Nothing in it is sent anywhere, and your own data waits unchanged.')):[livePanel(),sheetPanel(),drivePanel(),panel(null,h('div',{class:'pbody prose'},h('p',{class:'holds'},holds()),
+const page=()=>Store.isExample?panel(null,P.empty('The example is on. Nothing in it is sent anywhere, and your own data waits unchanged.')):[livePanel(),sheetPanel(),drivePanel(),h('details',{class:'panel syncmore'},h('summary',null,'How it works'),h('div',{class:'pbody prose'},h('p',{class:'holds'},holds()),
+  h('p',null,'Photos go to the folder Morrow in your own Google Drive, through the script of your Google Sheet. It can open only files that it made itself.'),
   h('p',null,'What is on your devices is joined, never replaced. If the same detail was changed on two devices, the later change counts.'),
   !HOST&&h('p',null,'An iPhone stops websites in the background. What you change without internet goes out when you open the app again. Safari and the Home Screen icon each keep their own data, so connect the one you use.')))];
 window.Syncing={start,waiting,disconnect,line:()=>state().text,page,state,mark,net,again,on:()=>!!cfg||!!liveCfg,
@@ -8586,7 +8597,7 @@ function mealRow(i,cls,key){
   const {d,m,x,state}=i,future=d>App.today(),name=nameOf(i),sub=subOf(i);
   let trail=null;
   if(state==='empty')trail=h('button',{type:'button',class:'pt-trail pt-add',key:key+'-add','aria-label':future?`Plan ${word(m)}`:`Add food to ${word(m)}`,onclick:()=>future?pickRecipe(d,m):Diary.addSheet(d,m)},icon('plus'));
-  else if(state==='missing')trail=h('button',{type:'button',class:'pt-trail pt-miss',key:key+'-miss','aria-label':`${i.need.list.length} ingredients missing for ${name}`,onclick:()=>missingSheet(x)},h('span',null,i.need.todo.length?icon('shopping'):icon('check'),missWord(i.need)));
+  else if(state==='missing')trail=h('button',{type:'button',class:'pt-trail pt-miss',key:key+'-miss','aria-label':`${i.need.list.length} ingredients missing for ${name}${i.need.todo.length?'':', all on your list'}`,onclick:()=>missingSheet(x)},i.need.todo.length?h('span',null,icon('shopping'),missWord(i.need)):h('span',{class:'on',title:'On your list'},icon('shopping'),icon('check')));
   else if(state==='ready')trail=h('a',{class:'pt-trail pt-go',key:key+'-go',href:`#cook/${enc(x.recipeId)}/go`,'aria-label':'Start cooking '+name},h('span',null,'Cook'));
   else if(state==='eaten')trail=h('span',{class:'pt-trail pt-done',role:'img','aria-label':'Eaten'},icon('check'));
   return h('div',{class:`pt-meal s-${state} ${cls||''}`},
@@ -9110,9 +9121,9 @@ function detail(id){
   const i=P.st().shop[id];if(!i)return;
   const days=Buying.daysOf(),x=Buying.sums(i,days),d=P.deptOf(i)||'Other',s=sheet({title:i.name,sub:d});
   const fact=(k,v)=>h('div',null,h('dt',null,k),h('dd',null,v));
-  const mine=i.plan&&i.plan.q!=null&&i.q!=null&&i.u===i.plan.u&&i.q>i.plan.q?P.qty(Math.round((i.q-i.plan.q)*100)/100,i.u):null;
+  const mine=i.plan&&i.plan.q!=null&&i.q!=null&&i.u===i.plan.u&&i.q>i.plan.q?P.qty(Math.round((i.q-i.plan.q)*100)/100,i.u):x.need!=null&&x.homeText==='nothing'&&i.u===x.u&&i.q>x.need?P.qty(Math.round((i.q-x.need)*100)/100,i.u):null;
   s.body(h('div',{class:'stack'},
-    h('dl',{class:'ps-facts'},fact('To buy',amountOf(i)||'As needed'),x.need!=null&&fact('Needed in total',P.qty(x.need,x.u)),mine&&fact('Added by you',mine),fact('At home',x.homeText==='nothing'?'Nothing':x.homeText),fact('Category',d),i.checked&&fact('Basket','Yes')),
+    h('dl',{class:'ps-facts'},fact('To buy',amountOf(i)||'As needed'),x.need!=null&&fact('Needed for meals',P.qty(x.need,x.u)),mine&&fact('Added by you',mine),fact('At home',x.homeText==='nothing'?'Nothing':x.homeText),fact('Category',d),i.checked&&fact('Basket','Yes')),
     h('section',null,h('h3',null,x.dishes.length?'For these meals':'Why it is on the list'),x.dishes.length?h('div',{class:'ps-meals'},x.dishes.map(v=>h(v.r?'a':'div',{class:'ps-meal',href:v.r?'#cook/'+encodeURIComponent(v.r.id):null},v.r&&P.dish(v.r,'s'),
       h('span',null,h('b',null,v.n),h('small',null,[v.d&&Buying.word(v.d),v.q!=null&&P.qty(v.q,x.u)].filter(Boolean).join(' · '))),v.r&&icon('right')))):h('p',{class:'soft'},'You added it yourself.'))));
   s.foot(h('div',{class:'btns'},btn('Remove',()=>{if(run({t:'shop.del',itemId:id},{say:i.name+' removed',sheet:s}))s.close()},'red',{key:'rm'}),btn('Edit',()=>{s.close();Shopping.itemSheet(id)},'main',{key:'edit'})));
@@ -9128,18 +9139,18 @@ function finish(){
     const l=ticked();shown=ids();if(!l.length)return s.close();
     const rows=l.map(i=>{
       const op=Buying.buyOp(i),v=vals.get(i.id)||vals.set(i.id,{q:KN.fmt(op.q,3),price:''}).get(i.id);
-      const q=numIn(null,unit(op.u),{'aria-label':'Amount of '+i.name,key:'q-'+i.id,oninput:()=>v.q=q.input.value}),p=numIn(null,'€',{'aria-label':'Price of '+i.name,placeholder:'Price',key:'p-'+i.id,oninput:()=>v.price=p.input.value});
+      const q=numIn(null,unit(op.u),{'aria-label':'Amount of '+i.name,key:'q-'+i.id,oninput:()=>v.q=q.input.value}),p=numIn(null,'€',{'aria-label':'Price of '+i.name,placeholder:'0.00',key:'p-'+i.id,oninput:()=>v.price=p.input.value});
       q.input.value=v.q;p.input.value=v.price;
       const listed=i.q&&(op.u!==i.u?'On the list: '+amountOf(i):'');
-      return h('div',{class:'ps-buy'},h('div',{class:'ps-buyname'},h('b',null,i.name),listed&&h('small',null,listed)),
-        h('button',{type:'button',class:'txt',key:'back-'+i.id,'aria-label':`Put ${i.name} back on the list`,onclick:()=>run({t:'shop.check',itemId:i.id,checked:false},{})},'Put back'),q,p);
+      return h('div',{class:'ps-buy'},h('button',{type:'button',class:'ps-back',key:'back-'+i.id,'aria-label':`Put ${i.name} back on the list`,onclick:()=>run({t:'shop.check',itemId:i.id,checked:false},{})},h('span',null,icon('check'))),
+        h('div',{class:'ps-buyname'},h('b',null,i.name),listed&&h('small',null,listed)),q,p);
     });
     const receipt=ReceiptUI.listBtn(false),label=receipt.querySelector('span')||(receipt.tagName==='A'?receipt.lastChild:null);
     if(label&&!/Reading|Finish/.test(label.textContent))label.textContent='Compare with a receipt';
     receipt.classList.add('wide');
     receipt.addEventListener('change',()=>s.close());if(receipt.tagName==='BUTTON')receipt.addEventListener('click',()=>s.close());
     s.title('Finish shopping',`${l.length} ${P.plural(l.length,'item')} in the basket`);
-    s.body(h('div',{class:'stack'},h('p',{class:'note'},'Change an amount if you bought something else. Prices are optional. If you bought less, the rest stays on the list.'),h('div',null,rows),receipt,
+    s.body(h('div',{class:'stack'},h('p',{class:'note'},'Change an amount if you bought something else. If you bought less, the rest stays on the list. Prices are optional.'),h('div',null,rows),receipt,
       h('div',{class:'btns'},txt('Set dates and places one by one',()=>{s.close();Shopping.record(ticked().map(i=>i.id))},{key:'one'}))));
     s.foot(btn(`Move ${l.length} to Pantry`,confirm,'main',{'data-once':true,key:'mv'}));
   }
@@ -9283,7 +9294,7 @@ function draw(){
   const tips=!query&&(filter==='all'||filter==='soon')?ideas(here):[];
   if(tips.length&&filter==='soon')out.unshift(useUp(tips));
   if(tips.length&&filter==='all')out.unshift(h('button',{type:'button',class:'panel pp-hint',key:'useup',onclick:()=>pick('soon')},P.disc('dinner','m'),
-    h('span',null,h('b',null,'Use it up'),h('small',null,'Recipes for '+P.list(tips.slice(0,2).map(t=>t.s.lot.name)))),icon('right')));
+    h('span',null,h('b',null,'Use up '+tips[0].s.lot.name),h('small',null,[tips[0].best.recipe.name,tips[0].best.recipe.total&&tips[0].best.recipe.total+' min',tips[0].best.n?tips[0].best.n+' missing':'all at home'].filter(Boolean).join(' · '))),icon('right')));
   const buy=filter==='low'?show.filter(s=>!onList(s)):[];
   if(buy.length>1)out.unshift(btn(`Add ${buy.length} to Shopping`,()=>review(show),'main wide',{key:'review'}));
   page.list.replaceChildren(...out);
@@ -9413,7 +9424,8 @@ function open(o){
   const m=id&&Photos.row(id),pdf=o.kind==='receipt';
   const picture=()=>(id&&Photos.card(id))||(o.kind==='cover'?Photos.cover(o.ref):null);
   const shown=h('div',{class:'ph-shot'});
-  const paint=src=>{shown.replaceChildren(src?h('img',{src,alt:o.title?'Photo of '+o.title:'Your photo'})
+  const drawn=o.kind==='cover'&&Store.state.recipes[o.ref]; // without a photo the drawing that the pages show
+  const paint=src=>{shown.replaceChildren(!src&&drawn?P.dish(drawn):src?h('img',{src,alt:o.title?'Photo of '+o.title:'Your photo'})
     :m?.type==='application/pdf'?h('span',null,icon('receipt'),'PDF file'):h('span',null,icon('camera'),'No photo yet'))};
   paint(picture());
   let off=null;
@@ -9621,21 +9633,21 @@ function recipe(r,portions){
   };
   const add=x.todo.length?btn(`Add ${x.todo.length} missing to Shopping`,()=>run({t:'shop.add',items:P.lackItems(x.todo,[r.name])},{say:`${x.todo.length} on the shopping list`}),'wide',{key:'ck-add','data-once':true})
     :x.list.length?h('a',{class:'btn wide',href:'#shopping'},x.list.length===1?'The missing item is on Shopping':`All ${x.list.length} missing are on Shopping`):null;
-  const facts=[r.active&&['Hands-on',time(r.active)],r.total&&['Total',time(r.total)],r.keeps&&['Keeps',`${r.keeps} ${P.plural(r.keeps,'day')}`]].filter(Boolean);
+  const facts=[r.active&&['Hands-on',time(r.active)],r.total&&['Total',time(r.total)],r.keeps&&['Keeps',`${r.keeps} ${P.plural(r.keeps,'day')}`],r.ing.length&&['Ingredients',x.list.length?`${x.list.length} missing`:'All at home']].filter(Boolean);
   return[
     h('div',{class:'ck-mini','aria-hidden':'true'},P.dish(r),h('b',null,r.name)),
     bigPhoto(r),
     h('h2',{class:'ck-name'},r.name),
     facts.length>0&&h('dl',{class:'ck-facts'},facts.map(([k,v])=>h('div',null,h('dt',null,k),h('dd',null,v)))),
     avoid&&P.warn('Contains something on your avoid list.'),
-    h('div',{class:'ck-actions'},h('a',{class:'btn main wide',href:`#cook/${enc(r.id)}/go`,key:'ck-go'},going?`Continue cooking at step ${s.step+1}`:'Start cooking'),
-      h('div',{class:'ck-two'},btn('Assign to plan',()=>toPlan('Assign to plan',r.name,mealOf(r),()=>({kind:'cook',recipeId:r.id,portions:portions[r.id]??r.serves})),'',{key:'ck-plan'}),
-        btn('Log a portion',()=>Diary.recipeSheet(r),'',{key:'ck-log'}))),
     h('section',{class:'panel ck-sec'},h('div',{class:'ck-portions'},h('h3',null,'Portions'),sp.el),
       P.track()==='none'?null:known?h('div',{class:'ck-nut'},h('p',null,P.MACROS.some(k=>P.partial(sum[k]))?'Per portion, at least':val.est?'Per portion, estimate':'Per portion'),P.strip(sum,true)):h('p',{class:'soft ck-nut'},'Nutrition is not known. Link the ingredients to foods under Edit.')),
     h('section',{class:'panel ck-sec'},h('h3',null,'Ingredients'),r.ing.length?h('ul',{class:'ck-ing'},x.miss.map(ing)):h('p',{class:'soft'},'No ingredients entered.'),add),
+    h('div',{class:'ck-two'},btn('Assign to plan',()=>toPlan('Assign to plan',r.name,mealOf(r),()=>({kind:'cook',recipeId:r.id,portions:portions[r.id]??r.serves})),'',{key:'ck-plan'}),
+      btn('Log a portion',()=>Diary.recipeSheet(r),'',{key:'ck-log'})),
     r.steps.length>0&&h('section',{class:'panel ck-sec'},h('h3',null,'Steps'),h('ol',{class:'ck-steps'},r.steps.map((t,i)=>h('li',null,h('b',null,i+1),h('span',null,t))))),
-    r.note&&h('section',{class:'panel ck-sec'},h('h3',null,'Note'),h('p',null,r.note))];
+    r.note&&h('section',{class:'panel ck-sec'},h('h3',null,'Note'),h('p',null,r.note)),
+    h('a',{class:'ck-start',href:`#cook/${enc(r.id)}/go`,key:'ck-go'},going?`Continue cooking at step ${s.step+1}`:'Start cooking')];
 }
 // the short head shows once the name has left the screen
 function sticky(){
@@ -10065,7 +10077,7 @@ function edit(x){
 
 // ---- enter a number or a name ----
 function type(){
-  const s=sheet({title:'Number or name',tall:true});
+  const s=sheet({title:'Type number or name',tall:true});
   const c={...ctx,after:()=>{ctx.after?.()}};
   const find=Food.finder({ctx:c,placeholder:'Barcode number or name',pick:f=>Food.openFood(f,c),start:()=>{
     const l=Food.recent(8);
@@ -10144,7 +10156,7 @@ function dock(){
       :[file('Take photo of the meal','main','image/*',pickOne,{capture:'environment'}),h('div',{class:'scn-two'},file('Choose photo','','image/*',pickOne),btn('Log by name',manual,'',{key:'manual'}))];
   }
   const n=items().length;
-  return[el.card,h('div',{class:'scn-two'},btn('Number or name',type,n?'':'scn-wide',{key:'type'}),!single&&n>0&&btn(`${n} scanned, review`,review,'main',{key:'review'}))];
+  return[el.card,h('div',{class:'scn-two'},btn('Type number or name',type,n?'':'scn-wide',{key:'type'}),!single&&n>0&&btn(`${n} scanned, review`,review,'main',{key:'review'}))];
 }
 function guide(){
   if(mode==='food'&&shot)return[h('img',{src:shot.url,alt:'Your photo of the meal'})];

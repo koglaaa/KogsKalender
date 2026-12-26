@@ -2,6 +2,23 @@
 
 Versions follow the pattern major.minor.patch. The new features are explained in [FEATURES.md](FEATURES.md).
 
+## 3.7.0-beta.1 (2026-12-26, branch `claude/table-mobile`)
+
+**Morrow Table on the phone and in Morrow is one product.** Live sync and photos need a one-time setup: `sync/SETUP.md` in the repository KogsScanner. Without it everything works as before.
+
+### Added
+- **Live sync** through a free Firebase database of your own: shopping, pantry, meals, water, meal plan and recipes appear on the other devices by themselves. Changes made without a connection are kept and sent later. The Google Sheet stays as backup.
+- **Meal plan and water go both ways** between Morrow and the phone.
+- **Photos** of recipes, products, meals and receipts, kept privately in your Google Drive in the folder Morrow.
+- **Phone pages** for Today, Pantry, Scan, Cook, Shopping and the week.
+- Example data for trying things out. It exists in memory only.
+- Morrow asks once before it starts the program that reaches your database.
+
+### Changed
+- Two devices that change different parts of the same thing both keep their change. Undo takes back only what the undone step changed.
+- Buying part of an amount leaves the rest on the list, on every device.
+- Opening Morrow Table writes nothing by itself.
+
 ## 3.6.0-beta.3 (2026-12-26, experimental)
 
 ### Changed
