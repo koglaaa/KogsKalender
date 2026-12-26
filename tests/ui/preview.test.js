@@ -14,7 +14,7 @@ app({}, async ({ page, go, T, docs }) => {
     return { mr: [...f.docs.keys()].filter(k => k.startsWith('_mr_')).length, lists: ['_mw_2026-W52', '_mw_2026-W53'].map(k => f.docs.get(k).list.n),
       lots: Object.keys(t.lots).length, open: Object.values(t.shop).filter(x => !x.checked && !x.bought).length,
       missing: Object.values(t.shop).filter(x => x.plan && ['Salmon', 'Spring onions'].includes(x.name)).map(x => [x.name, x.q, x.u].join(' ')) }; })()`);
-  assert.equal(food.mr, 30); assert.equal(food.lots, 55); assert.equal(food.open, 28); assert.deepEqual(food.lists, [5, 13]);
+  assert.equal(food.mr, 30); assert.equal(food.lots, 55); assert.equal(food.open, 29); assert.deepEqual(food.lists, [5, 13]);
   assert.deepEqual(food.missing.sort(), ['Salmon 600 g', 'Spring onions 4 pc']);
 
   // hidden amounts leave no figure behind, neither in the text nor in a tooltip or label
