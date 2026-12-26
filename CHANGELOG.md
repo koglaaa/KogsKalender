@@ -2,6 +2,13 @@
 
 Versions follow the pattern major.minor.patch. The new features are explained in [FEATURES.md](FEATURES.md).
 
+## 3.6.0-beta.3 (2026-12-26, experimental)
+
+### Changed
+- Shopping: a ticked item stays where it is, struck through, so that it can be taken back. After two and a half seconds without another tick, the ticked items glide to the bottom of their department.
+- Kitchen towels, napkins, baking paper and other household items with English names are recognised as household.
+- **Everything that is bought moves to Pantry**, kitchen towels and soap too, and the button counts all of it. Household items have no best-before date there and are not offered as food. Bags, deposits and fees on a receipt are still only paid for.
+
 ## 3.6.0-beta.2 (2026-12-26, experimental)
 
 **Two ways to finish shopping.**

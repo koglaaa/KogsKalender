@@ -782,6 +782,7 @@ mark{background:none;color:inherit;font-weight:700}
   .brow .tick{display:flex;align-items:center;justify-content:center;flex:none;width:32px;margin:0;padding:0;cursor:pointer}.brow .tick input{width:18px;height:18px;margin:0}
   .bname{flex:1;min-width:0;display:grid;grid-template-columns:minmax(0,1fr) auto 66px;align-items:center;gap:8px;padding:4px 4px;border:0;background:none;color:inherit;font:inherit;font-size:.875rem;text-align:left}
   .bname b{font-weight:500;line-height:1.25;overflow-wrap:anywhere}.bq{font-weight:600;white-space:nowrap}.bd{font-size:.8125rem;color:var(--soft);text-align:right}.bd.now{color:var(--amber);font-weight:600}
+  .brow.glide{position:relative;z-index:1;background:var(--panel);box-shadow:0 2px 10px rgba(0,0,0,.08)}
   .brow.done b{color:var(--soft);text-decoration:line-through;text-decoration-thickness:1px}.brow.done .bq{color:var(--soft);font-weight:500}
   .blist{list-style:none;margin:0;padding:0}.blist li{display:flex;align-items:center;gap:9px;min-height:32px;border-top:1px solid var(--line)}.blist li:first-child{border-top:0}
   .blist .ico{width:16px;height:16px;color:var(--green)}.blist b{flex:1;font-weight:500}.blist span{white-space:nowrap;font-weight:600}.blist.old{color:var(--soft)}.blist.old span{font-weight:400}
@@ -1042,7 +1043,7 @@ const OLD={'Fruit & veg':'Fruit & vegetables','Bread':'Bread & bakery','Chilled'
 
 // The first rule that fits wins, so the narrow ones stand first. Text: lower case, ä ö ü ß written as a o u ss.
 const RULES=[
-  ['Household & care',/toilettenp|klopapier|kuchenrolle|taschent|serviette(?!n ?kn)|mullsack|mullbeutel|\bfolie|alufolie|frischhalte|backpapier|spulmittel|geschirr|waschmittel|weichspul|reiniger|schwamm(?!erl)|batterie|kerze|shampoo|duschgel|seife|zahn(past|cr|burst)|\bdeo|windel|rasier|\bwatte|sonnencreme|handcreme|toilet paper|kitchen roll|tissue|detergent|soap|toothpaste|cleaner|trash bag|bin bag|sponge|candle|katzenfutter|hundefutter|cat food|dog food|\btabs\b/],
+  ['Household & care',/toilettenp|klopapier|kuchenrolle|taschent|serviette(?!n ?kn)|mullsack|mullbeutel|\bfolie|alufolie|frischhalte|backpapier|spulmittel|geschirr|waschmittel|weichspul|reiniger|schwamm(?!erl)|batterie|kerze|shampoo|duschgel|seife|zahn(past|cr|burst)|\bdeo|windel|rasier|\bwatte|sonnencreme|handcreme|toilet paper|kitchen roll|tissue|detergent|soap|toothpaste|cleaner|trash bag|bin bag|sponge|candle|katzenfutter|hundefutter|cat food|dog food|\btabs\b|(kitchen|paper|tea|dish|hand) ?(towel|cloth)|(toilet|loo) ?rolls?|napkin|handkerchief|(garbage|rubbish|freezer) bag|(aluminium|aluminum|tin|kitchen) foil|cling ?film|(baking|parchment) paper|washing (up|powder|liquid)|laundry|dishwasher|softener|bleach|shower gel|conditioner|deodorant|toothbrush|dental floss|razor|shaving|sunscreen|(hand|face|sun) cream|lotion|nappies|nappy|diaper|cotton (pad|bud|wool)|tampon|slipeinlage|light bulb|gluhbirne|\blighter|feuerzeug|\bputz(tuch|lappen|mittel)|kuchentuch/],
   ['Frozen',/tiefkuhl|\btk\b|gefroren|frozen|speiseeis|eiscreme|ice cream|eiswurfel|pommes|fischstabchen|fish fingers|rostinchen/],
   ['Bread & bakery',/\w(brot|semmel|weckerl|striezel)\b/], // Milchbrot, Buttersemmel, Sonnenblumenbrot
   ['Breakfast & baking',/erdnussbutter|peanut butter|mandelmus|marmelade|konfiture|\bjam\b|honig|\bhoney|nutella|haselnusscreme|musli|muesli|cornflakes|haferfl|oats|oatmeal|granola|porridge|cereal|mehl\b|\bflour|\bhefe|\bgerm\b|yeast|backpulver|baking|vanille?zucker|staubzucker|zucker$|zucker |^sugar|kakao(pulver)?\b|cocoa|puddingpulver|proteinpulver|protein powder|whey|gries+\b|chia|leinsamen|starke\b|ahornsirup|maple syrup/],
@@ -2653,15 +2654,17 @@ function linesFromItems(items) {
 
 // German joins words, so a household word inside a food name must not count: Sonnenblumenbrot, Schwammerl, Serviettenknödel,
 // Bauernpfandl, Pflastersteine (gingerbread). Flowers are a word that starts or ends with "blumen".
-const NON_FOOD = new RegExp([
-  'sackerl', 'trage?tasche', 'obstsack', 'stofftasche', 'papiertasche', 'einkaufstasche', 'pfand(?!l(?:\\b|n))', 'leergut', 'waschmittel', 'spulmittel', 'spuelmittel', 'spülmittel',
-  'gutschein', 'toilettenpapier', 'klopapier', '\\bwc\\b', 'küchenrolle', 'kuechenrolle', 'taschentuch', 'taschentüch', 'zahnpasta', 'zahncreme',
+const PAID_ONLY = ['sackerl', 'trage?tasche', 'obstsack', 'stofftasche', 'papiertasche', 'einkaufstasche', 'pfand(?!l(?:\\b|n))', 'leergut',
+  'gutschein', 'liefergebühr', 'versand', 'servicegebühr'];
+const NON_FOOD = new RegExp([...PAID_ONLY, 'waschmittel', 'spulmittel', 'spuelmittel', 'spülmittel',
+  'toilettenpapier', 'klopapier', '\\bwc\\b', 'küchenrolle', 'kuechenrolle', 'taschentuch', 'taschentüch', 'zahnpasta', 'zahncreme',
   'zahnbürste', 'shampoo', 'duschgel', '\\bseife', 'flüssigseife', '\\bdeo', 'windel', 'batterie', 'müllsack', 'müllbeutel', 'alufolie',
   'frischhaltefolie', 'backpapier', 'serviette(?!n-?kn)', '\\bkerze', 'zeitung', 'zigarette', 'tabak', 'katzen(?!zungen)', 'hunde(?!rt)', 'reiniger',
-  'weichspüler', 'weichspueler', '\\bputz', 'schwamm(?!erl)', 'rasier', 'tampon', 'slipeinlage', '\\bwatte', 'pflaster(?!stein)', '\\bblumen(?!kohl|honig)', 'blumen(?![a-zäöüß])', 'feuerzeug',
-  'liefergebühr', 'versand', 'servicegebühr'
+  'weichspüler', 'weichspueler', '\\bputz', 'schwamm(?!erl)', 'rasier', 'tampon', 'slipeinlage', '\\bwatte', 'pflaster(?!stein)', '\\bblumen(?!kohl|honig)', 'blumen(?![a-zäöüß])', 'feuerzeug'
 ].join('|'), 'i');
 const isFood = name => !NON_FOOD.test(String(name ?? ''));
+// kitchen towels go into the pantry too; bags, deposits and fees are only paid for
+const isKept = (re => name => !re.test(String(name ?? '')))(new RegExp(PAID_ONLY.join('|'), 'i'));
 const isDeposit = name => /pfand(?!l(?:\b|n))|leergut/i.test(String(name ?? ''));
 
 const FREEZER = /\btk\b|^tk[- ]|tiefk|gefroren|speiseeis|\beis\b|eiscreme|pizza(?!teig|k[äa]|tomat|gew|sauce|so[sß]|mehl|schinken|salami)|fischst|pommes/i;
@@ -3083,7 +3086,7 @@ function propose(state, parsed) {
       ((food && i.foodId === food.id) || KN.markId(i.name) === key || (mark?.as && KN.markId(i.name) === KN.markId(mark.as)) || (food && KN.markId(i.name) === KN.markId(food.name))));
     if (wanted) settled.add(wanted.id);
     return {
-      ...it, name: mark?.as || it.name, printed: it.name, key, stock: mark ? mark.stock : it.food, foodId: food ? food.id : null, food, amount, unitFrom: one ? null : told ? 'me' : 'guess', sizeFrom,
+      ...it, name: mark?.as || it.name, printed: it.name, key, stock: !it.food && isKept(it.name) || (mark ? mark.stock : it.food), foodId: food ? food.id : null, food, amount, unitFrom: one ? null : told ? 'me' : 'guess', sizeFrom,
       loc: mark ? mark.loc : it.loc, itemId: wanted ? wanted.id : null, known: !!(mark || food)
     };
   });
@@ -3098,7 +3101,7 @@ function propose(state, parsed) {
   return rows;
 }
 
-const Receipt = { linesFromItems, parse, isFood, isDeposit, guessLoc, rid, propose };
+const Receipt = { linesFromItems, parse, isFood, isKept, isDeposit, guessLoc, rid, propose };
 if (typeof module !== 'undefined' && module.exports) module.exports = Receipt; else root.Receipt = Receipt;
 })(typeof self !== 'undefined' ? self : this);
 
@@ -4613,7 +4616,9 @@ function together(list){ // [{r, n}]
   for(const {r,n} of list)for(const i of KN.scale(r,n).ing){const k=(i.foodId||KN.normName(i.n))+'|'+(KN.anyUnit(i.u||'pc')||i.u),x=by.get(k);if(x&&x.q!==null&&i.q!==null)x.q=+(x.q+i.q).toFixed(3);else by.set(x?k+by.size:k,{...i})}
   return{serves:1,name:'',ing:[...by.values()]};
 }
-window.P={lack,lackItems,together,slotFor,disc,deptOf,deptDisc,mark,dish,search,MEAL,LOC,NUT,MACROS,SHORT,st,prof,num,track,food,foodByCode,n0,nval,plural,qty,isPack,guessed,lotUnit,lotQty,eur,fig,qfig,sfig,asSum,partial,gaps,D,dshort,dweek,dayName,dnear,status,until,mealNow,
+// kitchen towels and soap are in the pantry like everything else, but nobody eats them
+const eaten=l=>l.kind==='batch'||deptOf(l)!=='Household & care';
+window.P={eaten,lack,lackItems,together,slotFor,disc,deptOf,deptDisc,mark,dish,search,MEAL,LOC,NUT,MACROS,SHORT,st,prof,num,track,food,foodByCode,n0,nval,plural,qty,isPack,guessed,lotUnit,lotQty,eur,fig,qfig,sfig,asSum,partial,gaps,D,dshort,dweek,dayName,dnear,status,until,mealNow,
   panel,row,btn,txt,ib,empty,warn,field,input,numIn,choice,unitsFor,resultLine,amount,dateForm,place,stepper,aislePick,label,strip,sourceLine,foodSub,list,shareText,saveFile};
 })();
 
@@ -5068,7 +5073,7 @@ Views.today={
 let addTab='recent'; // stays while the app is open
 function addSheet(d,m){
   const name=P.MEAL[m].toLowerCase(),s=sheet({title:'Add to '+name,sub:d===App.today()?null:P.dweek(d),tall:true});
-  const ctx={d,meal:m},all=KN.stock(P.st(),App.today()),home=all.filter(x=>x.state!=='blocked'),blocked=all.length-home.length;
+  const ctx={d,meal:m},all=KN.stock(P.st(),App.today()).filter(x=>P.eaten(x.lot)),home=all.filter(x=>x.state!=='blocked'),blocked=all.length-home.length;
   const batches=home.filter(x=>x.lot.kind==='batch'),foods=home.filter(x=>x.lot.kind!=='batch');
   const recipes=Object.values(P.st().recipes).sort((a,b)=>b.fav-a.fav||a.name.localeCompare(b.name));
   const foodRow=f=>{const u=Food.lastUsed(f),n=KN.nutrients(f,u.q,u.u);return row({title:f.name,sub:[f.brand,P.qty(u.q,u.u,true)].filter(Boolean).join(', '),fig:P.track()!=='none'&&n.kcal!==null?P.fig(P.nval('kcal',n.kcal),'kcal'):null,onclick:()=>Food.openFood(f,ctx)})};
@@ -5386,7 +5391,7 @@ let filter='all',query='',dept='',list=null;
 // another choice begins at the top of the list; the bar above it never moves
 const show=()=>{list.replaceChildren(groups());App.paneTop('pantry')};
 
-const row1=(s,find)=>row({title:P.mark(s.lot.name,find),lead:s.lot.kind==='batch'?P.disc('lunch','m'):P.deptDisc(P.deptOf(s.lot)),sub:h('span',null,find&&!find.test(s.lot.name)?[s.food?.brand,s.food?.de].filter(Boolean).map(t=>[P.mark(t,find),', ']):'',filter==='dates'?P.LOC[s.lot.loc]+', ':'',P.status(s)),fig:P.qfig(s.q,P.lotUnit(s.lot)),onclick:()=>lotSheet(s.lot.id),key:'l-'+s.lot.id});
+const row1=(s,find)=>row({title:P.mark(s.lot.name,find),lead:s.lot.kind==='batch'?P.disc('lunch','m'):P.deptDisc(P.deptOf(s.lot)),sub:h('span',null,find&&!find.test(s.lot.name)?[s.food?.brand,s.food?.de].filter(Boolean).map(t=>[P.mark(t,find),', ']):'',filter==='dates'?P.LOC[s.lot.loc]+(P.eaten(s.lot)?', ':''):'',(P.eaten(s.lot)||s.lot.date.d)&&P.status(s)),fig:P.qfig(s.q,P.lotUnit(s.lot)),onclick:()=>lotSheet(s.lot.id),key:'l-'+s.lot.id});
 function groups(){
   const all=KN.stock(P.st(),App.today()),find=query?KN.matcher(query):null,line=s=>row1(s,find);
   const found=find?all.filter(s=>find.test(s.lot.name,s.food?.brand,s.food?.de)):all,hit=found.filter(s=>!dept||s.lot.kind!=='batch'&&(P.deptOf(s.lot)||'Other')===dept);
@@ -5396,7 +5401,7 @@ function groups(){
     :P.empty(`Nothing in the pantry matches “${query}”.`,btn(`Put “${query}” in the pantry`,()=>add(query),'main'),btn(`Put “${query}” on the shopping list`,()=>run({t:'shop.add',items:[{name:query,foodId:null,q:null,u:null,aisle:'',need:[],src:'me'}]},{say:query+' is on the shopping list'})))):null;
   if(!hit.length)return none()||h('p',{class:'soft'},'Nothing here.');
   if(filter==='dates'){
-    const d=hit.filter(s=>['blocked','check','soon'].includes(s.state)),rest=hit.filter(s=>s.state==='nodate');
+    const d=hit.filter(s=>['blocked','check','soon'].includes(s.state)),rest=hit.filter(s=>s.state==='nodate'&&P.eaten(s.lot));
     if(find&&!d.length&&!rest.length)return none();
     return h('div',{class:'cols '+(rest.length?'c2':'whole')},d.length?panel({title:'Expired or expiring soon'},d.map(line)):panel(null,h('div',{class:'pbody'},h('p',{class:'soft'},'No date is close or has passed.'))),rest.length>0&&panel({title:'No date entered'},rest.map(line)));
   }
@@ -5433,22 +5438,22 @@ function lotSheet(id){
   const sh=sheet({title:s.lot.name,sub:s.food&&P.foodSub(s.food)});
   const off=Store.on(()=>{s=find(id);if(!sh.open)return off();if(s)show();else{off();sh.close()}});
   function show(){
-    const l=s.lot,open=l.opened;
+    const l=s.lot,open=l.opened,eat=P.eaten(l);
     const fact=(t,v,b,fn,sub)=>row({title:t,sub,fig:h('span',{class:'factv'},v),after:h('button',{type:'button',class:'txt',onclick:fn,'aria-label':`${b}: ${t}`},b)});
     sh.body(h('div',{class:'stack'},s.state==='blocked'&&P.warn('The use-by date has passed. It is left out of suggestions and cannot be eaten or cooked from here. If the date is wrong, change it.'),
       h('div',{class:'rows'},
         fact('Left',P.lotQty(s.q,l),'Correct amount',()=>part(s,'count')),
         l.kind==='food'&&l.unit==='pc'&&fact('Counted in',P.isPack(l)?'Packs':'Pieces','Change',()=>unitSheet(s),P.guessed(l)?'Guess, size not known':'Size not known'),
         fact('Place',P.LOC[l.loc],'Move',()=>part(s,'move')),
-        fact('Date',P.status(s),'Change',()=>dates(s)),
+        (eat||l.date.d)&&fact('Date',P.status(s),'Change',()=>dates(s)),
         l.kind==='batch'?row({title:'Cooked',fig:h('span',null,l.cooked?P.dweek(l.cooked):'')})
           :fact('Opened',open?P.dshort(open):'No',open?'Mark as closed':'Mark as opened',()=>run({t:'lot.edit',lotId:l.id,opened:open?null:App.today()},{say:open?'Marked as not opened':'Marked as opened today'})),
         l.bought&&row({title:'Bought',fig:h('span',null,P.dweek(l.bought))}),
         l.frozen&&row({title:'Frozen',fig:h('span',null,P.dweek(l.frozen))})),
       l.kind==='batch'&&P.track()!=='none'&&l.partial&&h('div',{class:'sect'},h('h3',null,'Values'),P.label([{head:'per portion',sum:l.partial}],{keys:P.track()==='all'?KN.NKEYS:P.MACROS,unknown:'Not known'}),h('p',{class:'note'},P.gaps(l.partial,'ingredient'))),
-      l.kind==='food'&&!s.food&&h('div',{class:'btns'},btn('Add nutrition values',()=>Food.pickFood(`Which food is “${l.name}”?`,f=>run({t:'mark.link',name:l.name,foodId:f.id},{say:'Linked. The values are now stored for good.'}))))));
+      l.kind==='food'&&eat&&!s.food&&h('div',{class:'btns'},btn('Add nutrition values',()=>Food.pickFood(`Which food is “${l.name}”?`,f=>run({t:'mark.link',name:l.name,foodId:f.id},{say:'Linked. The values are now stored for good.'}))))));
     sh.foot(h('div',{class:'btns'},btn('Throw away',()=>part(s,'waste')),btn('Take out',()=>part(s,'use')),
-      s.state!=='blocked'&&btn('Log as eaten',()=>s.food&&l.kind==='food'?Food.openFood(s.food,{lotId:l.id}):Diary.batchSheet(s),'main')));
+      eat&&s.state!=='blocked'&&btn('Log as eaten',()=>s.food&&l.kind==='food'?Food.openFood(s.food,{lotId:l.id}):Diary.batchSheet(s),'main')));
   }
   show();
 }
@@ -5548,12 +5553,12 @@ function take(text){
   if(!p.items.length&&!p.warnings.length)throw bad('No items were found in it.');
   const rid=Receipt.rid(p),known=KN.standards(P.st());
   // what the list knows about a thing is better than a guess from the printed name
-  const byList=r=>{const i=P.st().shop[r.itemId],dept=i&&P.deptOf(i);return i?{stock:dept!=='Household & care',...(r.listed&&dept&&{loc:Depts.place(dept)})}:null};
+  const byList=r=>{const i=P.st().shop[r.itemId],dept=i&&P.deptOf(i);return i?{stock:true,...(r.listed&&dept&&{loc:Depts.place(dept)})}:null};
   const rows=Receipt.propose(P.st(),p).map((r,i)=>mk({...r,...byList(r),n:i,std:known.some(s=>r.foodId&&s.foodId===r.foodId||KN.normName(s.name)===KN.normName(r.name))}));
   cur={p,rid,rows,store:p.store||'',d:p.d||App.today(),noDate:!p.d,lines:[...p.warnings],again:!!rid&&KN.hasReceipt(P.st(),rid)};
 }
 // "group" is where a row stood when the list was built, so ticking never moves it
-const mk=r=>({...r,q:r.amount?.q??r.count??1,u:r.amount?.u||'pc',fit:r.stock,date:{kind:'unknown',d:null},group:r.stock?r.loc:'no'});
+const mk=r=>({...r,q:r.amount?.q??r.count??1,u:r.amount?.u||'pc',date:{kind:'unknown',d:null},group:r.stock?r.loc:'no'});
 async function next(){
   if(busy)return;busy=true;cur=null;show();
   while(queue.length&&!cur){
@@ -5618,9 +5623,9 @@ function compare(){
   const ask=(name,sub,on,set,edit)=>{const c=h('input',{type:'checkbox',checked:on,'aria-label':`Move ${name} to the pantry`,onchange:()=>{set(c.checked);foot()}});
     return h('div',{class:'row'},h('label',{class:'tick'},c),edit?h('button',{type:'button',class:'tap flush','aria-label':'Change '+name,onclick:edit},h('span',{class:'rt'},h('b',null,name),sub&&h('small',null,sub))):h('div',{class:'still'},h('span',{class:'rt'},h('b',null,name),sub&&h('small',null,sub))))};
   const part=(title,note,rows)=>rows.length>0&&h('section',{class:'cmp'},h('h3',null,title),h('p',{class:'note'},note),h('div',{class:'rows'},rows));
-  const row=(r,mine)=>ask(r.name,[r.printed!==r.name&&r.printed,P.qty(r.q,r.u),r.cents!=null&&euro(r.cents)].filter(Boolean).join(', '),mine?!r.leave:r.stock,v=>{r.asked=true;r.leave=!v;r.stock=v&&(!mine||r.fit)}, // soap leaves the list, but does not go into the pantry
+  const row=(r,mine)=>ask(r.name,[r.printed!==r.name&&r.printed,P.qty(r.q,r.u),r.cents!=null&&euro(r.cents)].filter(Boolean).join(', '),mine?!r.leave:r.stock,v=>{r.asked=true;r.leave=!v;r.stock=v},
     ()=>itemSheet(r));
-  function foot(){const {both,only,more,gone}=sides(),n=[...both,...only,...more].filter(r=>r.stock).length+gone.filter(i=>!skip.has(i.id)&&Buying.stays(i)).length;
+  function foot(){const {both,only,more,gone}=sides(),n=[...both,...only,...more].filter(r=>r.stock).length+gone.filter(i=>!skip.has(i.id)).length;
     s.foot(btn(cur.again?'Add it a second time':n?`Move ${n} to Pantry`:'Finish shopping',()=>{if(finish())s.close()},'main',{'data-once':true,key:'fin'}))}
   cmp=()=>{const {both,only,more,gone}=sides();
     s.body(h('div',{class:'stack'},why&&warn(why),
@@ -5717,7 +5722,7 @@ function itemRow(r){
   const t=h('input',{type:'checkbox',checked:r.stock,'aria-label':`${r.name} into the pantry`,key:'rt-'+r.n,onchange:()=>{r.stock=t.checked;say();count()}});
   const vals=r.food?[r.food.name!==r.name&&r.food.name,P.track()!=='none'&&r.food.n.kcal!=null&&`${P.nval('kcal',r.food.n.kcal)} kcal/100 ${r.food.per}`].filter(Boolean).join(', '):'';
   // what will happen to a row that was ticked or unticked by hand; same line, so nothing moves
-  const why=r.group!=='no'?'':Receipt.isDeposit(r.printed||r.name)?'deposit':Receipt.isFood(r.printed||r.name)?'':'not food',info=h('small');
+  const why=r.group!=='no'?'':Receipt.isDeposit(r.printed||r.name)?'deposit':Receipt.isKept(r.printed||r.name)?'':'only paid for',info=h('small');
   const say=()=>{info.textContent=[P.qty(r.q,r.u)+(r.unitFrom==='guess'&&r.stock&&['pc','pack'].includes(r.u)?' (guess)':''),r.group==='no'?r.stock?'into the '+P.LOC[r.loc].toLowerCase():why:!r.stock&&'not added',
     r.date.d&&(r.date.kind==='use_by'?'use by ':'best before ')+P.dshort(r.date.d),r.std&&'standard item',r.itemId&&'on your list'].filter(Boolean).join(', ')};say();
   return h('div',{class:'row'},h('label',{class:'tick'},t),h('button',{type:'button',class:'tap flush',key:'rr-'+r.n,'aria-label':'Change '+r.name,onclick:()=>itemSheet(r)},
@@ -5980,7 +5985,7 @@ function rowOf(s,find){
   return h('div',{class:'srow'+(sel===s.lot.id?' on':''),role:'row'},
     h('button',{type:'button',class:'sname',key:'s-'+s.lot.id,'aria-pressed':String(sel===s.lot.id),onclick:()=>pick(s.lot.id)},face(s),h('span',null,h('b',null,P.mark(s.lot.name,find)),find&&!find.test(s.lot.name)&&h('small',null,[s.food?.brand,s.food?.de].filter(Boolean).map((t,i)=>[i?', ':'',P.mark(t,find)])))),
     h('span',{class:'sq'},ib('minus',`Less ${s.lot.name}`,()=>change(s,-1),{key:'m-'+s.lot.id}),h('b',null,P.lotQty(s.q,s.lot)),ib('plus',`More ${s.lot.name}`,()=>change(s,1),{key:'p-'+s.lot.id})),
-    h('span',{class:'sd'},['blocked','check'].includes(s.state)?h('span',{class:'dt '+(s.state==='check'?'check':'bad')},P.dshort(s.lot.date.d)):P.until(s)),h('span',{class:'sl'},P.LOC[s.lot.loc]),h('span',{class:'ss'},word&&h('em',{class:cls},word)));
+    h('span',{class:'sd'},['blocked','check'].includes(s.state)?h('span',{class:'dt '+(s.state==='check'?'check':'bad')},P.dshort(s.lot.date.d)):P.eaten(s.lot)||s.lot.date.d?P.until(s):null),h('span',{class:'sl'},P.LOC[s.lot.loc]),h('span',{class:'ss'},word&&h('em',{class:cls},word)));
 }
 let listEl=null,ctx=null;
 const redrawCtx=()=>{ctx.replaceChildren(...context());const p=ctx.querySelector('[data-pane]');if(p)p.scrollTop=0};
@@ -5999,22 +6004,22 @@ function rows(){
 }
 
 // ---- beside the list ----
-const uses=s=>s.batch||s.state==='blocked'?[]:KN.suggest(P.st(),App.today(),{}).filter(x=>x.recipe.ing.some(i=>i.foodId&&i.foodId===s.lot.foodId||KN.normName(i.n)===KN.normName(s.lot.name))).map(x=>({...x,n:x.missing.filter(m=>['none','part'].includes(m.status)).length})).sort((a,b)=>a.n-b.n);
+const uses=s=>s.batch||!P.eaten(s.lot)||s.state==='blocked'?[]:KN.suggest(P.st(),App.today(),{}).filter(x=>x.recipe.ing.some(i=>i.foodId&&i.foodId===s.lot.foodId||KN.normName(i.n)===KN.normName(s.lot.name))).map(x=>({...x,n:x.missing.filter(m=>['none','part'].includes(m.status)).length})).sort((a,b)=>a.n-b.n);
 const dishRow=x=>h('a',{class:'dlink',href:'#cook/'+encodeURIComponent(x.recipe.id)},P.dish(x.recipe,'s'),h('span',null,h('b',null,x.recipe.name),h('small',null,x.recipe.total?x.recipe.total+' min · ':'',x.n?h('em',{class:'miss'},`${x.n} missing`):h('em',{class:'yes'},'All at home'))));
 function context(){
   const all=data(),s=sel&&all.find(x=>x.lot.id===sel);if(!s)sel=null;
   return s?chosen(s):overview(all);
 }
 function chosen(s){
-  const l=s.lot,f=s.food,list=uses(s).slice(0,5),fact=(k,v,fn,word='Change')=>h('div',{class:'fact'},h('dt',null,k),h('dd',null,v),fn&&txt(word,fn,{'aria-label':`${word}: ${k}`}));
+  const l=s.lot,f=s.food,eat=P.eaten(l),list=uses(s).slice(0,5),fact=(k,v,fn,word='Change')=>h('div',{class:'fact'},h('dt',null,k),h('dd',null,v),fn&&txt(word,fn,{'aria-label':`${word}: ${k}`}));
   const [word,cls]=STATE[s.state]||[];
   return[h('div',{class:'phead'},h('h2',null,'Selected'),ib('close','Close',()=>pick(l.id))),
     h('div',{class:'cbody','data-pane':'stock '+l.id},h('div',{class:'chead'},face(s),h('div',null,h('h3',null,l.name),h('p',{class:'soft'},(f&&P.foodSub(f))||s.dep))),
       word&&h('p',{class:'cnotice '+cls},s.state==='blocked'?'The use-by date has passed. Do not eat it. If the date is wrong, change it.':s.state==='check'?'The best-before date has passed. Look, smell and taste before you use it.':'Best used in the next days.'),
-      h('dl',{class:'facts'},fact('Left',P.lotQty(s.q,l),()=>Pantry.part(s,'count')),fact(l.date.kind==='use_by'?'Use by':'Best before',l.date.d?P.dshort(l.date.d):'No date',()=>Pantry.dates(s)),fact('Place',P.LOC[l.loc],()=>Pantry.part(s,'move'),'Move'),
+      h('dl',{class:'facts'},fact('Left',P.lotQty(s.q,l),()=>Pantry.part(s,'count')),(eat||l.date.d)&&fact(l.date.kind==='use_by'?'Use by':'Best before',l.date.d?P.dshort(l.date.d):'No date',()=>Pantry.dates(s)),fact('Place',P.LOC[l.loc],()=>Pantry.part(s,'move'),'Move'),
         s.batch?l.cooked&&fact('Cooked',P.dweek(l.cooked)):fact('Opened',l.opened?P.dshort(l.opened):'No',()=>run({t:'lot.edit',lotId:l.id,opened:l.opened?null:App.today()},{say:l.opened?'Marked as not opened':'Marked as opened today'}),l.opened?'Undo':'Open')),
-      h('div',{class:'btns two'},s.state!=='blocked'&&btn('Log as eaten',()=>f&&!s.batch?Food.openFood(f,{lotId:l.id}):Diary.batchSheet(s),s.state==='check'?'':'main'),btn('Take out',()=>Pantry.part(s,'use')),btn('Throw away',()=>Pantry.part(s,'waste')),btn('All details',()=>Pantry.open(l.id))),
-      !s.batch&&s.state!=='blocked'&&h('section',null,h('h3',null,'Cook with it'),list.length?h('div',{class:'dlinks'},list.map(dishRow)):h('p',{class:'soft'},'No recipe of yours uses it yet.')))];
+      h('div',{class:'btns two'},eat&&s.state!=='blocked'&&btn('Log as eaten',()=>f&&!s.batch?Food.openFood(f,{lotId:l.id}):Diary.batchSheet(s),s.state==='check'?'':'main'),btn('Take out',()=>Pantry.part(s,'use')),btn('Throw away',()=>Pantry.part(s,'waste')),btn('All details',()=>Pantry.open(l.id))),
+      !s.batch&&eat&&s.state!=='blocked'&&h('section',null,h('h3',null,'Cook with it'),list.length?h('div',{class:'dlinks'},list.map(dishRow)):h('p',{class:'soft'},'No recipe of yours uses it yet.')))];
 }
 function overview(all){
   const need=all.filter(s=>s.state in RANK).sort(urgent),low=all.filter(s=>s.low&&!(s.state in RANK)),soon=new Set(need.filter(s=>s.state!=='blocked'&&!s.batch).map(s=>s.lot.id));
@@ -6054,6 +6059,10 @@ const {h,icon,run}=App;
 const {btn,txt,ib,input}=P;
 const HOST=window.HOST;
 let filter='all',sel=null;
+// What stands at the bottom of its department. A tick strikes the item where it stands, so it can be taken back;
+// the rows only move once nothing was ticked for a moment.
+const WAIT=2500,GLIDE=420;
+let low=null,seen='',timer=0;
 const daysOf=()=>{ // name of a dish → the days it is planned for and not eaten yet, soonest first
   const m=new Map(),t=App.today();for(const x of HOST?.plan||[]){if(x.d<t||x.ok||x.done)continue;const n=P.st().recipes[x.recipeId]?.name||x.name;(m.get(n)||m.set(n,[]).get(n)).push(x)}
   for(const l of m.values())l.sort((a,b)=>a.d.localeCompare(b.d));return m};
@@ -6073,11 +6082,30 @@ function sums(i,days){
 function buyOp(i){
   const f=P.food(i.foodId),known=i.u&&KN.unit(i.u),units=P.unitsFor(f,{stock:true}).map(x=>x[0]);
   const u=known&&(!f||units.includes(i.u))?i.u:'pack',q=u===i.u?i.q??1:1,last=Object.values(P.st().lots).filter(l=>i.foodId?l.foodId===i.foodId:l.name===i.name).sort((x,y)=>y.at-x.at)[0];
-  return{t:'shop.buy',itemId:i.id,name:i.name,foodId:i.foodId||null,q,u,cents:null,store:null,d:App.today(),...(stays(i)&&{stock:{loc:last?.loc||Depts.place(P.deptOf(i)),date:{kind:'unknown',d:null}}})};
+  return{t:'shop.buy',itemId:i.id,name:i.name,foodId:i.foodId||null,q,u,cents:null,store:null,d:App.today(),stock:{loc:last?.loc||Depts.place(P.deptOf(i)),date:{kind:'unknown',d:null}}};
 }
-const stays=i=>P.deptOf(i)!=='Household & care'; // soap is bought, but it is not food
-const moveWord=l=>{const n=l.filter(stays).length;return n||!l.length?`Move ${n||''} to Pantry`.replace('  ',' '):`Mark ${l.length} as bought`};
-const move=l=>{const n=l.length,f=l.filter(stays).length;return run(l.map(buyOp),{say:f===n?`${n} bought and moved to your pantry`:f?`${n} bought, ${f} of them moved to your pantry`:`${n} bought`})};
+// "Pantry" is the one name for everything at home, whether it stands in the fridge, the freezer or under the sink
+const moveWord=l=>l.length?`Move ${l.length} to Pantry`:'Move to Pantry';
+const move=l=>run(l.map(buyOp),{say:`${l.length} moved to Pantry`});
+function settle(open,draw){
+  const now=open.filter(i=>i.checked).map(i=>i.id).sort().join();
+  if(open.every(i=>i.checked===low.has(i.id))){clearTimeout(timer);seen=now;return}
+  if(now===seen&&timer)return next=()=>glide(open,draw);
+  seen=now;clearTimeout(timer);next=()=>glide(open,draw);
+  timer=setTimeout(()=>{timer=0;next()},WAIT);
+}
+let next=null;
+const places=()=>new Map([...main.querySelectorAll('.brow')].map(r=>[r.querySelector('.bname').dataset.k,r]));
+function glide(open,draw){
+  const was=new Map([...places()].map(([k,r])=>[k,r.getBoundingClientRect()])),top=main.scrollTop,k=main.contains(document.activeElement)&&document.activeElement.dataset.k;
+  const sunk=new Set(open.filter(i=>i.checked!==low.has(i.id)).map(i=>'s-'+i.id));
+  low=new Set(open.filter(i=>i.checked).map(i=>i.id));draw();main.scrollTop=top;
+  if(k)main.querySelector(`[data-k="${CSS.escape(k)}"]`)?.focus({preventScroll:true});
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  for(const [id,r] of places()){const a=was.get(id),b=r.getBoundingClientRect(),x=a?a.x-b.x:0,y=a?a.y-b.y:0;if(!x&&!y)continue;
+    if(sunk.has(id)){r.classList.add('glide');setTimeout(()=>r.classList.remove('glide'),GLIDE)}
+    r.animate([{transform:`translate(${x}px,${y}px)`},{transform:'none'}],{duration:GLIDE,easing:'cubic-bezier(.3,0,.15,1)'})}
+}
 let ctx=null,main=null;
 function pick(id){sel=sel===id?null:id;for(const b of main.querySelectorAll('.bname')){const on=b.dataset.k==='s-'+sel;b.setAttribute('aria-pressed',String(on));b.parentElement.classList.toggle('on',on)}ctx.replaceChildren(...context());ctx.querySelector('.cbody').scrollTop=0}
 function line(i,days){
@@ -6091,7 +6119,7 @@ function context(){
 function basket(open,ticked){
   const got=Object.values(P.st().shop).filter(i=>i.bought).sort((a,b)=>b.up-a.up),n=ticked.length;
   return[h('div',{class:'phead'},h('h2',null,'In your basket'),n>0&&txt('Untick all',()=>run(ticked.map(i=>({t:'shop.check',itemId:i.id,checked:false})),{say:'Nothing is ticked any more'}),{key:'un'})),
-    h('div',{class:'cbody','data-pane':'basket'},n?h('ul',{class:'blist'},ticked.map(i=>h('li',null,icon('check'),h('b',null,i.name),h('span',null,i.q?P.qty(i.q,i.u):'')))):h('p',{class:'soft'},'Tick what you buy. When you are done, move it all with one click or take a photo of the receipt.'),
+    h('div',{class:'cbody','data-pane':'basket'},n?h('ul',{class:'blist'},ticked.map(i=>h('li',null,icon('check'),h('b',null,i.name),h('span',null,i.q?P.qty(i.q,i.u):'')))):h('p',{class:'soft'},'Tick what you buy. When you are done, move it all to Pantry with one click or take a photo of the receipt.'),
       got.length>0&&h('section',null,h('h3',null,'Bought already',h('small',null,got.length),txt('Clear',()=>run({t:'shop.clear'},{say:'Cleared'}),{key:'clear'})),h('ul',{class:'blist old'},got.map(x=>h('li',null,icon('check'),h('b',null,x.name),h('span',null,x.q?P.qty(x.q,x.u):'')))))),
     h('div',{class:'cfoot'},h('p',null,n?'Finish shopping with one click, or compare your ticks with the receipt.':'Finish shopping here when you are done.'),
       n>0&&btn(moveWord(ticked),()=>move(ticked),'main',{'data-once':true,key:'mv'}),ReceiptUI.listBtn(!n),
@@ -6110,16 +6138,16 @@ window.Buying={
   render({open,add,q,draft,share,often,emptyText}){
     const days=daysOf(),today=App.today(),sun=KN.addDays(KN.monday(today),6);if(sel&&!open.some(i=>i.id===sel))sel=null;
     const F=[['all','All',()=>true],['today','Needed today',i=>soonest(i,days)===today],['week','This week’s meals',i=>{const d=soonest(i,days);return d&&d<=sun}],['own','Added by you',own]],of=()=>F.find(f=>f[0]===filter)[2];
-    const left=open.filter(i=>!i.checked).length,box=h('div',{class:'pane bpane','data-pane':'shopping'});main=box;
+    const left=open.filter(i=>!i.checked).length,box=h('div',{class:'pane bpane','data-pane':'shopping'});main=box;low??=new Set(open.filter(i=>i.checked).map(i=>i.id));
     const draw=()=>{const show=open.filter(of()),by=new Map();for(const i of show){const d=P.deptOf(i);by.set(d,[...(by.get(d)||[]),i])}
-      const groups=[...by].sort((a,b)=>Depts.order(a[0],b[0])).map(([d,l])=>h('section',{class:'bgroup'+(l.length>9?' long':'')},h('h2',null,P.deptDisc(d),d||'Other',h('small',null,l.filter(i=>!i.checked).length||'')),[...l].sort((a,b)=>a.checked-b.checked||(soonest(a,days)||'9').localeCompare(soonest(b,days)||'9')||a.at-b.at).map(i=>line(i,days))));
+      const groups=[...by].sort((a,b)=>Depts.order(a[0],b[0])).map(([d,l])=>h('section',{class:'bgroup'+(l.length>9?' long':'')},h('h2',null,P.deptDisc(d),d||'Other',h('small',null,l.filter(i=>!i.checked).length||'')),[...l].sort((a,b)=>low.has(a.id)-low.has(b.id)||(soonest(a,days)||'9').localeCompare(soonest(b,days)||'9')||a.at-b.at).map(i=>line(i,days))));
       box.replaceChildren(...[groups.length?h('div',{class:'bcols'},groups):h('div',{class:'nothing'},h('p',null,filter==='all'?emptyText:{today:'Nothing is needed for today.',week:'Nothing is missing for this week’s meals.',own:'You have not added anything yourself.'}[filter])),filter==='all'&&draft].filter(Boolean))};
     const chips=h('div',{class:'fchips',role:'group','aria-label':'Show'},F.map(([v,l,f])=>h('button',{type:'button',class:'fchip','aria-pressed':String(filter===v),key:'f-'+v,onclick:e=>{filter=v;for(const b of chips.children)b.setAttribute('aria-pressed',String(b===e.currentTarget));draw();App.paneTop('shopping')}},l,h('small',null,open.filter(i=>f(i)&&!i.checked).length))));
-    draw();ctx=h('aside',{class:'panel ctx'},context());
+    draw();settle(open,draw);ctx=h('aside',{class:'panel ctx'},context());
     return{title:'Shopping',stands:true,head:[h('h1',null,'Shopping')],actions:share,
       body:h('div',{class:'wcols'},h('div',{class:'side'},h('div',{class:'bbar'},h('p',{class:'bleft','aria-live':'polite'},h('b',null,left),left?' to buy':open.length?' left, all ticked':' to buy'),h('form',{class:'line',onsubmit:add},q,h('button',{type:'submit',class:'btn main'},'Add'))),chips,often,box),ctx)};
   },
-  leave(){filter='all';sel=null},buyOp,stays,move,moveWord
+  leave(){filter='all';sel=null;low=null;seen='';clearTimeout(timer);timer=0},buyOp,move,moveWord
 };
 })();
 
@@ -6398,7 +6426,7 @@ function scanUse(r,n,lines,done){
   Food.pickFood('Scan what you use',(f,linked)=>{
     const lots=()=>KN.available(P.st(),{foodId:f.id,name:f.name},App.today()).lots.filter(x=>x.lot.kind==='food');
     // stock that came from a receipt may not know its food yet
-    const open=lots().length?[]:KN.stock(P.st(),App.today()).filter(x=>x.lot.kind==='food'&&!x.lot.foodId&&x.state!=='blocked');
+    const open=lots().length?[]:KN.stock(P.st(),App.today()).filter(x=>x.lot.kind==='food'&&P.eaten(x.lot)&&!x.lot.foodId&&x.state!=='blocked');
     if(!open.length)return howMuch(r,n,f,lots(),lines,done,linked);
     open.sort((a,b)=>like(b.lot.name,f.name)-like(a.lot.name,f.name));
     const s=sheet({title:'Which pack are you using?',sub:f.name});

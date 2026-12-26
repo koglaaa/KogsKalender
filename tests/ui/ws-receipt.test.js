@@ -55,18 +55,39 @@ const run = viewport => app({}, async ({ page, T, go }) => {
   await page.keyboard.press('Escape'); await see(); await shot('waiting');
   await click('button', 'Finish with the receipt');
   assert.ok(!await frame.getByRole('checkbox', { name: 'Move Rice to the pantry' }).isChecked());
-  await click('button', 'Move 5 to Pantry'); await shot('done');
+  await click('button', 'Move 6 to Pantry'); await shot('done');
   assert.deepStrictEqual(await shop(), { Milk: 'bought', 'Chicken breast': 'bought', Butter: 'bought', Bread: 'bought', Rice: 'open', 'Dish soap': 'bought' });
-  assert.deepStrictEqual(await pantry(), ['Bananas', 'Bread', 'Butter', 'Chicken breast', 'Milk']);
+  assert.deepStrictEqual(await pantry(), ['Bananas', 'Bread', 'Butter', 'Chicken breast', 'Dish soap', 'Milk'], 'household items go to the pantry too, the bag does not');
   assert.equal(await frame.evaluate(() => Object.values(P.st().buys).reduce((a, b) => a + (b.cents || 0), 0)), 1000, 'the bag is paid for too');
 
   // the other way: one click moves everything that is ticked
-  await fill(['Eggs', 'Apples'], ['Eggs', 'Apples']); await click('button', 'Move 2 to Pantry');
-  assert.deepStrictEqual((await pantry()).filter(n => /Eggs|Apples/.test(n)), ['Apples', 'Eggs']);
+  await fill(['Eggs', 'Kitchen towels'], ['Eggs', 'Kitchen towels']); await click('button', 'Move 2 to Pantry');
+  assert.deepStrictEqual((await pantry()).filter(n => /Eggs|Kitchen/.test(n)), ['Eggs', 'Kitchen towels']);
+  // nobody is offered kitchen towels for dinner
+  await frame.evaluate(() => Diary.addSheet(App.today(), 'dinner')); await see();
+  await frame.evaluate(() => [...document.querySelectorAll('.sheet button, .sheet label')].find(b => b.textContent.trim() === 'Pantry').click()); await see();
+  const offered = await frame.locator('.sheet').innerText();
+  assert.match(offered, /Eggs/); assert.doesNotMatch(offered, /Kitchen towels|Dish soap/);
+  await page.keyboard.press('Escape'); await see();
+
 
   // the same receipt again is noticed, and so is one that does not add up
   await photo();
   assert.match(await frame.locator('.sheet').innerText(), /already in the app[^]*Add it a second time/);
+  await page.keyboard.press('Escape'); await see();
+
+  // a tick strikes the item where it stands; it only sinks when nothing was ticked for a moment
+  if (viewport.width > 1000) {
+    const rows = () => frame.locator('.bgroup', { hasText: 'Fruit' }).locator('.bname b').allInnerTexts();
+    const tick = n => frame.getByRole('checkbox', { name: n + ' is in the basket' }).evaluate(e => e.click());
+    await fill(['Apples', 'Lemons', 'Carrots'], []); await go(3000);
+    assert.deepStrictEqual(await rows(), ['Apples', 'Lemons', 'Carrots']);
+    await tick('Apples'); await go(2000); assert.deepStrictEqual(await rows(), ['Apples', 'Lemons', 'Carrots'], 'nothing moves yet');
+    await tick('Apples'); await go(4000); assert.deepStrictEqual(await rows(), ['Apples', 'Lemons', 'Carrots'], 'taken back in time');
+    await tick('Apples'); await go(2000); await tick('Lemons'); await go(2000);
+    assert.deepStrictEqual(await rows(), ['Apples', 'Lemons', 'Carrots'], 'the next tick starts the wait again');
+    await go(1000); assert.deepStrictEqual(await rows(), ['Carrots', 'Apples', 'Lemons']);
+  }
 }, { viewport });
 
 (async () => {

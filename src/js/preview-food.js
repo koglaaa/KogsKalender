@@ -112,7 +112,7 @@ const PV_STOCK = [
 ];
 /* own lines of the shopping list: [name, amount, unit, ticked] */
 const PV_SHOP = [["Milk", 2, "l"], ["Coffee", 500, "g"], ["Kitchen roll", 1, "pack"], ["Sparkling wine", 2, "pc"], ["Orange juice", 2, "l"], ["Bread", 1, "pc"], ["Mandarins", 1000, "g"], ["Dishwasher tabs", 1, "pack"], ["Toothpaste", 1, "pc"], ["Candles", 1, "pack"],
-  ["Toilet paper", 1, "pack", 1], ["Sparkling water", 6, "l", 1]];
+  ["Toilet paper", 1, "pack", 1], ["Kitchen towels", 1, "pack"], ["Sparkling water", 6, "l", 1]];
 /* [day, name, amount, unit, cents] */
 const PV_BUYS = [[5, "Rice", 1000, "g", 249], [5, "Pasta", 500, "g", 129], [5, "Olive oil", 750, "ml", 899], [11, "Protein powder", 900, "g", 2499], [11, "Oats", 1000, "g", 179], [11, "Frozen peas", 750, "g", 219],
   [16, "Milk", 1500, "ml", 195], [16, "Butter", 250, "g", 249], [16, "Turkey mince", 600, "g", 649], [22, "Chicken breast", 700, "g", 899], [22, "Greek yoghurt", 500, "g", 229], [22, "Eggs", 12, "pc", 399]];
