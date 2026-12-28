@@ -183,6 +183,32 @@ async function app(seed, fn, {
     fs.rmSync(dir, { recursive: true, force: true });
   }
 }
+/* The page clock does not advance timers inside the sandboxed Table frame. */
+app.frameTimers = async (frame, delays) => {
+  await frame.evaluate(delays => {
+    let now = 0, id = 0;
+    const pending = new Map(), watched = new Set(delays), nativeSet = window.setTimeout, nativeClear = window.clearTimeout;
+    window.setTimeout = (fn, delay, ...args) => {
+      if (!watched.has(delay)) return nativeSet(fn, delay, ...args);
+      const token = { id: ++id };
+      pending.set(token, { at: now + delay, fn, args });
+      return token;
+    };
+    window.clearTimeout = token => {
+      if (pending.has(token)) pending.delete(token);
+      else nativeClear(token);
+    };
+    window.__advanceTestTimers = ms => {
+      now += ms;
+      for (const [token, timer] of pending) {
+        if (timer.at > now) continue;
+        pending.delete(token);
+        timer.fn.apply(window, timer.args);
+      }
+    };
+  }, delays);
+  return ms => frame.evaluate(ms => window.__advanceTestTimers(ms), ms);
+};
 /* for .catch(app.die) */
 app.die = e => { console.error(e && e.stack || e); process.exit(1); };
 module.exports = app;

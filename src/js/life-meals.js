@@ -12,6 +12,7 @@
 const LMV_FOLD_KEY = "todo-meals-breakfast";
 const LMV_LUNCH_KEY = "todo-meals-lunch";
 const LMV_MEAL_NAMES = { breakfast: "Breakfast", lunch: "Lunch", dinner: "Dinner", snack: "Snack" };
+const lmvMealTitle = (name, slot) => [name, ...(slot?.courses || []).map((course) => course.name)].filter(Boolean).join(" · ");
 const LMV_KINDS = { quick: "Quick meal", out: "Eating out", takeaway: "Takeaway", none: "Nothing" };
 let lmvMon = "",
   lmvArgSeen,
@@ -227,8 +228,17 @@ function lmvOpenSlots(mon) {
 const lfMealCooked = (weekKey, batchId, on) =>
   lmvWrite(() =>
     lmvChange("_mw_" + weekKey, (w) => {
-      if (!w.batches[batchId]) return null;
-      w.batches[batchId] = { ...w.batches[batchId], done: !!on };
+      const batch = w.batches[batchId];
+      if (!batch || batch.origin === "stock") return null;
+      const next = { ...batch, done: !!on };
+      if (on) {
+        next.origin = "cooked";
+        next.completedAt = lfToday();
+      } else {
+        delete next.completedAt;
+        if (next.origin === "cooked") delete next.origin;
+      }
+      w.batches[batchId] = next;
       return ["batches"];
     }),
   );

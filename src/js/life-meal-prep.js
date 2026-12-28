@@ -74,12 +74,33 @@ LF_ACT.mgMeal1 = (cell) => {
       m.kind === "stock" || mpLight(key)
         ? ""
         : `<div class="mgPl"><span>People at the table</span><span class="lmvStep"><button type="button" class="tb" data-lf="mgPplBy" data-slot="${k}" data-by="-1" aria-label="Fewer people"${n <= 1 ? " disabled" : ""}>−</button><em>${n}</em><button type="button" class="tb" data-lf="mgPplBy" data-slot="${k}" data-by="1" aria-label="More people">+</button></span></div>`;
+  const courses = (m.courses || [])
+    .map((course, i) => {
+      const portions = Math.max(1, lmNumber(course.portions) || 1);
+      return `<li><span>${esc(course.name)}</span><span class="lmvStep"><button type="button" class="tb" data-lf="mgCourseBy" data-slot="${k}" data-index="${i}" data-by="-1" aria-label="Fewer portions of ${esc(course.name)}"${portions <= 1 ? " disabled" : ""}>−</button><em>${lfCount(portions, "portion")}</em><button type="button" class="tb" data-lf="mgCourseBy" data-slot="${k}" data-index="${i}" data-by="1" aria-label="More portions of ${esc(course.name)}">+</button></span><button type="button" class="lfX" data-lf="mgCourseOut" data-slot="${k}" data-index="${i}" aria-label="Remove ${esc(course.name)} from ${esc(lmvSlotName(key))}">×</button></li>`;
+    })
+    .join("");
   lfPop(
     cell,
-    `<h4>${esc(m.name)}</h4><p class="lmvHint">${esc(text)}${why ? "<br>" + esc(why) : ""}</p><div class="lmvKinds"><button type="button" class="tb" data-lf="mgPick" data-slot="${k}">Choose another recipe</button><button type="button" class="tb" data-lf="mgOther" data-slot="${k}">Suggest another</button>${r && !r.food ? `<button type="button" class="tb" data-lf="lmvOpen" data-id="${esc(r.id)}">View recipe</button>` : ""}<button type="button" class="tb${m.lock ? " on" : ""}" data-lf="mgLockIt" data-slot="${k}" aria-pressed="${!!m.lock}" title="A locked meal stays when recipes are suggested again">${m.lock ? "Unlock" : "Lock"}</button></div>${pick("mgMoveTo", "Move to", "choose a meal", "swap with")}${m.kind === "stock" ? "" : pick("mgCopyOn", "Again on", "choose a meal", "instead of")}${por}${mrTrainBtns(key)}<div class="lfPopA"><button type="button" class="tb dng" data-lf="mgOut" data-slot="${k}">Remove</button></div>`,
+    `<h4>${esc(lmvMealTitle(m.name, m))}</h4><p class="lmvHint">${esc(text)}${why ? "<br>" + esc(why) : ""}</p>${courses ? `<ul class="lmvCourses">${courses}</ul>` : ""}<div class="lmvKinds"><button type="button" class="tb" data-lf="mgPick" data-slot="${k}">Choose another recipe</button><button type="button" class="tb" data-lf="mgCoursePick" data-slot="${k}">Add a course</button><button type="button" class="tb" data-lf="mgOther" data-slot="${k}">Suggest another</button>${r && !r.food ? `<button type="button" class="tb" data-lf="lmvOpen" data-id="${esc(r.id)}">View recipe</button>` : ""}<button type="button" class="tb${m.lock ? " on" : ""}" data-lf="mgLockIt" data-slot="${k}" aria-pressed="${!!m.lock}" title="A locked meal stays when recipes are suggested again">${m.lock ? "Unlock" : "Lock"}</button></div>${pick("mgMoveTo", "Move to", "choose a meal", "swap with")}${m.kind === "stock" ? "" : pick("mgCopyOn", "Again on", "choose a meal", "instead of")}${por}${mrTrainBtns(key)}<div class="lfPopA"><button type="button" class="tb dng" data-lf="mgOut" data-slot="${k}">Remove</button></div>`,
     lmvSlotName(key),
   );
 };
+LF_ACT.mgCourseOut = (b) =>
+  mgDo((d) => {
+    const meal = d.plan[b.dataset.slot];
+    if (!meal?.courses?.[+b.dataset.index]) return;
+    meal.courses = meal.courses.filter((_, i) => i !== +b.dataset.index);
+    if (!meal.courses.length) delete meal.courses;
+    mgTidy(d);
+  });
+LF_ACT.mgCourseBy = (b) =>
+  mgDo((d) => {
+    const course = d.plan[b.dataset.slot]?.courses?.[+b.dataset.index];
+    if (!course) return;
+    course.portions = Math.max(1, (lmNumber(course.portions) ?? mgPpl(d, b.dataset.slot)) + +b.dataset.by);
+    mgTidy(d);
+  });
 /* the popover shows the new number, the plan changes with it */
 LF_ACT.mgPplBy = (b) => {
   const { slot } = b.dataset;
@@ -204,15 +225,29 @@ function mgFits(key) {
 /* the meals view asks for a slot in "I'll plan myself" and whenever a draft is open */
 LF_ACT.mgForSlot = (b) => {
   const key = mg.slot,
+    course = !!mg.course,
     r = mgRecipes().find((x) => x.id === b.dataset.id);
   if (!r) return undefined;
   mg.slot = "";
+  mg.course = false;
   mg.tab = mgOn() ? "guide" : "recipes";
   if (mgOn())
     return mgDo((d) => {
-      if (d.plan[key] && d.plan[key].recipe !== r.id) mgNotAgain(d, d.plan[key]);
-      mgPut(d, key, r);
+      if (!course && d.plan[key] && d.plan[key].recipe !== r.id) mgNotAgain(d, d.plan[key]);
+      mgPut(d, key, r, { course });
     });
+  if (course)
+    return lmvDo(
+      () =>
+        lmvChange(lmvWeekId(key.slice(0, 10)), (week) => {
+          const slot = week.slots[key];
+          if (!slot || (slot.courses || []).some((x) => x.recipe === r.id) || lmvBatches().get(slot.batch)?.recipe === r.id) return null;
+          const portions = Math.max(1, lmNumber(slot.n) || lmNumber(mgPrefs().people) || r.serves || 2);
+          week.slots[key] = { ...slot, courses: [...(slot.courses || []), { recipe: r.id, name: r.name, portions }] };
+          return ["slots"];
+        }),
+      `${r.name} added to ${lmvSlotName(key)}`,
+    );
   return lmvCook(r.id, r.serves || 2, key);
 };
 LF_ACT.mgSlotOff = () => {

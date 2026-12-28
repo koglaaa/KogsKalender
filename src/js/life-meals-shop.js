@@ -13,7 +13,11 @@ function lmvBatchRow(b, days) {
         ? `to cook ${lfDayText(b.d)} · `
         : "not marked cooked · ";
   const assigned = `${day}${b.planned} of ${lmNumber(b.made)} assigned`;
-  return `<div class="lmvBatch${b.done ? " cooked" : ""}" draggable="true" data-lmvdrag="b:${id}"><b title="${esc(b.name)}">${esc(b.name)}</b><span class="lmvStep"><button type="button" class="tb" data-lf="lmvPortions" data-id="${id}" data-by="-1" aria-label="Fewer portions"${b.made <= 1 ? " disabled" : ""}>−</button><em>${esc(lfNum(b.made))}</em><button type="button" class="tb" data-lf="lmvPortions" data-id="${id}" data-by="1" aria-label="More portions">+</button></span><select class="lfSel" data-lfc="lmvDay" data-id="${id}" aria-label="Cooking day of ${esc(b.name)}">${lfOptions(dayOpts, b.d || "")}</select><span class="lmvAs${b.over ? " lmvWarn" : ""}">${b.over ? `${b.over} more than made` : assigned}</span><label class="lmvDone"><input type="checkbox" data-lfc="lmvCooked" data-id="${id}"${b.done ? " checked" : ""}>cooked</label><button type="button" class="lfX" data-lf="lmvDrop" data-id="${id}" aria-label="Remove ${esc(b.name)}" title="Remove">×</button></div>`;
+  const cooked = b.origin !== "stock",
+    done = cooked
+      ? `<label class="lmvDone"><input type="checkbox" data-lfc="lmvCooked" data-id="${id}"${b.done ? " checked" : ""}>cooked</label>`
+      : '<span class="lmvDone">Ready at home</span>';
+  return `<div class="lmvBatch${b.done ? " cooked" : ""}" draggable="true" data-lmvdrag="b:${id}"><b title="${esc(b.name)}">${esc(b.name)}</b><span class="lmvStep"><button type="button" class="tb" data-lf="lmvPortions" data-id="${id}" data-by="-1" aria-label="Fewer portions"${b.made <= 1 ? " disabled" : ""}>−</button><em>${esc(lfNum(b.made))}</em><button type="button" class="tb" data-lf="lmvPortions" data-id="${id}" data-by="1" aria-label="More portions">+</button></span><select class="lfSel" data-lfc="lmvDay" data-id="${id}" aria-label="Cooking day of ${esc(b.name)}">${lfOptions(dayOpts, b.d || "")}</select><span class="lmvAs${b.over ? " lmvWarn" : ""}">${b.over ? `${b.over} more than made` : assigned}</span>${done}<button type="button" class="lfX" data-lf="lmvDrop" data-id="${id}" aria-label="Remove ${esc(b.name)}" title="Remove">×</button></div>`;
 }
 /* portions of earlier weeks that are still free */
 function lmvEarlier(ctx) {
@@ -80,8 +84,25 @@ LF_ACT.lmvPortions = (b) =>
   );
 LF_ACT.lmvDay = (f) =>
   lmvBatch(f.dataset.id, { d: f.value || null }, `${lmvNameOf(f.dataset.id)}: cooking day changed`);
-LF_ACT.lmvCooked = (f) =>
-  lmvBatch(f.dataset.id, { done: f.checked }, `${lmvNameOf(f.dataset.id)}: ${f.checked ? "cooked" : "not cooked yet"}`);
+LF_ACT.lmvCooked = (f) => {
+  const batch = lmvBatches().get(f.dataset.id);
+  if (!batch || batch.origin === "stock") return;
+  return lmvBatch(
+    f.dataset.id,
+    (x) => {
+      const next = { ...x, done: f.checked };
+      if (f.checked) {
+        next.origin = "cooked";
+        next.completedAt = lfToday();
+      } else {
+        delete next.completedAt;
+        if (next.origin === "cooked") delete next.origin;
+      }
+      return next;
+    },
+    `${lmvNameOf(f.dataset.id)}: ${f.checked ? "cooked" : "not cooked yet"}`,
+  );
+};
 /* the batch and every meal that was to use it */
 LF_ACT.lmvDrop = (b) => {
   const id = b.dataset.id,

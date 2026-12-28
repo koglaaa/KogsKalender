@@ -159,9 +159,12 @@ function mpTimes(r, prefs, kind = "fresh") {
   const eat = lfN(r?.eat, prefs.eat);
   if (kind === "left") return { total: lfN(r?.reheat, prefs.reheat), active: 5, clean: 5, eat, known: true, left: true };
   const total = lmNumber(r.total) ?? lmNumber(r.active),
-    known = total !== null;
-  const all = known ? Math.max(total, lfN(r.active, 0)) : MP_UNSURE;
-  return { total: all, active: Math.min(all, lmNumber(r.active) ?? all), clean: prefs.clean, eat, known };
+    statedActive = lmNumber(r.active),
+    passive = MP_PASSIVE.test(mpSteps(r)),
+    hasTotal = total !== null,
+    known = hasTotal && (statedActive !== null || !passive);
+  const all = hasTotal ? Math.max(total, lfN(r.active, 0)) : MP_UNSURE;
+  return { total: all, active: Math.min(all, statedActive ?? (passive ? 0 : all)), clean: prefs.clean, eat, known };
 }
 function mpPool(recipes, prefs, occ = "dinner") {
   const ok = [],
@@ -174,6 +177,7 @@ function mpPool(recipes, prefs, occ = "dinner") {
     if (lmAvoided(r, prefs.avoid)) why = "contains something you avoid";
     else if (!prefs.oven && mpNeedsOven(r)) why = "needs an oven";
     else if (!light && prefs.maxMin && t.total > prefs.maxMin) why = `takes longer than ${prefs.maxMin} min`;
+    else if (!light && prefs.maxActive && !t.known) why = "active time is not known";
     else if (!light && prefs.maxActive && t.active > prefs.maxActive) why = `more than ${prefs.maxActive} min of work`;
     if (why) out.push({ recipe: r, why });
     else ok.push(r);
@@ -320,7 +324,7 @@ function mpSequence(dishes, prefs) {
   const list = dishes
     .map((x) => {
       const t = mpTimes(x.r, prefs),
-        wait = MP_PASSIVE.test(mpSteps(x.r)) ? t.total - t.active : 0;
+        wait = MP_PASSIVE.test(mpSteps(x.r)) ? t.total - (t.active ?? 0) : 0;
       if (!t.known || !mpSteps(x.r)) est = true;
       return { ...x, t, wait, work: t.total - wait };
     })

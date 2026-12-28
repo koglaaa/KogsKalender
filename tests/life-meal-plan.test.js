@@ -107,6 +107,12 @@ ok(r.options[0].sessions[0].dishes.length < 4 && r.options[0].notes.length, 'the
 const quiet = [dish('a', 60, { steps: '' }), dish('b', 60, { steps: '' })].map((x) => ({ r: x }));
 eq([L.mpSequence(quiet, P).total, L.mpSequence(quiet, P).est], [60 + 60 + 10 + 15, true]);
 ok(L.mpSequence([{ r: dish('a', 60) }, { r: dish('b', 60) }], P).total < 145);
+const restingDough = dish('dough', 2880, { active: null, steps: 'Let the dough rest for 48 hours.' }),
+  doughTimes = L.mpTimes(restingDough, P),
+  doughSequence = L.mpSequence([{ r: restingDough }], P);
+eq([doughTimes.total, doughTimes.active, doughTimes.known], [2880, 0, false], 'passive rest is not inferred as hands-on work');
+ok(doughSequence.total >= 2880 && doughSequence.active < 60 && doughSequence.est, '48 hours of rest adds no cooking credit');
+eq(L.mpPool([restingDough], { ...P, maxActive: 120 }).out[0].why, 'active time is not known');
 
 /* locked meals stay, portions are used once, and only as long as they keep */
 r = plan({ slots: dinners(MON, 4), days: calm, locked: { [tue + '.dinner']: { kind: 'fresh', recipe: 'c', name: 'Dish c', batch: 'x', lock: true, tier: 0 } }, seed: 3 });

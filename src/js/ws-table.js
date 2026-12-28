@@ -473,6 +473,13 @@ function wtPlan() {
           done: !!batch?.done,
           portions: batch?.made || null,
           cook: batch?.d || "",
+          ...(slot.n != null && { n: slot.n }),
+          ...(slot.courses?.length && {
+            courses: slot.courses.map((course) => ({
+              ...course,
+              recipeId: lmvTid(course.recipe) || course.recipe || course.recipeId || "",
+            })),
+          }),
         },
       ];
     });

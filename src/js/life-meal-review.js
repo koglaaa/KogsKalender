@@ -73,7 +73,7 @@ function mrRow(d, k, known) {
   const when = m.kind === "fresh"
       ? `<span class="mrT">${time("start", start, "Start cooking")}<span class="mrMn"><input type="number" class="lmvIn" min="5" max="400" step="5" data-lfc="mrTime" data-slot="${e}" data-f="min" value="${min}" aria-label="Minutes of cooking, ${esc(lmvSlotName(k))}"> min</span><em title="Ready and on the table">eat ${lwHm(serve)}</em></span>`
       : `<span class="mrT left"><span>${esc(mgCap(mgMealText(k, m)))}</span><span class="mrE">eat ${time("serve", serve, "Time to eat")}</span></span>`;
-  return `<li${say ? ' class="warn"' : ""}><span class="mrN"><b>${esc(m.name)}</b><small>${esc(mpOccOf(k) === "dinner" ? "Dinner" : "Lunch")}${mgPpl(d, k) > 1 ? ` · ${mgPpl(d, k)} people` : ""}${packed ? " · take along" : ""}</small>${say ? `<small class="lmvWarn">${esc(mgCap(say))}</small>` : ""}</span>${when}<button type="button" class="tb mrMore" data-lf="mgMeal1" data-slot="${e}" aria-label="More for ${esc(lmvSlotName(k))}" title="People, recipe, another day, training">⋯</button></li>`;
+  return `<li${say ? ' class="warn"' : ""}><span class="mrN"><b>${esc(lmvMealTitle(m.name, m))}</b><small>${esc(mpOccOf(k) === "dinner" ? "Dinner" : "Lunch")}${mgPpl(d, k) > 1 ? ` · ${mgPpl(d, k)} people` : ""}${packed ? " · take along" : ""}</small>${say ? `<small class="lmvWarn">${esc(mgCap(say))}</small>` : ""}</span>${when}<button type="button" class="tb mrMore" data-lf="mgMeal1" data-slot="${e}" aria-label="More for ${esc(lmvSlotName(k))}" title="People, recipe, another day, training">⋯</button></li>`;
 }
 function mrEat(d) {
   const known = mrFixed(),

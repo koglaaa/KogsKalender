@@ -28,7 +28,9 @@ app({}, async ({ page, T, go, docs }) => {
 
   // something entered there is kept, reaches Today, and its recipes can be taken over
   const frame = page.frames().find(f => f !== page.mainFrame());
+  const advanceFrame = await app.frameTimers(frame, [1500]);
   await frame.evaluate(f => { Store.replace(KN.mergeData(Store.state, f).state); }, file());
+  await advanceFrame(1500);
   await until('the summary', async () => (await docs())._wn);
   const stored = (await docs())._wn;
   assert.doesNotMatch(JSON.stringify(stored), /Secret cake|kcal|4321/);

@@ -60,7 +60,7 @@ function lmvRecipeRow(r, facts, no = "") {
     ? '<span class="lmvStar"></span>'
     : `<button type="button" class="lmvStar${r.fav ? " on" : ""}" data-lf="lmvStar" data-id="${id}" aria-pressed="${!!r.fav}" aria-label="Favourite: ${esc(r.name)}">${r.fav ? "★" : "☆"}</button>`;
   const add = mg.slot
-    ? `<button type="button" class="tb lmvMini" data-lf="mgForSlot" data-id="${id}" aria-label="Add ${esc(r.name)} to ${esc(lmvSlotName(mg.slot))}">Add</button>`
+    ? `<button type="button" class="tb lmvMini" data-lf="mgForSlot" data-id="${id}" aria-label="${mg.course ? "Add" : "Choose"} ${esc(r.name)} ${mg.course ? "as a course to" : "for"} ${esc(lmvSlotName(mg.slot))}">${mg.course ? "Add course" : "Add"}</button>`
     : mgOn()
       ? `<button type="button" class="tb lmvMini" data-lf="lmvAddTo" data-id="${id}" aria-label="Add ${esc(r.name)}: choose the meal">Add</button>`
       : `<button type="button" class="tb lmvMini" data-once data-lf="lmvAddCook" data-id="${id}" title="Add it to “Cooking this week”, without a day">Add</button>`;
@@ -261,12 +261,92 @@ function lmvPreviewHtml(text) {
 function lmvRecipeBody(r) {
   const tags = (r.tags || []).join(", ");
   const num = (id, label, v, by, unit) => lfStepper(id, label, v ?? "", { by, unit });
-  return `<div class="lmvForm"><div class="lmvCol">${lfIn("lmvName", "Name", r.name, 'maxlength="80"')}<div class="lmvThree">${num("lmvServes", "Serves", r.serves, 1)}${num("lmvActive", "Active", r.active, 5, "min")}${num("lmvTotal", "Total", r.total, 5, "min")}</div>${lfIn("lmvTags", "Tags, separated by commas", tags, 'placeholder="vegetarian, quick"')}<label>Ingredients, one per line<textarea id="lmvIng" rows="8" placeholder="200 g rice">${esc((r.ing || []).map(lmvLine).join("\n"))}</textarea></label><div id="lmvPre">${lmvPreviewHtml((r.ing || []).map(lmvLine).join("\n"))}</div></div><div class="lmvCol"><label>Steps<textarea id="lmvSteps" rows="10">${esc(r.steps || "")}</textarea></label>${lfIn("lmvNote", "Note", r.note)}${num("lmvKeeps", "Keeps n days in the fridge (your own experience)", r.keeps, 1, "days")}<label class="lfChk"><input type="checkbox" id="lmvFavF"${r.fav ? " checked" : ""}>Favourite</label></div></div>`;
+  return `<div class="lmvForm"><div class="lmvCol">${lfIn("lmvName", "Name", r.name, 'maxlength="80"')}<div class="lmvThree">${num("lmvServes", "Serves", r.serves, 1)}${num("lmvActive", "Active", r.active, 5, "min")}${num("lmvTotal", "Total", r.total, 5, "min")}</div>${lfIn("lmvTags", "Tags, separated by commas", tags, 'placeholder="vegetarian, quick"')}<label>Ingredients, one per line<textarea id="lmvIng" rows="8" placeholder="200 g rice">${esc((r.ing || []).map(lmvLine).join("\n"))}</textarea></label><div id="lmvPre">${lmvPreviewHtml((r.ing || []).map(lmvLine).join("\n"))}</div><fieldset class="lmvParts"><legend>Made from recipes</legend><p class="lmvHint">Components scale independently. Optional components count only when included.</p><div id="lmvComponents" tabindex="-1">${lmvComponentsHtml()}</div><button type="button" class="tb" data-lf="lmvComponentAdd">Add recipe component</button></fieldset></div><div class="lmvCol"><label>Steps<textarea id="lmvSteps" rows="10">${esc(r.steps || "")}</textarea></label>${lfIn("lmvNote", "Note", r.note)}${num("lmvKeeps", "Keeps n days in the fridge (your own experience)", r.keeps, 1, "days")}<label class="lfChk"><input type="checkbox" id="lmvFavF"${r.fav ? " checked" : ""}>Favourite</label></div></div>`;
+}
+function lmvComponentsHtml() {
+  const recipes = lmvDishList()
+    .filter((x) => x.id !== lmvForm.id)
+    .sort((a, b) => a.name.localeCompare(b.name));
+  return (lmvForm.components || [])
+    .map((component, index) => {
+      const id = component.recipe || component.recipeId || "",
+        current = recipes.find((x) => x.id === id),
+        options = [["", "Choose a recipe"], ...recipes.map((x) => [x.id, x.name])];
+      if (id && !current) options.push([id, `Unavailable recipe: ${component.name || id}`]);
+      return `<div class="lmvComponent"><label>Recipe<select class="lfSel" data-lfc="lmvCompRecipe" data-index="${index}" aria-label="Component recipe ${index + 1}">${lfOptions(options, id)}</select></label><label>Portions<input class="lmvIn" type="number" min="0.1" step="0.5" data-lfc="lmvCompPortions" data-index="${index}" value="${esc(component.portions ?? 1)}" aria-label="Component portions ${index + 1}"></label><label class="lfChk"><input type="checkbox" data-lfc="lmvCompOptional" data-index="${index}"${component.optional ? " checked" : ""}>Optional</label>${component.optional ? `<label class="lfChk"><input type="checkbox" data-lfc="lmvCompSelected" data-index="${index}"${component.selected === true ? " checked" : ""}>Include</label>` : ""}<button type="button" class="lfX" data-lf="lmvComponentRemove" data-index="${index}" aria-label="Remove component ${index + 1}">×</button></div>`;
+    })
+    .join("");
+}
+const lmvComponentAt = (field) => lmvForm?.components?.[+field.dataset.index];
+const lmvRenderComponents = () => {
+  const box = $("lmvComponents");
+  if (box) box.innerHTML = lmvComponentsHtml();
+};
+LF_ACT.lmvComponentAdd = () => {
+  lmvForm.components.push({ recipe: "", portions: 1, optional: false, selected: true });
+  lmvRenderComponents();
+};
+LF_ACT.lmvComponentRemove = (button) => {
+  lmvForm.components.splice(+button.dataset.index, 1);
+  lmvRenderComponents();
+};
+LF_ACT.lmvCompRecipe = (field) => {
+  const component = lmvComponentAt(field),
+    recipe = lmvDishList().find((x) => x.id === field.value);
+  if (!component) return;
+  if (recipe) {
+    component.recipe = recipe.id;
+    component.name = recipe.name;
+  } else {
+    delete component.recipe;
+    delete component.name;
+  }
+};
+LF_ACT.lmvCompPortions = (field) => {
+  const component = lmvComponentAt(field);
+  if (component) component.portions = field.value === "" ? null : Number(field.value);
+};
+LF_ACT.lmvCompOptional = (field) => {
+  const component = lmvComponentAt(field);
+  if (!component) return;
+  component.optional = field.checked;
+  if (field.checked && component.selected === undefined) component.selected = true;
+  lmvRenderComponents();
+};
+LF_ACT.lmvCompSelected = (field) => {
+  const component = lmvComponentAt(field);
+  if (component) component.selected = field.checked;
+};
+function lmvComponentCycle(recipe) {
+  const recipes = new Map(lmvDishList().map((x) => [x.id, x])),
+    active = new Set(),
+    done = new Set();
+  recipes.set(lmvForm.id, recipe);
+  const visit = (id) => {
+    if (active.has(id)) return true;
+    if (done.has(id)) return false;
+    const current = recipes.get(id);
+    if (!current) return false;
+    active.add(id);
+    for (const component of current.components || []) {
+      const next = component.recipe || component.recipeId;
+      if (next && recipes.has(next) && visit(next)) return true;
+    }
+    active.delete(id);
+    done.add(id);
+    return false;
+  };
+  return visit(lmvForm.id);
 }
 function lmvRecipeDialog(id) {
   const r = lfDoc("_mr_" + id);
   if (!r) return;
-  lmvForm = { id, old: r, aisles: new Map((r.ing || []).filter((i) => i.aisle).map((i) => [lmKey(i.n), i.aisle])) };
+  lmvForm = {
+    id,
+    old: r,
+    components: (r.components || []).map((component) => ({ ...component })),
+    aisles: new Map((r.ing || []).filter((i) => i.aisle).map((i) => [lmKey(i.n), i.aisle])),
+  };
   const d = lfDlg("lmvRecDlg", {
     title: "Edit recipe",
     sub: wfLink.recipes ? "Kept in Meal planning only. It is not in Morrow Table." : "",
@@ -292,6 +372,7 @@ document.addEventListener("input", (e) => {
 function lmvReadRecipe() {
   const num = (id) => ($(id).value.trim() ? lfTyped($(id).value) : null);
   const r = {
+    ...lmvForm.old,
     name: $("lmvName").value.trim(),
     serves: num("lmvServes"),
     active: num("lmvActive"),
@@ -302,6 +383,18 @@ function lmvReadRecipe() {
       .map((t) => t.trim())
       .filter(Boolean),
     ing: lmvIngredients($("lmvIng").value),
+    components: (lmvForm.components || []).map((component) => {
+      const recipeId = String(component.recipe || component.recipeId || "").trim(),
+        recipe = lmvDishList().find((x) => x.id === recipeId);
+      return {
+        ...component,
+        recipe: recipeId,
+        name: recipe?.name || component.name || recipeId,
+        portions: lmNumber(component.portions),
+        optional: !!component.optional,
+        ...(component.optional && { selected: component.selected === true }),
+      };
+    }),
     steps: $("lmvSteps").value.trim(),
     note: $("lmvNote").value.trim(),
     fav: $("lmvFavF").checked,
@@ -315,6 +408,9 @@ function lmvReadRecipe() {
   ].find(([, v]) => Number.isNaN(v) || v < 0);
   if (wrong) return { bad: [wrong[0], "Enter a number here."] };
   if (!(r.serves > 0)) return { bad: ["lmvServes", "Enter how many it serves."] };
+  if (r.components.some((component) => !component.recipe || !Number.isFinite(component.portions) || component.portions <= 0))
+    return { bad: ["lmvComponents", "Choose a recipe and enter positive portions for every component."] };
+  if (lmvComponentCycle(r)) return { bad: ["lmvComponents", "Components cannot contain a recipe cycle."] };
   return { recipe: r };
 }
 LF_ACT.lmvSave = async () => {

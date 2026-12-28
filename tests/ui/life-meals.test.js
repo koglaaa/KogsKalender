@@ -293,6 +293,107 @@ const recipeDialog = () => open(meals, async ({ page, go, click, text, doc, docs
   assert.ok(plan.length && !plan.some(m => /coconut|Chili|soup/.test(m.name)), JSON.stringify(plan.map(m => m.name)));
 });
 
+const componentAuthoring = () => {
+  const fixtures = {
+    _mr_broth: rec('Rindsuppe', 30, 4, '1000 g beef bones'),
+    _mr_goulash: rec('Rindsgulasch', 60, 4, '800 g beef'),
+    _mr_gravy: rec('Gravy', 20, 2, '250 ml stock'),
+    _mr_dumplings: rec('Dumplings', 30, 4, '100 g flour'),
+    _mr_cabbage: rec('Braised cabbage', 25, 4, '400 g cabbage'),
+    _mr_roast: rec('Schweinsbraten', 70, 4, '1200 g pork'),
+    _mr_dough: rec('Pizza base', 60, 2, '300 g flour'),
+    _mr_tomato: rec('Tomato topping', 15, 1, '100 g tomatoes'),
+    _mr_salami: rec('Salami topping', 15, 1, '80 g salami'),
+    _mr_pizza: rec('Pizza variants', 60, 2, '1 g salt'),
+    _mr_steak: rec('Steak', 20, 2, '300 g steak'),
+    _mr_lobster: rec('Lobster', 25, 2, '500 g lobster'),
+    _mr_surf: rec('Surf & Turf', 30, 2, '1 g salt'),
+  };
+  return open({ ...meals, ...fixtures }, async ({ page, go, click, docs, tab, T }) => {
+    await tab('recipes');
+    const edit = async (id, components, fields = {}) => {
+      await click(`.lmvName[data-id="${id}"]`);
+      await click('[data-lf="lmvOpen"]');
+      if (Object.hasOwn(fields, 'active')) await page.fill('#lmvActive', fields.active);
+      if (Object.hasOwn(fields, 'total')) await page.fill('#lmvTotal', fields.total);
+      if (Object.hasOwn(fields, 'steps')) await page.fill('#lmvSteps', fields.steps);
+      for (let i = 0; i < components.length; i++) {
+        const c = components[i], index = `[data-index="${i}"]`;
+        await click('[data-lf="lmvComponentAdd"]');
+        await page.selectOption(`[data-lfc="lmvCompRecipe"]${index}`, c.recipe);
+        await page.fill(`[data-lfc="lmvCompPortions"]${index}`, String(c.portions));
+        if (c.optional) {
+          await page.check(`[data-lfc="lmvCompOptional"]${index}`);
+          await go(100);
+          if (!c.selected) {
+            await page.locator(`[data-lfc="lmvCompSelected"]${index}`).evaluate(el => {
+              el.checked = false;
+              el.dispatchEvent(new Event('change', { bubbles: true }));
+            });
+          }
+        }
+      }
+      await click('[data-lf="lmvSave"]');
+      await click('[data-lf="mwClose"]');
+    };
+    await edit('goulash', [{ recipe: 'broth', portions: 4 }]);
+    await edit('roast', [
+      { recipe: 'gravy', portions: 4 },
+      { recipe: 'dumplings', portions: 4 },
+      { recipe: 'cabbage', portions: 4 },
+    ]);
+    await edit('dough', [], { active: '', total: '2880', steps: 'Let the dough rest for 48 hours.' });
+    await edit('pizza', [
+      { recipe: 'dough', portions: 2 },
+      { recipe: 'dough', portions: 2 },
+      { recipe: 'tomato', portions: 1 },
+      { recipe: 'salami', portions: 1 },
+    ]);
+    await edit('surf', [
+      { recipe: 'steak', portions: 2, optional: true, selected: true },
+      { recipe: 'lobster', portions: 2, optional: true, selected: false },
+    ]);
+
+    await click('.lmvName[data-id="broth"]');
+    await click('[data-lf="lmvOpen"]');
+    await click('[data-lf="lmvComponentAdd"]');
+    await page.selectOption('[data-lfc="lmvCompRecipe"]', 'goulash');
+    await page.fill('[data-lfc="lmvCompPortions"]', '0');
+    await click('[data-lf="lmvSave"]');
+    assert.match(await page.locator('#lmvErr').innerText(), /positive portions/i);
+    await page.fill('[data-lfc="lmvCompPortions"]', '1');
+    await click('[data-lf="lmvSave"]');
+    assert.match(await page.locator('#lmvErr').innerText(), /cycle/i);
+    await click('[data-lf="close"]');
+    assert.deepStrictEqual((await docs())._mr_broth.components, undefined, 'invalid/cyclic edits do not persist');
+
+    const shop = async () => page.evaluate(() => window.T(`(() => {
+      const recipes = lmvRecipes(), calc = (recipe, portions) => Object.fromEntries(lmShopping(
+        { batches: { b: { recipe, portions } } }, recipes, null, "2027-03-01"
+      ).flatMap(g => g.items).map(x => [x.key, x.need]));
+      return { goulash: calc("goulash", 4), roast: calc("roast", 8), pizza: calc("pizza", 2), surf: calc("surf", 2) };
+    })()`));
+    const expected = {
+      goulash: { 'beef bone': [{ q: 1000, u: 'g' }], beef: [{ q: 800, u: 'g' }] },
+      roast: { pork: [{ q: 2400, u: 'g' }], stock: [{ q: 1000, u: 'ml' }], flour: [{ q: 200, u: 'g' }], cabbage: [{ q: 800, u: 'g' }] },
+      pizza: { flour: [{ q: 600, u: 'g' }], tomato: [{ q: 100, u: 'g' }], salami: [{ q: 80, u: 'g' }], salt: [{ q: 1, u: 'g' }] },
+      surf: { steak: [{ q: 300, u: 'g' }], salt: [{ q: 1, u: 'g' }] },
+    };
+    const saved = await docs(), actual = await shop();
+    assert.deepStrictEqual(saved._mr_pizza.components.map(x => [x.recipe, x.portions]), [['dough', 2], ['dough', 2], ['tomato', 1], ['salami', 1]]);
+    assert.deepStrictEqual(actual, expected, 'authored components drive recursive, independently scaled shopping totals: ' + JSON.stringify(actual));
+    const doughTiming = await T(`(() => { const r = lmvRecipes().find(x => x.id === "dough"), t = mpTimes(r, mgPrefs()); return [r.active, r.total, t.total, t.active, t.known]; })()`);
+    assert.deepStrictEqual(doughTiming, [null, 2880, 2880, 0, false], '48-hour passive rest is saved but not treated as hands-on cooking');
+    await page.reload();
+    await go(1200);
+    assert.deepStrictEqual(await shop(), expected, 'saved recipe components still drive shopping after reload');
+    assert.deepStrictEqual(await T(`(() => { const r = lmvRecipes().find(x => x.id === "dough"), t = mpTimes(r, mgPrefs()); return [r.active, r.total, t.total, t.active, t.known]; })()`), [null, 2880, 2880, 0, false]);
+    const reloaded = await docs();
+    assert.deepStrictEqual(reloaded._mr_roast.components.map(x => x.recipe), ['gravy', 'dumplings', 'cabbage']);
+    assert.deepStrictEqual(reloaded._mr_surf.components.map(x => [x.recipe, x.optional, x.selected]), [['steak', true, true], ['lobster', true, false]]);
+  }, { persist: true });
+};
+
 const evil = '<img src=x onerror="window.__pwn=1">"\'&';
 const hostile = () => open({ ...meals, _mr_evil: { ...rec(evil, 10, 2, '1 - x'), ing: [{ n: evil, q: 1, u: evil }], tags: [evil], steps: evil },
   [W13]: { slots: { '2027-03-29.lunch': { kind: 'out', note: evil }, '2027-03-29.dinner': { kind: 'cook', batch: 'e' } },
@@ -339,7 +440,7 @@ const dark = () => open(meals, async ({ click, tab }) => {
 
 if (require.main === module) (async () => {
   const only = process.argv[2];
-  for (const t of [starters, none, portions, panel, goals, pantryAndPlanner, recipeDialog, hostile, failing, prefsStay, hidden, dark]) {
+  for (const t of [starters, none, portions, panel, goals, pantryAndPlanner, recipeDialog, componentAuthoring, hostile, failing, prefsStay, hidden, dark]) {
     if (only && !only.split(',').includes(t.name)) continue;
     await t();
     console.log('ok ' + t.name);

@@ -120,6 +120,89 @@ for (const cancelled of [{ kind: 'out', batch: 's' }, { kind: 'none' }, null]) {
 const many = { slots: Object.fromEntries([5, 6, 7].map((d) => ['2027-01-0' + d + '.lunch', left('s')])) };
 eq(figures(p([w1, w2, many])), [4, 6, 1, 0, 2]);
 
+/* Morrow meal integrity acceptance cases: C01–C03 and composed, optional, and multi-course meals */
+{
+  const people = { ...w1, slots: {
+    '2026-12-30.dinner': cook('s', { n: 2 }),
+    '2027-01-01.lunch': left('s', { n: 2 }),
+  } };
+  eq(figures(p(people)), [4, 4, 0, 0, 0], 'C01: people eating are distinct from portions made');
+  eq(figures(p([people, w2])), [4, 5, 0, 0, 1], 'C01: repeated meals preserve each slot person count');
+
+  const cooked = L.lmCounts([{ batches: {
+    reserved: { recipe: 'a', portions: 2, d: '2026-12-25', done: true, origin: 'stock' },
+    prepared: { recipe: 'a', portions: 2, d: '2026-12-25', done: true, origin: 'cooked', completedAt: '2026-12-26' },
+  } }]);
+  eq(cooked.filter((x) => x.match === 'prep').map((x) => [x.ref, x.d]), [['prepared', '2026-12-26']], 'C02: reservations are not cooking events');
+
+  const food = new Map([
+    ['broth', { id: 'broth', name: 'Rindsuppe', serves: 4, ing: [{ n: 'beef bones', q: 1, u: 'kg' }] }],
+    ['goulash', { id: 'goulash', name: 'Rindsgulasch', serves: 4, ing: [{ n: 'beef', q: 800, u: 'g' }],
+      components: [{ recipe: 'broth', portions: 4 }] }],
+    ['roast', { id: 'roast', name: 'Schweinsbraten', serves: 4, ing: [{ n: 'pork', q: 1200, u: 'g' }],
+      components: [{ recipe: 'gravy', portions: 4 }, { recipe: 'dumplings', portions: 2 }] }],
+    ['gravy', { id: 'gravy', name: 'Gravy', serves: 2, ing: [{ n: 'stock', q: 250, u: 'ml' }] }],
+    ['dumplings', { id: 'dumplings', name: 'Dumplings', serves: 4, ing: [{ n: 'flour', q: 100, u: 'g' }] }],
+    ['dough', { id: 'dough', name: 'Pizza base', serves: 2, ing: [{ n: 'flour', q: 300, u: 'g' }] }],
+    ['margherita', { id: 'margherita', name: 'Margherita topping', serves: 1, ing: [{ n: 'tomatoes', q: 100, u: 'g' }] }],
+    ['salami', { id: 'salami', name: 'Salami topping', serves: 1, ing: [{ n: 'salami', q: 80, u: 'g' }] }],
+    ['pizza', { id: 'pizza', name: 'Pizza variants', serves: 2, components: [
+      { recipe: 'dough', portions: 2 }, { recipe: 'dough', portions: 2 },
+      { recipe: 'margherita', portions: 1 }, { recipe: 'salami', portions: 1 },
+    ] }],
+    ['steak', { id: 'steak', name: 'Steak', serves: 2, ing: [{ n: 'steak', q: 300, u: 'g' }] }],
+    ['lobster', { id: 'lobster', name: 'Lobster', serves: 2, ing: [{ n: 'lobster', q: 1, u: 'pcs' }] }],
+    ['surf', { id: 'surf', name: 'Surf & Turf', serves: 2, components: [
+      { recipe: 'steak', portions: 2, optional: true, selected: true },
+      { recipe: 'lobster', portions: 2, optional: true, selected: false },
+    ] }],
+    ['oysters', { id: 'oysters', name: 'Oysters', serves: 2, ing: [{ n: 'oysters', q: 6, u: 'pcs' }] }],
+    ['tiramisu', { id: 'tiramisu', name: 'Tiramisu', serves: 2, ing: [{ n: 'mascarpone', q: 250, u: 'g' }] }],
+  ]);
+  const needs = (batches, slots = {}) => flat(L.lmShopping({ batches, slots }, food, null, '2026-12-27'));
+  const goulash = needs({ stew: { recipe: 'goulash', portions: 4 } });
+  eq([goulash['beef bone'].need, goulash.rindsuppe], [[g(1000)], undefined], 'C04: nested homemade broth resolves once to its ingredients');
+  const roast = needs({ roast: { recipe: 'roast', portions: 8 } });
+  eq([roast.pork.need, roast.stock.need, roast.flour.need], [[g(2400)], [ml(1000)], [g(100)]], 'C05: each Schweinsbraten component scales independently');
+  const pizza = needs({ pizza: { recipe: 'pizza', portions: 2 } });
+  eq([pizza.flour.need, pizza.tomato.need, pizza.salami.need], [[g(600)], [g(100)], [g(80)]], 'C06: shared pizza base is aggregated once at its total portions');
+  const surf = needs({ surf: { recipe: 'surf', portions: 2 } });
+  eq([surf.steak.need, surf.lobster], [[g(300)], undefined], 'C07: only selected optional Surf & Turf components count');
+  const courses = needs({ oyster: { recipe: 'oysters', portions: 2 } }, {
+    '2026-12-28.dinner': { kind: 'cook', batch: 'oyster', courses: [{ recipe: 'tiramisu', name: 'Tiramisu', portions: 2 }] },
+  });
+  eq([courses.oyster.need, courses.mascarpone.need], [[pcs(6)], [g(250)]], 'C08: distinct dinner courses share one slot');
+}
+
+/* C03: the shared meal view overlays the current diary, and meal-goal cache follows it immediately */
+{
+  const source = read('life-store.js'),
+    entryStart = source.indexOf('function lfMealEntries'),
+    entriesEnd = source.indexOf('\nfunction lfEntries', entryStart),
+    statsStart = source.indexOf('function lfStatsOf'),
+    statsEnd = source.indexOf('\n/* planned sessions;', statsStart);
+  let logged = false;
+  const slot = '2027-01-02.dinner',
+    weeks = () => [{ slots: { [slot]: { kind: 'cook', batch: 'meal', ...(logged ? { ok: true, log: true } : {}) } } }],
+    goal = { id: 'home', source: { type: 'meals', match: 'home' } },
+    lf = { goals: new Map([['home', goal]]), cache: new Map() };
+  const store = new Function(
+    'lf', 'lmCounts', 'lmvWeeks', 'lfDocs', 'lfStats', 'lfModes',
+    `${source.slice(entryStart, entriesEnd)}
+     function lfEntries(goal) { return lfMealEntries(goal); }
+     ${source.slice(statsStart, statsEnd)}
+     return { lfMealEntries, lfStatsOf };`,
+  )(lf, L.lmCounts, weeks, () => [], (_goal, entries) => entries.map((x) => x.id), () => []);
+  const count = () => store.lfStatsOf('home');
+  eq(count(), [], 'before diary log');
+  logged = true;
+  eq(count(), ['home:' + slot], 'diary log counts once');
+  logged = false;
+  eq(count(), [], 'deleting diary entry removes its overlay');
+  logged = true;
+  eq(count(), ['home:' + slot], 'relogging restores the metric');
+}
+
 /* leftovers: use by only with a keeps value, week over New Year */
 let [l] = L.lmLeft([w1, w2], '2027-01-01', recipes);
 eq([l.left, l.free, l.useBy, l.past, l.note], [3, 1, '2027-01-02', false, '']);

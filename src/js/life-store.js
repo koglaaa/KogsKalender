@@ -171,7 +171,8 @@ function lfTaskEntries(goal) {
 function lfMealEntries(goal) {
   if (typeof lmCounts !== "function") return [];
   const match = goal.source.match || "home";
-  return lmCounts(lfDocs("_mw_"))
+  const weeks = typeof lmvWeeks === "function" ? lmvWeeks() : lfDocs("_mw_");
+  return lmCounts(weeks)
     .filter((x) => x.match === match)
     .map((x) => ({ g: goal.id, d: x.d, v: x.v, id: x.match + ":" + x.ref, src: "meals" }));
 }
@@ -189,10 +190,14 @@ function lfStatsOf(id) {
   const goal = lf.goals.get(id);
   if (!goal) return null;
   const minute = Math.floor(Date.now() / 6e4),
+    mealSig =
+      goal.source?.type === "meals" && typeof lmCounts === "function"
+        ? JSON.stringify(lmCounts(typeof lmvWeeks === "function" ? lmvWeeks() : lfDocs("_mw_")))
+        : null,
     hit = lf.cache.get(id);
-  if (hit && hit.minute === minute) return hit.stats;
+  if (hit && hit.minute === minute && (mealSig === null || hit.mealSig === mealSig)) return hit.stats;
   const stats = lfStats(goal, lfEntries(goal), Date.now(), lfModes());
-  lf.cache.set(id, { minute, stats });
+  lf.cache.set(id, { minute, mealSig, stats });
   return stats;
 }
 /* planned sessions; where the Google event is loaded its times count (it may have been moved there) */

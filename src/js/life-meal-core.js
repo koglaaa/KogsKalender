@@ -253,7 +253,7 @@ function lmPortions(weeks) {
     const mine = slots.filter(([, s]) => s.batch === id);
     const made = lmNumber(b.portions) || 0,
       /* n: portions of one meal, when more than one person eats */
-      count = (list) => list.reduce((m, [, s]) => m + (s.n || 1), 0),
+      count = (list) => list.reduce((m, [, s]) => m + Math.max(1, lmNumber(s.n) || 1), 0),
       planned = count(mine);
     return {
       id,
@@ -261,6 +261,8 @@ function lmPortions(weeks) {
       name: b.name,
       d: b.d,
       done: !!b.done,
+      origin: b.origin || "",
+      completedAt: b.completedAt || null,
       ses: b.ses || null,
       frozen: !!b.frozen,
       made,
@@ -338,6 +340,39 @@ function lmNeed(lines, ing, factor, from) {
   lmAddAmount(from === null ? line.extra : line.recipe, amount);
   if (from && !line.from.includes(from)) line.from.push(from);
 }
+function lmComponentNeeds(lines, components, factor, serves, byId, from, path) {
+  const grouped = new Map();
+  for (const component of components || []) {
+    if (!component || ((component.optional || component.required === false) && component.selected !== true)) continue;
+    const id = component.recipe || component.recipeId;
+    if (!id) continue;
+    const portions = lmNumber(component.portions) ?? serves ?? 1;
+    const entry = grouped.get(id) || { portions: 0, name: component.name || "" };
+    entry.portions += portions * factor;
+    if (!entry.name && component.name) entry.name = component.name;
+    grouped.set(id, entry);
+  }
+  for (const [id, component] of grouped) {
+    const recipe = byId.get(id);
+    if (!recipe) {
+      lmNeed(lines, { n: component.name || id, q: null, u: "" }, 1, from);
+      continue;
+    }
+    lmRecipeNeeds(lines, recipe, component.portions, byId, [], path);
+  }
+}
+function lmRecipeNeeds(lines, recipe, portions, byId, extra = [], path = new Set()) {
+  if (!recipe) return;
+  const id = recipe.id || recipe.name;
+  if (path.has(id)) throw new Error(`Recipe component cycle at ${recipe.name || id}`);
+  const nextPath = new Set(path);
+  nextPath.add(id);
+  const serves = lmNumber(recipe.serves),
+    count = lmNumber(portions),
+    factor = serves && count !== null ? count / serves : 1;
+  for (const ing of recipe.ing || []) lmNeed(lines, ing, factor, recipe.name || "");
+  lmComponentNeeds(lines, [...(recipe.components || []), ...(extra || [])], factor, serves, byId, recipe.name || "", nextPath);
+}
 /* what is still missing after the confirmed stock, and whether something needs a look */
 function lmSubtract(need, stock) {
   const have = [];
@@ -403,12 +438,20 @@ function lmShopping(week, recipes, pantry, today = Date.now()) {
   for (const batch of Object.values(week?.batches || {})) {
     const recipe = batch && byId.get(batch.recipe);
     const portions = lmNumber(batch?.portions);
-    if (!recipe || portions === 0) continue;
-    const serves = lmNumber(recipe.serves);
-    const factor = serves && portions !== null ? portions / serves : 1;
+    if ((!recipe && !batch?.components?.length) || portions === 0) continue;
     const to = batch.done ? cooked : lines;
-    for (const ing of recipe.ing || []) lmNeed(to, ing, factor, recipe.name || batch.name || "");
+    if (recipe) lmRecipeNeeds(to, recipe, portions, byId, batch.components || []);
+    else lmComponentNeeds(to, batch.components, 1, 1, byId, batch.name || "", new Set());
   }
+  for (const slot of Object.values(week?.slots || {}))
+    for (const course of slot?.courses || []) {
+      if (!course || ((course.optional || course.required === false) && course.selected !== true)) continue;
+      const recipe = byId.get(course.recipe || course.recipeId),
+        portions = lmNumber(course.portions) ?? lmNumber(recipe?.serves) ?? 1,
+        to = course.done ? cooked : lines;
+      if (recipe) lmRecipeNeeds(to, recipe, portions, byId, course.components || []);
+      else lmNeed(to, { n: course.name || course.recipe || course.recipeId, q: null, u: "" }, 1, null);
+    }
   for (const ing of week?.extra || []) lmNeed(lines, ing, 1, null);
   const stock = lmStock(pantry, today);
   const items = [...lines.values()].map((line) => lmItem(line, stock, week, cooked.get(line.key)?.recipe || []));
@@ -425,10 +468,19 @@ function lmReserve(pantry, weeks, recipes) {
     for (const b of Object.values(week?.batches || {})) {
       const recipe = b && !b.done && byId.get(b.recipe),
         portions = lmNumber(b?.portions),
-        serves = lmNumber(recipe?.serves);
-      if (!recipe || !portions) continue;
-      for (const ing of recipe.ing || []) lmNeed(lines, ing, serves ? portions / serves : 1, "");
+        components = b && !b.done ? b.components || [] : [];
+      if ((!recipe && !components.length) || !portions) continue;
+      if (recipe) lmRecipeNeeds(lines, recipe, portions, byId, components);
+      else lmComponentNeeds(lines, components, 1, 1, byId, b.name || "", new Set());
     }
+  for (const week of lmList(weeks))
+    for (const slot of Object.values(week?.slots || {}))
+      for (const course of slot?.courses || []) {
+        if (!course || course.done || ((course.optional || course.required === false) && course.selected !== true)) continue;
+        const recipe = byId.get(course.recipe || course.recipeId);
+        if (recipe) lmRecipeNeeds(lines, recipe, lmNumber(course.portions) ?? lmNumber(recipe.serves) ?? 1, byId, course.components || []);
+        else lmNeed(lines, { n: course.name || course.recipe || course.recipeId, q: null, u: "" }, 1, null);
+      }
   if (!lines.size) return pantry;
   const items = {};
   for (const [key, item] of Object.entries(pantry?.items || {})) {
@@ -542,7 +594,8 @@ function lmCounts(weeks) {
     if (slot.bal && slot.kind !== "none") add("balanced", key, key.slice(0, 10));
   }
   for (const week of list)
-    for (const [id, b] of Object.entries(week?.batches || {})) if (b?.done && b.d) add("prep", id, b.d);
+    for (const [id, b] of Object.entries(week?.batches || {}))
+      if (b?.done && b.origin !== "stock" && (b.completedAt || b.d)) add("prep", id, b.completedAt || b.d);
   return [...out.values()].sort((a, b) => a.d.localeCompare(b.d));
 }
 

@@ -513,8 +513,17 @@ function mgRefit(d, key) {
     Object.assign(m, { bad: true, no: mpKeeps(recipe, p).days === null ? "nobody said how long it keeps" : `keeps ${lfCount(mpKeeps(recipe, p).days, "days")} after cooking` });
 }
 /* one meal by hand: it is locked, so that planning again does not touch it */
-function mgPut(d, key, recipe) {
+function mgPut(d, key, recipe, { course = false } = {}) {
   if (!recipe) return;
+  const current = d.plan[key];
+  if (course && !current) return;
+  if (course) {
+    const courses = current.courses || [];
+    if (current.recipe === recipe.id || courses.some((x) => x.recipe === recipe.id)) return;
+    current.courses = [...courses, { recipe: recipe.id, name: recipe.name, portions: mgPpl(d, key) }];
+    mgTidy(d);
+    return;
+  }
   mgInclude(d, key);
   d.plan[key] = { kind: "fresh", recipe: recipe.id, name: recipe.name, batch: "p" + lfNewId(), tier: 0, lock: true, hand: true };
   mgRefit(d, key);

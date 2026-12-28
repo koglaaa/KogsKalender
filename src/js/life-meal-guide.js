@@ -383,11 +383,12 @@ LF_ACT.mgUse = (b) =>
     d.step = d.cmpFrom || "";
   });
 /* a slot is chosen: the recipes on the right are for it */
-function mgPickSlot(key) {
+function mgPickSlot(key, course = false) {
   mgSetShut(false);
   mg.sel = mg.rec = "";
   mg.swap = false;
   mg.slot = key;
+  mg.course = course;
   mg.tab = mgOn() ? "guide" : "recipes";
   if (msOn() || mrOn()) mg.d.step = "";
   lmvFindOff();
@@ -395,3 +396,4 @@ function mgPickSlot(key) {
   lfDraw();
 }
 LF_ACT.mgPick = (b) => mgPickSlot(b.dataset.slot);
+LF_ACT.mgCoursePick = (b) => mgPickSlot(b.dataset.slot, true);

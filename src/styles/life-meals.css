@@ -520,6 +520,49 @@
   gap: 20px;
   align-items: start;
 }
+.lmvParts {
+  display: grid;
+  gap: 8px;
+  min-width: 0;
+  margin: 0;
+  padding: 10px;
+  border: 1px solid var(--line);
+  border-radius: 8px;
+}
+.lmvParts legend {
+  padding: 0 5px;
+  font-weight: 600;
+}
+.lmvComponent {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 72px auto auto auto;
+  gap: 6px;
+  align-items: end;
+  padding: 8px 0;
+  border-top: 1px solid var(--line);
+}
+.lmvComponent label {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+  font-size: 12px;
+}
+.lmvComponent select,
+.lmvComponent input:not([type="checkbox"]) {
+  width: 100%;
+  min-width: 0;
+  min-height: 34px;
+}
+.lmvComponent .lfChk {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  padding-bottom: 8px;
+  white-space: nowrap;
+}
+.lmvComponent .lfX {
+  align-self: center;
+}
 .lmvCol {
   display: grid;
   gap: 12px;

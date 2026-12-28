@@ -160,9 +160,23 @@ function mgBuild(d) {
   const table = new Map(mgPortions(p).filter((x) => x.table).map((x) => [x.id, x]));
   for (const [k, m] of Object.entries(d.plan)) {
     if (m.kind === "fresh") batches[m.batch] = { recipe: m.recipe, name: m.name, portions: mgMade(d, m.batch), d: mpDayOf(k) };
-    if (m.kind === "stock" && table.has(m.batch)) batches[m.batch] = { recipe: "", name: m.name, portions: table.get(m.batch).left, d: lfToday(), done: true };
+    if (m.kind === "stock" && table.has(m.batch))
+      batches[m.batch] = { recipe: "", name: m.name, portions: table.get(m.batch).left, d: lfToday(), done: true, origin: "stock" };
     const n = mgPpl(d, k);
-    slots[k] = { kind: m.kind === "fresh" ? "cook" : "left", batch: m.batch, ...(n > 1 && { n }), ...(m.serve && { t: lwHm(m.serve) }) };
+    slots[k] = {
+      kind: m.kind === "fresh" ? "cook" : "left",
+      batch: m.batch,
+      ...(n > 1 && { n }),
+      ...(m.courses?.length && {
+        courses: m.courses.map((course) => ({
+          ...course,
+          recipe: course.recipe,
+          name: course.name,
+          portions: course.portions,
+        })),
+      }),
+      ...(m.serve && { t: lwHm(m.serve) }),
+    };
   }
   /* cooked without a meal: portions that are free */
   for (const x of d.extras || []) batches[x.id] = { recipe: x.recipe, name: x.name, portions: x.portions, d: x.d || null };

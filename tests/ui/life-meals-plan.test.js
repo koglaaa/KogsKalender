@@ -312,6 +312,134 @@ const stock = () => open({ docs: { ...docs, _mp: { items: { beef: { n: 'minced b
   assert.equal(JSON.stringify((await all())._mp), before, 'a draft that is not saved changes no stock');
 });
 
+/* C01: people eating each repeated meal survive approval and portion accounting */
+const peopleCounts = () => open({ docs: {
+  ...docs,
+  _mr_broth: rec('Rindsuppe', 30, 4, '1000 g beef bones'),
+  _mr_goulash: rec('Rindsgulasch', 60, 4, '800 g beef', { components: [{ recipe: 'broth', name: 'Rindsuppe', portions: 4 }] }),
+} }, async t => {
+  const { T, apply, save, docs: all } = t, first = '2027-01-11.dinner', second = '2027-01-12.dinner';
+  await start(t, 'self');
+  await T(`(() => {
+    const r = mgRecipes().find(x => x.id === "goulash");
+    mgPut(mg.d, "${first}", r);
+    mg.d.ppl = { "${first}": 2, "${second}": 2 };
+    mg.d.plan["${second}"] = { ...mg.d.plan["${first}"], batch: mg.d.plan["${first}"].batch };
+    lfDraw();
+    return 1;
+  })()`);
+  const built = await T('mgBuild(mg.d)');
+  assert.deepStrictEqual([built.slots[first].n, built.slots[second].n, built.batches[built.slots[first].batch].portions], [2, 2, 4]);
+  await apply();
+  await save();
+  const week = (await all())[W], batch = week.slots[first].batch, portion = await T(`lmPortions([lmvWeek("${W}")]).find(x => x.id === "${batch}")`);
+  assert.deepStrictEqual([week.slots[first].n, week.slots[second].n, portion.made, portion.planned, portion.left], [2, 2, 4, 4, 0]);
+  assert.deepStrictEqual([week.batches[batch].recipe, (await T(`lmShopping(lmvWeek("${W}"), lmvRecipes(), null, "2027-01-11").flatMap(g => g.items).find(x => x.key === "beef bone").need`))], ['goulash', [{ q: 1000, u: 'g' }]]);
+});
+
+/* six: a dinner slot can have separate courses with their own scaled recipes */
+const multiCourse = () => open({ docs: {
+  ...docs,
+  _mr_oysters: rec('Oysters', 10, 2, '6 pcs oysters'),
+  _mr_tiramisu: rec('Tiramisu', 20, 2, '250 g mascarpone'),
+} }, async t => {
+  const { T, page, draft } = t, key = '2027-01-11.dinner';
+  await start(t, 'self');
+  await T(`(() => { mgPut(mg.d, "${key}", mgRecipes().find(x => x.id === "oysters")); lfDraw(); return 1; })()`);
+  await page.locator(`.lmvCell[data-slot="${key}"]`).click();
+  await t.go(300);
+  await t.act('mgCoursePick');
+  await t.act('mgForSlot', '[data-id="tiramisu"]');
+  const plan = (await draft()).plan[key], built = await T('mgBuild(mg.d)');
+  assert.deepStrictEqual(plan.courses.map(x => x.name), ['Tiramisu']);
+  assert.deepStrictEqual(built.slots[key].courses.map(x => x.recipe), ['tiramisu']);
+  assert.ok((await T('mgShopNeed(mg.d).items.map(x => x.n)')).includes('mascarpone'), 'the selected course contributes its ingredients');
+});
+
+const savedCourse = () => open({ persist: true, docs: {
+  ...docs,
+  _mp_prefs: { people: 3 },
+  _mr_oysters: rec('Oysters', 10, 2, '6 pcs oysters'),
+  _mr_tiramisu: rec('Tiramisu', 20, 2, '250 g mascarpone'),
+  [W]: {
+    slots: { '2027-01-11.dinner': { kind: 'cook', batch: 'dinner' } },
+    batches: { dinner: { recipe: 'oysters', name: 'Oysters', portions: 2, d: '2027-01-11' } },
+  },
+} }, async t => {
+  const { page, act, docs: all } = t, key = '2027-01-11.dinner';
+  await page.locator(`.lmvCell[data-slot="${key}"]`).click();
+  await t.go(300);
+  await act('mwAddCourse');
+  await act('mwCourse', '[data-id="tiramisu"]');
+  assert.deepStrictEqual((await all())[W].slots[key].courses.map(x => [x.recipe, x.portions]), [['tiramisu', 3]]);
+  await act('mwCourseBy', '[data-by="1"]');
+  assert.deepStrictEqual((await all())[W].slots[key].courses.map(x => x.portions), [4]);
+  const need = await t.T(`lmShopping(lmvWeek("${W}"), lmvRecipes(), null, "2027-01-11").flatMap(g => g.items).map(x => x.key).sort()`);
+  assert.deepStrictEqual(need, ['mascarpone', 'oyster']);
+  await page.reload();
+  await t.go(1200);
+  assert.deepStrictEqual((await all())[W].slots[key].courses.map(x => [x.recipe, x.portions]), [['tiramisu', 4]]);
+});
+
+const tableRoundTrip = () => open({ docs: {
+  ...docs,
+  _mr_tiramisu: rec('Tiramisu', 20, 2, '250 g mascarpone'),
+} }, async t => {
+  const { T, page, go, docs: all } = t, key = '2027-01-11.dinner';
+  await start(t, 'self');
+  const row = await T(`(() => {
+    const main = mgRecipes().find(x => x.id === "chili");
+    mgPut(mg.d, "${key}", main);
+    mg.d.ppl = { "${key}": 4 };
+    mgPut(mg.d, "${key}", mgRecipes().find(x => x.id === "tiramisu"), { course: true });
+    Object.assign(mg.d.plan["${key}"].courses[0], { portions: 3, optional: true, selected: false });
+    const tableRecipe = (id, tid) => {
+      const recipe = mgRecipes().find(x => x.id === id);
+      return { id: "_mr_kn-" + id, tid, data: recipe };
+    };
+    wfLink.recipes = [tableRecipe("chili", "table-chili"), tableRecipe("tiramisu", "table-tiramisu")];
+    const built = mgBuild(mg.d), slot = built.slots["${key}"], batch = built.batches[slot.batch];
+    return { d: "2027-01-11", meal: "dinner", kind: slot.kind, name: batch.name, recipeId: "table-chili",
+      portions: batch.portions, batch: slot.batch, n: slot.n,
+      courses: slot.courses.map(x => ({ ...x, recipeId: "table-tiramisu" })) };
+  })()`);
+  await T(`(window.__take = wtPlanTake(${JSON.stringify(row)}).then(Boolean), 1)`);
+  await go(1200);
+  assert.equal(await page.evaluate(() => window.__take), true);
+  const week = (await all())[W], slot = week.slots[key],
+    fromBridge = await T(`wtPlan().find(x => x.d === "2027-01-11" && x.meal === "dinner")`);
+  assert.deepStrictEqual([slot.n, slot.courses.map(x => [x.recipe, x.portions, x.optional, x.selected])], [4, [['tiramisu', 3, true, false]]]);
+  assert.deepStrictEqual([fromBridge.n, fromBridge.courses.map(x => [x.recipeId, x.portions, x.optional, x.selected])], [4, [['table-tiramisu', 3, true, false]]]);
+});
+
+/* final approval keeps external meal records unless each slot was explicitly selected to replace */
+const externalMeals = async () => {
+  const slots = ['2027-01-11.dinner', '2027-01-12.dinner', '2027-01-13.dinner', '2027-01-14.dinner', '2027-01-15.dinner'],
+    source = Object.fromEntries(slots.map((key, i) => [key, { kind: 'cook', batch: `phone-${i}`, origin: 'table' }])),
+    batches = Object.fromEntries(slots.map((key, i) => [`phone-${i}`, { recipe: 'chili', name: `Phone meal ${i}`, portions: 2, d: key.slice(0, 10) }])),
+    run = async (replace) => {
+      let result;
+      await open({ docs: { ...docs, [W]: { slots: source, batches } } }, async t => {
+      const { T, apply, save, docs: all, draft, page } = t,
+        planned = Object.fromEntries(slots.map((key, i) => [key, { kind: 'fresh', recipe: 'chili', name: `Replacement ${i}`, batch: `replacement-${i}`, tier: 0, own: true }]));
+      await start(t, 'self');
+      await T(`(() => { mg.d.plan = ${JSON.stringify(planned)}; mg.d.replace = ${JSON.stringify(replace)}; lfDraw(); return 1; })()`);
+      await apply();
+      await save();
+      const snapshot = await all();
+        result = { week: snapshot[W], keys: Object.keys(snapshot).filter(k => /_mw_|_mp_/.test(k)), draft: await draft(), review: await page.locator('#mrP').innerText().catch(() => '') };
+      });
+      return result;
+    };
+  let result = await run([]);
+  assert.ok(result.week, JSON.stringify({ keys: result.keys, status: result.draft.status, plan: result.draft.plan, review: result.review }));
+  let week = result.week;
+  assert.deepStrictEqual(slots.map(key => week.slots[key].batch), slots.map((_, i) => `phone-${i}`), 'actual approval keeps all five external meals by default');
+  result = await run([slots[0]]);
+  week = result.week;
+  assert.deepStrictEqual(slots.map(key => week.slots[key].batch), [`replacement-0`, ...slots.slice(1).map((_, i) => `phone-${i + 1}`)], 'actual approval replaces only an explicitly selected meal');
+};
+
 /* every step with the keyboard */
 const keyboard = () => open({}, async ({ page, go, draft, docs: all }) => {
   const enter = async sel => { await page.locator(sel).first().focus(); await page.keyboard.press('Enter'); await go(600); };
@@ -421,7 +549,7 @@ async ({ page, T, go, docs: all }) => {
 
 if (require.main === module) (async () => {
   const only = process.argv[2];
-  for (const t of [regular, pattern, guided, self, ready, mixed, session, crossYear, blocked, holiday, missing, stock, keyboard, nextWeek, inTable, shopping, logging]) {
+  for (const t of [regular, pattern, guided, self, ready, mixed, session, crossYear, blocked, holiday, missing, stock, peopleCounts, multiCourse, savedCourse, tableRoundTrip, externalMeals, keyboard, nextWeek, inTable, shopping, logging]) {
     if (only && !only.split(',').includes(t.name)) continue;
     await t();
     console.log('ok ' + t.name);

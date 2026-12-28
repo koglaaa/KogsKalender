@@ -1,7 +1,7 @@
 /* ---- Workspace: changes of the meal plan that come from Morrow Table ----
    The plan belongs to Meal planning. Morrow Table has a copy of it on every device; a meal that was changed there arrives here
-   as one row {d, meal, kind, name, recipeId, portions, batch, cook, t} and becomes a slot and, for a dish, a batch. The same
-   row a second time changes nothing: the batch has the id that Morrow Table gave it.
+   as one row {d, meal, kind, name, recipeId, portions, batch, cook, t, n, courses} and becomes a slot and, for a dish, a
+   batch. The same row a second time changes nothing: the batch has the id that Morrow Table gave it.
    Meal planning then tells the plan again (wtPlanSay), and that is how the other side knows that it was taken over. */
 const WT_KINDS = ["cook", "left", "quick", "takeaway", "out", "none", "empty"];
 const wtRecipe = (tid) => {
@@ -9,6 +9,26 @@ const wtRecipe = (tid) => {
     ids = r ? [r.id.slice(4), r.id.slice(4).replace(/^kn-/, "")] : [];
   return lmvRecipes().find((x) => ids.includes(x.id));
 };
+function wtPlanPeople(value) {
+  if (value == null || value === "") return null;
+  const n = Number(value);
+  if (!Number.isSafeInteger(n) || n < 1) throw wtFail("bad");
+  return n;
+}
+function wtPlanCourses(value, people) {
+  if (value == null) return [];
+  if (!Array.isArray(value)) throw wtFail("bad");
+  return value.map((course) => {
+    if (!course || typeof course !== "object" || Array.isArray(course)) throw wtFail("bad");
+    const ref = String(course.recipe || course.recipeId || "").trim(),
+      recipe = lmvRecipes().find((item) => item.id === ref) || (course.recipeId ? wtRecipe(course.recipeId) : null),
+      id = recipe?.id || ref,
+      name = String(course.name || recipe?.name || id).trim(),
+      portions = course.portions == null ? lmNumber(recipe?.serves) ?? people ?? 1 : Number(course.portions);
+    if (!name || !Number.isFinite(portions) || portions <= 0) throw wtFail("bad");
+    return { ...course, recipe: id, name, portions };
+  });
+}
 async function wtPlanTake(row = {}) {
   const { d, meal, kind } = row,
     key = `${d}.${meal}`,
@@ -16,6 +36,13 @@ async function wtPlanTake(row = {}) {
   if (!/^\d{4}-\d\d-\d\d$/.test(d) || ![...LM_MEALS, "snack"].includes(meal) || !WT_KINDS.includes(kind)) throw wtFail("refused");
   if (!lfHasView("meals")) throw wtFail("refused", "Meal planning is switched off in Morrow.");
   if (dm?.part[lmvWeekId(d)]?.slots?.[key]) throw wtFail("refused", "This meal belongs to the example.");
+  const hasPeople = Object.hasOwn(row, "n"),
+    people = hasPeople ? wtPlanPeople(row.n) : undefined,
+    hasCourses = Object.hasOwn(row, "courses"),
+    courses = hasCourses ? wtPlanCourses(row.courses, people) : undefined,
+    portions = row.portions == null ? null : lmNumber(row.portions);
+  if (row.portions != null && (!Number.isFinite(portions) || portions <= 0)) throw wtFail("bad");
+  if (!dish && courses?.length) throw wtFail("bad");
   if (dish && !wtRecipe(row.recipeId)) await wtFreshFood();
   const r = dish && wtRecipe(row.recipeId);
   if (dish && !r) throw wtFail("refused", "Meal planning does not know this recipe.");
@@ -25,22 +52,34 @@ async function wtPlanTake(row = {}) {
       week = (id) => weeks.get(id) || weeks.set(id, structuredClone(lmvWeek(id))).get(id),
       all = lmvBatches(),
       w = week(lmvWeekId(d)),
-      old = w.slots[key];
+      old = w.slots[key],
+      n = hasPeople ? people : old?.n,
+      slotCourses = dish ? (hasCourses ? courses : old?.courses || []) : [];
     if (kind === "empty") delete w.slots[key];
-    else if (!dish) w.slots[key] = { kind, ...(row.name && (kind !== "none" || row.name === "Food provided") && { note: row.name }), ...(row.t && { t: row.t }) };
+    else if (!dish)
+      w.slots[key] = {
+        kind,
+        ...(n != null && { n }),
+        ...(row.name && (kind !== "none" || row.name === "Food provided") && { note: row.name }),
+        ...(row.t && { t: row.t }),
+      };
     else {
       const id = row.batch || `kn-${d}-${meal}`,
         b = all.get(id),
-        used = (b?.slots || []).filter((k) => k !== key).length + 1;
+        prior = (b?.slots || []).filter((slotKey) => slotKey !== key).reduce((sum, slotKey) => {
+          const saved = week(lmvWeekId(slotKey.slice(0, 10))).slots[slotKey];
+          return sum + Math.max(1, lmNumber(saved?.n) || 1);
+        }, 0),
+        used = prior + Math.max(1, lmNumber(n) || 1);
       /* leftovers that only Morrow Table knows: cooked already, and as many portions as are planned */
       if (!b)
-        w.batches[id] = { recipe: r.id, name: r.name, portions: row.portions || (kind === "cook" ? r.serves || 1 : 1), d: kind === "cook" || !(row.cook < d) ? d : row.cook, ...(kind === "left" && { done: true, there: true }) };
+        w.batches[id] = { recipe: r.id, name: r.name, portions: portions || (kind === "cook" ? r.serves || 1 : 1), d: kind === "cook" || !(row.cook < d) ? d : row.cook, ...(kind === "left" && { done: true, there: true }) };
       else {
         const x = week(b.doc).batches[id];
-        if (x.there) x.portions = Math.max(x.portions, used);
-        else if (kind === "cook" && !x.done) Object.assign(x, { d }, row.portions && { portions: row.portions });
+        if (x.there) x.portions = Math.max(lmNumber(x.portions) || 0, portions || 0, used);
+        else if (kind === "cook" && !x.done) Object.assign(x, { d }, portions && { portions });
       }
-      w.slots[key] = { kind, batch: id, ...(row.t && { t: row.t }) };
+      w.slots[key] = { kind, batch: id, ...(n != null && { n }), ...(slotCourses.length && { courses: slotCourses }), ...(row.t && { t: row.t }) };
     }
     /* a dish that no meal needs any more is not cooked */
     const gone = old?.batch !== w.slots[key]?.batch && all.get(old?.batch);

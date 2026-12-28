@@ -12,6 +12,8 @@ const run = viewport => app({}, async ({ page, T, go }) => {
   });
   await T('setTab("food")'); await page.waitForTimeout(400); await go(1500);
   const frame = page.frames().find(f => f !== page.mainFrame());
+  const advanceFrame = await app.frameTimers(frame, [2500]);
+  const advance = async ms => { await go(ms); await advanceFrame(ms); };
   const see = async () => { await page.waitForTimeout(150); await go(600); };
   const shop = () => frame.evaluate(() => Object.fromEntries(Object.values(P.st().shop).map(i => [i.name, i.bought ? 'bought' : i.checked ? 'ticked' : 'open'])));
   const pantry = () => frame.evaluate(() => KN.stock(P.st(), App.today()).map(s => s.lot.name).sort());
@@ -94,13 +96,13 @@ const run = viewport => app({}, async ({ page, T, go }) => {
   if (viewport.width > 1000) {
     const rows = () => frame.locator('.bgroup', { hasText: 'Fruit' }).locator('.bname b').allInnerTexts();
     const tick = n => frame.getByRole('checkbox', { name: n + ' is in the basket' }).evaluate(e => e.click());
-    await fill(['Apples', 'Lemons', 'Carrots'], []); await go(3000);
+    await fill(['Apples', 'Lemons', 'Carrots'], []); await advance(3000);
     assert.deepStrictEqual(await rows(), ['Apples', 'Lemons', 'Carrots']);
-    await tick('Apples'); await go(2000); assert.deepStrictEqual(await rows(), ['Apples', 'Lemons', 'Carrots'], 'nothing moves yet');
-    await tick('Apples'); await go(4000); assert.deepStrictEqual(await rows(), ['Apples', 'Lemons', 'Carrots'], 'taken back in time');
-    await tick('Apples'); await go(2000); await tick('Lemons'); await go(2000);
+    await tick('Apples'); await advance(2000); assert.deepStrictEqual(await rows(), ['Apples', 'Lemons', 'Carrots'], 'nothing moves yet');
+    await tick('Apples'); await advance(4000); assert.deepStrictEqual(await rows(), ['Apples', 'Lemons', 'Carrots'], 'taken back in time');
+    await tick('Apples'); await advance(2000); await tick('Lemons'); await advance(2000);
     assert.deepStrictEqual(await rows(), ['Apples', 'Lemons', 'Carrots'], 'the next tick starts the wait again');
-    await go(1000); assert.deepStrictEqual(await rows(), ['Carrots', 'Apples', 'Lemons']);
+    await advance(1000); assert.deepStrictEqual(await rows(), ['Carrots', 'Apples', 'Lemons']);
   }
 }, { viewport });
 

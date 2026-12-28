@@ -10,6 +10,7 @@
 /* ---------- pictures ---------- */
 /* A photo is long. It stands once in a style rule and is used by its class, so that drawing the page again stays cheap */
 const mwPics = new Map();
+let mwCourseSlot = "";
 let mwSheet = null;
 function mwPicCls(r) {
   const url = wtPicOf(r),
@@ -138,6 +139,7 @@ function mwCellHtml(key, ctx) {
     const t = lmvSlotText(key, slot, ctx.batches),
       b = ctx.batches.get(slot.batch),
       r = b && mwRecipe(ctx, b.recipe),
+      name = lmvMealTitle(t.name, slot),
       min = lmvMinutes(r),
       /* a breakfast or snack says nothing about cooking when it is made on its day */
       first = t.kind === "Cook" || (mpLight(key) && !t.kind);
@@ -153,12 +155,13 @@ function mwCellHtml(key, ctx) {
       line = `${min === null || r?.food ? "" : `<i>${min} min</i>`}${n ? `<i class="miss">${n} missing</i>` : '<i class="ok">All at home</i>'}`;
     }
     const drag = slot.ok || past ? "" : ` draggable="true" data-lmvdrag="w:${esc(key)}"`;
-    return cell(`full k-${esc(slot.kind)}${slot.ok ? " ate" : ""}`, mwPic(r), t.name, line, drag);
+    return cell(`full k-${esc(slot.kind)}${slot.ok ? " ate" : ""}`, mwPic(r), name, line, drag);
   }
   if (draft) {
     const r = mwRecipe(ctx, draft.recipe),
+      name = lmvMealTitle(draft.name, draft),
       { text, warn } = mgCellSay(key, draft, r);
-    return `<div class="${cls} draft k-${draft.kind === "fresh" ? "cook" : "left"}" tabindex="0" role="button" draggable="true" data-lmvdrag="m:${esc(key)}" data-lf="mgMeal1" data-slot="${esc(key)}" data-lmvdrop="${esc(key)}" title="${esc(draft.name)}" aria-label="${esc(`${label}: ${draft.name}, draft${draft.lock ? ", locked" : ""}`)}">${pic(r)}<div class="mwT"><b>${esc(draft.name)}</b><small>${text ? `<i class="${warn ? "lmvWarn" : draft.kind === "fresh" ? "" : "left"}">${esc(text)}</i>` : ""}</small></div>${draft.lock ? MG_LOCK : ""}</div>`;
+    return `<div class="${cls} draft k-${draft.kind === "fresh" ? "cook" : "left"}" tabindex="0" role="button" draggable="true" data-lmvdrag="m:${esc(key)}" data-lf="mgMeal1" data-slot="${esc(key)}" data-lmvdrop="${esc(key)}" title="${esc(name)}" aria-label="${esc(`${label}: ${name}, draft${draft.lock ? ", locked" : ""}`)}">${pic(r)}<div class="mwT"><b>${esc(name)}</b><small>${text ? `<i class="${warn ? "lmvWarn" : draft.kind === "fresh" ? "" : "left"}">${esc(text)}</i>` : ""}</small></div>${draft.lock ? MG_LOCK : ""}</div>`;
   }
   const off = mgOffKind(key);
   if (off)
@@ -398,12 +401,14 @@ const mwClose =
 LF_ACT.mwClose = () => {
   mg.sel = mg.rec = "";
   mg.swap = false;
+  mwCourseSlot = "";
   lfDraw();
 };
 function mwSelect(key) {
   mg.sel = key;
   mg.rec = "";
   mg.swap = false;
+  mwCourseSlot = "";
   mg.slot = "";
   lfPopClose();
   lfDraw();
@@ -448,7 +453,7 @@ function mwMealPanel(key, ctx) {
         : b?.d
           ? `Leftovers from ${lfDayText(b.d)}`
           : MW_KINDS[slot.kind] || t.kind;
-  const head = `${r ? mwPic(r, "wide") : ""}<div class="mwHead"><h3>${esc(t.name)}</h3><p>${esc([state, r && mwFacts(r)].filter(Boolean).join(" · "))}</p></div>`;
+  const head = `${r ? mwPic(r, "wide") : ""}<div class="mwHead"><h3>${esc(lmvMealTitle(t.name, slot))}</h3><p>${esc([state, r && mwFacts(r)].filter(Boolean).join(" · "))}</p></div>`;
   const id = b && esc(b.id),
     portions = b
       ? `<div class="mwPor"><span><b>Portions</b><small>${b.left ? `${lfNum(b.left)} without a meal` : `for ${lfCount(b.planned, "meals")}`}</small></span><span class="lmvStep"><button type="button" class="tb" data-lf="lmvPortions" data-id="${id}" data-by="-1" aria-label="Fewer portions"${b.made <= 1 ? " disabled" : ""}>−</button><em>${esc(lfNum(b.made))}</em><button type="button" class="tb" data-lf="lmvPortions" data-id="${id}" data-by="1" aria-label="More portions">+</button></span></div>`
@@ -457,6 +462,14 @@ function mwMealPanel(key, ctx) {
     r && t.kind === "Cook" && !b.done && r.ing?.length
       ? mwPart("Ingredients", mwHaveHtml(mwHave(r, lmNumber(b.made), ctx)))
       : "";
+  const courses = (slot.courses || []).length
+    ? `<section class="mwCourses"><h4>Courses</h4><ul>${slot.courses
+        .map((course, index) => {
+          const servings = Math.max(1, lmNumber(course.portions) || 1);
+          return `<li><b>${esc(course.name)}</b><span class="lmvStep"><button type="button" class="tb" data-lf="mwCourseBy" data-slot="${k}" data-index="${index}" data-by="-1" aria-label="Fewer portions of ${esc(course.name)}"${servings <= 1 ? " disabled" : ""}>−</button><em>${lfCount(servings, "portion")}</em><button type="button" class="tb" data-lf="mwCourseBy" data-slot="${k}" data-index="${index}" data-by="1" aria-label="More portions of ${esc(course.name)}">+</button></span><button type="button" class="lfX" data-lf="mwCourseOut" data-slot="${k}" data-index="${index}" aria-label="Remove ${esc(course.name)}">×</button></li>`;
+        })
+        .join("")}</ul></section>`
+    : "";
   const bal =
     slot.kind === "none"
       ? ""
@@ -465,17 +478,24 @@ function mwMealPanel(key, ctx) {
     title,
     cls: "lfGrow mwPanel",
     actions: mwClose,
-    body: head + acts + portions + ing,
-    foot: `<button type="button" class="tb" data-lf="mwSwap">Change meal</button>${bal}<span class="lfSp"></span><button type="button" class="tb dng" data-once data-lf="lmvClear" data-slot="${k}">Remove</button>`,
+    body: head + acts + portions + courses + ing,
+    foot: `<button type="button" class="tb" data-lf="mwSwap">Change meal</button>${["cook", "left"].includes(slot.kind) ? `<button type="button" class="tb" data-lf="mwAddCourse" data-slot="${k}">Add a course</button>` : ""}${bal}<span class="lfSp"></span><button type="button" class="tb dng" data-once data-lf="lmvClear" data-slot="${k}">Remove</button>`,
   });
 }
 LF_ACT.mwSwap = () => {
+  mwCourseSlot = "";
+  mg.swap = true;
+  lfDraw();
+};
+LF_ACT.mwAddCourse = (b) => {
+  mwCourseSlot = b.dataset.slot;
   mg.swap = true;
   lfDraw();
 };
 /* recipes and other ways to fill a meal, best first */
 function mwFillHtml(key, ctx) {
   const k = esc(key),
+    addingCourse = mwCourseSlot === key,
     day = mpDayOf(key),
     occ = mpOccOf(key),
     x = day >= ctx.today ? mgDay(day) : null,
@@ -490,10 +510,12 @@ function mwFillHtml(key, ctx) {
   const row = (lf, data, r, name, text) =>
     `<li><button type="button" class="mwOpt" data-once data-lf="${lf}"${lfData(data)}>${mwPic(r, "s")}<span><b>${esc(name)}</b><small>${text}</small></span><i aria-hidden="true">+</i></button></li>`;
   const home =
-    x?.home && occ === "dinner"
+    addingCourse
+      ? `<p class="mwLead">Choose another recipe as a course for ${esc(lmvSlotName(key))}.</p>`
+      : x?.home && occ === "dinner"
       ? `<p class="mwLead">Home ${x.est ? "about " : ""}${lwHm(x.home)}. Recipes that fit your time come first.</p>`
       : "";
-  const left = free.length
+  const left = !addingCourse && free.length
     ? mwPart(
         "Portions still free",
         `<ul class="mwOpts">${free
@@ -512,11 +534,11 @@ function mwFillHtml(key, ctx) {
     : "";
   const cook = list.length
     ? mwPart(
-        "Suggestions",
+        addingCourse ? "Add a course" : "Suggestions",
         `<ul class="mwOpts">${list
           .map(({ r, n }) =>
             row(
-              "mwCook",
+              addingCourse ? "mwCourse" : "mwCook",
               { slot: key, id: r.id },
               r,
               r.name,
@@ -524,10 +546,10 @@ function mwFillHtml(key, ctx) {
             ),
           )
           .join("")}</ul>`,
-        mwGo("mgPick", "All recipes", { slot: key }),
+        mwGo(addingCourse ? "mgCoursePick" : "mgPick", "All recipes", { slot: key }),
       )
     : '<p class="mwNone">No recipes yet. Add one under Recipes.</p>';
-  const other = mwPart(
+  const other = addingCourse ? "" : mwPart(
     "Something else",
     `<div class="mwKinds">${Object.entries({
       out: "Eating out",
@@ -549,9 +571,56 @@ LF_ACT.mwTake = async (b) => {
 };
 LF_ACT.mwCook = async (b) => {
   mg.swap = false;
+  mwCourseSlot = "";
   const r = lmvRecipes().find((x) => x.id === b.dataset.id);
   await lmvCook(b.dataset.id, r?.serves || 2, b.dataset.slot);
 };
+LF_ACT.mwCourse = async (b) => {
+  const key = b.dataset.slot,
+    recipe = lmvRecipes().find((x) => x.id === b.dataset.id);
+  mg.swap = false;
+  mwCourseSlot = "";
+  if (!recipe) return;
+  await lmvDo(
+    () =>
+      lmvChange(lmvWeekId(mpDayOf(key)), (week) => {
+        const slot = week.slots[key];
+        if (!slot || (slot.courses || []).some((course) => course.recipe === recipe.id) || lmvBatches().get(slot.batch)?.recipe === recipe.id) return null;
+        const portions = Math.max(1, lmNumber(slot.n) || lmNumber(mgPrefs().people) || recipe.serves || 2);
+        week.slots[key] = {
+          ...slot,
+          courses: [...(slot.courses || []), { recipe: recipe.id, name: recipe.name, portions }],
+        };
+        return ["slots"];
+      }),
+    `${recipe.name} added to ${lmvSlotName(key)}`,
+  );
+};
+LF_ACT.mwCourseBy = (b) =>
+  lmvDo(
+    () =>
+      lmvChange(lmvWeekId(mpDayOf(b.dataset.slot)), (week) => {
+        const course = week.slots[b.dataset.slot]?.courses?.[+b.dataset.index];
+        if (!course) return null;
+        const current = lmNumber(course.portions) ?? lmNumber(week.slots[b.dataset.slot].n) ?? lmNumber(mgPrefs().people) ?? 1;
+        course.portions = Math.max(1, current + +b.dataset.by);
+        return ["slots"];
+      }),
+    "Course portions changed",
+  );
+LF_ACT.mwCourseOut = (b) =>
+  lmvDo(
+    () =>
+      lmvChange(lmvWeekId(mpDayOf(b.dataset.slot)), (week) => {
+        const slot = week.slots[b.dataset.slot],
+          courses = slot?.courses || [];
+        if (!courses[+b.dataset.index]) return null;
+        slot.courses = courses.filter((_, index) => index !== +b.dataset.index);
+        if (!slot.courses.length) delete slot.courses;
+        return ["slots"];
+      }),
+    "Course removed",
+  );
 
 /* ---------- a chosen recipe ---------- */
 function mwRecipePanel(r, ctx) {
