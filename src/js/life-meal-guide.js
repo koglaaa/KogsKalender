@@ -57,7 +57,7 @@ function mgSide(ctx) {
   const planner = mg.tab === "guide" && mgOn();
   if (planner) {
     const ways = MG_WAYS.map(([v, label]) => `<button type="button" class="chip" data-lf="mgWay" data-way="${v}" aria-pressed="${mg.d.way === v}">${label}</button>`).join("");
-    const top = `<div class="mgHead"><div class="dkgrp lfVs mgTabs" role="group" aria-label="How to plan">${ways}</div><button type="button" class="tb mgSideBtn" data-lf="mgLeave" aria-label="Leave the planner" title="Leave the planner. The draft stays">×</button></div>`;
+    const top = `<div class="mgHead"><div class="dkgrp lfVs mgTabs" role="group" aria-label="How to plan">${ways}</div><button type="button" class="tb mgSideBtn" data-lf="mgLeave" aria-label="Leave the planner" title="Leave the planner. The draft stays">×</button></div>${mgRemoveBtn()}`;
     return top + ((mgBeside() && !mrOn() && !msOn() && mwPanel(ctx)) || mgGuidePanel(ctx));
   }
   const tabs = list
@@ -104,7 +104,7 @@ function mgGuidePanel(ctx) {
 function mgGuideHtml(d) {
   if (lfAdd(mg.mon, 6) < lfToday()) return mgCard("This week is over", "Go to a later week to plan its meals.", "");
   if (d.status === "saved") return mgSavedHtml(d);
-  if (!d.way) return mgStartHtml();
+  if (!d.way) return mgStartHtml() + mgRemoveBtn();
   if (d.step === "slots") return msPanelHtml(d);
   if (d.step === "compare") return mgCompareHtml(d);
   if (d.step.startsWith("one:")) return maHtml(d, d.step.slice(4), true);

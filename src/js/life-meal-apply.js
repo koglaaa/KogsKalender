@@ -413,7 +413,7 @@ function mgSavedHtml(d) {
     off +
     mwPart(
       "Your plan is applied",
-      `<p class="mwNone">${esc(text)}</p>${fail}${noList}<div class="mgActs"><button type="button" class="tb" data-lf="mgOpen">Plan more meals</button><button type="button" class="tb" data-lf="mgTakeBack" title="Out of the week, the calendar and the shopping list. It is a draft again">Take the plan back</button></div>`,
+      `<p class="mwNone">${esc(text)}</p>${fail}${noList}<div class="mgActs"><button type="button" class="tb" data-lf="mgOpen">Plan more meals</button><button type="button" class="tb" data-lf="mgTakeBack" title="Out of the week, the calendar and the shopping list. It is a draft again">Take the plan back</button>${mgRemoveBtn()}</div>`,
     )
   );
 }
@@ -492,4 +492,70 @@ LF_ACT.mgTakeBack = async () => {
   else if (left.length) toast(`Still in your calendar: ${lfCount(left.length, "blocks")}. Please delete it there.`, null, 9000);
   else if (!listOk) toast("Taken back, but Morrow Table did not answer: the shopping list still has the items of this plan.", null, 9000);
   else toast("Taken back. The plan is a draft again.");
+};
+
+/* ---------- remove the plan ---------- */
+/* the calendar entries Morrow made for the meals of the shown week, also those of an earlier plan; what belongs to an eaten meal stays */
+function mgWeekCal(w, d) {
+  const out = new Map(),
+    ate = (id) => /^[ce]:/.test(id) && w.slots[id.slice(2)]?.ok;
+  for (const [id, x] of [...Object.entries(d.was || {}), ...Object.entries(d.cal || {})]) if (x?.eventId && !ate(id)) out.set(x.eventId, x.cal);
+  for (const s of Object.values(w.sessions)) if (s.eventId && !out.has(s.eventId)) out.set(s.eventId, s.calId);
+  return out;
+}
+const mgHasPlan = () => {
+  const w = lmvWeek("_mw_" + mg.key);
+  return Object.values(w.slots).some((s) => !s.ok) || Object.keys(mg.d.plan).length > 0 || mgWeekCal(w, mg.d).size > 0;
+};
+const mgRemoveBtn = () =>
+  mgHasPlan() ? `<button type="button" class="tb dng mgRemove" data-lf="mgRemove"${mg.run ? " disabled" : ""}>Remove plan</button>` : "";
+LF_ACT.mgRemove = async () => {
+  if (mg.run) return;
+  const { key, mon } = mg,
+    id = "_mw_" + key,
+    n = Object.values(lmvWeek(id).slots).filter((s) => !s.ok).length,
+    events = mgWeekCal(lmvWeek(id), mg.d).size;
+  const yes = await lfAsk({
+    title: "Remove plan",
+    text: `${lmvWeekLabel(mon).split(" · ")[0]}: ${lfCount(n, "planned meals")}${events ? ` and ${events} calendar ${events === 1 ? "entry" : "entries"}` : ""} will be removed, with the draft of this week. Eaten meals, the pantry and the shopping list stay. This cannot be undone.`,
+    yes: "Remove plan",
+    danger: true,
+  });
+  if (!yes || mg.run || mg.key !== key) return;
+  mgSay("Removing the plan …");
+  const left = {};
+  for (const [eventId, cal] of mgWeekCal(lmvWeek(id), mg.d)) {
+    let gone = false;
+    try {
+      gone = await deleteOld(eventId, cal);
+    } catch (e) {
+      console.error(e);
+    }
+    if (!gone) left[eventId] = { eventId, cal };
+  }
+  await mg.queue;
+  const rest = Object.keys(left).length;
+  const ok = await lmvWrite(() => ({
+    ...lmvChange(id, (w) => {
+      for (const [k, s] of Object.entries(w.slots)) if (!s.ok) delete w.slots[k];
+      /* cooked, or still eaten from in another week: that dish stays */
+      const used = new Set(lmvWeeks().flatMap((x) => Object.values(x.id === id ? w.slots : x.slots || {})).map((s) => s?.batch));
+      for (const [b, x] of Object.entries(w.batches)) if (!x.done && !used.has(b)) delete w.batches[b];
+      w.sessions = {};
+      return ["slots", "batches", "sessions"];
+    }),
+    /* an entry the calendar did not let go is kept in mind, so that the button can try again */
+    [mgDocId(key)]: rest ? { ...mgNew(mon), was: left } : null,
+  }));
+  mg.run = "";
+  if (ok) {
+    mg.key = "";
+    mgLoad(mon);
+    mg.tab = "guide";
+  }
+  refreshCalendar();
+  lfDraw();
+  if (!ok) toast("The meals could not be removed. Please try again.");
+  else if (rest) toast(`The meals are removed. Still in your calendar: ${rest}. Press Remove plan to try again.`, null, 9000);
+  else toast("Plan removed.");
 };

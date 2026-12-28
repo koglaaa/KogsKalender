@@ -2,6 +2,11 @@
 
 Versions follow the pattern major.minor.patch. The new features are explained in [FEATURES.md](FEATURES.md).
 
+## 3.8.0-beta.4 (2026-12-28, experimental)
+
+### Added
+- **Remove plan:** a red button under the three ways of Plan my meals takes all planned meals of the shown week out, with their calendar entries. Eaten meals, pantry and shopping list stay.
+
 ## 3.8.0-beta.3 (2026-12-28, experimental)
 
 ### Added

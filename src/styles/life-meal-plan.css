@@ -226,6 +226,14 @@
   display: grid;
   gap: 10px;
 }
+.mgRemove {
+  justify-self: start;
+  align-self: flex-start;
+  margin: 10px 0;
+}
+.mgActs .mgRemove {
+  margin: 0;
+}
 .mgOpt {
   display: grid;
   grid-template-columns: 40px minmax(0, 1fr) auto;

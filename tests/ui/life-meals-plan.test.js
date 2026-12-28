@@ -273,6 +273,18 @@ async t => {
   assert.deepStrictEqual((await all())['_mw_2026-W53'].slots, {});
   d = await draft(id);
   assert.deepStrictEqual([d.status, Object.keys(d.plan).length], ['draft', 8]);
+
+  // applied again, "Remove plan" clears the week, the draft and every calendar entry of it
+  await T('(LF_ACT.mgSave(), 1)'); await go(3000);
+  assert.ok((await events()).length, 'in the calendar again');
+  assert.ok(Object.keys((await all())['_mw_2026-W53'].slots).length);
+  if (process.env.SHOT) await page.screenshot({ path: process.env.SHOT });
+  await act('mgRemove'); await page.click('#lfAskDlg [data-lf="askYes"]'); await page.waitForTimeout(300); await go(2500);
+  assert.deepStrictEqual(await events('.*Scheduled|^(Cook|Dinner|Lunch|Groceries|Get ready)'), []);
+  const none = (await all())['_mw_2026-W53'];
+  assert.deepStrictEqual([none.slots, none.batches, none.sessions], [{}, {}, {}]);
+  assert.ok(!(await all())[id], 'the draft is gone');
+  assert.equal(await page.locator('[data-lf="mgRemove"]').count(), 0, 'nothing left to remove');
 });
 /* the Sunday is taken: another day, or nothing, but never over the appointment */
 const blocked = () => open({ events: { ...late, p: [ev('2027-01-10', 8, 22, 'Family day', 'Linz')] } }, async t => {
