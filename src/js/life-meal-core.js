@@ -431,6 +431,8 @@ function lmItem(line, stock, week, used) {
     used,
   };
 }
+/* a course is cooked with its meal: what was eaten needs nothing any more */
+const lmCourseDone = (slot, course) => !!(course.done || slot.ok);
 function lmShopping(week, recipes, pantry, today = Date.now()) {
   const byId = new Map(lmRecipes(recipes));
   const lines = new Map(),
@@ -448,7 +450,7 @@ function lmShopping(week, recipes, pantry, today = Date.now()) {
       if (!course || ((course.optional || course.required === false) && course.selected !== true)) continue;
       const recipe = byId.get(course.recipe || course.recipeId),
         portions = lmNumber(course.portions) ?? lmNumber(recipe?.serves) ?? 1,
-        to = course.done ? cooked : lines;
+        to = lmCourseDone(slot, course) ? cooked : lines;
       if (recipe) lmRecipeNeeds(to, recipe, portions, byId, course.components || []);
       else lmNeed(to, { n: course.name || course.recipe || course.recipeId, q: null, u: "" }, 1, null);
     }
@@ -476,7 +478,7 @@ function lmReserve(pantry, weeks, recipes) {
   for (const week of lmList(weeks))
     for (const slot of Object.values(week?.slots || {}))
       for (const course of slot?.courses || []) {
-        if (!course || course.done || ((course.optional || course.required === false) && course.selected !== true)) continue;
+        if (!course || lmCourseDone(slot, course) || ((course.optional || course.required === false) && course.selected !== true)) continue;
         const recipe = byId.get(course.recipe || course.recipeId);
         if (recipe) lmRecipeNeeds(lines, recipe, lmNumber(course.portions) ?? lmNumber(recipe.serves) ?? 1, byId, course.components || []);
         else lmNeed(lines, { n: course.name || course.recipe || course.recipeId, q: null, u: "" }, 1, null);

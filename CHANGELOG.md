@@ -2,6 +2,18 @@
 
 Versions follow the pattern major.minor.patch. The new features are explained in [FEATURES.md](FEATURES.md).
 
+## 3.8.0-beta.3 (2026-12-28, experimental)
+
+### Added
+- **Courses:** a meal can have more than one dish, each with its own portions. All of them count for Shopping.
+- **Recipes inside recipes:** a recipe can use other recipes as components, also optional ones.
+- **Receipts:** a history of receipts; single lines can be corrected, a line can be left out of spending, a whole receipt can be reversed.
+- **Clear the shopping list** in one step, with Undo. Receipts, pantry and spending stay.
+
+### Changed
+- A dish counts as cooked on the day it was marked cooked. Portions that were at home already do not count as cooked.
+- A recipe whose hands-on time is not known is no longer suggested when there is a limit for it.
+
 ## 3.8.0-beta.2 (2026-12-26, experimental)
 
 **Meal planning 2.0, on the iPhone.** Morrow Table on the phone has "Plan my meals" on its week page: choose the meals, then Plan for me, Plan with me or I'll plan myself, change single meals, undo, review, save. The plan and its leftovers arrive in Meal planning on the computer.

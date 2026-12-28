@@ -172,6 +172,10 @@ eq(figures(p([w1, w2, many])), [4, 6, 1, 0, 2]);
     '2026-12-28.dinner': { kind: 'cook', batch: 'oyster', courses: [{ recipe: 'tiramisu', name: 'Tiramisu', portions: 2 }] },
   });
   eq([courses.oyster.need, courses.mascarpone.need], [[pcs(6)], [g(250)]], 'C08: distinct dinner courses share one slot');
+  const eaten = needs({ oyster: { recipe: 'oysters', portions: 2, done: true } }, {
+    '2026-12-28.dinner': { kind: 'cook', batch: 'oyster', ok: true, courses: [{ recipe: 'tiramisu', name: 'Tiramisu', portions: 2 }] },
+  });
+  eq([eaten.mascarpone], [undefined], 'a course of an eaten meal is not bought again');
 }
 
 /* C03: the shared meal view overlays the current diary, and meal-goal cache follows it immediately */
