@@ -62,7 +62,7 @@ app({ ...real, _demo: demo }, async ({ page, T, go, docs, calls }) => {
   assert.equal(all._demo.events.length, 3, 'a new block for a made-up task is made up too');
   assert.ok(all._demo.events.find((e) => e.id === M + 'w').start.dateTime.includes('T11:00'));
   assert.equal(rest['_lc_2026-12'], undefined, 'no document is made for the demo alone');
-  assert.deepEqual(rest['_mw_2026-W53'].batches, { own: { ...real['_mw_2026-W53'].batches.own, done: true } });
+  assert.deepEqual(rest['_mw_2026-W53'].batches, { own: { ...real['_mw_2026-W53'].batches.own, done: true, origin: 'cooked', completedAt: '2026-12-31' } });
   assert.equal(rest.mine.note, 'x');
   assert.deepEqual((await calls()).filter(([tool]) => writes.includes(tool)), [], 'nothing was sent to Google');
   assert.ok(!JSON.stringify(await page.evaluate(() => window.T('wbDocuments()'))).includes(M), 'nor would it be in the backup');

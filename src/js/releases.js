@@ -264,7 +264,7 @@ const RELEASES = [
       },
       {
         tab: "meals",
-        targets: ['[data-lf="mgTab"][data-tab="guide"]'],
+        targets: ['[data-lf="mgOpen"]', "#lmvGridP"],
         title: "Three ways, one draft",
         text: "Plan for me, Plan with me, or I'll plan myself. You can switch at any time. Nothing is saved before you check it.",
       },
