@@ -208,7 +208,8 @@ const session = () => open({}, async t => {
   let d = await draft();
   assert.equal(d.sessions.length, 1);
   assert.match(await text('#mrP'), /Edit session[^]*Remove session[^]*Add session/);
-  await act('mgSesTime', `[data-id="${d.sessions[0].id}"]`); assert.match(await text('dialog[open]'), /Edit this cooking session[^]*Start[^]*Duration[^]*End/);
+  await page.locator(`#mrP .mrD.ses [data-lf="mgSesTime"][data-id="${d.sessions[0].id}"]`).click(); await go(600);
+  assert.match(await text('dialog[open]'), /Edit this cooking session[^]*Start[^]*Duration[^]*End/);
   await page.keyboard.press('Escape'); await go(300);
   const gone = d.sessions[0].dishes[0];
   await act('mrOut', `[data-id="${gone.batch}"]`);
