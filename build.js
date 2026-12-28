@@ -228,7 +228,9 @@ function build(privateFile) {
   /* Morrow Table, see table.js: one page as text, for the frame that ws-table.js makes */
   const table = "/* build:table */";
   if (html.split(table).length !== 2) throw new Error("src/index.template.html needs exactly one " + table);
-  html = html.replace(table, () => JSON.stringify(read("table", "app.html")).replace(/</g, "\\u003c"));
+  // This HTML is embedded as JSON, so Git cannot normalize its escaped CRLF later.
+  const tableSource = read("table", "app.html").replace(/\r\n?/g, "\n");
+  html = html.replace(table, () => JSON.stringify(tableSource).replace(/</g, "\\u003c"));
   /* the installed app takes its first picture from the head of the page, before any code of the page runs */
   const icon = own && settingsIn(own).icon;
   if (icon)
